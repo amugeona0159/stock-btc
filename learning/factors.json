@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-29T01:04:41+00:00",
+  "updated": "2026-11-30T01:50:13+00:00",
   "timeframe": "1d",
   "minIc": 0.01,
   "providers": {
@@ -1463,7 +1463,7 @@
     },
     "yahoo": {
       "timeframe": "1d",
-      "updated": "2026-11-29T01:04:41+00:00",
+      "updated": "2026-11-30T01:50:13+00:00",
       "horizons": {
         "1": {
           "move": [
@@ -1702,11 +1702,11 @@
             "relative": {
               "available": true,
               "buckets": [
-                1.3704,
-                1.3662,
-                1.5275
+                1.3702,
+                1.3661,
+                1.5277
               ],
-              "topMinusBottomPct": 0.157,
+              "topMinusBottomPct": 0.1576,
               "rows": 35280
             }
           },
@@ -2676,11 +2676,11 @@
             "relative": {
               "available": true,
               "buckets": [
-                2.5016,
-                2.4358,
-                2.621
+                2.5008,
+                2.4352,
+                2.622
               ],
-              "topMinusBottomPct": 0.1195,
+              "topMinusBottomPct": 0.1212,
               "rows": 35256
             }
           },
