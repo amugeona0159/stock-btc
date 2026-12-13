@@ -182,3 +182,15 @@ def test_queued_buys_hold_cash_so_you_cannot_overorder():
     tm.order(s, "yahoo", "AAPL", "buy", 29, prices)            # 남은 몫 안이면 받는다
     assert tm.reserved(s, prices)["KRW"] == 0
 
+
+def test_an_unclosed_bar_is_never_shown_filled_or_compared():
+    """새벽의 미국 일봉처럼 날짜는 지났는데 아직 안 닫힌 봉."""
+    frame = bars("2024-01-01", 31)
+    frame.loc[tm.days_of(frame) == "2024-01-11", "closed"] = False
+    assert tm.quote(frame, "2024-01-11", 30)["asOf"] == "2024-01-10"
+    s = tm.start("2024-01-10", TODAY)
+    tm.order(s, "yahoo", "AAPL", "buy", 1)
+    done = tm.step(s, {("yahoo", "AAPL"): frame}, 1, TODAY)
+    assert done == [] and s.pending                       # 1/11 봉이 안 닫혔으니 기다린다
+    assert tm.benchmark_growth(frame, "2024-01-10", "2024-01-11") is None
+

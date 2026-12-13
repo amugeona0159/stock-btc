@@ -21,6 +21,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from ..alerts import store as alerts
+from ..core.candle import closed_only
 from ..positions.store import currency_of
 from . import game
 
@@ -97,10 +98,14 @@ def days_of(frame: pd.DataFrame) -> pd.Series:
 
 
 def cut(frame: pd.DataFrame, clock: str) -> pd.DataFrame:
-    """시계 날짜까지의 봉만. **여기가 미래를 막는 유일한 자리다** — 시세를 내보내는 곳은 전부
-    이 함수를 지난 것만 쓴다."""
+    """시계 날짜까지의 **확정된** 봉만. **여기가 미래를 막는 유일한 자리다** — 시세를 내보내는 곳은
+    전부 이 함수를 지난 것만 쓴다.
+
+    날짜만 보면 안 된다. 시계 끝은 '어제(KST)' 인데 미국 일봉의 어제 날짜 봉은 KST 06:30 쯤에야
+    닫힌다 — 새벽에 끝까지 돌리면 장중 값을 그날 종가로 보게 된다(`closed_only` 규칙)."""
     if frame is None or frame.empty:
         return frame
+    frame = closed_only(frame)
     return frame[days_of(frame) <= clock]
 
 
@@ -170,6 +175,7 @@ def step(session: Session, frames: dict[tuple[str, str], pd.DataFrame], days: in
         frame = frames.get((o["provider"], o["symbol"]))
         bar = None
         if frame is not None and not frame.empty:
+            frame = closed_only(frame)      # 안 닫힌 봉의 시가는 확정값이 아니다
             d = days_of(frame)
             ahead = frame[(d > session.clock) & (d <= new_clock)]
             if len(ahead):
@@ -204,6 +210,7 @@ def benchmark_growth(frame: pd.DataFrame, origin: str, clock: str) -> float | No
     플레이어가 제일 일찍 살 수 있는 것도 그 시가라 같은 출발선이다. 아직 봉이 없으면 None."""
     if frame is None or frame.empty:
         return None
+    frame = closed_only(frame)
     d = days_of(frame)
     seen = frame[(d > origin) & (d <= clock)]
     if seen.empty:

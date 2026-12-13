@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, factory, positions as ledger } from "../api";
 import { formatPrice, pricePrecision } from "../price";
-import type { FactoryQuote, GameWallet, Position, RiskSize, TimeFill, TimeState, TimeWallet } from "../types";
+import type { FactoryQuote, GameWallet, Position, RiskSize, TimeFill, TimeState, TimeTrip, TimeWallet } from "../types";
 import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
@@ -652,6 +652,7 @@ function TimePanel({ time, onTime, boards }: {
         {time.history.length > 0 && (
           <div className="scorecard">
             <div className="row"><b>지난 여행</b><span className="dim">끝낼 때마다 한 줄 · 지우지 않는다</span></div>
+            <p>{tripWords(time.history)}</p>
             {time.history.map((trip, i) => (
               <div key={i} className="trip">
                 <div className="row">
@@ -724,6 +725,24 @@ function beatWords(mine: number, mark: number, name: string): string {
   const diff = mine - mark;
   if (Math.abs(diff) < 0.1) return "시장과 거의 같다";
   return diff > 0 ? `${name}보다 ${diff.toFixed(1)}%p 앞섰다` : `${name}보다 ${(-diff).toFixed(1)}%p 뒤졌다`;
+}
+
+/** 지난 여행 요약 — 통화 칸마다 지수를 이겼는지 센다. **표본 수를 같이 말한다**: 세 번 중 두 번
+ *  이긴 것과 서른 번 중 스무 번 이긴 것은 다른 말이다(CLAUDE.md "사례 수와 거리를 반드시 같이 낸다"). */
+function tripWords(trips: TimeTrip[]): string {
+  let won = 0, lost = 0, even = 0;
+  for (const t of trips) {
+    for (const c of Object.values(t.byCurrency)) {
+      if (c.benchmark === null) continue;
+      const d = c.growth - c.benchmark;
+      if (Math.abs(d) < 0.1) even += 1; else if (d > 0) won += 1; else lost += 1;
+    }
+  }
+  const n = won + lost + even;
+  if (!n) return "지수와 견줄 수 있는 기록이 아직 없다.";
+  const head = `최근 ${trips.length}번 여행, 통화 칸 ${n}개 중 ${won}개가 지수를 이겼다`
+    + (lost ? ` · ${lost}개 졌다` : "") + (even ? ` · ${even}개 비겼다` : "") + ".";
+  return n < 10 ? `${head} 아직 칸이 적어 실력과 운을 가르기 어렵다.` : head;
 }
 
 /** 성적표 — 내 판과 "지수만 들고 있었으면" 을 통화마다 나란히. 문장이 먼저, 숫자는 괄호 안.
