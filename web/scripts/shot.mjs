@@ -73,7 +73,9 @@ for (const shot of SHOTS.filter((s) => !ONLY || s.name === ONLY)) {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
 
-  await page.goto(URL, { waitUntil: "networkidle" });
+  // 서버를 막 띄운 직후 첫 접속은 목록 적재(토스 등)로 30초를 넘긴다 — 기본 30초면 매번 첫 판만
+  // 헛실패해서 진짜 실패와 구별이 안 됐다. 넉넉히 기다린다.
+  await page.goto(URL, { waitUntil: "networkidle", timeout: 120000 });
   await page.waitForSelector(".pane.main canvas", { timeout: 20000 });
   if (shot.timeframe) {
     await page.locator(".topbar button", { hasText: new RegExp(`^${shot.timeframe}$`) })

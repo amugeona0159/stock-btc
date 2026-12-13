@@ -24,7 +24,9 @@ const TABS = ["추천", "알림", "학습", "근거", "보유"];
 const browser = await chromium.launch();
 for (const s of SIZES) {
   const page = await browser.newPage({ viewport: { width: s.w, height: s.h } });
-  await page.goto(URL, { waitUntil: "networkidle" });
+  // 서버를 막 띄운 직후 첫 접속은 목록 적재(토스 등)로 30초를 넘긴다 — 기본 30초면 매번 첫 판만
+  // 헛실패해서 진짜 실패와 구별이 안 됐다. 넉넉히 기다린다.
+  await page.goto(URL, { waitUntil: "networkidle", timeout: 120000 });
   await page.waitForFunction(() => document.querySelectorAll(".topbar b").length > 0,
                              { timeout: 30000 }).catch(() => {});
   for (const tab of TABS) {

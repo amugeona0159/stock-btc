@@ -18,7 +18,7 @@ import { Numbers } from "./Numbers";
 import { CardTabs } from "./Tabs";
 import type { Position, PositionAdvice, PositionsView, RiskSize } from "../types";
 
-const SIGN: Record<string, string> = { KRW: "₩", USD: "$" };
+const SIGN: Record<string, string> = { KRW: "₩", USD: "$", JPY: "¥" };
 
 const REASON: Record<string, string> = {
   target: "목표",
