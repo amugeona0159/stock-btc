@@ -22,6 +22,8 @@ type Currency = "KRW" | "USD" | "JPY";
 const CURRENCIES: Currency[] = ["KRW", "USD", "JPY"];
 const CUR_WORD: Record<Currency, string> = { KRW: "원화", USD: "달러", JPY: "엔화" };
 const REFRESH_MS = 20_000;
+/** 서버가 끊겼을 때 다시 잇는 주기. */
+const RETRY_MS = 5_000;
 /** 1분봉 맥박. 서버도 30초 캐시라 더 자주 물어도 같은 답이다. */
 const PULSE_MS = 30_000;
 /** 「!」 를 이미 본 시각(라인별 마지막 사건 at). 새 사건이 오면 다시 튄다. */
@@ -89,7 +91,46 @@ function at(L: Layout, x: number, y: number, w?: number, h?: number) {
   };
 }
 
+/** 탭이 보이는가. 안 보이면 묻지 않는다 — 아무도 안 보는 그림을 위해 서버·거래소를 두드리지 않는다(W7). */
+function useVisible(): boolean {
+  const [v, setV] = useState(() => document.visibilityState !== "hidden");
+  useEffect(() => {
+    const on = () => setV(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, []);
+  return v;
+}
+const GUIDE_KEY = "factory.guided";
+/** 처음 온 사람에게 세 장(W5). 명령하지 않고 "무엇이 무엇인지" 만. */
+const GUIDE: Array<[string, string]> = [
+  ["산 종목 하나가 라인 하나", "가진 만큼만 라인이 돈다. 시장이 붐비면 작업자가 늘고, 장이 닫히면 셔터가 내려간다. 그림은 실제 시세(1분봉)에서만 나온다."],
+  ["명판 읽는 법", "명판에는 가진 수량 · 평가액 · 손익이 적혀 있다. 라인 끝 창고 상자 수가 곧 수량이다. 명판을 누르면 자세한 설명, 「!」 는 새 소식."],
+  ["게임 돈은 진짜 돈과 따로", "게임 지갑은 실제 계좌·장부와 섞이지 않는다. 「사기」 탭에서 종목을 찾아 사 볼 수 있고, 「실제 보유」 는 장부를 그대로 그린다."],
+];
+function Guide({ onDone }: { onDone: () => void }) {
+  const [k, setK] = useState(0);
+  const [title, body] = GUIDE[k];
+  const last = k === GUIDE.length - 1;
+  return (
+    <div className="guide-back">
+      <div className="guide card" role="dialog" aria-modal="true" aria-label="투자 공장 안내">
+        <span className="dim">{k + 1} / {GUIDE.length}</span>
+        <h3>{title}</h3>
+        <p>{body}</p>
+        <div className="acts">
+          <button onClick={onDone}>건너뛰기</button>
+          <button className="primary" autoFocus onClick={() => (last ? onDone() : setK(k + 1))}>{last ? "시작" : "다음"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function FactoryApp() {
+  const visible = useVisible();
+  const [guided, setGuided] = useState(() => localStorage.getItem(GUIDE_KEY) === "1");
+  const endGuide = () => { localStorage.setItem(GUIDE_KEY, "1"); setGuided(true); };
   const [mode, setMode] = useState<Mode>(() => (localStorage.getItem("factory.mode") as Mode) || "game");
   const [wallet, setWallet] = useState<GameWallet | null>(null);
   const [real, setReal] = useState<Position[]>([]);
@@ -148,15 +189,18 @@ export default function FactoryApp() {
       setReal(p.positions.filter((x) => x.status === "open"));
       setError(null);
     } catch (e) {
-      setError(String((e as Error).message ?? e));
+      // 날것의 오류 글(Failed to fetch 등)은 사람에게 안 보인다 — 끊겼다는 사실만 띠로(W4).
+      console.warn("factory reload", e);
+      setError("offline");
     }
   }, []);
   useEffect(() => {
+    if (!visible) return;
     reload();
-    // 등급·판은 서버가 시세로 잰다 — 시세와 같은 주기로 다시 받는다.
-    const id = window.setInterval(reload, REFRESH_MS);
+    // 등급·판은 서버가 시세로 잰다 — 시세와 같은 주기로 다시 받는다. 끊겼으면 5초마다 다시 잇는다.
+    const id = window.setInterval(reload, error ? RETRY_MS : REFRESH_MS);
     return () => window.clearInterval(id);
-  }, [reload]);
+  }, [reload, visible, error]);
 
   // 게임처럼 노는 판 — 게임 지갑이거나 타임머신 판. 실제 보유 모드에서는 없다.
   const play: GameWallet | null = mode === "time" ? (time?.active ? time : null)
@@ -184,7 +228,7 @@ export default function FactoryApp() {
   const qk = (i: { provider: string; symbol: string }) => (clock ? `${clock}|` : "") + key(i);
   const itemKeys = items.map(qk).join(",");
   useEffect(() => {
-    if (!items.length) return;
+    if (!items.length || !visible) return;
     let alive = true;
     const fetch = clock ? factory.tm.quotes : factory.quotes;
     const pull = () => fetch(items).then((r) => {
@@ -196,13 +240,13 @@ export default function FactoryApp() {
     const id = clock ? undefined : window.setInterval(pull, REFRESH_MS);
     return () => { alive = false; window.clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itemKeys]);
+  }, [itemKeys, visible]);
 
   // 살아있는 공장 — 1분봉 맥박. 타임머신은 과거라 안 받는다(그날의 1분봉을 지금 그리면 거짓말이다).
   const [pulses, setPulses] = useState<Record<string, FactoryPulse>>({});
   const liveKeys = mode === "time" ? "" : items.map(key).join(",");
   useEffect(() => {
-    if (!liveKeys) return;
+    if (!liveKeys || !visible) return;
     let alive = true;
     const pull = () => factory.pulse(items).then((r) => {
       if (!alive) return;
@@ -212,7 +256,7 @@ export default function FactoryApp() {
     const id = window.setInterval(pull, PULSE_MS);
     return () => { alive = false; window.clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveKeys]);
+  }, [liveKeys, visible]);
 
   const lines: Line[] = useMemo(() => items.map((i) => {
     const q = quotes[qk(i)] ?? null;
@@ -441,6 +485,11 @@ export default function FactoryApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, boards]);
   const purse = boards.filter((b) => (play ? b.cur !== "JPY" || jpyUsed : b.count > 0));
+  // 그림을 못 보는 사람(화면 낭독기)에게 그림이 말하는 것을 한 문장으로(W3).
+  const sceneWords = view === "map"
+    ? `세계 지도 — ${mapRegions.filter((r) => r.open).map((r) => `${regions.find((x) => x.id === r.id)?.name ?? r.id} ${r.count}종목`).join(", ")}`
+    : `공장 그림 — 라인 ${shown.length}개${shown.length ? ": " + shown.map((l) => `${l.label} ${qtyWords(l)} ${today} ${pct(l.changePct)}${l.live && !l.live.open ? " 휴무" : ""}`).join(", ") : ""}. `
+      + shownBoards.map((b) => `${CUR_WORD[b.cur]} 공장 가치 ${money(b.total, b.cur, true)}`).join(", ");
 
   return (
     <div className="factory">
@@ -470,8 +519,13 @@ export default function FactoryApp() {
             </span>
           ))}
         </div>}
-        {error && <span className="down">{error}</span>}
       </header>
+      {error && (
+        <div className="offline" role="alert">
+          서버와 연결이 끊겼다 — 5초마다 다시 잇는 중. 그림은 마지막으로 받은 그대로다.
+        </div>
+      )}
+      {!guided && wallet && <Guide onDone={endGuide} />}
 
       {/* 타임머신 출발 전에는 공장이 비어 있다 — 폰에서는 출발 칸을 위로 올린다(그림이 한 화면을 다 먹는다). */}
       <div className="factory-body" data-sheet={sheet ? "open" : "closed"}>
@@ -481,6 +535,7 @@ export default function FactoryApp() {
         }}>
         {/* 보는 곳과 지역은 무대 바로 위 — 무엇을 바꾸는 버튼인지 자리로 읽힌다. */}
         {/* 폰에서는 목표 카드가 그림 아래 멀리 있다 — 제일 앞의 목표 하나를 그림 위에 한 줄로. */}
+        {!wallet && !error && <div className="loading" role="status">공장 불러오는 중…</div>}
         {welcome && mode === "game" && <Welcome {...welcome} onClose={() => setWelcome(null)} />}
         {goals && <div className="goal-strip"><GoalRow goal={goals[0]} onTab={goTab} /></div>}
         <div className="stage-bar">
@@ -501,7 +556,7 @@ export default function FactoryApp() {
         <div className="stage-scroll" ref={box}>
         <div className="stage" data-scale={Math.min(scale, 4)}
              style={{ width: L.W * scale, height: L.H * scale }}>
-          <canvas ref={canvas} width={L.W} height={L.H} />
+          <canvas ref={canvas} width={L.W} height={L.H} role="img" aria-label={sceneWords} />
           {toast && <div key={toast.id} className="toast" data-tone={toast.tone} role="status">{toast.text}</div>}
 
           {view === "map" && regions.map((r) => {
@@ -957,6 +1012,7 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, tab, selected
       )}
 
       <div className="pane" hidden={tab !== "log"}>
+      <LedgerSum log={wallet.log} />
       {wallet.log.length === 0 && <div className="card"><h3>최근 체결</h3><p className="dim">아직 없다.</p></div>}
       {wallet.log.length > 0 && (
         <div className="card">
@@ -991,6 +1047,25 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, tab, selected
 const WEEKDAYS = "일월화수목금토";
 
 /** 장이 닫혔을 때 한 줄. 시각은 이 PC 의 시간대로 적는다. */
+/** 판 것의 실현 손익을 **통화별로**(W8). 더하지 않는다. 몇 번 팔았는지는 세지 않는다 — 횟수는 목표가 아니다. */
+function LedgerSum({ log }: { log: GameWallet["log"] }) {
+  const sums = CURRENCIES.map((cur) => ({ cur, gain: log.filter((t) => t.side === "sell" && t.currency === cur && t.gain !== null)
+    .reduce((s, t) => s + (t.gain ?? 0), 0), any: log.some((t) => t.side === "sell" && t.currency === cur) })).filter((x) => x.any);
+  return (
+    <div className="card ledger-sum">
+      <h3>판 것의 손익</h3>
+      {sums.length === 0 ? <p className="dim">아직 판 것이 없다. 팔면 여기에 통화별로 쌓인다.</p>
+        : sums.map((x) => (
+          <div key={x.cur} className="row">
+            <span>{CUR_WORD[x.cur]}</span>
+            <i className={tone(x.gain)}>{x.gain >= 0 ? "+" : "−"}{money(Math.abs(x.gain), x.cur)}</i>
+          </div>
+        ))}
+      <p className="dim">수수료를 뺀 값. 아직 들고 있는 것은 「라인」 탭의 손익에 있다.</p>
+    </div>
+  );
+}
+
 /** 수량 — 주식은 "주", 코인은 "개". 소수는 넷째 자리까지. */
 function qtyWords(l: { shares: number; market: string | null }): string {
   const n = Math.round(l.shares * 1e4) / 1e4;

@@ -281,3 +281,12 @@
 /* 2배 칸(라인 하나·둘) — 글자도 한 단계 크게. 갈무리 정수배(11 → 14). */
 .stage[data-scale="2"] .lab[data-zoom="2"] { font: 14px Galmuri14, sans-serif; line-height: 22px; }
 .lab.bang[data-zoom="2"] { font-size: 14px; }
+
+/* 목표 3 웹 완성 — 끊김 띠 · 불러오는 중 · 키보드 테두리 · 첫 안내 */
+.factory .offline { position: sticky; top: 0; z-index: 30; padding: 6px 12px; text-align: center;
+  background: var(--down-ink); color: var(--paper-3); }
+.factory .loading { padding: 24px; text-align: center; color: var(--paper-3); }
+.factory :is(button, a, input, select, [tabindex]):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.factory .guide-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(36, 19, 24, 0.8); padding: 16px; }
+.factory .guide { max-width: 420px; width: 100%; }
+.factory .guide .acts { display: flex; justify-content: flex-end; gap: 8px; }

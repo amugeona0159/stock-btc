@@ -46,10 +46,13 @@ const open = async (shape, { fresh = true, lines = 8 } = {}) => {
       "factory.guided": "1" }).forEach(([k, v]) => localStorage.setItem(k, v));
     if (fresh) localStorage.removeItem("factory.seen");
   }, fresh);
+  // 창을 닫는 순간 날아가던 요청은 버린다(닫힌 창에 답하려다 측정기가 죽었다).
   if (shape) await page.route("**/api/factory/pulse**", async (r) => {
-    const j = await (await r.fetch()).json();
-    j.pulse.forEach((x, i) => shape(x, i));
-    await r.fulfill({ json: j });
+    try {
+      const j = await (await r.fetch()).json();
+      j.pulse.forEach((x, i) => shape(x, i));
+      await r.fulfill({ json: j });
+    } catch { /* 창이 닫혔다 */ }
   });
   await page.goto(PAGE, { waitUntil: "domcontentloaded", timeout: 120000 });
   await page.waitForSelector(".stage canvas", { timeout: 60000 });

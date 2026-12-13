@@ -26,14 +26,15 @@ export const LANDSCAPE: Layout = {
 export function landscapeLayout(cellsNeeded: number): Layout {
   return cellsNeeded <= 2 ? { ...LANDSCAPE, cols: 1, rows: 2, zoom: 2 } : LANDSCAPE;
 }
-/** 세로: 벽·창 → 사무실(판) → 금고 → 라인(한 줄에 하나). 위에서부터 "얼마 있나 → 무엇이 도나" 순서로 읽힌다. */
+/** 세로: 벽·창 → **라인**(한 줄에 하나) → 사무실(판) → 금고. 폰 첫 화면에 내 종목이 돌고 있는 게 먼저 보여야 한다 —
+ *  판·금고가 위에 있을 때는 라인을 보려고 매번 스크롤해야 했다(2026-12-13 사용자 확인). */
 export function portraitLayout(lines: number, spare = true): Layout {
   // 가진 만큼만(하나면 한 칸). 게임 판이면 옆에 빈 부지 하나 — 사기로 가는 문.
   const rows = Math.max(1, Math.min(MAX_LINES, lines + (spare ? 1 : 0)));
-  const office = { x: 6, y: 36, w: 168, h: 84 };
+  const hall = { x: 6, y: 36, w: 168, h: rows * 56 + 6 };
+  const office = { x: 6, y: hall.y + hall.h + 10, w: 168, h: 84 };
   const vaults = { x: 6, y: office.y + office.h + 8, w: 168, h: 50 };
-  const hall = { x: 6, y: vaults.y + vaults.h + 10, w: 168, h: rows * 56 + 6 };
-  return { W: 180, H: hall.y + hall.h + 6, portrait: true, hall, office, vaults, cols: 1, rows, boardH: 36, zoom: 1 };
+  return { W: 180, H: vaults.y + vaults.h + 6, portrait: true, hall, office, vaults, cols: 1, rows, boardH: 36, zoom: 1 };
 }
 export const capacity = (L: Layout) => L.cols * L.rows;
 
