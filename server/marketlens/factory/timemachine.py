@@ -165,3 +165,24 @@ def step(session: Session, frames: dict[tuple[str, str], pd.DataFrame], days: in
     session.pending = waiting
     session.clock = new_clock
     return done
+
+
+# 성적표의 비교 대상 — "그 통화 돈을 전부 시장 지수에 넣고 들고만 있었으면".
+# 원화 판에는 코인도 섞이지만 비교는 코스피로 한다: 이 사람이 원화로 고를 수 있었던 가장 흔한
+# 대안이 '국내 시장 전체' 이기 때문이다. 표는 여기 한 벌.
+BENCHMARKS: dict[str, dict] = {
+    "KRW": {"provider": "yahoo", "symbol": "^KS11", "name": "코스피"},
+    "USD": {"provider": "yahoo", "symbol": "^GSPC", "name": "S&P 500"},
+}
+
+
+def benchmark_growth(frame: pd.DataFrame, origin: str, clock: str) -> float | None:
+    """출발 **다음 봉 시가**에 사서 시계 날짜 종가까지 들고 있었을 때의 수익률(%).
+    플레이어가 제일 일찍 살 수 있는 것도 그 시가라 같은 출발선이다. 아직 봉이 없으면 None."""
+    if frame is None or frame.empty:
+        return None
+    d = days_of(frame)
+    seen = frame[(d > origin) & (d <= clock)]
+    if seen.empty:
+        return None
+    return (float(seen["close"].iloc[-1]) / float(seen["open"].iloc[0]) - 1) * 100

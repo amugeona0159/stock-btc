@@ -184,7 +184,8 @@ async def _tm_view(session: tm.Session | None) -> dict:
     if session is None:
         return {"active": False, "minClock": lo, "maxClock": hi}
     pairs = [(h.provider, h.symbol) for h in session.wallet.holdings]
-    frames = await _frames(pairs, session.origin)
+    marks = [(b["provider"], b["symbol"]) for b in tm.BENCHMARKS.values()]
+    frames = await _frames(list(dict.fromkeys(pairs + marks)), session.origin)
     prices = {}
     for pair, frame in frames.items():
         try:
@@ -194,7 +195,11 @@ async def _tm_view(session: tm.Session | None) -> dict:
     view = _view(session.wallet, game.standing(session.wallet, prices))
     view.update({"active": True, "origin": session.origin, "clock": session.clock,
                  "minClock": lo, "maxClock": hi, "shop": [],
-                 "pending": [{**o, **_named(o["provider"], o["symbol"])} for o in session.pending]})
+                 "pending": [{**o, **_named(o["provider"], o["symbol"])} for o in session.pending],
+                 # 성적표: 통화마다 "지수만 들고 있었으면". 못 받으면 growth 가 None — 0 으로 메우지 않는다.
+                 "benchmark": {cur: {"name": b["name"], "growth": tm.benchmark_growth(
+                     frames.get((b["provider"], b["symbol"])), session.origin, session.clock)}
+                     for cur, b in tm.BENCHMARKS.items()}})
     return view
 
 

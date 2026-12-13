@@ -839,6 +839,8 @@ export interface TimeWallet extends GameWallet {
   minClock: string;
   maxClock: string;
   pending: TimeOrder[];
+  /** 성적표 — 통화마다 "출발 다음 날 시가에 지수를 사서 들고만 있었으면". 못 받으면 null. */
+  benchmark: Record<string, { name: string; growth: number | null }>;
 }
 export type TimeState = TimeWallet | { active: false; minClock: string; maxClock: string };
 export type TimeFill = GameTrade & { refused?: string };

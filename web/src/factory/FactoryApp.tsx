@@ -586,7 +586,7 @@ const MOMENTS = [
 /** 타임머신 조종석 — 출발, 시계 넘기기, 대기 주문. */
 function TimePanel({ time, onTime, boards }: {
   time: TimeState; onTime: (t: TimeState) => void;
-  boards: Array<{ cur: Currency; growth: number | null }>;
+  boards: Array<{ cur: Currency; growth: number | null; count: number }>;
 }) {
   const [day, setDay] = useState(() => shiftYears(time.maxClock, 1));
   const [busy, setBusy] = useState(false);
@@ -644,12 +644,8 @@ function TimePanel({ time, onTime, boards }: {
           <button key={n} disabled={busy || atEnd} onClick={() => step(n as number)}>{label} ▶</button>
         ))}
       </div>
-      {atEnd && (
-        <p>
-          어제까지 왔다. {boards.map((b) => `${b.cur === "KRW" ? "원화" : "달러"} ${pct(b.growth)}`).join(" · ")}
-          {" "}— 끝내면 현재로 돌아온다.
-        </p>
-      )}
+      {atEnd && <p>어제까지 왔다. 끝내면 현재로 돌아온다.</p>}
+      <Scorecard time={time} boards={boards} />
       {time.pending.length > 0 && (
         <>
           <div className="row"><b>기다리는 주문</b>
@@ -671,6 +667,36 @@ function TimePanel({ time, onTime, boards }: {
         </div>
       ))}
       {note && <div className="note">{note}</div>}
+    </div>
+  );
+}
+
+/** 성적표 — 내 판과 "지수만 들고 있었으면" 을 통화마다 나란히. 문장이 먼저, 숫자는 괄호 안.
+ *  **매매 횟수로 점수를 주지 않는다** — 많이 사고판다고 잘한 게 아니다(docs/ANALYSIS.md). */
+function Scorecard({ time, boards }: {
+  time: TimeWallet; boards: Array<{ cur: Currency; growth: number | null; count: number }>;
+}) {
+  const rows = boards.map((b) => ({ ...b, mark: time.benchmark?.[b.cur] }))
+    .filter((r) => r.mark && r.mark.growth !== null && r.growth !== null);
+  if (!rows.length) return <p className="dim">하루 이상 지나면 성적표가 나온다.</p>;
+  return (
+    <div className="scorecard">
+      <div className="row"><b>성적표</b><span className="dim">지수만 들고 있었으면과 비교</span></div>
+      {rows.map((r) => {
+        const diff = r.growth! - r.mark!.growth!;
+        const words = Math.abs(diff) < 0.1 ? "시장과 거의 같다"
+          : diff > 0 ? `${r.mark!.name}보다 ${diff.toFixed(1)}%p 앞섰다`
+          : `${r.mark!.name}보다 ${(-diff).toFixed(1)}%p 뒤졌다`;
+        return (
+          <div key={r.cur} className="row">
+            <span>{r.cur === "KRW" ? "원화" : "달러"} · <i className={tone(diff)}>{words}</i></span>
+            <span className="dim">내 판 {pct(r.growth)} · {r.mark!.name} {pct(r.mark!.growth)}</span>
+          </div>
+        );
+      })}
+      {rows.some((r) => r.count === 0) && (
+        <p className="dim">아무것도 안 산 통화는 현금 그대로(0%)로 잰다 — 시장이 내렸으면 그것도 앞선 것이다.</p>
+      )}
     </div>
   );
 }

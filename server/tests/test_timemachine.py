@@ -132,3 +132,18 @@ def test_api_round_trip_keeps_the_game_and_the_ledger_untouched(monkeypatch):
     assert not game.path().exists() and not positions.path().exists()
     assert client.post("/api/factory/tm/stop").json()["active"] is False
     assert not tm.path().exists()
+
+
+def test_benchmark_starts_from_the_same_open_the_player_could_buy():
+    frame = bars("2024-01-01", 31)
+    # 1/10 출발 → 1/11 시가 109.5 에 사서 1/20 종가 119 까지.
+    assert tm.benchmark_growth(frame, "2024-01-10", "2024-01-20") == pytest.approx((119 / 109.5 - 1) * 100)
+    assert tm.benchmark_growth(frame, "2024-01-10", "2024-01-10") is None   # 아직 하루도 안 갔다
+
+
+def test_benchmark_never_reads_past_the_clock():
+    frame = bars("2024-01-01", 31)
+    shaken = frame.copy()
+    shaken.loc[tm.days_of(shaken) > "2024-01-20", ["open", "close"]] *= 3
+    assert tm.benchmark_growth(frame, "2024-01-10", "2024-01-20") == \
+        tm.benchmark_growth(shaken, "2024-01-10", "2024-01-20")
