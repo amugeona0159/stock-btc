@@ -6,7 +6,11 @@
  *      cd web; npm run gamecheck     # uvicorn(8000) 과 vite(5173) 가 떠 있어야 한다
  */
 import fs from "node:fs";
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
+
+// W1: 같은 평가표를 다른 엔진에서도 — `BROWSER=firefox` · `BROWSER=webkit`(사파리 엔진).
+const ENGINE = process.env.BROWSER ?? "chromium";
+const engine = { chromium, firefox, webkit }[ENGINE];
 
 const PAGE = "http://localhost:5173/#factory";
 const API = "http://localhost:8000";
@@ -35,7 +39,7 @@ const restore = () => FILES.forEach((f, i) => {
   if (backup[i] === null) { if (fs.existsSync(f)) fs.rmSync(f); } else fs.writeFileSync(f, backup[i]);
 });
 
-const browser = await chromium.launch();
+const browser = await engine.launch();
 const all = [];
 try {
   for (const s of process.env.ONLY === "app" ? [] : SIZES) {
@@ -51,7 +55,7 @@ try {
     await page.addInitScript(() => {
       if (sessionStorage.getItem("seeded")) return;
       sessionStorage.setItem("seeded", "1");
-      Object.entries({ "factory.mode": "game", "factory.view": "factory", "factory.region": "all", "factory.tab": "lines" })
+      Object.entries({ "factory.mode": "game", "factory.view": "factory", "factory.region": "all", "factory.tab": "lines", "factory.guided": "1" })
         .forEach(([k, v]) => localStorage.setItem(k, v));
     });
 
@@ -284,7 +288,7 @@ try {
   {
     await post("/api/factory/tm/stop").catch(() => {});
     await post("/api/factory/reset");
-    const page = await browser.newPage({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+    const page = await browser.newPage({ viewport: { width: 390, height: 664 }, ...(ENGINE === "firefox" ? {} : { isMobile: true, hasTouch: true }) });
     const rows = [];
     const check = async (id, fn) => {
       let ok = false, detail = "";
@@ -295,7 +299,7 @@ try {
     await page.addInitScript(() => {
       if (sessionStorage.getItem("seeded")) return;
       sessionStorage.setItem("seeded", "1");
-      Object.entries({ "factory.mode": "game", "factory.view": "factory", "factory.region": "all", "factory.tab": "buy",
+      Object.entries({ "factory.mode": "game", "factory.view": "factory", "factory.region": "all", "factory.tab": "buy", "factory.guided": "1",
         "factory.visit": JSON.stringify({ at: Date.now() - 3 * 3600_000, mode: "game", totals: { KRW: 9_000_000, USD: 7_000 } }) })
         .forEach(([k, v]) => localStorage.setItem(k, v));
     });
@@ -326,7 +330,9 @@ try {
         if (!bar) return null;
         const b = bar.getBoundingClientRect();
         const btns = [...bar.querySelectorAll("button")].map((x) => Math.round(x.getBoundingClientRect().height));
-        return { fixed: getComputedStyle(bar).position === "fixed", gap: Math.round(innerHeight - b.bottom), min: Math.min(...btns), n: btns.length };
+        // 보이는 영역의 아래 끝과 견준다 — 모바일 웹킷은 고정 요소를 visualViewport 에 붙인다(innerHeight 보다 10px 작다).
+        const bottom = window.visualViewport?.height ?? innerHeight;
+        return { fixed: getComputedStyle(bar).position === "fixed", gap: Math.round(bottom - b.bottom), min: Math.min(...btns), n: btns.length };
       });
       return [!!r && r.fixed && r.gap <= 1 && r.min >= 44, JSON.stringify(r)];
     });
@@ -390,5 +396,5 @@ try {
   restore();
 }
 const bad = all.some((a) => a.pass < a.total);
-console.log(`\n${all.map((a) => `${a.size} ${a.pass}/${a.total}`).join(" · ")}  (R1 은 npm run factory)`);
+console.log(`\n[${ENGINE}] ${all.map((a) => `${a.size} ${a.pass}/${a.total}`).join(" · ")}  (R1 은 npm run factory)`);
 process.exit(bad ? 1 : 0);

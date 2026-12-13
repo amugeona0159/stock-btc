@@ -10,7 +10,8 @@
     "shot": "node scripts/shot.mjs",
     "phone": "node scripts/phone.mjs",
     "factory": "node scripts/factory.mjs",
-    "gamecheck": "node scripts/gamecheck.mjs"
+    "gamecheck": "node scripts/gamecheck.mjs",
+    "webcheck": "node scripts/webcheck.mjs"
   },
   "dependencies": {
     "galmuri": "^2.40.3",
