@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from ..factory import game
+from ..factory import timemachine as tm
 from ..positions import quotes
 from ..positions.store import currency_of
 from ..providers import get as get_provider
@@ -151,3 +152,136 @@ async def decor(body: DecorBody) -> dict:
         raise HTTPException(400, str(exc)) from exc
     game.save(wallet)
     return {"trade": entry, "wallet": _view(wallet, await _standing(wallet))}
+
+
+# ── 타임머신(`factory/timemachine.py`) ────────────────────────────────────────
+# 과거 시세는 안 바뀌므로 길게 묵힌다. 시계를 한 칸씩 넘길 때마다 받으면 토스가 429 를 준다.
+HIST_TTL = 1800.0
+_hist: dict[tuple[str, str], tuple[float, int, object]] = {}
+
+
+async def _history(provider: str, symbol: str, origin: str) -> object:
+    now = time.monotonic()
+    back = (tm.today_kst() - tm.date.fromisoformat(origin)).days
+    # 달력 일수만큼 받으면 주식은 넉넉하고(주말이 빠진다) 코인은 딱 맞다. 앞에 스파크 몫을 더한다.
+    limit = min(back + SPARK * 2 + 10, 3000)
+    hit = _hist.get((provider, symbol))
+    # 더 옛날에서 출발한 판이 짧게 받아 둔 것을 쓰면 시작 무렵이 "데이터 없음" 으로 빈다.
+    if hit and now - hit[0] < HIST_TTL and hit[1] >= limit:
+        return hit[2]
+    frame = await asyncio.wait_for(get_provider(provider).history(symbol, "1d", limit), TIMEOUT * 2)
+    _hist[(provider, symbol)] = (now, limit, frame)
+    return frame
+
+
+async def _frames(pairs: list[tuple[str, str]], origin: str) -> dict:
+    got = await asyncio.gather(*[_history(p, s, origin) for p, s in pairs], return_exceptions=True)
+    return {pair: value for pair, value in zip(pairs, got) if not isinstance(value, BaseException)}
+
+
+async def _tm_view(session: tm.Session | None) -> dict:
+    lo, hi = tm.bounds()
+    if session is None:
+        return {"active": False, "minClock": lo, "maxClock": hi}
+    pairs = [(h.provider, h.symbol) for h in session.wallet.holdings]
+    frames = await _frames(pairs, session.origin)
+    prices = {}
+    for pair, frame in frames.items():
+        try:
+            prices[pair] = tm.quote(frame, session.clock, SPARK)["price"]
+        except tm.TimeError:
+            pass
+    view = _view(session.wallet, game.standing(session.wallet, prices))
+    view.update({"active": True, "origin": session.origin, "clock": session.clock,
+                 "minClock": lo, "maxClock": hi, "shop": [],
+                 "pending": [{**o, **_named(o["provider"], o["symbol"])} for o in session.pending]})
+    return view
+
+
+def _session() -> tm.Session:
+    session = tm.load()
+    if session is None:
+        raise HTTPException(400, "타임머신을 먼저 출발시킬 것")
+    return session
+
+
+@router.get("/tm")
+async def tm_state() -> dict:
+    return await _tm_view(tm.load())
+
+
+class StartBody(BaseModel):
+    date: str
+
+
+@router.post("/tm/start")
+async def tm_start(body: StartBody) -> dict:
+    try:
+        session = tm.start(body.date)
+    except tm.TimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    tm.save(session)
+    return await _tm_view(session)
+
+
+@router.get("/tm/quotes")
+async def tm_quotes(items: str = Query("")) -> dict:
+    """`/quotes` 와 같은 모양, 단 **시계 날짜까지 자른 값**이다."""
+    session = _session()
+    pairs = [tuple(part.split(":", 1)) for part in items.split(",") if ":" in part]
+    pairs = list(dict.fromkeys(pairs))[:MAX_ITEMS]
+    frames = await _frames(pairs, session.origin)
+    out = []
+    for provider, symbol in pairs:
+        row = _named(provider, symbol)
+        try:
+            frame = frames.get((provider, symbol))
+            if frame is None:
+                raise tm.TimeError("시세를 못 받았다")
+            row.update(tm.quote(frame, session.clock, SPARK))
+        except tm.TimeError as exc:
+            row["error"] = str(exc)
+        out.append(row)
+    return {"quotes": out}
+
+
+@router.post("/tm/order")
+async def tm_order(body: TradeBody) -> dict:
+    session = _session()
+    try:
+        entry = tm.order(session, body.provider, body.symbol, body.side, body.shares)
+    except tm.TimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    tm.save(session)
+    return {"order": entry, "wallet": await _tm_view(session)}
+
+
+@router.post("/tm/cancel")
+async def tm_cancel() -> dict:
+    session = _session()
+    session.pending = []
+    tm.save(session)
+    return await _tm_view(session)
+
+
+class StepBody(BaseModel):
+    days: int = 1
+
+
+@router.post("/tm/step")
+async def tm_step(body: StepBody) -> dict:
+    session = _session()
+    pairs = list(dict.fromkeys((o["provider"], o["symbol"]) for o in session.pending))
+    frames = await _frames(pairs, session.origin)
+    try:
+        done = tm.step(session, frames, body.days)
+    except tm.TimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    tm.save(session)
+    return {"done": done, "wallet": await _tm_view(session)}
+
+
+@router.post("/tm/stop")
+async def tm_stop() -> dict:
+    tm.stop()
+    return await _tm_view(None)

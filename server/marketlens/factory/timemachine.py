@@ -1,0 +1,167 @@
+"""타임머신 — 과거 어느 날에 서서 게임을 한다. 설계는 `docs/FACTORY.md` 의 4단계.
+
+**미래를 훔쳐보지 않는 것이 이 모드의 전부다.** 지금 게임과 똑같이 하되 시계만 과거에
+둔다. 그 시계 뒤의 봉이 한 줄이라도 화면에 새면 "그때 샀으면" 이 아니라 "답을 보고 샀으면" 이
+되어, 이기는 법만 가르치는 게임이 된다.
+
+- **보이는 봉은 시계 날짜까지**(`cut`). 일봉 `ts` 는 현지 달력 날짜를 UTC 자정으로 찍는다는
+  저장소 약속(`CLAUDE.md` 캔들 스키마) 위에서 날짜를 읽는다.
+- **주문은 다음 봉 시가에 체결한다**(`step`). 그날 종가를 보고 그 종가에 사면 본 값을 산 셈이다 —
+  백테스트 규칙(봉 i 판단 → 봉 i+1 시가)과 같다.
+- 시계는 **어제(KST)** 를 넘지 못한다. 오늘 봉은 아직 안 닫혔다.
+- 수익 계산·수수료·통화 규칙은 `game.trade` 를 그대로 쓴다. 두 벌이면 같은 매매가 두 모드에서
+  다른 손익을 낸다.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass, field
+from datetime import date, timedelta
+
+import pandas as pd
+
+from ..alerts import store as alerts
+from . import game
+
+MAX_YEARS = 7
+MAX_STEP = 31
+DAY_MS = 86_400_000
+
+
+class TimeError(ValueError):
+    """사람에게 그대로 보여 줄 문장."""
+
+
+@dataclass
+class Session:
+    origin: str                       # 시작한 날(YYYY-MM-DD)
+    clock: str                        # 지금 서 있는 날 — 이날 종가까지 보인다
+    wallet: game.Wallet = field(default_factory=game.Wallet)
+    pending: list[dict] = field(default_factory=list)
+
+
+def today_kst() -> date:
+    return pd.Timestamp.now(tz="Asia/Seoul").date()
+
+
+def bounds(today: date | None = None) -> tuple[str, str]:
+    """고를 수 있는 날의 범위. 끝은 어제 — 오늘 봉은 아직 안 닫혔다."""
+    today = today or today_kst()
+    latest = today - timedelta(days=1)
+    earliest = latest.replace(year=latest.year - MAX_YEARS)
+    return earliest.isoformat(), latest.isoformat()
+
+
+def path():
+    return alerts.FOLDER / "timemachine.json"
+
+
+def load() -> Session | None:
+    file = path()
+    if not file.exists():
+        return None
+    raw = json.loads(file.read_text(encoding="utf-8"))
+    w = raw.get("wallet", {})
+    wallet = game.Wallet(cash={**game.START_CASH, **w.get("cash", {})},
+                         holdings=[game.Holding(**h) for h in w.get("holdings", [])],
+                         log=w.get("log", []), started=w.get("started") or raw["origin"])
+    return Session(origin=raw["origin"], clock=raw["clock"], wallet=wallet,
+                   pending=raw.get("pending", []))
+
+
+def save(session: Session) -> None:
+    file = path()
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(asdict(session), ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def stop() -> None:
+    path().unlink(missing_ok=True)
+
+
+def start(day: str, today: date | None = None) -> Session:
+    lo, hi = bounds(today)
+    try:
+        date.fromisoformat(day)
+    except ValueError as exc:
+        raise TimeError("날짜를 YYYY-MM-DD 로") from exc
+    if not lo <= day <= hi:
+        raise TimeError(f"{lo} ~ {hi} 사이에서 고른다")
+    return Session(origin=day, clock=day, wallet=game.Wallet(started=day))
+
+
+def days_of(frame: pd.DataFrame) -> pd.Series:
+    """봉마다 그 봉의 달력 날짜(문자열). 저장소 약속상 일봉 ts 의 UTC 날짜가 곧 현지 날짜다."""
+    return pd.to_datetime(frame["ts"], unit="ms", utc=True).dt.strftime("%Y-%m-%d")
+
+
+def cut(frame: pd.DataFrame, clock: str) -> pd.DataFrame:
+    """시계 날짜까지의 봉만. **여기가 미래를 막는 유일한 자리다** — 시세를 내보내는 곳은 전부
+    이 함수를 지난 것만 쓴다."""
+    if frame is None or frame.empty:
+        return frame
+    return frame[days_of(frame) <= clock]
+
+
+def quote(frame: pd.DataFrame, clock: str, spark: int) -> dict:
+    seen = cut(frame, clock)
+    if seen is None or len(seen) < 2:
+        raise TimeError("그때는 아직 이 종목 데이터가 없다")
+    closes = [float(v) for v in seen["close"].tolist()]
+    last_day = days_of(seen.tail(1)).iloc[0]
+    return {"price": closes[-1], "prevClose": closes[-2], "spark": closes[-spark:], "asOf": last_day}
+
+
+def order(session: Session, provider: str, symbol: str, side: str, shares: float) -> dict:
+    """주문을 접수만 한다. 체결은 다음 봉 시가(`step`)."""
+    if provider not in game.TRADABLE:
+        raise TimeError(f"게임에서는 {provider} 시장을 쓰지 않는다")
+    if side not in ("buy", "sell"):
+        raise TimeError("사기·팔기 중 하나여야 한다")
+    if not shares or shares <= 0:
+        raise TimeError("수량은 0보다 커야 한다")
+    if side == "sell":
+        held = session.wallet.find(provider, symbol)
+        queued = sum(o["shares"] for o in session.pending
+                     if o["side"] == "sell" and o["provider"] == provider and o["symbol"] == symbol)
+        if not held or held.shares + 1e-12 < shares + queued:
+            raise TimeError("가진 것보다 많이 팔 수 없다(이미 넣은 팔기 주문 포함)")
+    entry = {"placed": session.clock, "provider": provider, "symbol": symbol,
+             "side": side, "shares": shares}
+    session.pending.append(entry)
+    return entry
+
+
+def step(session: Session, frames: dict[tuple[str, str], pd.DataFrame], days: int,
+         today: date | None = None) -> list[dict]:
+    """시계를 `days` 일 앞으로. 그 사이 첫 봉의 **시가**에 대기 주문을 넣은 순서대로 체결한다.
+    그 사이에 봉이 없는 종목(주말의 주식)은 주문이 그대로 기다린다. 돌려주는 것은 체결·거절 기록."""
+    if not 1 <= days <= MAX_STEP:
+        raise TimeError(f"한 번에 1~{MAX_STEP}일")
+    _, hi = bounds(today)
+    if session.clock >= hi:
+        raise TimeError("어제까지 왔다 — 더 가면 아직 안 닫힌 날이다")
+    new_clock = min((date.fromisoformat(session.clock) + timedelta(days=days)).isoformat(), hi)
+
+    done, waiting = [], []
+    for o in session.pending:
+        frame = frames.get((o["provider"], o["symbol"]))
+        bar = None
+        if frame is not None and not frame.empty:
+            d = days_of(frame)
+            ahead = frame[(d > session.clock) & (d <= new_clock)]
+            if len(ahead):
+                bar = (days_of(ahead.head(1)).iloc[0], float(ahead["open"].iloc[0]))
+        if bar is None:
+            waiting.append(o)
+            continue
+        day, price = bar
+        try:
+            entry = game.trade(session.wallet, o["provider"], o["symbol"], o["side"], o["shares"], price)
+            entry["at"] = day
+            done.append(entry)
+        except game.TradeError as exc:
+            done.append({**o, "at": day, "refused": str(exc)})
+    session.pending = waiting
+    session.clock = new_clock
+    return done

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, factory, positions as ledger } from "../api";
 import { formatPrice, pricePrecision } from "../price";
-import type { FactoryQuote, GameWallet, Position, RiskSize } from "../types";
+import type { FactoryQuote, GameWallet, Position, RiskSize, TimeFill, TimeState, TimeWallet } from "../types";
 import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
@@ -11,7 +11,7 @@ import { SPOTS, drawMap, weatherOf, type MapRegion } from "./map";
 import { H, MAX_LINES, OFFICE, PLATE, VAULTS, W, cell, drawScene, seedOf, type SceneState } from "./scene";
 import "./factory.css";
 
-type Mode = "real" | "game";
+type Mode = "real" | "game" | "time";
 type View = "map" | "factory";
 const WEATHER_WORDS = { sun: "맑음", cloud: "흐림", rain: "비" } as const;
 type Currency = "KRW" | "USD";
@@ -72,6 +72,8 @@ export default function FactoryApp() {
   const [region, setRegion] = useState<string>(() => localStorage.getItem("factory.region") || "all");
   // 실제 장부에는 시장이 없으므로 프로바이더 목록에서 잇는다(`info.market`).
   const [markets, setMarkets] = useState<Record<string, string>>({});
+  // 타임머신 판. 게임 지갑과 파일이 따로라(`timemachine.json`) 상태도 따로 든다.
+  const [time, setTime] = useState<TimeState | null>(null);
 
   useEffect(() => localStorage.setItem("factory.mode", mode), [mode]);
   useEffect(() => localStorage.setItem("factory.view", view), [view]);
@@ -83,8 +85,9 @@ export default function FactoryApp() {
 
   const reload = useCallback(async () => {
     try {
-      const [w, p] = await Promise.all([factory.wallet(), ledger.list()]);
+      const [w, p, t] = await Promise.all([factory.wallet(), ledger.list(), factory.tm.state()]);
       setWallet(w);
+      setTime(t);
       setReal(p.positions.filter((x) => x.status === "open"));
       setError(null);
     } catch (e) {
@@ -98,9 +101,15 @@ export default function FactoryApp() {
     return () => window.clearInterval(id);
   }, [reload]);
 
+  // 게임처럼 노는 판 — 게임 지갑이거나 타임머신 판. 실제 보유 모드에서는 없다.
+  const play: GameWallet | null = mode === "time" ? (time?.active ? time : null)
+    : mode === "game" ? wallet : null;
+  const clock = mode === "time" && time?.active ? time.clock : null;
+  const today = clock ? "그날" : "오늘";
+
   const items: Item[] = useMemo(() => {
-    if (mode === "game") {
-      return (wallet?.holdings ?? []).map((h) => ({
+    if (mode !== "real") {
+      return (play?.holdings ?? []).map((h) => ({
         provider: h.provider, symbol: h.symbol, shares: h.shares, cost: h.avg, currency: h.currency,
         market: h.market, ledgerAlert: false,
       }));
@@ -112,24 +121,28 @@ export default function FactoryApp() {
       cost: p.entry, currency: p.currency, market: markets[p.provider] ?? null,
       ledgerAlert: p.stopHitAt !== null,
     })).filter((i) => i.shares > 0);
-  }, [mode, wallet, real, markets]);
+  }, [mode, play, real, markets]);
 
-  const itemKeys = items.map(key).join(",");
+  // 타임머신 시세는 그 날짜까지 자른 값이라 지금 시세와 섞이면 안 된다 — 열쇠에 날짜를 붙인다.
+  const qk = (i: { provider: string; symbol: string }) => (clock ? `${clock}|` : "") + key(i);
+  const itemKeys = items.map(qk).join(",");
   useEffect(() => {
     if (!items.length) return;
     let alive = true;
-    const pull = () => factory.quotes(items).then((r) => {
+    const fetch = clock ? factory.tm.quotes : factory.quotes;
+    const pull = () => fetch(items).then((r) => {
       if (!alive) return;
-      setQuotes((old) => ({ ...old, ...Object.fromEntries(r.quotes.map((q) => [key(q), q])) }));
+      setQuotes((old) => ({ ...old, ...Object.fromEntries(r.quotes.map((q) => [qk(q), q])) }));
     }).catch(() => undefined);
     pull();
-    const id = window.setInterval(pull, REFRESH_MS);
+    // 지난 날은 안 바뀐다. 다시 받을 일은 시계가 움직일 때뿐이다.
+    const id = clock ? undefined : window.setInterval(pull, REFRESH_MS);
     return () => { alive = false; window.clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemKeys]);
 
   const lines: Line[] = useMemo(() => items.map((i) => {
-    const q = quotes[key(i)] ?? null;
+    const q = quotes[qk(i)] ?? null;
     const price = q?.price ?? null;
     return {
       ...i, quote: q, label: labelOf(q, i.symbol),
@@ -137,7 +150,9 @@ export default function FactoryApp() {
       changePct: price !== null && q?.prevClose ? (price / q.prevClose - 1) * 100 : null,
       pnlPct: price !== null && i.cost ? (price / i.cost - 1) * 100 : null,
     };
-  }).sort((a, b) => (b.value ?? 0) - (a.value ?? 0)), [items, quotes]);
+  }).sort((a, b) => (b.value ?? 0) - (a.value ?? 0)),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [items, quotes, clock]);
 
   const regions = wallet?.regions ?? [];
   const here = regions.find((r) => r.id === region && r.market);
@@ -161,19 +176,20 @@ export default function FactoryApp() {
     const mine = lines.filter((l) => l.currency === cur);
     const held = mine.reduce((s, l) => s + (l.value ?? l.cost * l.shares), 0);
     const cost = mine.reduce((s, l) => s + l.cost * l.shares, 0);
-    if (mode === "game" && wallet) {
+    if (play) {
       // 게임 판은 서버가 잰 값 그대로 — 등급과 같은 자로 잰다. 꾸미기에 쓴 돈도 공장 가치다.
-      const s = wallet.standing.byCurrency[cur];
-      const cash = wallet.cash[cur] ?? 0;
+      const s = play.standing.byCurrency[cur];
+      const cash = play.cash[cur] ?? 0;
       return { cur, held: s?.held ?? held, cash, total: cash + (s?.held ?? held) + (s?.decor ?? 0),
-               growth: s?.growth ?? null, count: mine.length, start: wallet.startCash[cur] ?? 0 };
+               growth: s?.growth ?? null, count: mine.length, start: play.startCash[cur] ?? 0 };
     }
     const growth = cost ? (held / cost - 1) * 100 : null;
     return { cur, held, cash: null as number | null, total: held, growth, count: mine.length, start: cost };
-  }), [lines, mode, wallet]);
+  }), [lines, play]);
 
   // 공장 등급은 서버가 잰다(`game.standing`). 실제 모드에서도 같은 공장이라 같은 등급이다.
-  const grade = wallet?.standing.grade ?? 1;
+  // 타임머신은 자기 판의 등급을 쓴다 — 과거에서 번 것이 지금 공장 등급을 올리면 안 된다.
+  const grade = (mode === "time" ? play : wallet)?.standing.grade ?? 1;
 
   const scene: SceneState = {
     lines: shown.map((l) => ({
@@ -183,7 +199,7 @@ export default function FactoryApp() {
       alert: l.ledgerAlert || (l.changePct !== null && l.changePct <= -5),
     })),
     grade,
-    decor: wallet?.decor ?? [],
+    decor: mode === "time" ? [] : wallet?.decor ?? [],
     cashRatio: Object.fromEntries(boards.map((b) => [b.cur,
       b.cash === null || b.total <= 0 ? null : b.cash / b.total])),
   };
@@ -238,7 +254,9 @@ export default function FactoryApp() {
         <div className="seg">
           <button data-active={mode === "real"} onClick={() => setMode("real")}>실제 보유</button>
           <button data-active={mode === "game"} onClick={() => setMode("game")}>게임</button>
+          <button data-active={mode === "time"} onClick={() => setMode("time")}>타임머신</button>
         </div>
+        {clock && <span className="grade clock" title="이날 종가까지만 보인다">{clock} {weekday(clock)}</span>}
         <div className="seg">
           <button data-active={view === "map"} onClick={() => setView("map")}>지도</button>
           <button data-active={view === "factory"} onClick={() => setView("factory")}>공장</button>
@@ -279,7 +297,7 @@ export default function FactoryApp() {
                 </span>
                 <span>
                   {r.market ? (m.count ? `${r.building} ${m.count}라인 ` : "아직 산 게 없다") : "데이터가 생기면 열린다"}
-                  {avg !== null && <i className={tone(avg)}>오늘 {pct(avg)}</i>}
+                  {avg !== null && <i className={tone(avg)}>{today} {pct(avg)}</i>}
                 </span>
               </button>
             );
@@ -293,7 +311,7 @@ export default function FactoryApp() {
                 {/* 두 줄만. 세 줄이면 아래 기계와 작업자를 가린다. */}
                 <span className="head">
                   <span className="name">{l.label}</span>
-                  <span className="dim">오늘 <i className={tone(l.changePct)}>{pct(l.changePct)}</i></span>
+                  <span className="dim">{today} <i className={tone(l.changePct)}>{pct(l.changePct)}</i></span>
                 </span>
                 <span>
                   {l.value === null ? (l.quote?.error ? "시세 없음" : "…") : money(l.value, l.currency, true)}{" "}
@@ -306,7 +324,7 @@ export default function FactoryApp() {
             const c = cell(shown.length + j);
             return (
               <span key={`empty-${j}`} className="lab empty" style={at(c.x + PLATE.dx + 3, c.y + PLATE.dy + 4, PLATE.w - 6)}>
-                {j === 0 ? (mode === "game" ? "빈 라인 — 오른쪽에서 사면 돈다" : "빈 라인") : "빈 라인"}
+                {j === 0 ? (play ? "빈 라인 — 오른쪽에서 사면 돈다" : "빈 라인") : "빈 라인"}
               </span>
             );
           })}
@@ -314,7 +332,7 @@ export default function FactoryApp() {
 
           {view === "factory" && boards.map((b, i) => (
             <div key={b.cur} className="lab board" style={at(OFFICE.x + 6 + i * 79, OFFICE.y + 7, 71)}>
-              <span>{b.cur === "KRW" ? "원화" : "달러"} · {mode === "game" ? "공장 가치" : "평가액"}</span>
+              <span>{b.cur === "KRW" ? "원화" : "달러"} · {play ? "공장 가치" : "평가액"}</span>
               <b>{money(b.total, b.cur, true)}</b>
               <i className={tone(b.growth)}>{b.count || b.cash ? pct(b.growth) : "—"}</i>
             </div>
@@ -332,9 +350,16 @@ export default function FactoryApp() {
         </div>
 
         <aside className="factory-side">
-          {mode === "game" && wallet
-            ? <GamePanel wallet={wallet} lines={lines} onWallet={setWallet} />
-            : <RealPanel lines={lines} />}
+          {mode === "time" && time && <TimePanel time={time} onTime={setTime} boards={boards} />}
+          {mode === "time" && time?.active && (
+            <GamePanel wallet={time} lines={lines} tm onWallet={(w) => setTime(w as TimeWallet)}
+                       onReset={async () => setTime(await factory.tm.stop())} />
+          )}
+          {mode === "game" && wallet && (
+            <GamePanel wallet={wallet} lines={lines} onWallet={setWallet}
+                       onReset={async () => setWallet(await factory.reset())} />
+          )}
+          {mode === "real" && <RealPanel lines={lines} />}
         </aside>
       </div>
     </div>
@@ -362,9 +387,13 @@ function RealPanel({ lines }: { lines: Line[] }) {
 
 interface Pick { provider: string; symbol: string; label: string }
 
-function GamePanel({ wallet, lines, onWallet }: {
+function GamePanel({ wallet, lines, onWallet, onReset, tm = false }: {
   wallet: GameWallet; lines: Line[]; onWallet: (w: GameWallet) => void;
+  onReset: () => Promise<void>;
+  /** 타임머신 판. 주문은 접수만 되고 다음 날 시가에 체결된다. */
+  tm?: boolean;
 }) {
+  const clock = tm ? (wallet as TimeWallet).clock : null;
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Pick[]>([]);
   const [pick, setPick] = useState<Pick | null>(null);
@@ -392,8 +421,9 @@ function GamePanel({ wallet, lines, onWallet }: {
   useEffect(() => {
     setQuote(null);
     if (!pick) return;
-    factory.quotes([pick]).then((r) => setQuote(r.quotes[0] ?? null)).catch(() => undefined);
-  }, [pick]);
+    (clock ? factory.tm.quotes : factory.quotes)([pick])
+      .then((r) => setQuote(r.quotes[0] ?? null)).catch(() => undefined);
+  }, [pick, clock]);
 
   const cur = (quote?.currency ?? "KRW") as Currency;
   const cash = wallet.cash[cur] ?? 0;
@@ -404,15 +434,23 @@ function GamePanel({ wallet, lines, onWallet }: {
   const [size, setSize] = useState<RiskSize | null>(null);
   useEffect(() => {
     setSize(null);
-    if (!pick || !price || capital <= 0) return;
+    // 타임머신에서는 안 낸다 — 손절폭(ATR)을 **지금** 시세로 재므로 그날에는 없던 정보다.
+    if (tm || !pick || !price || capital <= 0) return;
     ledger.size(pick.provider, pick.symbol, capital, price).then(setSize).catch(() => setSize(null));
-  }, [pick, price, capital]);
+  }, [tm, pick, price, capital]);
 
   const trade = async (target: Pick, side: "buy" | "sell", n: number) => {
     if (!(n > 0)) return;
     setBusy(true);
     setNote(null);
     try {
+      if (tm) {
+        const r = await factory.tm.order({ provider: target.provider, symbol: target.symbol, side, shares: n });
+        onWallet(r.wallet);
+        setNote(`${side === "buy" ? "사기" : "팔기"} 주문 접수 · ${target.label.split(" · ")[0]} ${Math.round(n * 1e4) / 1e4} — 다음 날 시가에 체결된다`);
+        setShares("");
+        return;
+      }
       const r = await factory.trade({ provider: target.provider, symbol: target.symbol, side, shares: n });
       onWallet(r.wallet);
       const t = r.trade;
@@ -449,7 +487,7 @@ function GamePanel({ wallet, lines, onWallet }: {
           <div className="ticket">
             <div className="row"><b>{pick.label}</b></div>
             <div className="row">
-              <span className="dim">지금</span>
+              <span className="dim">{clock ? `${clock} 종가` : "지금"}</span>
               <span>{price === null ? (quote?.error ? "시세 없음" : "…") : formatPrice(price, precision)}</span>
             </div>
             <div className="row"><span className="dim">쓸 수 있는 현금</span><span>{money(cash, cur)}</span></div>
@@ -471,8 +509,10 @@ function GamePanel({ wallet, lines, onWallet }: {
               <div className="dim">약 {money(Number(shares) * price, cur)} (수수료 {(wallet.fee * 100).toFixed(2)}% 별도)</div>
             )}
             <button className="primary" disabled={busy || !price || !(Number(shares) > 0)}
-                    onClick={() => trade(pick, "buy", Number(shares))}>사기</button>
-            <div className="dim">체결가는 누르는 순간의 시세다 — 위에 보이는 값과 조금 다를 수 있다.</div>
+                    onClick={() => trade(pick, "buy", Number(shares))}>{tm ? "사기 주문" : "사기"}</button>
+            <div className="dim">{tm
+              ? "본 종가에 사면 답을 보고 사는 셈이라, 다음 날 시가에 체결한다. 현금은 그때 다시 잰다."
+              : "체결가는 누르는 순간의 시세다 — 위에 보이는 값과 조금 다를 수 있다."}</div>
           </div>
         )}
         {note && <div className="note">{note}</div>}
@@ -498,7 +538,7 @@ function GamePanel({ wallet, lines, onWallet }: {
         ))}
       </div>
 
-      <Shop wallet={wallet} onWallet={onWallet} />
+      {!tm && <Shop wallet={wallet} onWallet={onWallet} />}
 
       {wallet.log.length > 0 && (
         <div className="card">
@@ -515,13 +555,123 @@ function GamePanel({ wallet, lines, onWallet }: {
       <div className="card">
         <button className={confirmReset ? "danger" : ""} onClick={async () => {
           if (!confirmReset) { setConfirmReset(true); return; }
-          onWallet(await factory.reset());
+          await onReset();
           setConfirmReset(false);
         }} onBlur={() => setConfirmReset(false)}>
-          {confirmReset ? "한 번 더 누르면 처음부터" : "게임 처음부터"}
+          {confirmReset ? (tm ? "한 번 더 누르면 현재로 돌아온다" : "한 번 더 누르면 처음부터")
+            : (tm ? "타임머신 끝내기" : "게임 처음부터")}
         </button>
       </div>
     </>
+  );
+}
+
+const WEEKDAYS = "일월화수목금토";
+function weekday(day: string): string {
+  return `(${WEEKDAYS[new Date(`${day}T00:00:00`).getDay()]})`;
+}
+
+function shiftYears(day: string, years: number): string {
+  const d = new Date(`${day}T00:00:00`);
+  d.setFullYear(d.getFullYear() - years);
+  return d.toISOString().slice(0, 10);
+}
+
+/** 이름이 붙은 출발점. 날짜는 확실한 것만 — 시장이 실제로 꺾인 날이다. */
+const MOMENTS = [
+  { day: "2020-02-19", label: "코로나 폭락 직전" },
+  { day: "2022-01-03", label: "2022 하락장 시작" },
+];
+
+/** 타임머신 조종석 — 출발, 시계 넘기기, 대기 주문. */
+function TimePanel({ time, onTime, boards }: {
+  time: TimeState; onTime: (t: TimeState) => void;
+  boards: Array<{ cur: Currency; growth: number | null }>;
+}) {
+  const [day, setDay] = useState(() => shiftYears(time.maxClock, 1));
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [fills, setFills] = useState<TimeFill[]>([]);
+
+  const run = async (job: () => Promise<void>) => {
+    setBusy(true);
+    setNote(null);
+    try { await job(); } catch (e) { setNote(String((e as Error).message ?? e)); } finally { setBusy(false); }
+  };
+
+  if (!time.active) {
+    const presets = [
+      { day: shiftYears(time.maxClock, 1), label: "1년 전" },
+      { day: shiftYears(time.maxClock, 3), label: "3년 전" },
+      ...MOMENTS,
+    ].filter((p) => p.day >= time.minClock && p.day <= time.maxClock);
+    return (
+      <div className="card">
+        <h3>타임머신</h3>
+        <p className="dim">
+          과거 어느 날에 서서 같은 게임을 한다. <b>그날 뒤는 안 보인다.</b> 시계를 하루·일주일씩
+          넘기면 그 사이의 시세가 열린다. 실제 장부와 지금 게임 지갑은 건드리지 않는다.
+        </p>
+        <div className="seg presets">
+          {presets.map((p) => (
+            <button key={p.day} data-active={day === p.day} onClick={() => setDay(p.day)}>{p.label}</button>
+          ))}
+        </div>
+        <input type="date" value={day} min={time.minClock} max={time.maxClock}
+               onChange={(e) => setDay(e.target.value)} />
+        <button className="primary" disabled={busy || !day}
+                onClick={() => run(async () => onTime(await factory.tm.start(day)))}>
+          {day} 로 출발
+        </button>
+        {note && <div className="note">{note}</div>}
+      </div>
+    );
+  }
+
+  const elapsed = Math.round((Date.parse(time.clock) - Date.parse(time.origin)) / 86_400_000);
+  const atEnd = time.clock >= time.maxClock;
+  const step = (days: number) => run(async () => {
+    const r = await factory.tm.step(days);
+    onTime(r.wallet);
+    setFills(r.done);
+  });
+  return (
+    <div className="card">
+      <h3>타임머신 · {time.clock} {weekday(time.clock)}</h3>
+      <p className="dim">{time.origin} 출발 · {elapsed}일째. 이날 종가까지만 보인다.</p>
+      <div className="seg">
+        {[[1, "하루"], [7, "일주일"], [30, "한 달"]].map(([n, label]) => (
+          <button key={n} disabled={busy || atEnd} onClick={() => step(n as number)}>{label} ▶</button>
+        ))}
+      </div>
+      {atEnd && (
+        <p>
+          어제까지 왔다. {boards.map((b) => `${b.cur === "KRW" ? "원화" : "달러"} ${pct(b.growth)}`).join(" · ")}
+          {" "}— 끝내면 현재로 돌아온다.
+        </p>
+      )}
+      {time.pending.length > 0 && (
+        <>
+          <div className="row"><b>기다리는 주문</b>
+            <button disabled={busy} onClick={() => run(async () => onTime(await factory.tm.cancel()))}>전부 취소</button>
+          </div>
+          {time.pending.map((o, i) => (
+            <div key={i} className="row dim">
+              <span>{o.side === "buy" ? "사기" : "팔기"} {o.name ?? o.ticker} {Math.round(o.shares * 1e4) / 1e4}</span>
+              <span>{o.placed} 접수</span>
+            </div>
+          ))}
+        </>
+      )}
+      {fills.map((f, i) => (
+        <div key={i} className="row dim">
+          <span>{f.at} 시가 · {f.side === "buy" ? "산" : "판"} {f.symbol} {Math.round(f.shares * 1e4) / 1e4}</span>
+          {f.refused ? <i className="down">{f.refused}</i>
+            : <span>{formatPrice(f.price, pricePrecision([f.price]))}</span>}
+        </div>
+      ))}
+      {note && <div className="note">{note}</div>}
+    </div>
   );
 }
 

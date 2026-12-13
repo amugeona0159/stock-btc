@@ -825,6 +825,24 @@ export interface GameWallet {
   log: GameTrade[];
 }
 
+/** 타임머신 주문 — 다음 봉 시가에 체결될 때까지 기다린다. */
+export interface TimeOrder {
+  placed: string; provider: string; symbol: string; side: "buy" | "sell"; shares: number;
+  name: string | null; ticker: string;
+}
+
+/** 타임머신 판(`factory/timemachine.py`). 게임 지갑과 같은 모양에 시계가 붙는다. */
+export interface TimeWallet extends GameWallet {
+  active: true;
+  origin: string;
+  clock: string;
+  minClock: string;
+  maxClock: string;
+  pending: TimeOrder[];
+}
+export type TimeState = TimeWallet | { active: false; minClock: string; maxClock: string };
+export type TimeFill = GameTrade & { refused?: string };
+
 /** 위험 기준 수량(`positions/plan.py: risk_size`). */
 export interface RiskSize {
   price: number;

@@ -285,4 +285,20 @@ export const factory = {
   decor: (id: string) =>
     post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(
       "/api/factory/decor", { id }),
+  /** 타임머신. 시세는 **시계 날짜까지 자른 것**만 온다 — 뒤를 받을 길이 없다. */
+  tm: {
+    state: () => get<import("./types").TimeState>("/api/factory/tm"),
+    start: (date: string) => post<import("./types").TimeState>("/api/factory/tm/start", { date }),
+    quotes: (items: Array<{ provider: string; symbol: string }>) =>
+      get<{ quotes: import("./types").FactoryQuote[] }>(
+        `/api/factory/tm/quotes?items=${encodeURIComponent(
+          items.map((i) => `${i.provider}:${i.symbol}`).join(","))}`),
+    order: (body: { provider: string; symbol: string; side: "buy" | "sell"; shares: number }) =>
+      post<{ wallet: import("./types").TimeWallet }>("/api/factory/tm/order", body),
+    cancel: () => post<import("./types").TimeState>("/api/factory/tm/cancel", {}),
+    step: (days: number) =>
+      post<{ done: import("./types").TimeFill[]; wallet: import("./types").TimeWallet }>(
+        "/api/factory/tm/step", { days }),
+    stop: () => post<import("./types").TimeState>("/api/factory/tm/stop", {}),
+  },
 };
