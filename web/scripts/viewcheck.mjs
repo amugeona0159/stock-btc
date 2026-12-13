@@ -190,17 +190,21 @@ try {
       await page.goto(PAGE, { waitUntil: "domcontentloaded", timeout: 120000 });
       await page.locator(".solo-full canvas").waitFor({ timeout: 30000 });
       await page.waitForTimeout(3000);
-      const seen = new Set();
-      // 1.2초 동안 12번 — 짧게 재면 그 사이 들어온 시세 한 번에도 판정이 흔들린다
-      for (let k = 0; k < 12; k++) {
-        seen.add(await page.evaluate(() => document.querySelector(".solo-full canvas").toDataURL().slice(-200)));
-        await page.waitForTimeout(100);
-      }
+      // 화면 안에서 3초 동안 40ms 마다 — 바뀐 횟수를 정확히 센다(밖에서 꺼내 오면 꺼내는 시간만큼 창이 늘어난다)
+      const changes = await page.evaluate(async () => {
+        const c = document.querySelector(".solo-full canvas"); let last = "", n = 0; const t0 = performance.now();
+        while (performance.now() - t0 < 3000) {
+          const d = c.toDataURL(); if (d !== last) { n += 1; last = d; }
+          await new Promise((r) => setTimeout(r, 40));
+        }
+        return n;
+      });
       await ctx.close();
-      return seen.size;
+      return changes;
     };
     const slow = await frames("reduce"), normal = await frames("no-preference");
-    return [slow <= 6 && normal >= 9 && slow * 2 <= normal, `1.2초 동안 다른 그림 수 — 움직임 줄이기 ${slow} · 보통 ${normal}`];
+    // 0.5초 한 칸이면 3초에 6~7번(+ 데이터 한 번). 초침이 진짜 시각으로 돌던 때는 11번쯤이었다.
+    return [slow <= 8 && normal >= 30, `3초 동안 그림이 바뀐 횟수 — 움직임 줄이기 ${slow} · 보통 ${normal}`];
   });
   // V12 — 내 가격 알림이 닿으면 미니가 깜빡이고 띠가 뜬다. 확인하면 사라지고 새로고침해도 다시 안 뜬다.
   //       실제 알림 기록(fired.jsonl)은 지우지 않는 기록이라 건드리지 않고, 맥박 응답에만 사건을 끼운다.

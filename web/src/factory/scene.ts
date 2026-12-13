@@ -203,7 +203,8 @@ function backdrop(ctx: CanvasRenderingContext2D, L: Layout, grade: number, decor
   };
   hand(3, ((now.getHours() % 12) + now.getMinutes() / 60) / 12, PAL.frame);
   hand(5, now.getMinutes() / 60, PAL.frame);
-  hand(5, (now.getSeconds() + (t % 1)) / 60, PAL.red);
+  // 초침은 그림 시계(t)가 아니라 진짜 시각으로 돈다 — '움직임 줄이기' 면 빼야 그림이 0.5초 한 칸을 지킨다.
+  if (!REDUCE?.matches) hand(5, (now.getSeconds() + (t % 1)) / 60, PAL.red);
 
   // 바닥: 판자
   rect(ctx, PAL.frame, HALL.x - 2, HALL.y - 2, HALL.w + 4, HALL.h + 4);
