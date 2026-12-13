@@ -65,6 +65,7 @@ class Wallet:
     log: list[dict] = field(default_factory=list)
     started: str = field(default_factory=lambda: _now())
     decor: list[str] = field(default_factory=list)
+    builds: list[str] = field(default_factory=list)
 
     def find(self, provider: str, symbol: str) -> Holding | None:
         return next((h for h in self.holdings
@@ -91,6 +92,7 @@ def load() -> Wallet:
         log=raw.get("log", []),
         started=raw.get("started") or _now(),
         decor=[d for d in raw.get("decor", []) if any(i["id"] == d for i in SHOP)],
+        builds=[b for b in raw.get("builds", []) if any(i["id"] == b for i in BUILDS)],
     )
 
 
@@ -185,7 +187,7 @@ def standing(wallet: Wallet, prices: dict[tuple[str, str], float]) -> dict:
     for cur, start in START_CASH.items():
         held = sum(h.shares * prices.get((h.provider, h.symbol), h.avg)
                    for h in wallet.holdings if h.currency == cur)
-        decor = decor_value(wallet) if cur == SHOP_CURRENCY else 0.0
+        decor = (decor_value(wallet) if cur == SHOP_CURRENCY else 0.0) + build_value(wallet, cur)
         total = wallet.cash[cur] + held + decor
         by[cur] = {"held": held, "decor": decor, "growth": (total / start - 1) * 100}
     # 등급은 **쓰고 있는 통화**의 평균이다. 손도 안 댄 통화(0%)까지 넣으면 통화를 하나 더
@@ -211,3 +213,58 @@ REGIONS: tuple[dict, ...] = (
     {"id": "newyork", "name": "뉴욕 지사", "market": "us", "building": "빌딩", "currency": "USD"},
     {"id": "tokyo", "name": "도쿄 지점", "market": "jp", "building": "타워", "currency": "JPY"},
 )
+
+
+
+# 지역 건물. 지역마다 세 단계, **그 지역 통화로** 짓는다 — 달러·엔화 현금에 쓸 곳이 생긴다.
+# 꾸미기와 같은 규칙: 돈을 벌어 주지 않고, 쓴 돈은 공장 가치에 다시 더한다(짓는다고 등급이 안 깎인다).
+# 열리는 조건은 **공장 등급**이다. 매매 횟수로 열지 않는다 — 많이 사고팔수록 보상하면 게임이
+# 과매매를 가르친다(docs/ANALYSIS.md 의 로빈후드 사례). 값은 시작 현금의 10%·20%·40%.
+BUILDS: tuple[dict, ...] = (
+    {"id": "seoul-1", "region": "seoul", "level": 1, "name": "공장 2층", "price": 1_000_000, "grade": 2},
+    {"id": "seoul-2", "region": "seoul", "level": 2, "name": "물류 창고", "price": 2_000_000, "grade": 3},
+    {"id": "seoul-3", "region": "seoul", "level": 3, "name": "본사 빌딩", "price": 4_000_000, "grade": 5},
+    {"id": "crypto-1", "region": "crypto", "level": 1, "name": "채굴기 증설", "price": 1_000_000, "grade": 2},
+    {"id": "crypto-2", "region": "crypto", "level": 2, "name": "태양광 패널", "price": 2_000_000, "grade": 3},
+    {"id": "crypto-3", "region": "crypto", "level": 3, "name": "등대", "price": 4_000_000, "grade": 5},
+    {"id": "newyork-1", "region": "newyork", "level": 1, "name": "옥상 정원", "price": 700, "grade": 2},
+    {"id": "newyork-2", "region": "newyork", "level": 2, "name": "전광판", "price": 1_400, "grade": 3},
+    {"id": "newyork-3", "region": "newyork", "level": 3, "name": "마천루", "price": 2_800, "grade": 5},
+    {"id": "tokyo-1", "region": "tokyo", "level": 1, "name": "골목 식당", "price": 100_000, "grade": 2},
+    {"id": "tokyo-2", "region": "tokyo", "level": 2, "name": "벚꽃길", "price": 200_000, "grade": 3},
+    {"id": "tokyo-3", "region": "tokyo", "level": 3, "name": "고속철 역", "price": 400_000, "grade": 5},
+)
+
+
+def build_currency(item: dict) -> str:
+    return next(r["currency"] for r in REGIONS if r["id"] == item["region"])
+
+
+def build_value(wallet: Wallet, cur: str) -> float:
+    return sum(i["price"] for i in BUILDS if i["id"] in wallet.builds and build_currency(i) == cur)
+
+
+def region_level(wallet: Wallet, region: str) -> int:
+    return max((i["level"] for i in BUILDS if i["region"] == region and i["id"] in wallet.builds),
+               default=0)
+
+
+def buy_build(wallet: Wallet, build_id: str, grade: int) -> dict:
+    item = next((i for i in BUILDS if i["id"] == build_id), None)
+    if item is None:
+        raise TradeError("없는 건물이다")
+    if build_id in wallet.builds:
+        raise TradeError("이미 지었다")
+    if region_level(wallet, item["region"]) != item["level"] - 1:
+        raise TradeError("앞 단계부터 지어야 한다")
+    if grade < item["grade"]:
+        raise TradeError(f"공장 Lv.{item['grade']} 부터 지을 수 있다")
+    cur = build_currency(item)
+    if item["price"] > wallet.cash[cur] + 1e-9:
+        raise TradeError("현금이 모자란다")
+    wallet.cash[cur] -= item["price"]
+    wallet.builds.append(build_id)
+    entry = {"at": _now(), "side": "decor", "provider": "", "symbol": item["name"],
+             "shares": 1, "price": item["price"], "fee": 0.0, "currency": cur, "gain": None}
+    wallet.log = [entry, *wallet.log][:LOG_LIMIT]
+    return entry

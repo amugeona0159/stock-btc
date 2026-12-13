@@ -181,3 +181,35 @@ def test_japan_search_keeps_only_tokyo_listings(monkeypatch):
     monkeypatch.setattr(yahoo.YahooProvider, "search", world)
     found = asyncio.run(get_provider("yahoo_jp").search("toyota"))
     assert [r["symbol"] for r in found] == ["7203.T"]
+
+
+def test_buildings_go_in_order_in_the_region_currency_and_keep_the_grade():
+    w = game.Wallet()
+    with pytest.raises(game.TradeError, match="앞 단계"):
+        game.buy_build(w, "newyork-2", 10)
+    with pytest.raises(game.TradeError, match="Lv.2"):
+        game.buy_build(w, "newyork-1", 1)
+    before = game.standing(w, {})["grade"]
+    game.buy_build(w, "newyork-1", 2)
+    assert w.cash["USD"] == game.START_CASH["USD"] - 700 and w.cash["KRW"] == game.START_CASH["KRW"]
+    after = game.standing(w, {})
+    assert after["byCurrency"]["USD"]["growth"] == pytest.approx(0) and after["grade"] == before
+    assert game.region_level(w, "newyork") == 1
+    with pytest.raises(game.TradeError, match="이미"):
+        game.buy_build(w, "newyork-1", 2)
+
+
+def test_every_region_has_three_buildings():
+    for r in game.REGIONS:
+        levels = sorted(b["level"] for b in game.BUILDS if b["region"] == r["id"])
+        assert levels == [1, 2, 3], r["id"]
+
+
+def test_build_api_checks_the_grade_on_the_server(monkeypatch):
+    async def no_prices(pairs):
+        return {}
+
+    monkeypatch.setattr(factory_api.quotes, "last_prices", no_prices)
+    res = TestClient(app).post("/api/factory/build", json={"id": "seoul-1", "grade": 9})
+    assert res.status_code == 400 and "Lv.2" in res.json()["detail"]
+

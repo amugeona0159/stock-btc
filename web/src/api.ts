@@ -282,6 +282,9 @@ export const factory = {
     post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(
       "/api/factory/trade", body),
   reset: () => post<import("./types").GameWallet>("/api/factory/reset", {}),
+  build: (id: string) =>
+    post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(
+      "/api/factory/build", { id }),
   decor: (id: string) =>
     post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(
       "/api/factory/decor", { id }),

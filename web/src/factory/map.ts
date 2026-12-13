@@ -7,6 +7,8 @@ export type Weather = "sun" | "cloud" | "rain" | null;
 export interface MapRegion {
   id: string;
   open: boolean;
+  /** 지은 건물 단계(0~3). */
+  level: number;
   weather: Weather;
   /** 보유 종목 수. 0 이면 빈 땅(공사 표지). */
   count: number;
@@ -194,6 +196,108 @@ function boat(ctx: CanvasRenderingContext2D, t: number) {
   rect(ctx, RAMP.sky[3], x - 2 + (right ? -2 : 14), y + 2, 2, 1);
 }
 
+/** 지역 건물 — 단계마다 하나씩 더한다. 자리는 각 지역 기본 건물 기준. */
+function builds(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, level: number, t: number) {
+  if (id === "seoul") {
+    if (level >= 1) {        // 공장 2층 — 굴뚝 왼쪽
+      rect(ctx, PAL.frame, x - 1, y, 42, 10);
+      rect(ctx, RAMP.wall[1], x, y + 1, 40, 9);
+      rect(ctx, RAMP.wall[2], x, y + 1, 40, 1);
+      for (let k = 0; k < 3; k++) rect(ctx, RAMP.sky[2], x + 4 + k * 13, y + 4, 7, 4);
+    }
+    if (level >= 2) {        // 물류 창고 — 오른쪽
+      rect(ctx, PAL.shadow, x + 68, y + 38, 26, 3);
+      rect(ctx, PAL.frame, x + 65, y + 19, 28, 20);
+      rect(ctx, RAMP.metal[2], x + 66, y + 20, 26, 18);
+      rect(ctx, RAMP.metal[3], x + 66, y + 20, 26, 1);
+      for (let k = 0; k < 5; k++) rect(ctx, RAMP.metal[1], x + 70, y + 26 + k * 2, 18, 1);
+    }
+    if (level >= 3) {        // 본사 빌딩 — 왼쪽 뒤로 높게
+      rect(ctx, PAL.shadow, x - 26, y + 38, 20, 3);
+      rect(ctx, PAL.frame, x - 29, y - 21, 22, 60);
+      rect(ctx, RAMP.metal[3], x - 28, y - 20, 20, 58);
+      rect(ctx, RAMP.metal[4], x - 28, y - 20, 1, 58);
+      for (let wy = y - 16; wy < y + 34; wy += 5) {
+        for (let wx = x - 25; wx < x - 10; wx += 5) {
+          rect(ctx, (wx + wy + Math.floor(t / 4)) % 3 ? RAMP.sky[2] : RAMP.gold[3], wx, wy, 3, 3);
+        }
+      }
+    }
+  } else if (id === "crypto") {
+    if (level >= 1) {        // 채굴기 하나 더 — 왼쪽
+      rect(ctx, PAL.frame, x - 21, y - 1, 16, 25);
+      rect(ctx, RAMP.metal[1], x - 20, y, 14, 23);
+      for (let led = 0; led < 4; led++) {
+        const on = Math.floor(t * 4 + led + 5) % 3 !== 0;
+        rect(ctx, on ? RAMP.green[3] : RAMP.green[0], x - 17, y + 4 + led * 5, 2, 2);
+      }
+    }
+    if (level >= 2) {        // 태양광 — 앞줄
+      for (let k = 0; k < 3; k++) {
+        rect(ctx, PAL.frame, x - 2 + k * 14, y + 28, 12, 6);
+        rect(ctx, RAMP.sky[0], x - 1 + k * 14, y + 29, 10, 4);
+        rect(ctx, RAMP.sky[2], x - 1 + k * 14, y + 29, 10, 1);
+      }
+    }
+    if (level >= 3) {        // 등대 — 불빛이 돈다
+      const lx = x + 53, ly = y - 14;
+      rect(ctx, PAL.frame, lx - 1, ly, 8, 31);
+      for (let k = 0; k < 6; k++) rect(ctx, k % 2 ? RAMP.chalk[2] : RAMP.red[2], lx, ly + 6 + k * 4, 6, 4);
+      rect(ctx, RAMP.gold[2], lx + 1, ly + 1, 4, 4);
+      const beam = Math.floor(t * 2) % 2 ? 1 : -1;
+      rect(ctx, RAMP.gold[3], beam > 0 ? lx + 6 : lx - 10, ly + 2, 10, 1);
+    }
+  } else if (id === "newyork") {
+    const blocks: Array<[number, number, number]> = [[0, 40, 16], [18, 70, 20], [40, 54, 14], [56, 88, 18], [76, 46, 16]];
+    if (level >= 1) {        // 옥상 정원
+      for (const [dx, h, w] of blocks) {
+        rect(ctx, RAMP.green[2], x + dx, y + 100 - h - 3, w, 3);
+        rect(ctx, RAMP.green[3], x + dx + 2, y + 100 - h - 4, 3, 1);
+      }
+    }
+    if (level >= 2) {        // 전광판 — 글자 대신 흐르는 띠
+      rect(ctx, PAL.frame, x + 2, y + 104, 40, 12);
+      rect(ctx, RAMP.chalk[0], x + 3, y + 105, 38, 10);
+      for (let k = 0; k < 6; k++) {
+        const fx = x + 3 + ((k * 7 + Math.floor(t * 10)) % 38);
+        rect(ctx, k % 2 ? RAMP.green[3] : RAMP.gold[2], fx, y + 108 + (k % 3), 3, 2);
+      }
+    }
+    if (level >= 3) {        // 마천루 — 빌딩 숲 왼쪽 끝, 섬 위로 솟는다(오른쪽 위는 날씨 자리)
+      rect(ctx, PAL.shadow, x - 13, y + 100, 12, 2);
+      rect(ctx, PAL.frame, x - 16, y - 11, 14, 112);
+      rect(ctx, RAMP.metal[3], x - 15, y - 10, 12, 110);
+      rect(ctx, RAMP.metal[4], x - 15, y - 10, 1, 110);
+      for (let wy = y - 6; wy < y + 96; wy += 5) rect(ctx, (wy + Math.floor(t)) % 4 ? RAMP.sky[2] : RAMP.gold[3], x - 12, wy, 6, 2);
+      rect(ctx, RAMP.metal[3], x - 10, y - 18, 2, 7);
+      rect(ctx, Math.floor(t * 2) % 2 ? RAMP.red[3] : RAMP.red[1], x - 10, y - 19, 2, 1);
+    }
+  } else if (id === "tokyo") {
+    if (level >= 1) {        // 골목 식당 — 왼쪽 집에 붉은 천
+      rect(ctx, RAMP.red[2], x - 2, y + 24, 10, 3);
+      rect(ctx, RAMP.chalk[2], x + 2, y + 25, 2, 1);
+    }
+    if (level >= 2) {        // 벚꽃길
+      for (const tx of [x - 12, x + 44]) {
+        rect(ctx, RAMP.wood[1], tx + 3, y + 26, 2, 7);
+        rect(ctx, RAMP.bloom[1], tx, y + 20, 8, 6);
+        rect(ctx, RAMP.bloom[2], tx + 1, y + 20, 5, 2);
+        rect(ctx, RAMP.bloom[0], tx, y + 25, 8, 1);
+      }
+      const fall = (t * 6) % 14;
+      rect(ctx, RAMP.bloom[2], x - 8 + Math.round(Math.sin(t) * 3), y + 22 + fall, 1, 1);
+    }
+    if (level >= 3) {        // 고속철 — 섬 아래쪽 선로를 오간다
+      rect(ctx, RAMP.metal[1], x - 14, y + 34, 58, 1);
+      const run = (t * 12) % 70;
+      const tx = x - 14 + (run < 35 ? run : 70 - run);
+      rect(ctx, PAL.frame, tx - 1, y + 29, 18, 5);
+      rect(ctx, RAMP.chalk[2], tx, y + 30, 16, 3);
+      rect(ctx, RAMP.sky[1], tx + 2, y + 30, 12, 1);
+    }
+  }
+}
+
 export function drawMap(ctx: CanvasRenderingContext2D, regions: MapRegion[], t: number) {
   ctx.imageSmoothingEnabled = false;
   sea(ctx, t);
@@ -206,12 +310,13 @@ export function drawMap(ctx: CanvasRenderingContext2D, regions: MapRegion[], t: 
     const spot = SPOTS[r.id];
     if (!spot) continue;
     if (!r.open) { fog(ctx, spot.bx, spot.by, t); continue; }
-    if (r.count === 0) { construction(ctx, spot.bx, spot.by + 10); continue; }
+    if (r.count === 0 && r.level === 0) { construction(ctx, spot.bx, spot.by + 10); continue; }
     if (r.id === "seoul") factory(ctx, spot.bx, spot.by, t);
     else if (r.id === "crypto") rig(ctx, spot.bx, spot.by, t);
     else if (r.id === "newyork") towers(ctx, spot.bx, spot.by - 30, t);
     else if (r.id === "tokyo") tower(ctx, spot.bx, spot.by, t);
     else factory(ctx, spot.bx, spot.by, t);
+    builds(ctx, r.id, spot.bx, r.id === "newyork" ? spot.by - 30 : spot.by, r.level, t);
   }
   for (const r of regions) {
     const spot = SPOTS[r.id];

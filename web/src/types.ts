@@ -806,13 +806,21 @@ export interface GameStanding {
   step: number;
 }
 
+export interface BuildItem {
+  id: string; region: string; level: number; name: string; price: number; grade: number;
+  currency: "KRW" | "USD" | "JPY"; owned: boolean;
+}
+
 export interface GameWallet {
   standing: GameStanding;
   shop: ShopItem[];
   shopCurrency: "KRW" | "USD" | "JPY";
   decor: string[];
   /** 세계 지도의 지역(`game.REGIONS`). `market` 이 null 이면 준비 중. */
-  regions: Array<{ id: string; name: string; market: string | null; building: string; currency: string }>;
+  regions: Array<{ id: string; name: string; market: string | null; building: string; currency: string;
+                   level: number }>;
+  /** 지역 건물(`game.BUILDS`). 그 지역 통화로 짓는다. 타임머신에서는 빈 목록. */
+  builds: BuildItem[];
   cash: Record<string, number>;
   startCash: Record<string, number>;
   fee: number;

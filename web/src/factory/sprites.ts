@@ -15,6 +15,8 @@ export const RAMP = {
   sky: ["#2f4f7a", "#4f86b0", "#7fb7d9", "#d4ecf7"],
   skin: ["#a8644a", "#e0a47a", "#f6cfa3"],
   chalk: ["#16302a", "#1f4237", "#f4e9d0"],
+  // 벚꽃(도쿄 2단계). 어두운 쪽은 보라로, 밝은 쪽은 노랑으로 틀었다 — 다른 램프와 같은 규칙.
+  bloom: ["#8a3f6a", "#e0849f", "#fbd6d2"],
 };
 
 export const PAL: Record<string, string> = {

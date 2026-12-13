@@ -168,7 +168,7 @@ export default function FactoryApp() {
 
   const mapRegions: MapRegion[] = regions.map((r) => {
     const mine = lines.filter((l) => r.market && l.market === r.market);
-    return { id: r.id, open: r.market !== null, count: mine.length,
+    return { id: r.id, open: r.market !== null, count: mine.length, level: mode === "time" ? 0 : r.level ?? 0,
              weather: weatherOf(mine.map((l) => ({ change: l.changePct, value: l.value }))) };
   });
   const mapRef = useRef(mapRegions);
@@ -374,7 +374,7 @@ export default function FactoryApp() {
                        onReset={async () => setTime(await factory.tm.stop())} />
           )}
           {mode === "game" && wallet && (
-            <GamePanel wallet={wallet} lines={lines} onWallet={setWallet}
+            <GamePanel wallet={wallet} lines={lines} onWallet={setWallet} view={view}
                        onReset={async () => setWallet(await factory.reset())} />
           )}
           {mode === "real" && <RealPanel lines={lines} />}
@@ -405,8 +405,10 @@ function RealPanel({ lines }: { lines: Line[] }) {
 
 interface Pick { provider: string; symbol: string; label: string }
 
-function GamePanel({ wallet, lines, onWallet, onReset, tm = false }: {
+function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "factory" }: {
   wallet: GameWallet; lines: Line[]; onWallet: (w: GameWallet) => void;
+  /** 지도에서는 지역 건물, 공장에서는 꾸미기 상점을 낸다 — 보고 있는 곳에 놓일 물건. */
+  view?: View;
   onReset: () => Promise<void>;
   /** 타임머신 판. 주문은 접수만 되고 다음 날 시가에 체결된다. */
   tm?: boolean;
@@ -556,7 +558,8 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false }: {
         ))}
       </div>
 
-      {!tm && <Shop wallet={wallet} onWallet={onWallet} />}
+      {!tm && view === "map" && <Builds wallet={wallet} onWallet={onWallet} />}
+      {!tm && view === "factory" && <Shop wallet={wallet} onWallet={onWallet} />}
 
       {wallet.log.length > 0 && (
         <div className="card">
@@ -715,6 +718,56 @@ function Scorecard({ time, boards }: {
       {rows.some((r) => r.count === 0) && (
         <p className="dim">아무것도 안 산 통화는 현금 그대로(0%)로 잰다 — 시장이 내렸으면 그것도 앞선 것이다.</p>
       )}
+    </div>
+  );
+}
+
+/** 지역 건물. 목록·값·등급 제한은 서버(`game.BUILDS`)가 준다. 지역마다 **다음 한 단계**만 보인다. */
+function Builds({ wallet, onWallet }: { wallet: GameWallet; onWallet: (w: GameWallet) => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const grade = wallet.standing.grade;
+  const build = async (id: string) => {
+    setBusy(id);
+    setNote(null);
+    try {
+      const r = await factory.build(id);
+      onWallet(r.wallet);
+      setNote(`${r.trade.symbol} 을(를) 지었다`);
+    } catch (e) {
+      setNote(String((e as Error).message ?? e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="card">
+      <h3>지역 키우기</h3>
+      <p className="dim">
+        그 지역 통화로 짓는다. 건물은 돈을 벌어 주지 않지만 공장 가치에 남아 등급이 안 떨어진다.
+      </p>
+      {wallet.regions.filter((r) => r.market).map((r) => {
+        const mine = wallet.builds.filter((b) => b.region === r.id);
+        const next = mine.find((b) => !b.owned);
+        const cur = r.currency as Currency;
+        const locked = next ? grade < next.grade : false;
+        return (
+          <div key={r.id} className="row shop-item" data-locked={locked}>
+            <span>
+              <b>{r.name}</b>
+              <span className="dim"> · {r.level}/3{next ? ` · 다음 ${next.name}` : " · 다 지었다"}</span>
+            </span>
+            {!next ? <i className="up">완성</i>
+              : locked ? <span className="dim">Lv.{next.grade}</span>
+              : (
+                <button disabled={busy !== null || (wallet.cash[cur] ?? 0) < next.price} onClick={() => build(next.id)}>
+                  {money(next.price, cur, true)}
+                </button>
+              )}
+          </div>
+        );
+      })}
+      {note && <div className="note">{note}</div>}
     </div>
   );
 }

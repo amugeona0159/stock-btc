@@ -87,7 +87,9 @@ def _view(wallet: game.Wallet, standing: dict) -> dict:
         "standing": standing,
         "shop": [{**item, "owned": item["id"] in wallet.decor} for item in game.SHOP],
         "shopCurrency": game.SHOP_CURRENCY,
-        "regions": list(game.REGIONS),
+        "regions": [{**r, "level": game.region_level(wallet, r["id"])} for r in game.REGIONS],
+        "builds": [{**item, "currency": game.build_currency(item), "owned": item["id"] in wallet.builds}
+                   for item in game.BUILDS],
         "decor": wallet.decor,
         "cash": wallet.cash,
         "startCash": game.START_CASH,
@@ -135,6 +137,23 @@ async def reset() -> dict:
     wallet = game.Wallet()
     game.save(wallet)
     return _view(wallet, game.standing(wallet, {}))
+
+
+class BuildBody(BaseModel):
+    id: str
+
+
+@router.post("/build")
+async def build(body: BuildBody) -> dict:
+    """지역 건물. 꾸미기와 같이 등급은 **서버가 지금 시세로 다시 잰다.**"""
+    wallet = game.load()
+    standing = await _standing(wallet)
+    try:
+        entry = game.buy_build(wallet, body.id, standing["grade"])
+    except game.TradeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    game.save(wallet)
+    return {"trade": entry, "wallet": _view(wallet, await _standing(wallet))}
 
 
 class DecorBody(BaseModel):
@@ -194,7 +213,7 @@ async def _tm_view(session: tm.Session | None) -> dict:
             pass
     view = _view(session.wallet, game.standing(session.wallet, prices))
     view.update({"active": True, "origin": session.origin, "clock": session.clock,
-                 "minClock": lo, "maxClock": hi, "shop": [],
+                 "minClock": lo, "maxClock": hi, "shop": [], "builds": [],
                  "pending": [{**o, **_named(o["provider"], o["symbol"])} for o in session.pending],
                  # 성적표: 통화마다 "지수만 들고 있었으면". 못 받으면 growth 가 None — 0 으로 메우지 않는다.
                  "benchmark": {cur: {"name": b["name"], "growth": tm.benchmark_growth(
