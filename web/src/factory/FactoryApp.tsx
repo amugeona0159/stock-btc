@@ -486,11 +486,17 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
     }
   };
 
+  // 주식은 1주 단위로 내린다 — "삼성전자 41.5074주" 는 실제로 사는 모양이 아니다. 코인은 소수로 산다.
+  // 1주도 못 사는 값이면(비싼 주식에 10%) 소수로 둔다 — 0주를 채워 넣으면 버튼이 아무 일도 안 한다.
+  const lot = (n: number) => {
+    const whole = Math.floor(n);
+    return quote?.market !== "crypto" && whole >= 1 ? whole : Math.floor(n * 1e4) / 1e4;
+  };
+  const half = (l: Line) => (l.market === "crypto" ? l.shares / 2 : Math.floor(l.shares / 2));
   const fraction = (f: number) => {
     if (!price) return;
     // 수수료 몫을 남긴다 — 딱 맞춰 사면 수수료 때문에 거절된다.
-    const n = (cash * f) / (price * (1 + wallet.fee));
-    setShares(String(Math.floor(n * 1e4) / 1e4));
+    setShares(String(lot((cash * f) / (price * (1 + wallet.fee)))));
   };
 
   return (
@@ -519,7 +525,7 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
             {size && (
               <div className="advice">
                 <p>{sizeWords(size)}</p>
-                <button onClick={() => setShares(String(Math.floor(Math.min(size.shares, cash / (price! * (1 + wallet.fee))) * 1e4) / 1e4))}>
+                <button onClick={() => setShares(String(lot(Math.min(size.shares, cash / (price! * (1 + wallet.fee))))))}>
                   권장 수량
                 </button>
               </div>
@@ -555,7 +561,8 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
             <div className="row dim">
               <span>{Math.round(l.shares * 1e4) / 1e4}주 · 평단 {formatPrice(l.cost, pricePrecision(l.quote?.spark ?? [l.cost]))}</span>
               <span>
-                <button disabled={busy} onClick={() => trade({ ...l }, "sell", l.shares / 2)}>절반</button>
+                {/* 주식은 정수 주로(5주 → 2주). 1주뿐이면 절반이 없다. */}
+                <button disabled={busy || half(l) <= 0} onClick={() => trade({ ...l }, "sell", half(l))}>절반</button>
                 <button disabled={busy} onClick={() => trade({ ...l }, "sell", l.shares)}>전부 팔기</button>
               </span>
             </div>
