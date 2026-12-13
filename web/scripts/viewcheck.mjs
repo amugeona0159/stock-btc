@@ -191,15 +191,50 @@ try {
       await page.locator(".solo-full canvas").waitFor({ timeout: 30000 });
       await page.waitForTimeout(3000);
       const seen = new Set();
-      for (let k = 0; k < 5; k++) {
+      // 1.2초 동안 12번 — 짧게 재면 그 사이 들어온 시세 한 번에도 판정이 흔들린다
+      for (let k = 0; k < 12; k++) {
         seen.add(await page.evaluate(() => document.querySelector(".solo-full canvas").toDataURL().slice(-200)));
-        await page.waitForTimeout(90);
+        await page.waitForTimeout(100);
       }
       await ctx.close();
       return seen.size;
     };
     const slow = await frames("reduce"), normal = await frames("no-preference");
-    return [slow <= 2 && normal >= 4, `0.4초 동안 다른 그림 수 — 움직임 줄이기 ${slow} · 보통 ${normal}`];
+    return [slow <= 6 && normal >= 9 && slow * 2 <= normal, `1.2초 동안 다른 그림 수 — 움직임 줄이기 ${slow} · 보통 ${normal}`];
+  });
+  // V12 — 내 가격 알림이 닿으면 미니가 깜빡이고 띠가 뜬다. 확인하면 사라지고 새로고침해도 다시 안 뜬다.
+  //       실제 알림 기록(fired.jsonl)은 지우지 않는 기록이라 건드리지 않고, 맥박 응답에만 사건을 끼운다.
+  await check("V12", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1600, height: 950 } });
+    const page = await ctx.newPage();
+    const at = Date.now() - 60_000;
+    await page.route("**/api/factory/pulse**", async (r) => {
+      try {
+        const res = await r.fetch(); const body = await res.json();
+        body.pulse = body.pulse.map((x) => ({ ...x, events: [...(x.events ?? []),
+          { at, kind: "alert", source: "내 알림", title: "설정한 값에 닿았다", note: "검사용" }] }));
+        await r.fulfill({ response: res, json: body });
+      } catch {}
+    });
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("chart.screen", "chart"); localStorage.setItem("chart.mini", "1");
+      localStorage.removeItem("factory.alertSeen");
+    });
+    await page.goto(PAGE, { waitUntil: "domcontentloaded", timeout: 120000 });
+    const band = page.locator(".solo-mini .solo-alert");
+    const shown = await band.waitFor({ timeout: 40000 }).then(() => true, () => false);
+    const blink = await page.locator(".solo-mini .solo-head[data-alert='true']").count();
+    const text = shown ? await band.innerText() : "";
+    if (shown) await band.locator("button", { hasText: "확인" }).click();
+    const gone = await band.count() === 0;
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator(".mini-dock .solo-mini").waitFor({ timeout: 30000 });
+    await page.waitForTimeout(4000);
+    const back = await page.locator(".solo-mini .solo-alert").count();
+    await ctx.close();
+    return [shown && blink === 1 && gone && back === 0, `띠 "${text.replace(/\s+/g, " ").slice(0, 30)}" · 깜빡임 ${blink} · 확인 뒤 사라짐 ${gone} · 새로고침 뒤 다시 ${back}`];
   });
 } finally {
   await browser.close();

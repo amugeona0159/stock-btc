@@ -369,3 +369,14 @@
 .factory .journal-bars > span:nth-child(even) b { visibility: hidden; }
 .factory .journal p { color: var(--ink); line-height: 1.6; }
 .factory .journal p.dim { color: var(--ink-2); }
+
+/* 내 가격 알림이 닿았을 때 — 미니 머리줄과 띠. 경광등(data-alarm)보다 눈에 띄게, 확인할 때까지 남는다. */
+.factory.solo .solo-alert { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: min(100%, 624px);
+  padding: 4px 8px; background: var(--gold); color: var(--ink); border: 2px solid var(--ink); font-size: 12px; }
+.factory.solo .solo-alert > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.factory.solo .solo-alert button { font: 11px Galmuri11, sans-serif; padding: 1px 8px; flex: none; }
+.factory.solo-mini .solo-head[data-alert="true"] { animation: alert-blink 1s steps(2) infinite; }
+@keyframes alert-blink { 50% { background: var(--gold); color: var(--ink); } }
+@media (prefers-reduced-motion: reduce) { .factory.solo-mini .solo-head[data-alert="true"] { animation: none; background: var(--gold); color: var(--ink); } }
+/* 깜빡이는 동안 머리줄 글자(이름·요약)가 금색 배경에 묻히지 않게 — 배경과 같이 바뀐다 */
+.factory.solo-mini .solo-head[data-alert="true"] > :is(.name, .dim) { color: inherit; }

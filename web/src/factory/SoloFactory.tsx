@@ -22,6 +22,10 @@ const POP_GAP_MS = 250;
 let pendingAway: string | null = null;
 /** 미니의 「▶」 → 큰 공장으로 가서 바로 다시 보기. 컴포넌트가 바뀌므로 모듈에 잠깐 들고 간다. */
 /** 다시 보기 속도 — 1배는 1분을 0.25초에(정규장 390분 ≈ 100초). */
+/** 알림 띠 — 확인한 알림(종목마다 마지막 시각)과, 새로 띄울 만큼 최근인지. */
+const ALERT_SEEN_KEY = "factory.alertSeen";
+const ALERT_FRESH_MS = 24 * 3600_000;
+const hhmm = (ms: number) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const REPLAY_STEP_MS = 250;
 const SPEEDS = [1, 4, 16];
 /** 대량 체결: 직전 갱신 사이 거래량 증가가 평소 증가의 이 배수 이상. */
@@ -201,6 +205,21 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [volume]);
 
+  // 내가 걸어 둔 가격 알림이 닿았다 — 서버가 맥박에 실어 보낸다(`pulse.alert_events`). 하루 지난 것은 새로 안 띄운다.
+  // 확인한 것은 종목마다 기억한다. 문장은 알림이 쓴 그대로(명령형은 알림 쪽에서 이미 막는다).
+  const [alertSeen, setAlertSeen] = useState<Record<string, number>>(() => {
+    try { return JSON.parse(localStorage.getItem(ALERT_SEEN_KEY) ?? "{}"); } catch { return {}; }
+  });
+  const alertKey = `${provider}:${symbol}`;
+  const lastAlert = (pulse?.events ?? []).filter((e) => e.kind === "alert").sort((a, b) => b.at - a.at)[0];
+  const freshAlert = lastAlert && lastAlert.at > (alertSeen[alertKey] ?? 0) && Date.now() - lastAlert.at < ALERT_FRESH_MS
+    ? lastAlert : null;
+  const ackAlert = () => {
+    if (!freshAlert) return;
+    const next = { ...alertSeen, [alertKey]: freshAlert.at };
+    setAlertSeen(next);
+    localStorage.setItem(ALERT_SEEN_KEY, JSON.stringify(next));
+  };
   const changePct = quote?.price != null && quote.prevClose ? (quote.price / quote.prevClose - 1) * 100 : null;
   const market = quote?.market ?? null;
   const label = quote?.name ?? quote?.ticker ?? symbol;
@@ -208,7 +227,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
     layout: SOLO,
     lines: [{
       seed: seedOf(`${provider}:${symbol}`), changePct, spark: quote?.spark ?? [], shares: held?.shares ?? 0,
-      alert: changePct !== null && changePct <= -5,
+      alert: (changePct !== null && changePct <= -5) || (!frame && !!freshAlert),
       live: frame ? { open: true, workers: frame.workers, flow: frame.flow, alarm: frame.alarm, change15: frame.change15 }
         : pulse && !pulse.error ? { open: pulse.open, workers: pulse.workers, flow: pulse.flow, alarm: pulse.alarm,
                                     change15: pulse.change15 } : undefined,
@@ -263,8 +282,8 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
   return (
     <div className={`factory solo solo-${variant}`} ref={box}>
       {variant === "mini" && (
-        <div className="solo-head" data-alarm={pulse?.alarm ? "true" : "false"}>
-          <span className="name">{label}</span>
+        <div className="solo-head" data-alarm={pulse?.alarm ? "true" : "false"} data-alert={freshAlert ? "true" : "false"}>
+          <span className="name">{freshAlert && <span aria-hidden="true">🔔 </span>}{label}</span>
           <span className="dim">{summary}</span>
           {parts !== null && <a className="parts" href="#factory" title="내 공장 부품 — 들고 있는 동안 라인이 만든다">⚙ {Math.floor(parts)}</a>}
           <button onClick={() => setFolded((v) => !v)} aria-expanded={!folded} title={folded ? "공장 펼치기" : "한 줄로 접기"}>
@@ -274,6 +293,12 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
           )}
           {onBig && <button onClick={onBig} title="공장 화면으로 크게">크게</button>}
           {onClose && <button onClick={onClose} aria-label="미니 공장 닫기">×</button>}
+        </div>
+      )}
+      {freshAlert && (
+        <div className="solo-alert" role="status">
+          <span>🔔 <b>{freshAlert.title}</b> · {hhmm(freshAlert.at)}{freshAlert.note && variant === "full" ? ` — ${freshAlert.note}` : ""}</span>
+          <button onClick={ackAlert}>확인</button>
         </div>
       )}
       {awayNote && (
