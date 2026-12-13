@@ -796,6 +796,10 @@ export interface ReplayFrame {
   at: number; price: number; workers: number; flow: "in" | "out" | "even";
   change15: number | null; alarm: boolean; rvol: number | null;
 }
+/** 견학 도감 한 줄 — 큰 공장으로 구경한 종목. 개수 목표·보상이 없다. */
+export interface FactoryVisit {
+  provider: string; symbol: string; first: string; last: string; name: string | null; ticker: string; journalDays: number;
+}
 /** 공장 일지 한 장(`factory/journal.py`) — 다시 보기 프레임을 모은 것. 보상이 아니다. */
 export interface JournalPage {
   day: string | null; session: "session" | "recent" | null; from: number; to: number; minutes: number;

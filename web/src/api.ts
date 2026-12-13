@@ -290,6 +290,8 @@ export const factory = {
   build: (id: string) =>
     post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(
       "/api/factory/build", { id }),
+  visit: (provider: string, symbol: string) => post<unknown>("/api/factory/visit", { provider, symbol }),
+  visits: () => get<{ visits: import("./types").FactoryVisit[] }>("/api/factory/visits"),
   journal: (provider: string, symbol: string) =>
     get<import("./types").FactoryJournal>(
       `/api/factory/journal?provider=${encodeURIComponent(provider)}&symbol=${encodeURIComponent(symbol)}`),

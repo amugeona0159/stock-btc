@@ -10,7 +10,13 @@ const PAGE = "http://localhost:5173/";
 const API = "http://localhost:8000";
 const FILE = new URL("../../alerts/game.json", import.meta.url);
 const backup = fs.existsSync(FILE) ? fs.readFileSync(FILE) : null;
-const restore = () => (backup === null ? fs.existsSync(FILE) && fs.rmSync(FILE) : fs.writeFileSync(FILE, backup));
+// 견학 도감도 되돌린다 — 검사가 큰 공장을 열 때마다 사용자 도감에 가짜 견학이 쌓이면 안 된다
+const VISITS = new URL("../../alerts/factory-visits.json", import.meta.url);
+const visitsBackup = fs.existsSync(VISITS) ? fs.readFileSync(VISITS) : null;
+const restore = () => {
+  if (backup === null) { if (fs.existsSync(FILE)) fs.rmSync(FILE); } else fs.writeFileSync(FILE, backup);
+  if (visitsBackup === null) { if (fs.existsSync(VISITS)) fs.rmSync(VISITS); } else fs.writeFileSync(VISITS, visitsBackup);
+};
 const post = (path, body) => fetch(API + path, {
   method: "POST", headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined,
 }).then((r) => r.json());
@@ -82,6 +88,16 @@ try {
     const bossy = /(사세요|파세요|하세요|해라|하라)/.test(text);
     return [bars >= 6 && /가동/.test(text) && /추정/.test(text) && !bossy && /최근 6시간|장/.test(head),
       `${head} · 막대 ${bars}칸 · "${text.slice(0, 40)}…"`];
+  });
+  // V13 — 견학 도감: 큰 공장으로 본 종목이 처음 본 순서로, 지금 종목은 표시만. 개수 목표 문구 없음
+  await check("V13", async () => {
+    const card = page.locator(".solo-full .visits");
+    await card.waitFor({ timeout: 20000 });
+    const n = await card.locator(".visit-list li").count();
+    const here = await card.locator("li[data-here='true']").count();
+    const text = await card.innerText();
+    const goal = /남은 칸|\d+\s*개 중|채우|다 모으|컴플리트/.test(text);   // 날짜(12/13)와 헷갈리지 않는 말로
+    return [n >= 1 && here === 1 && !goal, `도감 ${n}줄 · 지금 종목 표시 ${here} · 목표 문구 ${goal}`];
   });
   await check("V4", async () => {
     // 차트로 들어오는 체결마다 ▲/▼ — 비트코인은 몇 초면 값이 바뀐다

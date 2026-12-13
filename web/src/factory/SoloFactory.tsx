@@ -9,6 +9,7 @@ import { factory, positions as ledger } from "../api";
 import type { FactoryPulse, FactoryQuote, FactoryReplay } from "../types";
 import { closedWords, crateWords, liveWords, qtyWords, queueReplay, takeReplay, useVisible } from "./FactoryApp";
 import { Journal } from "./Journal";
+import { Visits } from "./Visits";
 import { PLATE, SOLO, cell, drawScene, sceneTime, seedOf, type SceneState } from "./scene";
 
 const PULSE_MS = 30_000;
@@ -47,9 +48,11 @@ interface Props {
   variant: "full" | "mini";
   onBig?: () => void;
   onClose?: () => void;
+  /** 견학 도감에서 다른 종목을 누르면 — 차트 화면의 종목 고르기(`selectSymbol`)로. */
+  onPick?: (provider: string, symbol: string) => void;
 }
 
-export default function SoloFactory({ provider, symbol, price, volume = null, variant, onBig, onClose }: Props) {
+export default function SoloFactory({ provider, symbol, price, volume = null, variant, onBig, onClose, onPick }: Props) {
   const visible = useVisible();
   // 폰에서 미니는 접힌 한 줄로 시작한다 — 펼치면 차트의 절반을 덮는다(390px 화면에서 실제로 그랬다).
   const [folded, setFolded] = useState(() => variant === "mini" && window.matchMedia("(max-width: 600px)").matches);
@@ -358,6 +361,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
         </div>
       )}
       {variant === "full" && <Journal provider={provider} symbol={symbol} />}
+      {variant === "full" && <Visits provider={provider} symbol={symbol} onPick={onPick} />}
     </div>
   );
 }

@@ -225,6 +225,27 @@ async def factory_replay(provider: str, symbol: str) -> dict:
     return body
 
 
+class VisitBody(BaseModel):
+    provider: str = Field(min_length=1, max_length=40)
+    symbol: str = Field(min_length=1, max_length=40)
+
+
+@router.post("/visit")
+async def factory_visit(body: VisitBody) -> dict:
+    """견학 도감에 한 줄 — 차트 옆 큰 공장을 열 때 화면이 부른다(미니는 안 센다)."""
+    from ..factory import visits
+    return visits.visit(body.provider, body.symbol)
+
+
+@router.get("/visits")
+async def factory_visits() -> dict:
+    """견학 도감 — 처음 본 순서. 이름은 표에서, 일지 수는 남겨 둔 일지에서. 개수 목표·보상은 없다."""
+    from ..factory import journal, visits
+    rows = sorted(visits.load().values(), key=lambda r: r["first"])
+    return {"visits": [{**r, "name": names.of(r["symbol"]), "ticker": names.ticker(r["symbol"]),
+                        "journalDays": len(journal.past(r["provider"], r["symbol"], limit=10_000))} for r in rows]}
+
+
 @router.get("/journal")
 async def factory_journal(provider: str, symbol: str) -> dict:
     """공장 일지 — 마지막 장(코인은 최근 6시간) 한 장 + 남겨 둔 지난 장들. 다시 보기와 같은 프레임을 모은다."""

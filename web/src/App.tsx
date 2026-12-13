@@ -405,7 +405,8 @@ export default function App() {
             events={showEvents ? events : []}
           />
           {screen === "factory" && (
-            <SoloFactory provider={provider} symbol={symbol} price={last?.close ?? null} volume={last?.volume ?? null} variant="full" />
+            <SoloFactory provider={provider} symbol={symbol} price={last?.close ?? null} volume={last?.volume ?? null} variant="full"
+                         onPick={(p, s) => selectSymbol(p, s)} />
           )}
           {screen === "chart" && mini && (
             <div className="mini-dock">
