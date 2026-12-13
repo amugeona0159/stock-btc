@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 
 import { api, factory, positions as ledger } from "../api";
 import { formatPrice, pricePrecision } from "../price";
-import type { BuildItem, FactoryQuote, GameWallet, Position, RiskSize, TimeFill, TimeState, TimeTrip, TimeWallet } from "../types";
+import type { BuildItem, FactoryPulse, FactoryQuote, GameWallet, Position, RiskSize, TimeFill, TimeState, TimeTrip, TimeWallet } from "../types";
 import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
@@ -22,6 +22,10 @@ type Currency = "KRW" | "USD" | "JPY";
 const CURRENCIES: Currency[] = ["KRW", "USD", "JPY"];
 const CUR_WORD: Record<Currency, string> = { KRW: "원화", USD: "달러", JPY: "엔화" };
 const REFRESH_MS = 20_000;
+/** 1분봉 맥박. 서버도 30초 캐시라 더 자주 물어도 같은 답이다. */
+const PULSE_MS = 30_000;
+/** 「!」 를 이미 본 시각(라인별 마지막 사건 at). 새 사건이 오면 다시 튄다. */
+const SEEN_KEY = "factory.seen";
 const VISIT_KEY = "factory.visit";
 /** 이만큼 비웠을 때만 "자리 비운 사이" 를 띄운다 — 새로고침마다 뜨면 잡음이다. */
 const AWAY_HOURS = 1;
@@ -48,6 +52,8 @@ interface Line extends Item {
   value: number | null;
   changePct: number | null;
   pnlPct: number | null;
+  /** 살아있는 공장(목표 4) — 1분봉으로 잰 '지금'. 타임머신·아직 못 받음이면 null. */
+  live: FactoryPulse | null;
 }
 
 const key = (i: { provider: string; symbol: string }) => `${i.provider}:${i.symbol}`;
@@ -95,6 +101,9 @@ export default function FactoryApp() {
   const [tab, setTab] = useState<Tab>(() => (localStorage.getItem("factory.tab") as Tab) || "buy");
   // 무대에서 누른 라인. 「라인」 탭이 그 줄을 펼친다.
   const [selected, setSelected] = useState<string | null>(null);
+  const [seen, setSeen] = useState<Record<string, number>>(() => {
+    try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}"); } catch { return {}; }
+  });
   const [sheet, setSheet] = useState(false);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setSheet(false); };
@@ -185,6 +194,22 @@ export default function FactoryApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemKeys]);
 
+  // 살아있는 공장 — 1분봉 맥박. 타임머신은 과거라 안 받는다(그날의 1분봉을 지금 그리면 거짓말이다).
+  const [pulses, setPulses] = useState<Record<string, FactoryPulse>>({});
+  const liveKeys = mode === "time" ? "" : items.map(key).join(",");
+  useEffect(() => {
+    if (!liveKeys) return;
+    let alive = true;
+    const pull = () => factory.pulse(items).then((r) => {
+      if (!alive) return;
+      setPulses((old) => ({ ...old, ...Object.fromEntries(r.pulse.map((x) => [key(x), x])) }));
+    }).catch(() => undefined);
+    pull();
+    const id = window.setInterval(pull, PULSE_MS);
+    return () => { alive = false; window.clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveKeys]);
+
   const lines: Line[] = useMemo(() => items.map((i) => {
     const q = quotes[qk(i)] ?? null;
     const price = q?.price ?? null;
@@ -193,10 +218,21 @@ export default function FactoryApp() {
       value: price === null ? null : price * i.shares,
       changePct: price !== null && q?.prevClose ? (price / q.prevClose - 1) * 100 : null,
       pnlPct: price !== null && i.cost ? (price / i.cost - 1) * 100 : null,
+      live: mode === "time" ? null : pulses[key(i)] ?? null,
     };
   }).sort((a, b) => (b.value ?? 0) - (a.value ?? 0)),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [items, quotes, clock]);
+  [items, quotes, clock, pulses, mode]);
+
+  // 라인을 열면 그 라인의 사건을 본 것으로 친다 — 「!」 가 더는 튀지 않는다(새 사건이 오면 다시).
+  const latestOf = (l: Line) => Math.max(0, ...(l.live?.events ?? []).map((e) => e.at));
+  const openedLatest = selected ? latestOf(lines.find((l) => key(l) === selected) ?? ({} as Line)) : 0;
+  useEffect(() => {
+    if (!selected || !openedLatest || (seen[selected] ?? 0) >= openedLatest) return;
+    const next = { ...seen, [selected]: openedLatest };
+    setSeen(next);
+    localStorage.setItem(SEEN_KEY, JSON.stringify(next));
+  }, [selected, openedLatest, seen]);
 
   const regions = wallet?.regions ?? [];
   const here = regions.find((r) => r.id === region && r.market);
@@ -272,6 +308,8 @@ export default function FactoryApp() {
       changePct: l.changePct,
       spark: l.quote?.spark ?? [],
       alert: l.ledgerAlert || (l.changePct !== null && l.changePct <= -5),
+      live: l.live && !l.live.error ? { open: l.live.open, workers: l.live.workers, flow: l.live.flow,
+                                        alarm: l.live.alarm, change15: l.live.change15 } : undefined,
     })),
     grade,
     decor: mode === "time" ? [] : wallet?.decor ?? [],
@@ -501,6 +539,23 @@ export default function FactoryApp() {
               </button>
             );
           })}
+          {view === "factory" && shown.map((l, i) => {
+            const c = cell(i, L), ev = l.live?.events ?? [];
+            const fresh = latestOf(l) > (seen[key(l)] ?? 0);
+            return [
+              ev.length > 0 && (
+                <button key={`bang-${key(l)}`} className="lab bang" data-fresh={fresh}
+                        style={at(L, c.x + 117, c.y + 2, 12, 15)}
+                        aria-label={`${l.label} 소식 ${ev.length}건`} title={`소식 ${ev.length}건`}
+                        onClick={(e) => { e.stopPropagation(); pickLine(l, e.currentTarget); }}>!</button>
+              ),
+              l.live && !l.live.open && (
+                <span key={`shut-${key(l)}`} className="lab shut" style={at(L, c.x + 8, c.y + 25, 128)}>
+                  휴무 · {closedWords(l.live.nextOpen).replace("장이 닫혀 있다 · ", "")}
+                </span>
+              ),
+            ];
+          })}
           {view === "factory" && Array.from({ length: capacity(L) - shown.length }, (_, j) => {
             const c = cell(shown.length + j, L);
             const style = at(L, c.x + PLATE.dx + 3, c.y + PLATE.dy + 4, PLATE.w - 6);
@@ -675,6 +730,7 @@ function RealPanel({ lines, selected, onSelect, onChart }: {
               <span>{l.label}</span>
               <i className={tone(l.pnlPct)}>{pct(l.pnlPct)}</i>
             </button>
+            {open && <LiveInfo l={l} />}
             {open && <div className="acts"><button onClick={() => onChart(l)}>차트로</button></div>}
           </div>
         );
@@ -868,6 +924,7 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, tab, selected
                 <span>{Math.round(l.shares * 1e4) / 1e4}주 · 평단 {formatPrice(l.cost, pricePrecision(l.quote?.spark ?? [l.cost]))}</span>
                 {l.value !== null && <span>{money(l.value, l.currency, true)}</span>}
               </div>
+              {open && <LiveInfo l={l} />}
               {open && (
                 <div className="acts">
                   {!tm && <button onClick={() => onChart(l)}>차트로</button>}
@@ -929,6 +986,48 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, tab, selected
 const WEEKDAYS = "일월화수목금토";
 
 /** 장이 닫혔을 때 한 줄. 시각은 이 PC 의 시간대로 적는다. */
+/** 라인의 '지금' 을 문장으로. **명령하지 않는다** — 일어난 일만 적는다(사라/팔라 없음). */
+export function liveWords(p: FactoryPulse): string[] {
+  if (p.error) return ["1분봉을 못 받았다 — 공장은 지난 그림 그대로다."];
+  if (!p.open) return [`셔터가 내려갔다. ${closedWords(p.nextOpen)}.`];
+  const out: string[] = [];
+  out.push(p.rvol === null ? `작업자 ${p.workers}명 — 거래량을 아직 못 쟀다.`
+    : `작업자 ${p.workers}명 — 최근 15분 거래량이 평소의 ${p.rvol.toFixed(1)}배.`);
+  const share = p.buyShare === null ? "" : ` (사는 쪽 ${Math.round(p.buyShare * 100)}%, 추정)`;
+  out.push(p.flow === "in" ? `사려는 쪽이 더 급하다 — 원료 트럭이 들어온다${share}.`
+    : p.flow === "out" ? `팔려는 쪽이 더 급하다 — 택배가 빠르게 나간다${share}.`
+    : `사고파는 힘이 비슷하다${share}.`);
+  if (p.change15 !== null) out.push(`최근 15분 ${pct(p.change15)}${p.alarm ? " — 평소보다 크게 움직여 경광등이 켜졌다." : "."}`);
+  return out;
+}
+
+function LiveInfo({ l }: { l: Line }) {
+  const p = l.live;
+  if (!p) return null;
+  return (
+    <div className="live">
+      {liveWords(p).map((t) => <p key={t}>{t}</p>)}
+      {p.events.length > 0 && (
+        <ul className="events">
+          {[...p.events].sort((a, b) => b.at - a.at).map((e) => (
+            <li key={`${e.at}-${e.title}`}>
+              <span className="dim">{stamp(e.at)} · {e.source}</span>
+              <b>{e.title}</b>
+              {e.note && <span className="dim">{e.note}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="dim small">사고파는 쪽은 1분봉 종가 위치로 짐작한 값이다. 체결 내역이 아니다.</p>
+    </div>
+  );
+}
+function stamp(ms: number): string {
+  const d = new Date(ms);
+  const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+  return Date.now() - ms < 20 * 3600_000 ? `${hh}:${mm}` : `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
+}
+
 function closedWords(nextOpen: number | null | undefined): string {
   if (!nextOpen) return "장이 닫혀 있다";
   const d = new Date(nextOpen);

@@ -11,7 +11,8 @@
     "phone": "node scripts/phone.mjs",
     "factory": "node scripts/factory.mjs",
     "gamecheck": "node scripts/gamecheck.mjs",
-    "webcheck": "node scripts/webcheck.mjs"
+    "webcheck": "node scripts/webcheck.mjs",
+    "livecheck": "node scripts/livecheck.mjs"
   },
   "dependencies": {
     "galmuri": "^2.40.3",

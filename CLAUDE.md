@@ -811,6 +811,8 @@
   `npm run gamecheck` 로 목표 1(19)·목표 2(8)를 **둘 다** 잰다 — 시트를 넣자 목표 1 폰 흐름이 깨진 적이 있다.
 - **타임머신은 `timemachine.cut()` 을 지난 시세만 내보낸다.** 주문은 다음 봉 시가에 체결한다.
   게임 지갑·장부·등급과 파일이 따로다(`alerts/timemachine.json`).
+- **살아있는 공장**(`factory/pulse.py`)은 닫힌 1분봉만 본다. 사는/파는 쪽은 **추정**이라 화면이 늘 밝힌다.
+  문장은 일어난 일만 — 명령형 금지. 고치면 `npm run livecheck`(L1~L7).
 
 ## 배포하지 않는다 — 이 PC 한 대로 돈다
 
@@ -945,6 +947,7 @@ cd web; npx tsc -b
 cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
 cd web; npm run gamecheck  # 투자 공장 평가표 19개 × 데스크톱·폰 (docs/FACTORY-SCORECARD.md)
+cd web; npm run livecheck  # 살아있는 공장 L1~L7
 ```
 
 `npm run shot` 은 실제로 질문을 던져 답이 뜰 때까지 기다린다. `chart-predict.png` 에서

@@ -11,7 +11,10 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from ..core.timeframe import market_open, next_open_ms
+from ..alerts import store as alert_store
+from ..events.detectors import detect as detect_daily
 from ..factory import game
+from ..factory import pulse as pulse_mod
 from ..factory import timemachine as tm
 from ..positions import quotes
 from ..positions.store import currency_of
@@ -349,3 +352,62 @@ async def tm_stop() -> dict:
             tm.record(line)
     tm.stop()
     return await _tm_view(None)
+
+
+# ── 살아있는 공장(목표 4): 최근 1분봉 → 작업자·입고/출고·셔터·사건 ──
+PULSE_TTL = 30.0          # 같은 종목은 30초에 한 번만 받는다 — 라인 여덟 개 × 탭 여러 개가 토스 429 를 부른다
+DAILY_TTL = 1800.0
+EVENT_DAYS = 3            # `!` 에 올리는 사건은 최근 사흘
+MINUTE_BARS = 240
+_pulse: dict[tuple[str, str], tuple[float, dict]] = {}
+_daily: dict[tuple[str, str], tuple[float, object]] = {}
+
+
+async def _daily_frame(provider: str, symbol: str):
+    now = time.monotonic()
+    hit = _daily.get((provider, symbol))
+    if hit and now - hit[0] < DAILY_TTL:
+        return hit[1]
+    frame = await asyncio.wait_for(get_provider(provider).history(symbol, "1d", 150), TIMEOUT)
+    _daily[(provider, symbol)] = (now, frame)
+    return frame
+
+
+@router.get("/pulse")
+async def factory_pulse(items: str = Query("", description="provider:symbol,…")) -> dict:
+    """라인마다 '지금' — 계산은 `factory/pulse.py` 한 곳. 장이 닫힌 종목은 1분봉을 받지 않는다(새 봉이 없다).
+
+    못 받은 것은 `error` 로 남기고 보통(작업자 2명)으로 그린다 — 0 으로 그리면 "문 닫았다" 로 읽힌다.
+    """
+    pairs = [tuple(part.split(":", 1)) for part in items.split(",") if ":" in part][:MAX_ITEMS]
+    now_ms = _now_ms()
+    since_ms = now_ms - EVENT_DAYS * 86_400_000
+    since_iso = pd.Timestamp(since_ms, unit="ms", tz="UTC").isoformat(timespec="seconds")
+    fired = alert_store.log(since=since_iso)
+
+    async def one(provider: str, symbol: str) -> dict:
+        hit = _pulse.get((provider, symbol))
+        if hit and time.monotonic() - hit[0] < PULSE_TTL:
+            return hit[1]
+        state = _session_state(provider)
+        frame, error = None, None
+        if state["marketOpen"]:
+            try:
+                frame = await asyncio.wait_for(get_provider(provider).history(symbol, "1m", MINUTE_BARS), TIMEOUT)
+            except Exception as exc:                                   # noqa: BLE001
+                error = str(exc) or type(exc).__name__
+        row = pulse_mod.pulse(frame, state["marketOpen"])
+        try:
+            daily = await _daily_frame(provider, symbol)
+            if daily is not None and len(daily):
+                row["events"] += pulse_mod.daily_events(detect_daily(daily, symbol), since_ms)
+        except Exception as exc:                                       # noqa: BLE001
+            log.info("일봉 사건 건너뜀 %s:%s — %s", provider, symbol, exc)
+        row["events"] += pulse_mod.alert_events(fired, provider, symbol, since_iso)
+        row["events"].sort(key=lambda e: -e["at"])
+        row.update(provider=provider, symbol=symbol, nextOpen=state["nextOpen"], error=error)
+        _pulse[(provider, symbol)] = (time.monotonic(), row)
+        return row
+
+    return {"pulse": list(await asyncio.gather(*(one(p, s) for p, s in pairs)))}
+

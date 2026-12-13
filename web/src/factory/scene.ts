@@ -55,6 +55,17 @@ export interface SceneLine {
   changePct: number | null;
   spark: number[];
   alert: boolean;
+  /** 살아있는 공장(목표 4) — 서버가 1분봉에서 잰 '지금'. 없으면(타임머신·아직 못 받음) 예전 그림. */
+  live?: LiveLine;
+}
+export interface LiveLine {
+  open: boolean;
+  /** 작업자 1~5 (거래량 배수). 닫혔으면 0. */
+  workers: number;
+  /** 사는 쪽이 급함 = 입고(트럭이 원료를 내린다) · 파는 쪽이 급함 = 출고(택배가 떠난다). 추정. */
+  flow: "in" | "out" | "even";
+  alarm: boolean;
+  change15: number | null;
 }
 
 export interface SceneState {
@@ -209,53 +220,64 @@ function sparkline(ctx: CanvasRenderingContext2D, spark: number[], x: number, y:
   }
 }
 
+/** 작업자 자리(벨트 위 x). 앞에서부터 채운다 — 한 명이면 늘 같은 자리라 예전 그림과 같다. */
+const POSTS = [78, 58, 98, 40, 112];
+
 function productionLine(ctx: CanvasRenderingContext2D, L: Layout, i: number, line: SceneLine | null, decor: Set<string>, t: number) {
   const { x, y } = cell(i, L);
-  const crew = CREW[i % CREW.length];
-  const change = line?.changePct ?? 0;
-  const color = !line || line.changePct === null ? PAL.flat : change >= 0 ? PAL.up : PAL.down;
-  // 컨베이어 속도는 오늘 변동의 크기다
-  const speed = line ? 8 + Math.min(Math.abs(change), 10) * 7 : 0;
+  const live = line?.live;
+  const shut = !!live && !live.open;
+  const change = live?.change15 ?? line?.changePct ?? 0;
+  const color = !line || line.changePct === null ? PAL.flat : (line.changePct ?? 0) >= 0 ? PAL.up : PAL.down;
+  // 벨트 속도: 살아 있으면 작업자 수(거래량)와 15분 변동, 아니면 예전처럼 오늘 변동.
+  const speed = !line || shut ? 0
+    : live ? 3 + live.workers * 5 + Math.min(Math.abs(change), 5) * 3
+    : 8 + Math.min(Math.abs(line.changePct ?? 0), 10) * 7;
   const beltX = x + 28, beltY = y + 38, beltW = 108;
+  const flow = live?.open ? live.flow : "even";
 
   // 기계 — 종목마다 세 가지 중 하나(고정 난수). 여덟 라인이 복사본처럼 보이지 않게.
   const seed = line?.seed ?? i * 977;
   const kind = seed % 3;
-  const ramp = line ? RAMP.metal.slice(0, 4) : [RAMP.metal[0], RAMP.metal[0], RAMP.metal[1], RAMP.metal[2]];
+  const ramp = line && !shut ? RAMP.metal.slice(0, 4) : [RAMP.metal[0], RAMP.metal[0], RAMP.metal[1], RAMP.metal[2]];
   if (kind === 1) {
-    // 깔때기가 달린 투입기
     block(ctx, x + 3, y + 25, 24, 20, ramp);
     rect(ctx, PAL.frame, x + 8, y + 19, 14, 6);
     rect(ctx, ramp[1], x + 9, y + 20, 12, 4);
     rect(ctx, ramp[3], x + 9, y + 20, 12, 1);
   } else if (kind === 2) {
-    // 프레스 — 피스톤이 오르내린다
     block(ctx, x + 3, y + 23, 24, 22, ramp);
-    const lift = line ? Math.round((Math.sin(t * (2 + Math.abs(change))) + 1) * 1.5) : 0;
+    const lift = line && !shut ? Math.round((Math.sin(t * (2 + Math.abs(change))) + 1) * 1.5) : 0;
     rect(ctx, PAL.frame, x + 24, y + 30 + lift, 8, 3);
     rect(ctx, ramp[3], x + 24, y + 30 + lift, 8, 1);
   } else {
     block(ctx, x + 3, y + 23, 24, 22, ramp);
   }
-  sparkline(ctx, line?.spark ?? [], x + 5, y + (kind === 1 ? 28 : 26), 20, 10, color);
+  sparkline(ctx, line?.spark ?? [], x + 5, y + (kind === 1 ? 28 : 26), 20, 10, shut ? PAL.flat : color);
   rect(ctx, ramp[1], x + 6, y + 40, 4, 3);
-  rect(ctx, line ? color : ramp[1], x + 20, y + 40, 4, 3);
-  // 명판(글자는 DOM)
+  rect(ctx, line && !shut ? color : ramp[1], x + 20, y + 40, 4, 3);
   plate(ctx, x + PLATE.dx, y + PLATE.dy, !line);
-  // 경고등
-  if (line?.alert) rect(ctx, Math.floor(t * 3) % 2 ? PAL.red : PAL.frame, x + 13, y + 19, 4, 3);
+  // 경고등 — 장부 경고·급한 움직임(서버가 잰 경광등)
+  if (line?.alert || live?.alarm) rect(ctx, Math.floor(t * 3) % 2 ? PAL.red : PAL.frame, x + 13, y + 19, 4, 3);
 
-  // 작업자 — 벨트 뒤에 선다
-  const lifting = line && change > 0.3;
-  const bob = line ? Math.round(Math.sin(t * (lifting ? 6 : 2) + i) * (lifting ? 1.5 : 0.6)) : 0;
-  const wx = x + 78, wy = y + 25 + bob;
-  rect(ctx, PAL.shadow, wx + 1, y + 41, 9, 1);
-  drawSprite(ctx, lifting ? WORKER_LIFT : WORKER, wx, wy, crew, i % 2 === 1);
-  if (lifting) {
-    rect(ctx, PAL.crateDark, wx + 2, wy - 6, 6, 5);
-    rect(ctx, PAL.up, wx + 3, wy - 5, 4, 3);
+  // 작업자 — 벨트 뒤에 선다. 살아 있으면 거래량만큼(1~5명), 닫혔으면 아무도 없다.
+  const crewN = !line ? 1 : shut ? 0 : live ? live.workers : 1;
+  const lifting = !!line && change > 0.3;
+  for (let k = 0; k < crewN; k++) {
+    const busy = live ? live.workers >= 4 : lifting;
+    const bob = line ? Math.round(Math.sin(t * (busy ? 7 : lifting ? 6 : 2) + i + k * 1.7) * (busy || lifting ? 1.5 : 0.6)) : 0;
+    // 북적이면 자리에서 조금씩 오간다
+    const sway = live && live.workers >= 3 ? Math.round(Math.sin(t * 1.3 + k * 2.1) * 3) : 0;
+    const wx = x + POSTS[k] + sway, wy = y + 25 + bob;
+    const crew = CREW[(i + k) % CREW.length];
+    rect(ctx, PAL.shadow, wx + 1, y + 41, 9, 1);
+    drawSprite(ctx, lifting ? WORKER_LIFT : WORKER, wx, wy, crew, (i + k) % 2 === 1);
+    if (lifting && k === 0) {
+      rect(ctx, PAL.crateDark, wx + 2, wy - 6, 6, 5);
+      rect(ctx, PAL.up, wx + 3, wy - 5, 4, 3);
+    }
+    if (line && change < -3 && k === 0) rect(ctx, PAL.glass, wx + 9, wy + 2 + (Math.floor(t * 2) % 3), 1, 2);
   }
-  if (line && change < -3) rect(ctx, PAL.glass, wx + 9, wy + 2 + (Math.floor(t * 2) % 3), 1, 2);
 
   // 벨트
   rect(ctx, PAL.shadow, beltX + 1, beltY + 7, beltW, 2);
@@ -266,10 +288,11 @@ function productionLine(ctx: CanvasRenderingContext2D, L: Layout, i: number, lin
   for (let sx = beltX + offset; sx < beltX + beltW; sx += 6) rect(ctx, gold ? PAL.gold : PAL.beltLine, sx, beltY + 1, 1, 4);
   for (const lx of [beltX + 4, beltX + beltW - 6]) rect(ctx, PAL.metalDark, lx, beltY + 7, 2, 6);
 
-  // 상자 — 오르면 초록, 내리면 빨강
-  if (line) {
-    const gap = 22;
-    const shift = (t * speed) % gap;
+  // 상자 — 오르면 초록, 내리면 빨강. 입고면 촘촘히, 출고면 빠르게.
+  if (line && !shut) {
+    const gap = flow === "in" ? 14 : 22;
+    const run = flow === "out" ? speed * 1.6 : speed;
+    const shift = (t * run) % gap;
     for (let bx = beltX + shift - gap; bx < beltX + beltW - 6; bx += gap) {
       if (bx < beltX) continue;
       rect(ctx, PAL.crateDark, bx, beltY - 6, 7, 6);
@@ -279,7 +302,7 @@ function productionLine(ctx: CanvasRenderingContext2D, L: Layout, i: number, lin
     }
   }
   // 로봇 팔 — 라인이 돌 때만 움직인다
-  if (decor.has("robot")) {
+  if (decor.has("robot") && !shut) {
     const rx = x + 112, swing = line ? Math.round(Math.sin(t * (speed / 6)) * 4) : 0;
     rect(ctx, PAL.metalDark, rx, y + 20, 6, 3);
     rect(ctx, PAL.metal, rx + 2, y + 23, 2, 6);
@@ -287,16 +310,66 @@ function productionLine(ctx: CanvasRenderingContext2D, L: Layout, i: number, lin
     rect(ctx, PAL.metal, rx + 1 + swing, y + 31, 4, 1);
     rect(ctx, PAL.y, rx + 2, y + 21, 2, 1);
   }
-  // 끝의 팔레트와 쌓인 상자 — 개수는 고정 난수
+
+  // 끝의 하역장 — 입고면 상자가 높이 쌓이고 트럭이 원료를 내린다, 출고면 택배차가 떠난다.
   rect(ctx, PAL.woodLight, x + 137, y + 44, 7, 2);
-  if (line) {
-    const stack = 1 + (seed >> 3) % 3;
+  if (line && !shut) {
+    const stack = flow === "in" ? 4 : flow === "out" ? 1 : 1 + (seed >> 3) % 3;
     for (let k = 0; k < stack; k++) {
       rect(ctx, PAL.frame, x + 137, y + 37 - k * 6, 7, 6);
       rect(ctx, PAL.crate, x + 138, y + 38 - k * 6, 5, 4);
       rect(ctx, PAL.crateLight, x + 138, y + 38 - k * 6, 5, 1);
     }
+    if (flow === "in") truck(ctx, x, y, t);
+    if (flow === "out") van(ctx, x, y, t, speed);
   }
+
+  // 셔터 — 장이 닫혔다. 벨트·작업자 자리를 덮는다(글자 "휴무 · 다음 개장" 은 DOM).
+  if (shut) shutter(ctx, x, y);
+}
+
+/** 입고 트럭: 하역장 앞에 서서 원료 상자를 하나씩 내린다. */
+function truck(ctx: CanvasRenderingContext2D, x: number, y: number, t: number) {
+  const tx = x + 118, ty = y + 30;
+  rect(ctx, PAL.shadow, tx + 1, ty + 12, 18, 2);
+  rect(ctx, PAL.frame, tx - 1, ty + 1, 13, 10);
+  rect(ctx, RAMP.green[1], tx, ty + 2, 11, 8);          // 짐칸
+  rect(ctx, RAMP.green[2], tx, ty + 2, 11, 1);
+  rect(ctx, PAL.frame, tx + 11, ty + 4, 7, 7);
+  rect(ctx, RAMP.green[2], tx + 12, ty + 5, 5, 5);      // 운전석
+  rect(ctx, PAL.glass, tx + 14, ty + 6, 3, 2);
+  for (const wx of [tx + 2, tx + 13]) rect(ctx, PAL.frame, wx, ty + 11, 3, 2);
+  // 내리는 상자 — 짐칸에서 쌓인 곳으로 옮겨 간다
+  const f = (t * 0.8) % 1;
+  rect(ctx, PAL.crateDark, tx + 3 + Math.round(f * 14), ty - 2 - Math.round(Math.sin(f * Math.PI) * 4), 4, 3);
+}
+
+/** 출고 택배차: 짐을 싣고 오른쪽으로 떠났다가 다시 온다. 빠를수록 자주. */
+function van(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, speed: number) {
+  const cycle = Math.max(1.2, 4 - speed / 12);
+  const f = (t % cycle) / cycle;
+  const dx = f < 0.5 ? 0 : Math.round((f - 0.5) * 2 * 30);   // 반은 서 있고 반은 떠난다
+  const vx = x + 120 + dx, vy = y + 31;
+  if (vx > x + 140) return;                                  // 칸 밖으로 나가면 안 그린다(옆 라인을 침범하지 않게)
+  const w = Math.min(18, x + 144 - vx);
+  rect(ctx, PAL.frame, vx - 1, vy, w + 1, 11);
+  rect(ctx, PAL.white, vx, vy + 1, w - 1, 8);
+  rect(ctx, RAMP.red[2], vx, vy + 5, w - 1, 2);            // 택배 띠
+  if (w > 12) rect(ctx, PAL.glass, vx + 13, vy + 2, 3, 3);
+  for (const wx of [vx + 2, vx + 12]) if (wx + 3 <= x + 144) rect(ctx, PAL.frame, wx, vy + 10, 3, 2);
+  if (dx > 0) rect(ctx, PAL.flat, vx - 4 - (Math.floor(t * 8) % 3), vy + 8, 2, 1);   // 매연
+}
+
+/** 셔터 — 골함석 문, 자물쇠. */
+function shutter(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  const sx = x + 2, sy = y + 19, sw = 141, sh = 33;
+  rect(ctx, PAL.frame, sx - 1, sy - 1, sw + 2, sh + 2);
+  rect(ctx, RAMP.metal[2], sx, sy, sw, sh);
+  for (let ry = sy + 2; ry < sy + sh; ry += 3) rect(ctx, RAMP.metal[1], sx, ry, sw, 1);
+  rect(ctx, RAMP.metal[3], sx, sy, sw, 1);
+  rect(ctx, RAMP.metal[0], sx, sy + sh - 3, sw, 3);
+  rect(ctx, PAL.gold, sx + sw / 2 - 2, sy + sh - 7, 5, 4);        // 자물쇠
+  rect(ctx, PAL.frame, sx + sw / 2 - 1, sy + sh - 9, 3, 2);
 }
 
 function office(ctx: CanvasRenderingContext2D, L: Layout, decor: Set<string>, t: number, n: number) {

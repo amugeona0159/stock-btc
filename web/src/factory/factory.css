@@ -261,3 +261,17 @@
 .factory .welcome { background: var(--paper-3); }
 .factory .welcome button { align-self: flex-start; }
 .factory .welcome .row { flex-wrap: wrap; gap: 2px 8px; }
+
+/* 살아있는 공장(목표 4) — 「!」 소식 · 휴무 글자 · 라인 펼침의 지금 */
+.lab.bang { pointer-events: auto; cursor: pointer; padding: 0; text-align: center; font-weight: bold;
+  background: var(--gold); color: var(--ink); border: 1px solid var(--ink); border-radius: 0; }
+.lab.bang[data-fresh="true"] { animation: bang-hop 0.9s steps(2) infinite; background: var(--down-ink); color: var(--paper-3); }
+.lab.bang:focus-visible { outline: 2px solid var(--paper); outline-offset: 1px; }
+@keyframes bang-hop { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .lab.bang[data-fresh="true"] { animation: none; } }
+.lab.shut { text-align: center; color: var(--paper); text-shadow: 1px 1px 0 var(--ink); }
+.factory .live { margin: 6px 0; padding: 6px 8px; border-left: 3px solid var(--gold); }
+.factory .live p { margin: 2px 0; }
+.factory .live .small { font-size: 11px; }
+.factory .events { list-style: none; margin: 6px 0; padding: 0; }
+.factory .events li { display: flex; flex-direction: column; padding: 4px 0; border-top: 1px dashed var(--wood-3); }

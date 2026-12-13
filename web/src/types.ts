@@ -769,6 +769,28 @@ export interface PositionAdvice {
 }
 
 /** 공장 라인 하나의 시세. 못 받았으면 `error` 만 있다 — 라인을 지우지 않는다. */
+/** `!` 하나 — 일어난 일만 적는다(명령하지 않는다). */
+export interface PulseEvent {
+  at: number; kind: "volume" | "move" | "chart" | "alert"; source: string; title: string; note: string;
+}
+/** 라인 하나의 '지금'(`factory/pulse.py`). 장이 닫혔으면 workers 0. */
+export interface FactoryPulse {
+  provider: string; symbol: string;
+  open: boolean; nextOpen: number | null;
+  workers: number; level: number;
+  /** 최근 15분 거래량 ÷ 평소. 못 쟀으면 null. */
+  rvol: number | null;
+  /** 사는 쪽 몫(0~1) — **추정**(봉 안 종가 위치). */
+  buyShare: number | null;
+  flow: "in" | "out" | "even";
+  estimate: boolean;
+  change15: number | null; change60: number | null;
+  alarm: boolean;
+  minutes: number[];
+  events: PulseEvent[];
+  error: string | null;
+}
+
 export interface FactoryQuote {
   provider: string;
   symbol: string;

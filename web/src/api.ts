@@ -277,6 +277,11 @@ export const factory = {
     get<{ quotes: import("./types").FactoryQuote[] }>(
       `/api/factory/quotes?items=${encodeURIComponent(
         items.map((i) => `${i.provider}:${i.symbol}`).join(","))}`),
+  /** 살아있는 공장 — 라인마다 최근 1분봉에서 잰 '지금'(`factory/pulse.py`). */
+  pulse: (items: Array<{ provider: string; symbol: string }>) =>
+    get<{ pulse: import("./types").FactoryPulse[] }>(
+      `/api/factory/pulse?items=${encodeURIComponent(
+        items.map((i) => `${i.provider}:${i.symbol}`).join(","))}`),
   wallet: () => get<import("./types").GameWallet>("/api/factory/wallet"),
   trade: (body: { provider: string; symbol: string; side: "buy" | "sell"; shares: number }) =>
     post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(
