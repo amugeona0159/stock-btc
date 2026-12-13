@@ -358,15 +358,20 @@ export function drawMap(ctx: CanvasRenderingContext2D, regions: MapRegion[], t: 
 }
 
 /** 그날 지역 보유분의 평가액 가중 평균 변동 → 날씨. 문턱은 ±0.5%. */
-export function weatherOf(changes: Array<{ change: number | null; value: number | null }>): Weather {
+/** 지역 보유분의 그날 변동 — 평가액 가중 평균(%). 날씨와 명판 숫자가 **같은 값**을 쓴다.
+ *  둘이 따로 재면 큰 종목이 오르고 작은 종목 여럿이 내린 날 "맑음 · 오늘 −1.2%" 가 된다. */
+export function moveOf(changes: Array<{ change: number | null; value: number | null }>): number | null {
   let sum = 0, weight = 0;
   for (const c of changes) {
-    if (c.change === null) continue;
-    const w = c.value && c.value > 0 ? c.value : 1;
-    sum += c.change * w;
-    weight += w;
+    if (c.change === null || !c.value || c.value <= 0) continue;   // 값을 모르면 무게도 모른다
+    sum += c.change * c.value;
+    weight += c.value;
   }
-  if (!weight) return null;
-  const avg = sum / weight;
+  return weight ? sum / weight : null;
+}
+
+export function weatherOf(changes: Array<{ change: number | null; value: number | null }>): Weather {
+  const avg = moveOf(changes);
+  if (avg === null) return null;
   return avg > 0.5 ? "sun" : avg < -0.5 ? "rain" : "cloud";
 }

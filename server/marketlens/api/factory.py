@@ -198,23 +198,32 @@ async def _frames(pairs: list[tuple[str, str]], origin: str) -> dict:
     return {pair: value for pair, value in zip(pairs, got) if not isinstance(value, BaseException)}
 
 
-async def _tm_view(session: tm.Session | None) -> dict:
-    lo, hi = tm.bounds()
-    if session is None:
-        return {"active": False, "minClock": lo, "maxClock": hi, "history": tm.history()}
-    pairs = [(h.provider, h.symbol) for h in session.wallet.holdings]
-    marks = [(b["provider"], b["symbol"]) for b in tm.BENCHMARKS.values()]
-    frames = await _frames(list(dict.fromkeys(pairs + marks)), session.origin)
+async def _tm_prices(session: tm.Session, extra: list[tuple[str, str]] = ()) -> tuple[dict, dict]:
+    """보유·대기 주문·`extra` 종목의 시세 표와 **시계 날짜 종가**."""
+    pairs = ([(h.provider, h.symbol) for h in session.wallet.holdings]
+             + [(o["provider"], o["symbol"]) for o in session.pending] + list(extra))
+    frames = await _frames(list(dict.fromkeys(pairs)), session.origin)
     prices = {}
     for pair, frame in frames.items():
         try:
             prices[pair] = tm.quote(frame, session.clock, SPARK)["price"]
         except tm.TimeError:
             pass
+    return frames, prices
+
+
+async def _tm_view(session: tm.Session | None) -> dict:
+    lo, hi = tm.bounds()
+    if session is None:
+        return {"active": False, "minClock": lo, "maxClock": hi, "history": tm.history()}
+    marks = [(b["provider"], b["symbol"]) for b in tm.BENCHMARKS.values()]
+    frames, prices = await _tm_prices(session, marks)
     view = _view(session.wallet, game.standing(session.wallet, prices))
     view.update({"active": True, "origin": session.origin, "clock": session.clock,
                  "minClock": lo, "maxClock": hi, "shop": [], "builds": [],
                  "pending": [{**o, **_named(o["provider"], o["symbol"])} for o in session.pending],
+                 # 기다리는 사기 주문이 묶은 현금 — 화면의 '쓸 수 있는 현금' 에서 뺀다.
+                 "reserved": tm.reserved(session, prices),
                  # 성적표: 통화마다 "지수만 들고 있었으면". 못 받으면 growth 가 None — 0 으로 메우지 않는다.
                  "benchmark": {cur: {"name": b["name"], "growth": tm.benchmark_growth(
                      frames.get((b["provider"], b["symbol"])), session.origin, session.clock)}
@@ -272,8 +281,9 @@ async def tm_quotes(items: str = Query("")) -> dict:
 @router.post("/tm/order")
 async def tm_order(body: TradeBody) -> dict:
     session = _session()
+    _, prices = await _tm_prices(session, [(body.provider, body.symbol)])
     try:
-        entry = tm.order(session, body.provider, body.symbol, body.side, body.shares)
+        entry = tm.order(session, body.provider, body.symbol, body.side, body.shares, prices)
     except tm.TimeError as exc:
         raise HTTPException(400, str(exc)) from exc
     tm.save(session)

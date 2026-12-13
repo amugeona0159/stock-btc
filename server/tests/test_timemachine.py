@@ -171,3 +171,14 @@ def test_stopping_records_the_trip_and_the_record_survives(monkeypatch):
     client.post("/api/factory/reset")
     assert len(client.get("/api/factory/tm").json()["history"]) == 1
 
+
+def test_queued_buys_hold_cash_so_you_cannot_overorder():
+    s = tm.start("2024-01-10", TODAY)
+    prices = {("yahoo", "AAPL"): 100.0}
+    tm.order(s, "yahoo", "AAPL", "buy", 40, prices)            # $4,002 묶임
+    assert tm.reserved(s, prices)["USD"] == pytest.approx(4000 * (1 + game.FEE))
+    with pytest.raises(tm.TimeError, match="현금이 모자란다"):
+        tm.order(s, "yahoo", "AAPL", "buy", 40, prices)        # 7,000 − 4,002 < 4,002
+    tm.order(s, "yahoo", "AAPL", "buy", 29, prices)            # 남은 몫 안이면 받는다
+    assert tm.reserved(s, prices)["KRW"] == 0
+

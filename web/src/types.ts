@@ -847,6 +847,8 @@ export interface TimeWallet extends GameWallet {
   minClock: string;
   maxClock: string;
   pending: TimeOrder[];
+  /** 기다리는 사기 주문이 묶은 현금(통화별, 그날 종가로 어림). */
+  reserved: Record<string, number>;
   /** 성적표 — 통화마다 "출발 다음 날 시가에 지수를 사서 들고만 있었으면". 못 받으면 null. */
   benchmark: Record<string, { name: string; growth: number | null }>;
 }

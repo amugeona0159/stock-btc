@@ -21,6 +21,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from ..alerts import store as alerts
+from ..positions.store import currency_of
 from . import game
 
 MAX_YEARS = 7
@@ -112,8 +113,23 @@ def quote(frame: pd.DataFrame, clock: str, spark: int) -> dict:
     return {"price": closes[-1], "prevClose": closes[-2], "spark": closes[-spark:], "asOf": last_day}
 
 
-def order(session: Session, provider: str, symbol: str, side: str, shares: float) -> dict:
-    """주문을 접수만 한다. 체결은 다음 봉 시가(`step`)."""
+def reserved(session: Session, prices: dict[tuple[str, str], float]) -> dict[str, float]:
+    """기다리는 사기 주문이 묶어 둔 현금(통화별). 체결값(다음 시가)은 아직 모르므로 **시계 날짜
+    종가로 어림한다.** 안 묶으면 현금보다 많이 주문해 두고 다음 날 무더기로 거절당한다."""
+    out = {cur: 0.0 for cur in game.START_CASH}
+    for o in session.pending:
+        price = prices.get((o["provider"], o["symbol"]))
+        if o["side"] == "buy" and price:
+            out[currency_of(o["provider"])] += o["shares"] * price * (1 + game.FEE)
+    return out
+
+
+def order(session: Session, provider: str, symbol: str, side: str, shares: float,
+          prices: dict[tuple[str, str], float] | None = None) -> dict:
+    """주문을 접수만 한다. 체결은 다음 봉 시가(`step`).
+
+    `prices`(시계 날짜 종가)를 주면 사기 주문을 **묶인 현금까지 빼고** 미리 걸러 낸다. 어림이라
+    체결 때 시가가 뛰면 그래도 거절될 수 있다 — 그건 `step` 이 거절로 알린다."""
     if provider not in game.TRADABLE:
         raise TimeError(f"게임에서는 {provider} 시장을 쓰지 않는다")
     if side not in ("buy", "sell"):
@@ -126,6 +142,12 @@ def order(session: Session, provider: str, symbol: str, side: str, shares: float
                      if o["side"] == "sell" and o["provider"] == provider and o["symbol"] == symbol)
         if not held or held.shares + 1e-12 < shares + queued:
             raise TimeError("가진 것보다 많이 팔 수 없다(이미 넣은 팔기 주문 포함)")
+    if side == "buy" and prices and prices.get((provider, symbol)):
+        cur = currency_of(provider)
+        need = shares * prices[(provider, symbol)] * (1 + game.FEE)
+        free = session.wallet.cash[cur] - reserved(session, prices)[cur]
+        if need > free + 1e-9:
+            raise TimeError("현금이 모자란다 — 이미 넣은 사기 주문 몫을 빼고 그날 종가로 어림했다")
     entry = {"placed": session.clock, "provider": provider, "symbol": symbol,
              "side": side, "shares": shares}
     session.pending.append(entry)

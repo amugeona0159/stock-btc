@@ -7,7 +7,7 @@ import type { FactoryQuote, GameWallet, Position, RiskSize, TimeFill, TimeState,
 import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
-import { SPOTS, drawMap, weatherOf, type MapRegion } from "./map";
+import { SPOTS, drawMap, moveOf, weatherOf, type MapRegion } from "./map";
 import { H, MAX_LINES, OFFICE, PLATE, W, cell, drawScene, seedOf, slots, type SceneState } from "./scene";
 import "./factory.css";
 
@@ -300,8 +300,7 @@ export default function FactoryApp() {
             if (!spot) return null;
             const m = mapRegions.find((x) => x.id === r.id)!;
             const mine = lines.filter((l) => r.market && l.market === r.market);
-            const moves = mine.filter((l) => l.changePct !== null);
-            const avg = moves.length ? moves.reduce((a, l) => a + (l.changePct ?? 0), 0) / moves.length : null;
+            const avg = moveOf(mine.map((l) => ({ change: l.changePct, value: l.value })));
             return (
               <button key={r.id} className="lab line region" disabled={!r.market}
                       style={at(spot.label[0], spot.label[1], 112, 24)}
@@ -446,7 +445,9 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
   }, [pick, clock]);
 
   const cur = (quote?.currency ?? "KRW") as Currency;
-  const cash = wallet.cash[cur] ?? 0;
+  // 타임머신은 기다리는 사기 주문 몫을 묶어 둔다 — 안 빼면 현금보다 많이 주문하게 된다.
+  const held = tm ? ((wallet as TimeWallet).reserved?.[cur] ?? 0) : 0;
+  const cash = Math.max(0, (wallet.cash[cur] ?? 0) - held);
   const price = quote?.price ?? null;
   const precision = pricePrecision(quote?.spark ?? []);
   // 몇 주 살까: 이 통화의 게임 자산 전체를 계좌로 본다(현금 + 들고 있는 것).
@@ -510,7 +511,10 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
               <span className="dim">{clock ? `${clock} 종가` : "지금"}</span>
               <span>{price === null ? (quote?.error ? "시세 없음" : "…") : formatPrice(price, precision)}</span>
             </div>
-            <div className="row"><span className="dim">쓸 수 있는 현금</span><span>{money(cash, cur)}</span></div>
+            <div className="row">
+              <span className="dim">쓸 수 있는 현금{held > 0 ? " (대기 주문 몫 뺌)" : ""}</span>
+              <span>{money(cash, cur)}</span>
+            </div>
             {size && (
               <div className="advice">
                 <p>{sizeWords(size)}</p>
