@@ -43,3 +43,14 @@
 1. **보유 수만큼만 라인이 돈다.** 하나면 하나. 게임 판일 때만 옆에 "공사 예정 부지" 하나(사기로 가는 문).
 2. **주 수는 창고 상자로**(G3). 상자 하나 = 1·10·100…주(아홉 상자를 넘지 않게 단위를 고른다) — 상자 개수가 곧 맨 앞자리 숫자다.
    남는 몫은 덜 찬 상자. 명판에는 정확한 수("37주", 코인은 "0.001개").
+
+## 5. 방치형 게임 설계 (추가 조사, 2026-12-13)
+
+| 출처 | 배운 것 |
+|---|---|
+| [Onirealms — 출시한 게임 넷의 공식](https://onirealms.com/guides/how-to-design-an-idle-game/) | 자리 비운 시간은 저장한 시각에서 재고, **상한을 둔다**(8시간·2→8시간 연구·24시간 예). 보상은 시간이 아니라 진행에 맞춘다 |
+| [Game Developer — The Math of Idle Games III](https://www.gamedeveloper.com/design/the-math-of-idle-games-part-iii) | 상한 2시간 게임 vs 상한 없는 Clicker Heroes — 상한이 다시 들를 이유를 정한다 |
+| [Machinations — idle 설계](https://machinations.io/articles/idle-games-and-how-to-design-them) | 벌고-쓰고-더 빨리 버는 고리 + 그 위의 큰 고리 |
+| [Game-Ace — idle 개발](https://game-ace.com/blog/idle-game-development/) | 잔존율을 가장 움직이는 건 보상 속도·오프라인 상한·첫 환생 위치 |
+
+→ 반영: `docs/PLAN-IDLE.md`. 시간 단축 과금·환생 보상은 가져오지 않는다(설계 문서 2장·5장).

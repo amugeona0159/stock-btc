@@ -859,7 +859,21 @@ export interface GameWallet {
     name: string | null; ticker: string; shares: number; avg: number;
   }>;
   log: GameTrade[];
+  /** 서버가 남기는 기록 수 상한. 그보다 오래된 체결은 지워진다. */
+  logLimit?: number;
+  /** 방치형(`factory/idle.py`): 들고 있는 동안 만든 부품 — 돈이 아니다. 타임머신 판에는 없다. */
+  parts?: number;
+  store?: { level: number; hours: number; next: { cost: number; hours: number } | null };
 }
+
+/** 라인 하나가 자리 비운 사이 만든 것(`POST /api/factory/settle`). */
+export interface SettleLine {
+  provider: string; symbol: string; name: string | null; ticker: string; market: string | null;
+  parts?: number; minutes?: number; inMinutes?: number; outMinutes?: number; change?: number | null;
+  busiest?: { at: number; workers: number; rvol: number } | null;
+  share?: number; from?: number; to?: number; dropped?: number; error?: string;
+}
+export interface SettleReport { gained: number; lines: SettleLine[]; capHours: number; wallet: GameWallet }
 
 /** 타임머신 주문 — 다음 봉 시가에 체결될 때까지 기다린다. */
 export interface TimeOrder {

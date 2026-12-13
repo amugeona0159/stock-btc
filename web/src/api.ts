@@ -290,6 +290,9 @@ export const factory = {
   build: (id: string) =>
     post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(
       "/api/factory/build", { id }),
+  /** 방치형 정산 — 자리 비운 사이 라인이 만든 부품. 같은 시간을 두 번 세지 않는다(서버). */
+  settle: () => post<import("./types").SettleReport>("/api/factory/settle", {}),
+  store: () => post<{ wallet: import("./types").GameWallet }>("/api/factory/store", {}),
   decor: (id: string) =>
     post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(
       "/api/factory/decor", { id }),

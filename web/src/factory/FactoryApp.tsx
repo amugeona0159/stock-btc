@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 
 import { api, factory, positions as ledger } from "../api";
 import { formatPrice, pricePrecision } from "../price";
-import type { BuildItem, FactoryPulse, FactoryQuote, GameWallet, Position, RiskSize, TimeFill, TimeState, TimeTrip, TimeWallet } from "../types";
+import type { BuildItem, FactoryPulse, SettleLine, SettleReport, FactoryQuote, GameWallet, Position, RiskSize, TimeFill, TimeState, TimeTrip, TimeWallet } from "../types";
 import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
@@ -201,6 +201,25 @@ export default function FactoryApp() {
     const id = window.setInterval(reload, error ? RETRY_MS : REFRESH_MS);
     return () => window.clearInterval(id);
   }, [reload, visible, error]);
+
+  // 방치형 정산 — 게임 판일 때 열자마자, 그리고 1분마다. 처음 정산이 30분 넘는 시간을 덮으면 보고서를 띄운다.
+  const [away, setAway] = useState<SettleReport | null>(null);
+  const settledOnce = useRef(false);
+  useEffect(() => {
+    if (mode !== "game" || !visible) return;
+    // 응답은 버리지 않는다 — 정산은 서버에서 이미 끝났다. 버리면 그 보고서는 영영 못 본다
+    // (개발 모드가 이펙트를 두 번 돌릴 때 첫 응답을 버려서 실제로 보고서가 사라졌다).
+    const run = () => factory.settle().then((r) => {
+      setWallet(r.wallet);
+      const span = Math.max(0, ...r.lines.map((l) => (l.to ?? 0) - (l.from ?? 0)));
+      const dropped = r.lines.some((l) => (l.dropped ?? 0) > 0);
+      if (!settledOnce.current && (span >= 30 * 60_000 || dropped) && r.lines.some((l) => !l.error)) setAway(r);
+      settledOnce.current = true;
+    }).catch(() => undefined);
+    run();
+    const id = window.setInterval(run, 60_000);
+    return () => window.clearInterval(id);
+  }, [mode, visible]);
 
   // 게임처럼 노는 판 — 게임 지갑이거나 타임머신 판. 실제 보유 모드에서는 없다.
   const play: GameWallet | null = mode === "time" ? (time?.active ? time : null)
@@ -510,8 +529,13 @@ export default function FactoryApp() {
           </span>
           <span className="xp-word">
             {need === null ? (standing ? "최고 등급" : "")
-              : `Lv.${grade + 1}까지 +${Math.max(0, need).toFixed(1)}%p`}
+              : <><span className="xp-to">Lv.{grade + 1}까지 </span>+{Math.max(0, need).toFixed(1)}%p</>}
           </span>
+          {mode === "game" && wallet?.parts !== undefined && (
+            <span className="parts" title="부품 — 라인이 들고 있는 동안 만든다. 돈이 아니다(창고 넓히기에 쓴다)">
+              ⚙ {Math.floor(wallet.parts).toLocaleString("ko-KR")}
+            </span>
+          )}
           {purse.length > 0 && <span className="purse-word">{play ? "현금" : "평가"}</span>}
           {purse.map((b) => (
             <span key={b.cur} className="coin" title={`${CUR_WORD[b.cur]} ${play ? "현금" : "평가액"}`}>
@@ -536,6 +560,7 @@ export default function FactoryApp() {
         {/* 보는 곳과 지역은 무대 바로 위 — 무엇을 바꾸는 버튼인지 자리로 읽힌다. */}
         {/* 폰에서는 목표 카드가 그림 아래 멀리 있다 — 제일 앞의 목표 하나를 그림 위에 한 줄로. */}
         {!wallet && !error && <div className="loading" role="status">공장 불러오는 중…</div>}
+        {away && mode === "game" && <AwayReport report={away} onClose={() => setAway(null)} onGrow={() => { setAway(null); goTab("grow"); }} />}
         {welcome && mode === "game" && <Welcome {...welcome} onClose={() => setWelcome(null)} />}
         {goals && <div className="goal-strip"><GoalRow goal={goals[0]} onTab={goTab} /></div>}
         <div className="stage-bar">
@@ -696,6 +721,74 @@ export default function FactoryApp() {
 }
 
 /** 자리 비운 사이 — 통화마다 한 줄. **통화를 더하지 않는다.** 문장이 먼저, 숫자는 괄호 안. */
+/** 자리 비운 사이 공장이 만든 것 — 실제 5분봉에서 센 것. **손익은 여기 안 쓴다**(그건 위 Welcome 과 라인 탭). */
+function AwayReport({ report, onClose, onGrow }: { report: SettleReport; onClose: () => void; onGrow: () => void }) {
+  const lines = report.lines.filter((l) => !l.error && (l.to ?? 0) > (l.from ?? 0));
+  const longest = Math.max(0, ...lines.map((l) => (l.to! - l.from!) / 60_000));
+  const dropped = Math.max(0, ...report.lines.map((l) => l.dropped ?? 0));
+  return (
+    <div className="card welcome away" role="status">
+      <h3>자리 비운 사이 공장이 만든 것 ({span(longest)})</h3>
+      <p><b>⚙ +{Math.floor(report.gained).toLocaleString("ko-KR")}</b> <span className="dim">부품</span></p>
+      {lines.map((l) => <p key={`${l.provider}:${l.symbol}`} className="away-line">{awayWords(l)}</p>)}
+      {dropped > 0 && (
+        <p className="note-ish">창고가 {report.capHours}시간에서 찼다 — 넘친 {span(dropped)}은 못 담았다.{" "}
+          <button className="link" onClick={onGrow}>창고 넓히기</button></p>
+      )}
+      <p className="dim">부품은 시장이 열려 있던 시간 × 그때 붐빈 정도로 센다. 손익·매매 횟수와는 무관하다.</p>
+      <button onClick={onClose}>확인</button>
+    </div>
+  );
+}
+function span(min: number): string {
+  if (min >= 48 * 60) return `${Math.round(min / 1440)}일`;
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return h ? `${h}시간${m ? ` ${m}분` : ""}` : `${m}분`;
+}
+/** 한 라인의 보고 한 줄 — 일어난 일만. */
+export function awayWords(l: SettleLine): string {
+  const name = l.name ?? l.symbol;
+  if (!l.minutes) return `${name} — 그동안 장이 닫혀 셔터가 내려가 있었다.`;
+  const bits = [`${name} — ${span(l.minutes)} 가동, ⚙ +${Math.floor(l.parts ?? 0)}`];
+  if (l.busiest) {
+    const d = new Date(l.busiest.at);
+    bits.push(`제일 붐빈 때 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}(작업자 ${l.busiest.workers}명)`);
+  }
+  if ((l.inMinutes ?? 0) || (l.outMinutes ?? 0)) bits.push(`입고 ${span(l.inMinutes ?? 0)} · 출고 ${span(l.outMinutes ?? 0)}(추정)`);
+  if (l.change != null) bits.push(`그 사이 ${pct(l.change)}`);
+  if ((l.share ?? 1) < 1) bits.push(`작은 라인이라 ${(l.share ?? 1) < 0.01 ? "1%도 안 되게" : `${Math.round((l.share ?? 1) * 100)}%`}만(원금이 시작 자금의 1%를 넘으면 다 만든다)`);
+  return bits.join(" · ");
+}
+
+/** 창고 — 자리를 비워도 쌓이는 시간. 부품으로 넓힌다. */
+function Store({ wallet, onWallet, onToast }: { wallet: GameWallet; onWallet: (w: GameWallet) => void; onToast: (t: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  if (!wallet.store) return null;
+  const { level, hours, next } = wallet.store;
+  const parts = wallet.parts ?? 0;
+  return (
+    <div className="card store">
+      <h3>창고 Lv.{level + 1}</h3>
+      <p>자리를 비워도 <b>{hours}시간</b>까지 쌓인다. 지금 부품 ⚙ {Math.floor(parts).toLocaleString("ko-KR")}.</p>
+      {next ? (
+        <button disabled={busy || parts < next.cost} onClick={async () => {
+          setBusy(true);
+          try {
+            const r = await factory.store();
+            onWallet(r.wallet);
+            onToast(`창고 ${next.hours}시간!`);
+            setNote(null);
+          } catch (e) { setNote(String((e as Error).message ?? e)); }
+          setBusy(false);
+        }}>넓히기 ⚙ {next.cost} → {next.hours}시간</button>
+      ) : <p className="dim">제일 넓은 창고다.</p>}
+      {next && parts < next.cost && <p className="dim">⚙ {Math.ceil(next.cost - parts)}개 더 모이면 넓힐 수 있다.</p>}
+      {note && <div className="note">{note}</div>}
+    </div>
+  );
+}
+
 function Welcome({ hours, rows, onClose }: {
   hours: number; rows: Array<{ cur: Currency; from: number; to: number }>; onClose: () => void;
 }) {
@@ -746,6 +839,13 @@ function goalsOf(wallet: GameWallet, empty: boolean): Goal[] {
   }
   if (ready.length) {
     out.push({ key: "ready", text: `지금 들일 수 있다: ${ready.map((t) => `${t.name}(${money(t.price, t.cur, true)})`).join(" · ")}`, go: ["grow", "키우기"] });
+  }
+  // 방치형: 창고. 부품은 들고 있는 시간에서만 나오므로 "더 사고팔아라" 가 되지 않는다.
+  const st = wallet.store, parts = wallet.parts ?? 0;
+  if (!empty && st?.next) {
+    out.push(parts >= st.next.cost
+      ? { key: "store", text: `창고를 넓힐 수 있다: ⚙ ${st.next.cost} → 자리 비워도 ${st.next.hours}시간까지`, go: ["grow", "키우기"] }
+      : { key: "store", text: `⚙ ${Math.ceil(st.next.cost - parts)} 더 모이면 창고 ${st.next.hours}시간 — 들고 있는 동안 라인이 만든다` });
   }
   if (!out.length) out.push({ key: "done", text: <span className="dim">열 것이 다 열렸다. 공장 가치를 지키는 게 남은 일이다.</span> });
   return out;
@@ -1006,6 +1106,7 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, tab, selected
 
       {!tm && (
         <div className="pane" hidden={tab !== "grow"}>
+          <Store wallet={wallet} onWallet={onWallet} onToast={onToast} />
           <Builds wallet={wallet} onWallet={onWallet} onToast={onToast} />
           <Shop wallet={wallet} onWallet={onWallet} onToast={onToast} />
         </div>
@@ -1061,7 +1162,7 @@ function LedgerSum({ log }: { log: GameWallet["log"] }) {
             <i className={tone(x.gain)}>{x.gain >= 0 ? "+" : "−"}{money(Math.abs(x.gain), x.cur)}</i>
           </div>
         ))}
-      <p className="dim">수수료를 뺀 값. 아직 들고 있는 것은 「라인」 탭의 손익에 있다.</p>
+      <p className="dim">수수료를 뺀 값. 아직 들고 있는 것은 「라인」 탭의 손익에 있다. 기록은 최근 50건까지 남는다 — 그보다 오래 판 것은 빠진다.</p>
     </div>
   );
 }

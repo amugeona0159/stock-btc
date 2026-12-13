@@ -14,6 +14,7 @@ from ..core.timeframe import market_open, next_open_ms
 from ..alerts import store as alert_store
 from ..events.detectors import detect as detect_daily
 from ..factory import game
+from ..factory import idle
 from ..factory import pulse as pulse_mod
 from ..factory import timemachine as tm
 from ..positions import quotes
@@ -116,6 +117,9 @@ def _view(wallet: game.Wallet, standing: dict) -> dict:
         "holdings": [{**_named(h.provider, h.symbol), "shares": h.shares, "avg": h.avg}
                      for h in wallet.holdings],
         "log": wallet.log,
+        "logLimit": game.LOG_LIMIT,
+        "parts": wallet.parts,
+        "store": {"level": wallet.store, "hours": idle.store_hours(wallet.store), "next": idle.next_store(wallet.store)},
     }
 
 
@@ -197,6 +201,80 @@ async def decor(body: DecorBody) -> dict:
         raise HTTPException(400, str(exc)) from exc
     game.save(wallet)
     return {"trade": entry, "wallet": _view(wallet, await _standing(wallet))}
+
+
+# ── 방치형 정산(`factory/idle.py`) ──────────────────────────────────────────
+IDLE_TTL = 60.0               # 같은 종목 5분봉은 1분에 한 번만 받는다
+IDLE_MAX_BARS = 700           # 이틀(576봉) + 평소를 잴 앞 구간
+_idle_bars: dict[tuple[str, str], tuple[float, object]] = {}
+_settle_lock = asyncio.Lock()
+
+
+async def _bars5(provider: str, symbol: str, need: int):
+    hit = _idle_bars.get((provider, symbol))
+    if hit and time.monotonic() - hit[0] < IDLE_TTL and len(hit[1]) >= min(need, IDLE_MAX_BARS) * 0.9:
+        return hit[1]
+    frame = await asyncio.wait_for(get_provider(provider).history(symbol, "5m", min(need, IDLE_MAX_BARS)), TIMEOUT * 2)
+    _idle_bars[(provider, symbol)] = (time.monotonic(), frame)
+    return frame
+
+
+@router.post("/settle")
+async def settle() -> dict:
+    """자리 비운 사이 공장이 만든 것을 센다. 화면이 열릴 때와 1분마다 부른다.
+
+    라인마다 [마지막 정산, 지금) 중 창고 상한까지를 5분봉으로 센다. **두 번 세지 않는다** — 정산한 끝을
+    라인에 적고 다음은 거기서 시작한다. 시세를 못 받은 라인은 끝을 안 옮겨 다음에 다시 센다.
+    """
+    async with _settle_lock:
+        wallet = game.load()
+        now = _now_ms()
+        rows: list[dict] = []
+
+        async def one(h: game.Holding) -> dict | None:
+            if h.settled is None:
+                h.settled = now
+                return None
+            start, end, dropped = idle.window(h.settled, now, wallet.store)
+            if end <= start:
+                return None
+            market = _market(h.provider)
+            need = (end - start) // (idle.BAR_MIN * 60_000) + 100
+            try:
+                bars = await _bars5(h.provider, h.symbol, int(need))
+            except Exception as exc:                               # noqa: BLE001
+                return {**_named(h.provider, h.symbol), "error": str(exc) or type(exc).__name__}
+            # 장이 열려 있으면 확정된 마지막 봉 끝까지만 센다 — 진행 중인 봉은 다음 정산에서.
+            until = end
+            if market_open(market or "", now) and bars is not None and len(bars):
+                done = bars[bars["closed"]] if "closed" in bars else bars
+                if len(done):
+                    until = min(end, int(done["ts"].iloc[-1]) + idle.BAR_MIN * 60_000)
+            share = idle.dust(h.avg * h.shares, game.START_CASH.get(currency_of(h.provider), 0.0))
+            made = idle.produce(bars, start, until, market, share)
+            h.settled = max(h.settled, until)
+            return {**_named(h.provider, h.symbol), **made, "share": share, "from": start, "to": until,
+                    "dropped": dropped}
+
+        for row in await asyncio.gather(*(one(h) for h in wallet.holdings)):
+            if row:
+                rows.append(row)
+        gained = sum(r.get("parts", 0.0) for r in rows)
+        wallet.parts += gained
+        game.save(wallet)
+        return {"gained": gained, "lines": rows, "capHours": idle.store_hours(wallet.store),
+                "wallet": _view(wallet, await _standing(wallet))}
+
+
+@router.post("/store")
+async def store() -> dict:
+    wallet = game.load()
+    try:
+        game.upgrade_store(wallet)
+    except game.TradeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    game.save(wallet)
+    return {"wallet": _view(wallet, await _standing(wallet))}
 
 
 # ── 타임머신(`factory/timemachine.py`) ────────────────────────────────────────

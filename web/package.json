@@ -12,7 +12,8 @@
     "factory": "node scripts/factory.mjs",
     "gamecheck": "node scripts/gamecheck.mjs",
     "webcheck": "node scripts/webcheck.mjs",
-    "livecheck": "node scripts/livecheck.mjs"
+    "livecheck": "node scripts/livecheck.mjs",
+    "idlecheck": "node scripts/idlecheck.mjs"
   },
   "dependencies": {
     "galmuri": "^2.40.3",

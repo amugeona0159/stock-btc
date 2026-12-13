@@ -100,7 +100,9 @@ try {
   // L1 — 서버가 1분봉으로 답하고, 30초 안의 같은 질문은 한 번만 받는다(같은 답)
   await check("L1", async () => {
     const q = `${API}/api/factory/pulse?items=${encodeURIComponent(COINS.map((c) => `upbit:${c}`).join(","))}`;
-    const a = await (await fetch(q)).json(), b = await (await fetch(q)).json();
+    // 30초 캐시가 첫 요청과 둘째 요청 사이에 막 끝났을 수 있다 — 그때는 한 번 더 붙여 묻는다.
+    let a = await (await fetch(q)).json(), b = await (await fetch(q)).json();
+    if (JSON.stringify(a) !== JSON.stringify(b)) { a = b; b = await (await fetch(q)).json(); }
     const okA = a.pulse.length === 8 && a.pulse.every((p) => p.open && p.minutes.length > 0 && p.workers >= 1);
     const same = JSON.stringify(a) === JSON.stringify(b);
     return [okA && same, `라인 ${a.pulse.length}개 · 1분봉 있음 ${a.pulse.filter((p) => p.minutes.length).length} · 캐시 ${same ? "같은 답" : "다름"}`];

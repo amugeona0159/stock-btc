@@ -52,6 +52,8 @@ class Holding:
     symbol: str
     shares: float
     avg: float
+    # 방치형 정산(`idle.py`)이 어디까지 셌나(UTC ms). 없으면 다음 정산이 지금부터 센다.
+    settled: int | None = None
 
     @property
     def currency(self) -> str:
@@ -66,10 +68,30 @@ class Wallet:
     started: str = field(default_factory=lambda: _now())
     decor: list[str] = field(default_factory=list)
     builds: list[str] = field(default_factory=list)
+    # 방치형: 라인이 들고 있는 동안 만든 부품과 창고 단계. **돈이 아니다** — 현금·등급과 안 섞인다.
+    parts: float = 0.0
+    store: int = 0
 
     def find(self, provider: str, symbol: str) -> Holding | None:
         return next((h for h in self.holdings
                      if h.provider == provider and h.symbol == symbol), None)
+
+
+def _now_ms() -> int:
+    return int(datetime.now(timezone.utc).timestamp() * 1000)
+
+
+def upgrade_store(wallet: Wallet) -> dict:
+    """창고 넓히기 — 부품으로. 넓히면 자리를 더 오래 비워도 그만큼 쌓인다."""
+    from . import idle
+    nxt = idle.next_store(wallet.store)
+    if nxt is None:
+        raise TradeError("창고가 이미 제일 넓다")
+    if wallet.parts + 1e-9 < nxt["cost"]:
+        raise TradeError(f"부품이 모자란다 — {nxt['cost']}개 필요")
+    wallet.parts -= nxt["cost"]
+    wallet.store += 1
+    return {"level": wallet.store, "hours": idle.store_hours(wallet.store)}
 
 
 def _now() -> str:
@@ -93,6 +115,8 @@ def load() -> Wallet:
         started=raw.get("started") or _now(),
         decor=[d for d in raw.get("decor", []) if any(i["id"] == d for i in SHOP)],
         builds=[b for b in raw.get("builds", []) if any(i["id"] == b for i in BUILDS)],
+        parts=float(raw.get("parts", 0.0)),
+        store=int(raw.get("store", 0)),
     )
 
 
@@ -129,7 +153,7 @@ def trade(wallet: Wallet, provider: str, symbol: str, side: str,
             held.avg = (held.avg * held.shares + gross) / total
             held.shares = total
         else:
-            wallet.holdings.append(Holding(provider, symbol, shares, price))
+            wallet.holdings.append(Holding(provider, symbol, shares, price, settled=_now_ms()))
         gain = None
     else:
         if not held or held.shares + 1e-12 < shares:
