@@ -808,6 +808,8 @@ export interface GameStanding {
   growth: number;
   grade: number;
   step: number;
+  /** 최고 등급. 화면의 등급 막대가 여기서 멈춘다. */
+  max: number;
 }
 
 export interface BuildItem {

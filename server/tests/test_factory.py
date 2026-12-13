@@ -121,6 +121,8 @@ def test_grade_follows_growth_and_unpriced_holdings_count_at_cost():
     rich = game.standing(w, {("yahoo", "AAPL"): 180})
     assert rich["byCurrency"]["USD"]["growth"] == pytest.approx((800 - 1000 * game.FEE) / 7000 * 100)
     assert rich["grade"] == 3
+    # 화면의 등급 막대가 멈출 자리 — 등급 식을 화면에 다시 적지 않게 서버가 준다.
+    assert rich["max"] == game.GRADE_MAX and rich["step"] == game.GRADE_STEP
 
 
 def test_untouched_currencies_do_not_dilute_the_grade():

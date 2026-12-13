@@ -195,7 +195,7 @@ def standing(wallet: Wallet, prices: dict[tuple[str, str], float]) -> dict:
     used = [cur for cur in by if _in_use(wallet, cur)] or list(by)
     growth = sum(by[cur]["growth"] for cur in used) / len(used)
     grade = max(1, min(GRADE_MAX, 1 + int(growth // GRADE_STEP)))
-    return {"byCurrency": by, "growth": growth, "grade": grade, "step": GRADE_STEP}
+    return {"byCurrency": by, "growth": growth, "grade": grade, "step": GRADE_STEP, "max": GRADE_MAX}
 
 
 def _in_use(wallet: Wallet, cur: str) -> bool:

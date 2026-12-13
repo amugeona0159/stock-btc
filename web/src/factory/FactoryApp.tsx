@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, factory, positions as ledger } from "../api";
 import { formatPrice, pricePrecision } from "../price";
-import type { FactoryQuote, GameWallet, Position, RiskSize, TimeFill, TimeState, TimeTrip, TimeWallet } from "../types";
+import type { BuildItem, FactoryQuote, GameWallet, Position, RiskSize, TimeFill, TimeState, TimeTrip, TimeWallet } from "../types";
 import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
@@ -13,12 +13,14 @@ import "./factory.css";
 
 type Mode = "real" | "game" | "time";
 type View = "map" | "factory";
+/** 도크 탭(docs/FACTORY.md 5단계). */
+type Tab = "buy" | "lines" | "grow" | "log" | "clock";
 const WEATHER_WORDS = { sun: "맑음", cloud: "흐림", rain: "비" } as const;
 type Currency = "KRW" | "USD" | "JPY";
 const CURRENCIES: Currency[] = ["KRW", "USD", "JPY"];
 const CUR_WORD: Record<Currency, string> = { KRW: "원화", USD: "달러", JPY: "엔화" };
 const REFRESH_MS = 20_000;
-const GRADE_TIP = "5%마다 한 단계 (원화·달러 각각의 성장률 평균, 꾸미기에 쓴 돈 포함)";
+const GRADE_TIP = "5%마다 한 단계 (쓰고 있는 통화마다 잰 성장률의 평균, 꾸미기·건물에 쓴 돈 포함)";
 
 interface Item {
   provider: string;
@@ -79,10 +81,14 @@ export default function FactoryApp() {
   const [markets, setMarkets] = useState<Record<string, string>>({});
   // 타임머신 판. 게임 지갑과 파일이 따로라(`timemachine.json`) 상태도 따로 든다.
   const [time, setTime] = useState<TimeState | null>(null);
+  const [tab, setTab] = useState<Tab>(() => (localStorage.getItem("factory.tab") as Tab) || "buy");
+  // 무대에서 누른 라인. 「라인」 탭이 그 줄을 펼친다.
+  const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => localStorage.setItem("factory.mode", mode), [mode]);
   useEffect(() => localStorage.setItem("factory.view", view), [view]);
   useEffect(() => localStorage.setItem("factory.region", region), [region]);
+  useEffect(() => localStorage.setItem("factory.tab", tab), [tab]);
   useEffect(() => {
     api.providers().then((r) => setMarkets(Object.fromEntries(r.providers.map((x) => [x.key, x.market]))))
       .catch(() => undefined);
@@ -257,39 +263,88 @@ export default function FactoryApp() {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  const openChart = (l: Line) => {
+  const openChart = (l: { provider: string; symbol: string }) => {
     window.location.hash = `chart?provider=${encodeURIComponent(l.provider)}&symbol=${encodeURIComponent(l.symbol)}`;
   };
+
+  // 무대를 누르면 도크가 답한다 — 명판은 「라인」 탭의 그 줄을 펼친다(바로 차트로 나가지 않는다).
+  // 폰에서는 도크가 그림 아래 멀리 있다 — 눌러도 아무 일 없는 것처럼 보여서 도크까지 내려 준다.
+  const side = useRef<HTMLElement>(null);
+  const goTab = (t: Tab) => {
+    setTab(t);
+    if (window.matchMedia("(max-width: 820px)").matches) {
+      requestAnimationFrame(() => side.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  };
+  const pickLine = (l: Line) => { setSelected(key(l)); goTab("lines"); };
+
+  // 도크 탭. 모드마다 다르다(docs/FACTORY.md 5단계). 고른 탭이 이 모드에 없으면 첫 탭.
+  const tabs: Array<[Tab, string]> = mode === "real" ? [["lines", `라인 ${lines.length}`]]
+    : mode === "time" ? (time?.active
+      ? [["clock", "시계"], ["buy", "사기"], ["lines", `라인 ${lines.length}`], ["log", "기록"]]
+      : [["clock", "시계"]])
+    : [["buy", "사기"], ["lines", `라인 ${lines.length}`], ["grow", "키우기"], ["log", "기록"]];
+  const active: Tab = tabs.some(([t]) => t === tab) ? tab : tabs[0][0];
+
+  // HUD — 등급 막대. 식은 서버(`standing`)의 값으로만 — 여기서는 칸을 채우기만 한다.
+  const standing = (mode === "time" ? play : wallet)?.standing ?? null;
+  const step = standing?.step ?? 5;
+  const top = standing?.max ?? 10;
+  const fill = !standing ? 0 : grade >= top ? 1
+    : Math.max(0, Math.min(1, (standing.growth - (grade - 1) * step) / step));
+  const need = standing && grade < top ? grade * step - standing.growth : null;
+  // 지갑 칸 — 쓰고 있는 통화만. 게임은 현금, 실제 보유는 평가액(현금은 장부 밖이다).
+  const purse = boards.filter((b) => (play ? b.cur !== "JPY" || jpyUsed : b.count > 0));
 
   return (
     <div className="factory">
       <header className="factory-top">
         <a href="#">← 차트</a>
         <b>투자 공장</b>
-        <span className="grade" title={`시작 대비 성장 ${GRADE_TIP}`}>Lv.{grade}</span>
         <div className="seg">
           <button data-active={mode === "real"} onClick={() => setMode("real")}>실제 보유</button>
           <button data-active={mode === "game"} onClick={() => setMode("game")}>게임</button>
           <button data-active={mode === "time"} onClick={() => setMode("time")}>타임머신</button>
         </div>
         {clock && <span className="grade clock" title="이날 종가까지만 보인다">{clock} {weekday(clock)}</span>}
-        <div className="seg">
-          <button data-active={view === "map"} onClick={() => setView("map")}>지도</button>
-          <button data-active={view === "factory"} onClick={() => setView("factory")}>공장</button>
-        </div>
-        {view === "factory" && (
-          <div className="seg">
-            <button data-active={!here} onClick={() => setRegion("all")}>전체</button>
-            {regions.filter((r) => r.market).map((r) => (
-              <button key={r.id} data-active={here?.id === r.id} onClick={() => setRegion(r.id)}>{r.name}</button>
-            ))}
-          </div>
-        )}
+        {/* 판이 없으면(타임머신 출발 전) 잴 것이 없다 — 빈 막대를 그리지 않는다. */}
+        {standing && <div className="hud">
+          <span className="grade" title={`시작 대비 성장 ${GRADE_TIP}`}>Lv.{grade}</span>
+          <span className="xp" title={standing ? `시작 대비 ${pct(standing.growth)}` : undefined}>
+            <span style={{ width: `${fill * 100}%` }} />
+          </span>
+          <span className="xp-word">
+            {need === null ? (standing ? "최고 등급" : "")
+              : `Lv.${grade + 1}까지 +${Math.max(0, need).toFixed(1)}%p`}
+          </span>
+          {purse.length > 0 && <span className="purse-word">{play ? "현금" : "평가"}</span>}
+          {purse.map((b) => (
+            <span key={b.cur} className="coin" title={`${CUR_WORD[b.cur]} ${play ? "현금" : "평가액"}`}>
+              {money(play ? b.cash ?? 0 : b.total, b.cur, true)}
+            </span>
+          ))}
+        </div>}
         {error && <span className="down">{error}</span>}
       </header>
 
       {/* 타임머신 출발 전에는 공장이 비어 있다 — 폰에서는 출발 칸을 위로 올린다(그림이 한 화면을 다 먹는다). */}
       <div className="factory-body" data-side-first={mode === "time" && !time?.active}>
+        <div className="factory-main">
+        {/* 보는 곳과 지역은 무대 바로 위 — 무엇을 바꾸는 버튼인지 자리로 읽힌다. */}
+        <div className="stage-bar">
+          <div className="seg">
+            <button data-active={view === "map"} onClick={() => setView("map")}>지도</button>
+            <button data-active={view === "factory"} onClick={() => setView("factory")}>공장</button>
+          </div>
+          {view === "factory" && (
+            <div className="seg">
+              <button data-active={!here} onClick={() => setRegion("all")}>전체</button>
+              {regions.filter((r) => r.market).map((r) => (
+                <button key={r.id} data-active={here?.id === r.id} onClick={() => setRegion(r.id)}>{r.name}</button>
+              ))}
+            </div>
+          )}
+        </div>
         {/* 폰에서는 장면을 줄이지 않고 가로로 민다 — 줄이면 이름표를 못 읽는다. */}
         <div className="stage-scroll" ref={box}>
         <div className="stage" data-scale={Math.min(scale, 4)}
@@ -322,8 +377,9 @@ export default function FactoryApp() {
           {view === "factory" && shown.map((l, i) => {
             const c = cell(i);
             return (
-              <button key={key(l)} className="lab line" style={at(c.x + PLATE.dx + 3, c.y + PLATE.dy, PLATE.w - 7, PLATE.h - 1)}
-                      onClick={() => openChart(l)} title="차트로 열기">
+              <button key={key(l)} className="lab line" data-selected={selected === key(l)}
+                      style={at(c.x + PLATE.dx + 3, c.y + PLATE.dy, PLATE.w - 7, PLATE.h - 1)}
+                      onClick={() => pickLine(l)} title="이 라인 열기">
                 {/* 두 줄만. 세 줄이면 아래 기계와 작업자를 가린다. */}
                 <span className="head">
                   <span className="name">{l.label}</span>
@@ -338,10 +394,14 @@ export default function FactoryApp() {
           })}
           {view === "factory" && Array.from({ length: MAX_LINES - shown.length }, (_, j) => {
             const c = cell(shown.length + j);
-            return (
-              <span key={`empty-${j}`} className="lab empty" style={at(c.x + PLATE.dx + 3, c.y + PLATE.dy + 4, PLATE.w - 6)}>
-                {j === 0 ? (play ? "빈 라인 — 오른쪽에서 사면 돈다" : "빈 라인") : "빈 라인"}
-              </span>
+            const style = at(c.x + PLATE.dx + 3, c.y + PLATE.dy + 4, PLATE.w - 6);
+            // 첫 빈 라인은 「사기」 탭으로 가는 문이다(게임 판일 때만 — 실제 보유는 여기서 안 산다).
+            return j === 0 && play ? (
+              <button key="empty-0" className="lab line empty" style={style} onClick={() => goTab("buy")}>
+                빈 라인 — 눌러서 종목 사기
+              </button>
+            ) : (
+              <span key={`empty-${j}`} className="lab empty" style={style}>빈 라인</span>
             );
           })}
           {view === "factory" && stored > 0 && <span className="lab dim" style={at(230, 255)}>창고 {stored}종목</span>}
@@ -366,25 +426,86 @@ export default function FactoryApp() {
           })}
         </div>
         </div>
+        </div>
 
-        <aside className="factory-side">
-          {mode === "time" && time && <TimePanel time={time} onTime={setTime} boards={boards} />}
+        <aside className="factory-side" ref={side}>
+          {mode === "game" && wallet && <Goals wallet={wallet} empty={lines.length === 0} onTab={setTab} />}
+          {tabs.length > 1 && (
+            <div className="dock-tabs" role="tablist">
+              {tabs.map(([t, label]) => (
+                <button key={t} role="tab" data-active={active === t} onClick={() => setTab(t)}>{label}</button>
+              ))}
+            </div>
+          )}
+          {mode === "time" && time && (
+            <div className="pane" hidden={active !== "clock"}>
+              <TimePanel time={time} onTime={setTime} boards={boards} />
+            </div>
+          )}
           {mode === "time" && time?.active && (
-            <GamePanel wallet={time} lines={lines} tm onWallet={(w) => setTime(w as TimeWallet)}
+            <GamePanel wallet={time} lines={lines} tm tab={active} selected={selected} onSelect={setSelected}
+                       onTab={setTab} onChart={openChart} onWallet={(w) => setTime(w as TimeWallet)}
                        onReset={async () => setTime(await factory.tm.stop())} />
           )}
           {mode === "game" && wallet && (
-            <GamePanel wallet={wallet} lines={lines} onWallet={setWallet} view={view}
+            <GamePanel wallet={wallet} lines={lines} tab={active} selected={selected} onSelect={setSelected}
+                       onTab={setTab} onChart={openChart} onWallet={setWallet}
                        onReset={async () => setWallet(await factory.reset())} />
           )}
-          {mode === "real" && <RealPanel lines={lines} />}
+          {mode === "real" && <RealPanel lines={lines} selected={selected} onSelect={setSelected} onChart={openChart} />}
         </aside>
       </div>
     </div>
   );
 }
 
-function RealPanel({ lines }: { lines: Line[] }) {
+/** 다음 목표 — **등급과 건설에서만** 나온다. 매매 횟수·접속 일수는 목표가 아니다(docs/ANALYSIS.md).
+ *  열리는 것·살 수 있는 것은 서버가 준 목록(`shop`·`builds`)에서 고른다 — 값과 등급을 다시 적지 않는다. */
+function Goals({ wallet, empty, onTab }: { wallet: GameWallet; empty: boolean; onTab: (t: Tab) => void }) {
+  const grade = wallet.standing.grade;
+  // 지역마다 다음 한 단계만 지을 수 있다(순서대로).
+  const nextBuilds = wallet.regions.map((r) => wallet.builds.find((b) => b.region === r.id && !b.owned))
+    .filter((b): b is BuildItem => !!b);
+  const things = [
+    ...nextBuilds.map((b) => ({ name: b.name, grade: b.grade, price: b.price, cur: b.currency as Currency })),
+    ...wallet.shop.filter((i) => !i.owned).map((i) => ({ name: i.name, grade: i.grade, price: i.price, cur: wallet.shopCurrency as Currency })),
+  ];
+  const opens = things.filter((t) => t.grade === grade + 1).map((t) => t.name);
+  const ready = things.filter((t) => t.grade <= grade && (wallet.cash[t.cur] ?? 0) >= t.price)
+    .sort((a, b) => a.grade - b.grade).slice(0, 2);
+  const g = wallet.standing.growth;
+  return (
+    <div className="card goals">
+      <h3>다음 목표</h3>
+      {empty && (
+        <div className="goal">
+          <span>빈 공장이다. 종목을 사면 라인이 하나 돈다.</span>
+          <button onClick={() => onTab("buy")}>사기</button>
+        </div>
+      )}
+      {/* 수수료만큼의 −0.01% 로 경고하면 잡음이다 — 반 걸음 넘게 빠졌을 때만. */}
+      {g <= -0.5 && <div className="goal"><span>시작보다 <i className="down">{pct(g)}</i> — 0% 위로 올라와야 막대가 찬다.</span></div>}
+      {opens.length > 0 && (
+        <div className="goal">
+          <span>Lv.{grade + 1} 이 되면 열린다: {opens.slice(0, 3).join(" · ")}{opens.length > 3 ? ` 외 ${opens.length - 3}` : ""}</span>
+        </div>
+      )}
+      {ready.length > 0 && (
+        <div className="goal">
+          <span>지금 들일 수 있다: {ready.map((t) => `${t.name}(${money(t.price, t.cur, true)})`).join(" · ")}</span>
+          <button onClick={() => onTab("grow")}>키우기</button>
+        </div>
+      )}
+      {!empty && g > -0.5 && !opens.length && !ready.length && (
+        <div className="goal"><span className="dim">열 것이 다 열렸다. 공장 가치를 지키는 게 남은 일이다.</span></div>
+      )}
+    </div>
+  );
+}
+
+function RealPanel({ lines, selected, onSelect, onChart }: {
+  lines: Line[]; selected: string | null; onSelect: (k: string | null) => void; onChart: (l: Line) => void;
+}) {
   return (
     <div className="card">
       <h3>실제 보유</h3>
@@ -393,23 +514,33 @@ function RealPanel({ lines }: { lines: Line[] }) {
         장부는 실제 잔고와 같아야 하기 때문이다.
       </p>
       {lines.length === 0 && <p>장부가 비어 있다. 차트 화면 보유 탭에서 산 것을 적으면 라인이 생긴다.</p>}
-      {lines.map((l) => (
-        <div key={key(l)} className="row">
-          <span>{l.label}</span>
-          <i className={tone(l.pnlPct)}>{pct(l.pnlPct)}</i>
-        </div>
-      ))}
+      {lines.map((l) => {
+        const open = selected === key(l);
+        return (
+          <div key={key(l)} className="holding" data-open={open}>
+            <button className="row pick" onClick={() => onSelect(open ? null : key(l))}>
+              <span>{l.label}</span>
+              <i className={tone(l.pnlPct)}>{pct(l.pnlPct)}</i>
+            </button>
+            {open && <div className="acts"><button onClick={() => onChart(l)}>차트로</button></div>}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
 interface Pick { provider: string; symbol: string; label: string }
 
-function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "factory" }: {
+function GamePanel({ wallet, lines, onWallet, onReset, tm = false, tab, selected, onSelect, onTab, onChart }: {
   wallet: GameWallet; lines: Line[]; onWallet: (w: GameWallet) => void;
-  /** 지도에서는 지역 건물, 공장에서는 꾸미기 상점을 낸다 — 보고 있는 곳에 놓일 물건. */
-  view?: View;
   onReset: () => Promise<void>;
+  /** 지금 보이는 도크 탭. 나머지 탭은 **감춰 둘 뿐 지우지 않는다** — 고른 종목이 탭을 오가도 남는다. */
+  tab: Tab;
+  selected: string | null;
+  onSelect: (k: string | null) => void;
+  onTab: (t: Tab) => void;
+  onChart: (l: Line) => void;
   /** 타임머신 판. 주문은 접수만 되고 다음 날 시가에 체결된다. */
   tm?: boolean;
 }) {
@@ -422,6 +553,9 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  // 사기 탭이 열리면 바로 칠 수 있게. 고른 종목이 있으면 그대로 둔다.
+  useEffect(() => { if (tab === "buy" && !pick) search.current?.focus({ preventScroll: true }); }, [tab, pick]);
 
   useEffect(() => {
     if (q.trim().length < 1) { setFound([]); return; }
@@ -504,9 +638,10 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
 
   return (
     <>
+      <div className="pane" hidden={tab !== "buy"}>
       <div className="card">
         <h3>사기</h3>
-        <input placeholder="종목 찾기 — 삼성, 비트코인, AAPL, 7203.T" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input ref={search} placeholder="종목 찾기 — 삼성, 비트코인, AAPL, 7203.T" value={q} onChange={(e) => setQ(e.target.value)} />
         {found.length > 0 && (
           <div className="found">
             {found.map((f) => (
@@ -553,32 +688,53 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
         {note && <div className="note">{note}</div>}
       </div>
 
+      </div>
+
+      <div className="pane" hidden={tab !== "lines"}>
       <div className="card">
         <h3>내 라인</h3>
         {lines.length === 0 && <p className="dim">아직 산 게 없다. 원화 {money(wallet.cash.KRW ?? 0, "KRW", true)} · 달러 {money(wallet.cash.USD ?? 0, "USD")} · 엔화 {money(wallet.cash.JPY ?? 0, "JPY", true)} 로 시작한다. 통화끼리는 바꿀 수 없다.</p>}
-        {lines.map((l) => (
-          <div key={key(l)} className="holding">
-            <div className="row">
-              <span>{l.label}</span>
-              <i className={tone(l.pnlPct)}>{pct(l.pnlPct)}</i>
+        {lines.length > 0 && <p className="dim">줄을 누르면 펼쳐진다. 공장 그림의 명판을 눌러도 된다.</p>}
+        {lines.map((l) => {
+          const open = selected === key(l);
+          return (
+            <div key={key(l)} className="holding" data-open={open}>
+              <button className="row pick" onClick={() => onSelect(open ? null : key(l))}>
+                <span>{l.label}</span>
+                <i className={tone(l.pnlPct)}>{pct(l.pnlPct)}</i>
+              </button>
+              <div className="row dim">
+                <span>{Math.round(l.shares * 1e4) / 1e4}주 · 평단 {formatPrice(l.cost, pricePrecision(l.quote?.spark ?? [l.cost]))}</span>
+                {l.value !== null && <span>{money(l.value, l.currency, true)}</span>}
+              </div>
+              {open && (
+                <div className="acts">
+                  {!tm && <button onClick={() => onChart(l)}>차트로</button>}
+                  <button onClick={() => { setPick({ provider: l.provider, symbol: l.symbol, label: l.label }); onTab("buy"); }}>더 사기</button>
+                  {/* 주식은 정수 주로(5주 → 2주). 1주뿐이면 절반이 없다. */}
+                  <button disabled={busy || shut(l) || half(l) <= 0} title={shut(l) ? closedWords(l.quote?.nextOpen) : undefined}
+                          onClick={() => trade({ ...l }, "sell", half(l))}>절반 팔기</button>
+                  <button disabled={busy || shut(l)} title={shut(l) ? closedWords(l.quote?.nextOpen) : undefined}
+                          onClick={() => trade({ ...l }, "sell", l.shares)}>전부 팔기</button>
+                </div>
+              )}
+              {open && shut(l) && <div className="dim">{closedWords(l.quote?.nextOpen)}</div>}
             </div>
-            <div className="row dim">
-              <span>{Math.round(l.shares * 1e4) / 1e4}주 · 평단 {formatPrice(l.cost, pricePrecision(l.quote?.spark ?? [l.cost]))}</span>
-              <span>
-                {/* 주식은 정수 주로(5주 → 2주). 1주뿐이면 절반이 없다. */}
-                <button disabled={busy || shut(l) || half(l) <= 0} title={shut(l) ? closedWords(l.quote?.nextOpen) : undefined}
-                        onClick={() => trade({ ...l }, "sell", half(l))}>절반</button>
-                <button disabled={busy || shut(l)} title={shut(l) ? closedWords(l.quote?.nextOpen) : undefined}
-                        onClick={() => trade({ ...l }, "sell", l.shares)}>전부 팔기</button>
-              </span>
-            </div>
-          </div>
-        ))}
+          );
+        })}
+        {note && tab === "lines" && <div className="note">{note}</div>}
+      </div>
       </div>
 
-      {!tm && view === "map" && <Builds wallet={wallet} onWallet={onWallet} />}
-      {!tm && view === "factory" && <Shop wallet={wallet} onWallet={onWallet} />}
+      {!tm && (
+        <div className="pane" hidden={tab !== "grow"}>
+          <Builds wallet={wallet} onWallet={onWallet} />
+          <Shop wallet={wallet} onWallet={onWallet} />
+        </div>
+      )}
 
+      <div className="pane" hidden={tab !== "log"}>
+      {wallet.log.length === 0 && <div className="card"><h3>최근 체결</h3><p className="dim">아직 없다.</p></div>}
       {wallet.log.length > 0 && (
         <div className="card">
           <h3>최근 체결</h3>
@@ -590,7 +746,10 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
           ))}
         </div>
       )}
+      </div>
 
+      {/* 타임머신은 끝내기를 시계 탭에 둔다 — 출발·넘기기·끝내기가 한 곳이다. */}
+      <div className="pane" hidden={tab !== (tm ? "clock" : "log")}>
       <div className="card">
         <button className={confirmReset ? "danger" : ""} onClick={async () => {
           if (!confirmReset) { setConfirmReset(true); return; }
@@ -600,6 +759,7 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
           {confirmReset ? (tm ? "한 번 더 누르면 현재로 돌아온다" : "한 번 더 누르면 처음부터")
             : (tm ? "타임머신 끝내기" : "게임 처음부터")}
         </button>
+      </div>
       </div>
     </>
   );
