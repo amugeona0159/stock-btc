@@ -26,7 +26,7 @@ function token(name: string): string {
   const value = getComputedStyle(document.documentElement)
     .getPropertyValue(`--${name}`)
     .trim();
-  return value || "#8b98a5";
+  return value || "#a89c8e";
 }
 
 function chartOptions(height: number, attribution = false) {

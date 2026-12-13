@@ -1,18 +1,20 @@
 /* 색은 여기 토큰만 쓴다. 컴포넌트에 hex 를 적지 말 것 —
    지표 스펙이 색을 이름("accent"/"up"/"down")으로 넘기므로, 그 이름이 풀리는 곳도 여기 하나다. */
 :root {
-  --bg: #0d1117;
-  --panel: #151b23;
-  --panel-2: #1c242e;
-  --line: #2a3440;
-  --text: #e6edf3;
-  --text-dim: #8b98a5;
+  /* 색 한 벌. GitHub 다크 기본값을 그대로 쓰던 것을 공장(sprites.ts RAMP)과 같은 계열로 바꿨다 —
+     따뜻한 먹색 바탕·종이색 글자·채도 낮춘 손익색. 근거는 docs/ANALYSIS.md 3-3. */
+  --bg: #15131b;
+  --panel: #1d1a24;
+  --panel-2: #27222f;
+  --line: #3a3343;
+  --text: #efe6d8;
+  --text-dim: #a89c8e;
 
-  --accent: #58a6ff;
-  --up: #3fb950;
-  --down: #f85149;
-  --warn: #d29922;
-  --neutral: #8b98a5;
+  --accent: #7fb7d9;
+  --up: #6fbf55;
+  --down: #e8664f;
+  --warn: #f2c03a;
+  --neutral: #a89c8e;
 
   --gutter: 12px;
   --radius: 8px;
@@ -20,8 +22,8 @@
   /* 스크롤바. 막대는 테두리(--line)보다 한 단계 밝게 둔다 — 같으면 카드 경계선과
      헷갈리고, 더 밝히면 글자(--text-dim)와 다툰다. 트랙은 칠하지 않는다(아래 참고). */
   --scroll-size: 10px;
-  --scroll-thumb: #303c4a;
-  --scroll-thumb-hover: #45566a;
+  --scroll-thumb: #3f3749;
+  --scroll-thumb-hover: #574c63;
 
   /* 브라우저가 기본으로 그리는 것들(입력창 화살표, 자동완성, 스크롤바 폴백)을 어두운
      쪽으로 맞춘다. 이게 없으면 스타일이 안 먹는 자리에서 흰 스크롤바가 비친다. */
@@ -520,6 +522,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* 공장 화면으로 가는 길(`docs/FACTORY.md`). 버튼과 같은 모양의 링크. */
 .factory-link {
-  padding: 4px 10px; border: 1px solid #ffcf3f; border-radius: 6px;
-  color: #ffcf3f; text-decoration: none; font-size: 13px; white-space: nowrap;
+  padding: 4px 10px; border: 1px solid var(--warn); border-radius: 6px;
+  color: var(--warn); text-decoration: none; font-size: 13px; white-space: nowrap;
 }
