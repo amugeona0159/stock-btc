@@ -183,6 +183,37 @@ function sky(ctx: CanvasRenderingContext2D, x: number, y: number, weather: Weath
   }
 }
 
+/** 본사에서 지사까지의 뱃길. 종목을 가진 지역만 잇는다 — 돈이 오가는 길이 아니라(통화를 바꾸지
+ *  않는다) "여기도 내 공장이 있다" 를 보이는 선이다. 점선 위를 배가 오간다. */
+const HQ = "seoul";
+function dock(id: string): [number, number] {
+  const s = SPOTS[id];
+  // 각 섬의 물가 쪽 한 점. 건물 기준점에서 아래·옆으로 조금 비킨 자리.
+  const at: Record<string, [number, number]> = {
+    seoul: [s.bx + 112, s.by + 46], crypto: [s.bx - 32, s.by + 20],
+    newyork: [s.bx - 30, s.by + 44], tokyo: [s.bx - 18, s.by + 10],
+  };
+  return at[id] ?? [s.bx, s.by];
+}
+
+function route(ctx: CanvasRenderingContext2D, id: string, k: number, t: number) {
+  const [x0, y0] = dock(HQ), [x1, y1] = dock(id);
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  for (let d = 0; d < len; d += 6) {
+    const f = d / len;
+    rect(ctx, RAMP.sky[3], x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 2, 1);
+  }
+  // 배는 길마다 시차를 두고 오간다.
+  const phase = ((t * 10 + k * 37) % (len * 2)) / len;
+  const f = phase < 1 ? phase : 2 - phase;
+  const right = (phase < 1) === (x1 > x0);
+  const bx = Math.round(x0 + (x1 - x0) * f) - 6, by = Math.round(y0 + (y1 - y0) * f + Math.sin(t * 2 + k));
+  rect(ctx, RAMP.chalk[2], bx + 4, by - 7, 1, 6);
+  rect(ctx, RAMP.chalk[2], right ? bx + 5 : bx + 1, by - 7, 3, 4);
+  rect(ctx, PAL.frame, bx, by - 1, 12, 3);
+  rect(ctx, RAMP.red[2], bx + 1, by - 1, 10, 2);
+}
+
 function boat(ctx: CanvasRenderingContext2D, t: number) {
   const span = 120;
   const phase = (t * 8) % (span * 2);
@@ -305,7 +336,9 @@ export function drawMap(ctx: CanvasRenderingContext2D, regions: MapRegion[], t: 
     const spot = SPOTS[r.id];
     if (spot) land(ctx, spot.land, r.open);
   }
-  boat(ctx, t);
+  const linked = regions.filter((r) => r.id !== HQ && r.open && SPOTS[r.id] && (r.count > 0 || r.level > 0));
+  if (linked.length) linked.forEach((r, k) => route(ctx, r.id, k, t));
+  else boat(ctx, t);   // 아직 지사가 없으면 배 한 척이 그냥 떠다닌다
   for (const r of regions) {
     const spot = SPOTS[r.id];
     if (!spot) continue;
