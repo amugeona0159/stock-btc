@@ -713,7 +713,7 @@ export interface Position {
   provider: string;
   symbol: string;
   label: string;
-  currency: "KRW" | "USD";
+  currency: "KRW" | "USD" | "JPY";
   entry: number;
   shares: number;
   sharesLeft: number;
@@ -773,7 +773,7 @@ export interface FactoryQuote {
   provider: string;
   symbol: string;
   market: string | null;
-  currency: "KRW" | "USD";
+  currency: "KRW" | "USD" | "JPY";
   name: string | null;
   ticker: string;
   price?: number;
@@ -790,7 +790,7 @@ export interface GameTrade {
   shares: number;
   price: number;
   fee: number;
-  currency: "KRW" | "USD";
+  currency: "KRW" | "USD" | "JPY";
   gain: number | null;
 }
 
@@ -809,17 +809,17 @@ export interface GameStanding {
 export interface GameWallet {
   standing: GameStanding;
   shop: ShopItem[];
-  shopCurrency: "KRW" | "USD";
+  shopCurrency: "KRW" | "USD" | "JPY";
   decor: string[];
   /** 세계 지도의 지역(`game.REGIONS`). `market` 이 null 이면 준비 중. */
-  regions: Array<{ id: string; name: string; market: string | null; building: string }>;
+  regions: Array<{ id: string; name: string; market: string | null; building: string; currency: string }>;
   cash: Record<string, number>;
   startCash: Record<string, number>;
   fee: number;
   tradable: string[];
   started: string;
   holdings: Array<{
-    provider: string; symbol: string; currency: "KRW" | "USD"; market: string | null;
+    provider: string; symbol: string; currency: "KRW" | "USD" | "JPY"; market: string | null;
     name: string | null; ticker: string; shares: number; avg: number;
   }>;
   log: GameTrade[];
@@ -850,7 +850,7 @@ export interface RiskSize {
   price: number;
   atrPct: number;
   capital: number;
-  currency: "KRW" | "USD";
+  currency: "KRW" | "USD" | "JPY";
   shares: number;
   risk: number;
   loss: number;

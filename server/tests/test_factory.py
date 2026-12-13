@@ -109,10 +109,35 @@ def test_grade_follows_growth_and_unpriced_holdings_count_at_cost():
     game.trade(w, "yahoo", "AAPL", "buy", 10, 100)
     # 시세를 못 받으면 평단 — 등급이 곤두박질치지 않는다.
     assert game.standing(w, {})["grade"] == 1
-    # 달러 쪽이 크게 올라 평균 성장이 5% 를 넘으면 Lv.2
+    # 달러만 썼다 — 등급은 달러 성장(+11.4%) 그대로. 5% 마다 한 단계라 Lv.3
     rich = game.standing(w, {("yahoo", "AAPL"): 180})
-    assert rich["byCurrency"]["USD"]["growth"] > 10
-    assert rich["grade"] == 2
+    assert rich["byCurrency"]["USD"]["growth"] == pytest.approx((800 - 1000 * game.FEE) / 7000 * 100)
+    assert rich["grade"] == 3
+
+
+def test_untouched_currencies_do_not_dilute_the_grade():
+    """통화를 하나 더 연다고(엔화) 원화만 쓰던 사람의 등급이 깎이면 안 된다."""
+    w = game.Wallet()
+    game.trade(w, "upbit", "KRW-BTC", "buy", 0.1, 50_000_000)
+    s = game.standing(w, {("upbit", "KRW-BTC"): 60_000_000})
+    assert s["growth"] == pytest.approx(s["byCurrency"]["KRW"]["growth"])
+    assert s["byCurrency"]["JPY"]["growth"] == 0
+
+
+def test_yen_is_its_own_currency():
+    w = game.Wallet()
+    game.trade(w, "yahoo_jp", "7203.T", "buy", 100, 3000)
+    assert w.cash["JPY"] == pytest.approx(game.START_CASH["JPY"] - 300_000 * (1 + game.FEE))
+    assert w.cash["USD"] == game.START_CASH["USD"] and w.cash["KRW"] == game.START_CASH["KRW"]
+
+
+def test_every_region_currency_matches_its_markets():
+    """지역 공장의 판·금고는 그 지역 통화로 그린다. 시장의 통화와 어긋나면 엉뚱한 금고가 뜬다."""
+    from marketlens.providers import get as get_provider
+    for r in game.REGIONS:
+        for key in game.TRADABLE:
+            if get_provider(key).info.market == r["market"]:
+                assert positions.currency_of(key) == r["currency"], (r["id"], key)
 
 
 def test_the_server_measures_the_grade_itself(monkeypatch):
@@ -140,4 +165,19 @@ def test_wallet_view_tells_the_market_of_each_holding():
     game.trade(w, "upbit", "KRW-BTC", "buy", 0.01, 50_000_000)
     view = factory_api._view(w, game.standing(w, {}))
     assert view["holdings"][0]["market"] == "crypto"
-    assert [r["id"] for r in view["regions"]][:3] == ["seoul", "crypto", "newyork"]
+    assert [r["id"] for r in view["regions"]] == ["seoul", "crypto", "newyork", "tokyo"]
+
+
+def test_japan_search_keeps_only_tokyo_listings(monkeypatch):
+    """'toyota' 에 뉴욕의 TM 이 섞이면 엔화 판에서 달러 종목을 사게 된다."""
+    import asyncio
+
+    from marketlens.providers import base, get as get_provider, yahoo
+
+    async def world(self, query):
+        return [base.item("TM", "Toyota ADR", "NYQ", "EQUITY"),
+                base.item("7203.T", "TOYOTA MOTOR CORP", "JPX", "EQUITY")]
+
+    monkeypatch.setattr(yahoo.YahooProvider, "search", world)
+    found = asyncio.run(get_provider("yahoo_jp").search("toyota"))
+    assert [r["symbol"] for r in found] == ["7203.T"]

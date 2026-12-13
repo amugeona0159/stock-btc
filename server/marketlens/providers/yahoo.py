@@ -142,3 +142,32 @@ class YahooProvider(Provider):
 
 
 register(YahooProvider())
+
+
+class YahooJapanProvider(YahooProvider):
+    """일본주식 — 야후의 `.T`(도쿄증권거래소) 종목만. 엔화로 거래된다.
+
+    같은 야후지만 **등록을 따로 한다.** 한 프로바이더가 두 시장을 덮으면 `info.market` 이
+    하나라 미국 사건과 일본 사건이 같은 이벤트 스터디에 섞이고, 장 마감 판정이 뉴욕 시각으로
+    잡힌다(`toss_kr`/`toss_us` 를 나눈 것과 같은 이유). 통화도 여기서 갈린다 —
+    `positions.store.currency_of` 가 이 키를 엔화로 읽는다.
+    """
+    info = ProviderInfo(
+        key="yahoo_jp",
+        name="일본주식 (야후)",
+        market="jp",
+        timeframes=tuple(INTERVALS),
+        requires_key=False,
+        realtime=False,
+        note="키 없이 과거 캔들만. 도쿄증권거래소 종목(7203.T) — 엔화",
+        default_symbols=("7203.T", "6758.T", "9984.T", "^N225"),
+    )
+
+    async def search(self, query: str) -> list[dict]:
+        # 야후 검색은 전 세계를 준다. 도쿄 상장(.T)과 닛케이만 남긴다 — 'toyota' 에 뉴욕의
+        # TM 이 섞이면 엔화 판에서 달러 종목을 사게 된다.
+        rows = await super().search(query)
+        return [r for r in rows if r["symbol"].endswith(".T") or r["symbol"] == "^N225"]
+
+
+register(YahooJapanProvider())

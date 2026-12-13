@@ -9,11 +9,17 @@ export const MAX_LINES = 8;
 
 const HALL = { x: 6, y: 34, w: 300, h: 230 };
 export const OFFICE = { x: 312, y: 34, w: 162, h: 116 };
-export const VAULTS = [
-  { currency: "KRW", x: 314, y: 158, w: 78, h: 104 },
-  { currency: "USD", x: 396, y: 158, w: 78, h: 104 },
-];
-
+/** 판(사무실 벽)과 금고를 **통화 수만큼** 나눈다. 두 칸이 예전 고정 배치와 같은 자리다.
+ *  지역 공장은 그 지역 통화 한 칸, 전체 공장은 쓰고 있는 통화만(엔화를 안 쓰면 두 칸). */
+export function slots(n: number) {
+  const gap = 4;
+  const bw = Math.floor((154 - gap * (n - 1)) / n);
+  const vw = Math.floor((160 - gap * (n - 1)) / n);
+  return Array.from({ length: n }, (_, i) => ({
+    board: { x: OFFICE.x + 4 + i * (bw + gap), y: OFFICE.y + 4, w: bw, h: 42 },
+    vault: { x: 314 + i * (vw + gap), y: 158, w: vw, h: 104 },
+  }));
+}
 export function cell(i: number) {
   const col = i % 2;
   const row = Math.floor(i / 2);
@@ -35,6 +41,8 @@ export interface SceneState {
   decor: string[];
   /** 통화별 현금 비중 0~1. 없는 통화는 빈 금고. */
   cashRatio: Record<string, number | null>;
+  /** 판·금고에 그릴 통화(순서대로). */
+  currencies: string[];
 }
 
 
@@ -262,18 +270,17 @@ function productionLine(ctx: CanvasRenderingContext2D, i: number, line: SceneLin
   }
 }
 
-function office(ctx: CanvasRenderingContext2D, decor: Set<string>, t: number) {
+function office(ctx: CanvasRenderingContext2D, decor: Set<string>, t: number, n: number) {
   const { x, y, w, h } = OFFICE;
   rect(ctx, PAL.frame, x - 2, y - 2, w + 4, h + 4);
   rect(ctx, PAL.wall, x, y, w, h);
   rect(ctx, PAL.floorDark, x, y + h - 22, w, 22);
   for (let fx = x; fx < x + w; fx += 12) rect(ctx, PAL.floor, fx, y + h - 22, 1, 22);
-  // 판 두 개(글자는 DOM). 칠판색
-  for (let i = 0; i < 2; i++) {
-    const bx = x + 4 + i * 79;
-    rect(ctx, PAL.frame, bx, y + 4, 75, 42);
-    rect(ctx, PAL.board, bx + 2, y + 6, 71, 38);
-    rect(ctx, PAL.screen, bx + 2, y + 6, 71, 1);
+  // 통화마다 판 하나(글자는 DOM). 칠판색
+  for (const { board: b } of slots(n)) {
+    rect(ctx, PAL.frame, b.x, b.y, b.w, b.h);
+    rect(ctx, PAL.board, b.x + 2, b.y + 2, b.w - 4, b.h - 4);
+    rect(ctx, PAL.screen, b.x + 2, b.y + 2, b.w - 4, 1);
   }
   // 책상 + 모니터 + 사장
   const dx = x + 50, dy = y + h - 32;
@@ -331,7 +338,8 @@ function office(ctx: CanvasRenderingContext2D, decor: Set<string>, t: number) {
   }
 }
 
-function vault(ctx: CanvasRenderingContext2D, v: (typeof VAULTS)[number], ratio: number | null) {
+function vault(ctx: CanvasRenderingContext2D, v: { x: number; y: number; w: number; h: number },
+               ratio: number | null) {
   const { x, y, w, h } = v;
   rect(ctx, PAL.frame, x - 2, y - 2, w + 4, h + 4);
   rect(ctx, PAL.metalDark, x, y, w, h);
@@ -339,7 +347,7 @@ function vault(ctx: CanvasRenderingContext2D, v: (typeof VAULTS)[number], ratio:
   rect(ctx, RAMP.metal[0], x + 5, y + 16, w - 10, h - 21);
   if (ratio === null) return;
   // 금괴: 현금 비중만큼
-  const cols = 6, rows = 9;
+  const cols = Math.max(1, Math.floor((w - 10) / 11)), rows = 9;
   const bars = Math.round(Math.max(0, Math.min(1, ratio)) * cols * rows);
   for (let n = 0; n < bars; n++) {
     const c = n % cols, r = Math.floor(n / cols);
@@ -375,6 +383,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, state: SceneState, t: n
   backdrop(ctx, state.grade, decor, t);
   for (let i = 0; i < MAX_LINES; i++) productionLine(ctx, i, state.lines[i] ?? null, decor, t);
   if (decor.has("cat")) cat(ctx, t);
-  office(ctx, decor, t);
-  for (const v of VAULTS) vault(ctx, v, state.cashRatio[v.currency] ?? null);
+  office(ctx, decor, t, state.currencies.length);
+  slots(state.currencies.length).forEach((s, i) =>
+    vault(ctx, s.vault, state.cashRatio[state.currencies[i]] ?? null));
 }

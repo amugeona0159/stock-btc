@@ -173,6 +173,7 @@ def step(session: Session, frames: dict[tuple[str, str], pd.DataFrame], days: in
 BENCHMARKS: dict[str, dict] = {
     "KRW": {"provider": "yahoo", "symbol": "^KS11", "name": "코스피"},
     "USD": {"provider": "yahoo", "symbol": "^GSPC", "name": "S&P 500"},
+    "JPY": {"provider": "yahoo_jp", "symbol": "^N225", "name": "닛케이 225"},
 }
 
 

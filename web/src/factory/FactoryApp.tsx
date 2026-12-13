@@ -8,14 +8,15 @@ import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
 import { SPOTS, drawMap, weatherOf, type MapRegion } from "./map";
-import { H, MAX_LINES, OFFICE, PLATE, VAULTS, W, cell, drawScene, seedOf, type SceneState } from "./scene";
+import { H, MAX_LINES, OFFICE, PLATE, W, cell, drawScene, seedOf, slots, type SceneState } from "./scene";
 import "./factory.css";
 
 type Mode = "real" | "game" | "time";
 type View = "map" | "factory";
 const WEATHER_WORDS = { sun: "맑음", cloud: "흐림", rain: "비" } as const;
-type Currency = "KRW" | "USD";
-const CURRENCIES: Currency[] = ["KRW", "USD"];
+type Currency = "KRW" | "USD" | "JPY";
+const CURRENCIES: Currency[] = ["KRW", "USD", "JPY"];
+const CUR_WORD: Record<Currency, string> = { KRW: "원화", USD: "달러", JPY: "엔화" };
 const REFRESH_MS = 20_000;
 const GRADE_TIP = "5%마다 한 단계 (원화·달러 각각의 성장률 평균, 꾸미기에 쓴 돈 포함)";
 
@@ -44,6 +45,10 @@ const tone = (v: number | null) => (v === null ? undefined : v >= 0 ? "up" : "do
 /** 원화는 만·억으로 줄인다. 판 위의 숫자는 자릿수부터 읽히는 게 중요하다. */
 function money(v: number, cur: Currency, compact = false): string {
   if (cur === "USD") return `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (cur === "JPY") {
+    if (compact && Math.abs(v) >= 1e4) return `${(v / 1e4).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}만엔`;
+    return `¥${Math.round(v).toLocaleString("ko-KR")}`;
+  }
   if (compact && Math.abs(v) >= 1e8) return `${(v / 1e8).toFixed(2)}억원`;
   if (compact && Math.abs(v) >= 1e4) return `${(v / 1e4).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}만원`;
   return `₩${Math.round(v).toLocaleString("ko-KR")}`;
@@ -191,6 +196,16 @@ export default function FactoryApp() {
   // 타임머신은 자기 판의 등급을 쓴다 — 과거에서 번 것이 지금 공장 등급을 올리면 안 된다.
   const grade = (mode === "time" ? play : wallet)?.standing.grade ?? 1;
 
+  // 판·금고에 그릴 통화. 지역 공장은 그 지역 통화 하나, 전체는 쓰고 있는 것만 —
+  // 엔화를 한 번도 안 쓴 사람에게 빈 엔화 금고를 그리면 칸만 좁아진다.
+  const jpyUsed = lines.some((l) => l.currency === "JPY")
+    || (play !== null && Math.abs((play.cash.JPY ?? 0) - (play.startCash.JPY ?? 0)) > 1e-9);
+  const shownCur: Currency[] = here ? [here.currency as Currency]
+    : CURRENCIES.filter((c) => c !== "JPY" || jpyUsed);
+  const shownBoards = shownCur.map((c) => boards.find((b) => b.cur === c)!);
+  const layout = slots(shownCur.length);
+  const tight = shownCur.length > 2;
+
   const scene: SceneState = {
     lines: shown.map((l) => ({
       seed: seedOf(key(l)),
@@ -202,6 +217,7 @@ export default function FactoryApp() {
     decor: mode === "time" ? [] : wallet?.decor ?? [],
     cashRatio: Object.fromEntries(boards.map((b) => [b.cur,
       b.cash === null || b.total <= 0 ? null : b.cash / b.total])),
+    currencies: shownCur,
   };
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
@@ -330,19 +346,21 @@ export default function FactoryApp() {
           })}
           {view === "factory" && stored > 0 && <span className="lab dim" style={at(230, 255)}>창고 {stored}종목</span>}
 
-          {view === "factory" && boards.map((b, i) => (
-            <div key={b.cur} className="lab board" style={at(OFFICE.x + 6 + i * 79, OFFICE.y + 7, 71)}>
-              <span>{b.cur === "KRW" ? "원화" : "달러"} · {play ? "공장 가치" : "평가액"}</span>
+          {view === "factory" && shownBoards.map((b, i) => (
+            <div key={b.cur} className="lab board" style={at(layout[i].board.x + 2, OFFICE.y + 7, layout[i].board.w - 4)}>
+              {/* 세 칸이면 좁아서 통화 이름만 */}
+              <span>{CUR_WORD[b.cur]}{tight ? "" : ` · ${play ? "공장 가치" : "평가액"}`}</span>
               <b>{money(b.total, b.cur, true)}</b>
               <i className={tone(b.growth)}>{b.count || b.cash ? pct(b.growth) : "—"}</i>
             </div>
           ))}
 
-          {view === "factory" && VAULTS.map((v) => {
-            const b = boards.find((x) => x.cur === v.currency)!;
+          {view === "factory" && shownBoards.map((b, i) => {
+            const v = layout[i].vault;
             return (
-              <span key={v.currency} className="lab vault" style={at(v.x + 3, v.y + 2, v.w - 6)}>
-                {b.cash === null ? "현금은 장부 밖" : `현금 ${money(b.cash, b.cur, true)}`}
+              <span key={b.cur} className="lab vault" style={at(v.x + 3, v.y + 2, v.w - 6)}>
+                {b.cash === null ? (tight ? "장부 밖" : "현금은 장부 밖")
+                  : `${tight ? "" : "현금 "}${money(b.cash, b.cur, true)}`}
               </span>
             );
           })}
@@ -475,7 +493,7 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false }: {
     <>
       <div className="card">
         <h3>사기</h3>
-        <input placeholder="종목 찾기 — 삼성, 비트코인, AAPL" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input placeholder="종목 찾기 — 삼성, 비트코인, AAPL, 7203.T" value={q} onChange={(e) => setQ(e.target.value)} />
         {found.length > 0 && (
           <div className="found">
             {found.map((f) => (
@@ -520,7 +538,7 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false }: {
 
       <div className="card">
         <h3>내 라인</h3>
-        {lines.length === 0 && <p className="dim">아직 산 게 없다. 원화 {money(wallet.cash.KRW ?? 0, "KRW", true)} · 달러 {money(wallet.cash.USD ?? 0, "USD")} 로 시작한다.</p>}
+        {lines.length === 0 && <p className="dim">아직 산 게 없다. 원화 {money(wallet.cash.KRW ?? 0, "KRW", true)} · 달러 {money(wallet.cash.USD ?? 0, "USD")} · 엔화 {money(wallet.cash.JPY ?? 0, "JPY", true)} 로 시작한다. 통화끼리는 바꿀 수 없다.</p>}
         {lines.map((l) => (
           <div key={key(l)} className="holding">
             <div className="row">
@@ -689,7 +707,7 @@ function Scorecard({ time, boards }: {
           : `${r.mark!.name}보다 ${(-diff).toFixed(1)}%p 뒤졌다`;
         return (
           <div key={r.cur} className="row">
-            <span>{r.cur === "KRW" ? "원화" : "달러"} · <i className={tone(diff)}>{words}</i></span>
+            <span>{CUR_WORD[r.cur]} · <i className={tone(diff)}>{words}</i></span>
             <span className="dim">내 판 {pct(r.growth)} · {r.mark!.name} {pct(r.mark!.growth)}</span>
           </div>
         );

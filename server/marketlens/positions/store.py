@@ -47,8 +47,14 @@ def path() -> Path:
     return alerts.FOLDER / "positions.json"
 
 
+# 엔화 시장. 환율로 원화·달러에 맞추지 않는다 — 통화를 더하지 않는 규칙 그대로다.
+JPY_PROVIDERS = frozenset({"yahoo_jp"})
+
+
 def currency_of(provider: str) -> str:
-    return "KRW" if provider in KRW_PROVIDERS else "USD"
+    if provider in KRW_PROVIDERS:
+        return "KRW"
+    return "JPY" if provider in JPY_PROVIDERS else "USD"
 
 
 @dataclass

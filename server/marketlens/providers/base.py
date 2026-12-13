@@ -101,7 +101,7 @@ class SymbolNotFound(ProviderError):
 class ProviderInfo:
     key: str
     name: str
-    market: str                       # crypto | us | kr
+    market: str                       # crypto | us | kr | jp
     timeframes: tuple[str, ...]
     requires_key: bool = False
     realtime: bool = True

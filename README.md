@@ -105,6 +105,7 @@ npm run dev
 | 암호화폐 | Binance kline WS · Upbit trade WS | Binance `/klines` · Upbit `/candles` | 불필요 |
 | 미국주식 | Finnhub trade WS | 야후 chart API (분봉~주봉) | Finnhub 무료 가입 |
 | 전 세계 (야후) | 없음 | 야후 chart API. `005930.KS` · `^GSPC` · `BTC-USD` | **불필요** |
+| 일본주식 (야후) | 없음 | 야후 chart API. 도쿄 상장(`7203.T`)·`^N225`만, 엔화 | **불필요** |
 | 국내·미국 (토스) | 토스 `trade:kr`·`trade:us` WS | 토스 `/api/v1/candles` (1분·일봉) | 토스증권 계좌 + Open API 키 · **연결 확인됨** |
 | 국내주식 | KIS `H0STCNT0` | KIS 일봉 TR + 분봉 TR | 증권계좌 + 앱키 |
 | 사건 | — | GDELT 보도량 · FRED 매크로 | **불필요** |

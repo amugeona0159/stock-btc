@@ -35,7 +35,7 @@ log = logging.getLogger("marketlens.alerts")
 
 SEOUL = ZoneInfo("Asia/Seoul")
 # 암호화폐는 24시간 돈다. 주식은 장중에만 움직이니 덜 자주 봐도 된다.
-PERIOD = {"crypto": 30.0, "kr": 60.0, "us": 60.0}
+PERIOD = {"crypto": 30.0, "kr": 60.0, "us": 60.0, "jp": 60.0}
 DEFAULT_PERIOD = 60.0
 # 조용한 시간(KST). 이 사이에는 손절 말고는 모아 둔다.
 QUIET = (23, 7)

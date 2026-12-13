@@ -17,10 +17,11 @@ from pathlib import Path
 from ..alerts import store as alerts
 from ..positions.store import currency_of
 
-START_CASH = {"KRW": 10_000_000.0, "USD": 7_000.0}
+# 엔화는 원화 천만 원과 비슷한 무게로 둔다. 환율로 맞춘 값이 아니다 — 통화끼리 바꾸지 못한다.
+START_CASH = {"KRW": 10_000_000.0, "USD": 7_000.0, "JPY": 1_000_000.0}
 FEE = 0.0005
 # 게임에서 살 수 있는 시장. 바이낸스는 USDT 라 원화로 사는 사람이 치를 값이 아니다.
-TRADABLE = ("upbit", "toss_kr", "yahoo", "toss_us")
+TRADABLE = ("upbit", "toss_kr", "yahoo", "toss_us", "yahoo_jp")
 LOG_LIMIT = 50
 
 # 꾸미기 상점. **목록은 여기 한 벌** — 화면은 `/api/factory/wallet` 이 준 것을 그린다.
@@ -187,18 +188,26 @@ def standing(wallet: Wallet, prices: dict[tuple[str, str], float]) -> dict:
         decor = decor_value(wallet) if cur == SHOP_CURRENCY else 0.0
         total = wallet.cash[cur] + held + decor
         by[cur] = {"held": held, "decor": decor, "growth": (total / start - 1) * 100}
-    growth = sum(v["growth"] for v in by.values()) / len(by)
+    # 등급은 **쓰고 있는 통화**의 평균이다. 손도 안 댄 통화(0%)까지 넣으면 통화를 하나 더
+    # 열 때마다 모든 사람의 등급이 깎인다 — 엔화를 열었을 때 실제로 그렇게 될 뻔했다.
+    used = [cur for cur in by if _in_use(wallet, cur)] or list(by)
+    growth = sum(by[cur]["growth"] for cur in used) / len(used)
     grade = max(1, min(GRADE_MAX, 1 + int(growth // GRADE_STEP)))
     return {"byCurrency": by, "growth": growth, "grade": grade, "step": GRADE_STEP}
 
 
+def _in_use(wallet: Wallet, cur: str) -> bool:
+    return (abs(wallet.cash[cur] - START_CASH[cur]) > 1e-9
+            or any(h.currency == cur for h in wallet.holdings))
+
+
 # 세계 지도의 지역. **시장이 곧 지역이다** — `info.market` 으로 잇는다(프로바이더 이름으로
 # 잇지 않는다. 새 증권사가 붙어도 이 표는 안 바뀌어야 한다). 표는 여기 한 벌.
-# 셋 다 처음부터 열린다: 잠그면 시작 달러를 못 쓰게 된다. 잠금은 데이터가 아직 없는
+# 모두 처음부터 열린다: 잠그면 시작 달러·엔을 못 쓰게 된다. 잠금은 데이터가 아직 없는
 # 지역에만 쓴다(`market: None` — 화면이 '준비 중' 으로 그린다).
 REGIONS: tuple[dict, ...] = (
-    {"id": "seoul", "name": "서울 본사", "market": "kr", "building": "공장"},
-    {"id": "crypto", "name": "크립토 섬", "market": "crypto", "building": "채굴장"},
-    {"id": "newyork", "name": "뉴욕 지사", "market": "us", "building": "빌딩"},
-    {"id": "tokyo", "name": "도쿄", "market": None, "building": "준비 중"},
+    {"id": "seoul", "name": "서울 본사", "market": "kr", "building": "공장", "currency": "KRW"},
+    {"id": "crypto", "name": "크립토 섬", "market": "crypto", "building": "채굴장", "currency": "KRW"},
+    {"id": "newyork", "name": "뉴욕 지사", "market": "us", "building": "빌딩", "currency": "USD"},
+    {"id": "tokyo", "name": "도쿄 지점", "market": "jp", "building": "타워", "currency": "JPY"},
 )

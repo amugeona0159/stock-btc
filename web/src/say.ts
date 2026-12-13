@@ -353,9 +353,9 @@ export function eventStudyWords(count: number, after: number, carPct: number | n
 
 /** 몇 주 살까. **손절이 먼저, 수량이 나중** — 문장 순서도 그렇게 쓴다. */
 export function sizeWords(size: { shares: number; risk: number; loss: number; stopPct: number;
-                                   capped: boolean; currency: "KRW" | "USD" }): string {
-  const money = size.currency === "KRW"
-    ? `₩${Math.round(size.loss).toLocaleString("ko-KR")}`
+                                   capped: boolean; currency: "KRW" | "USD" | "JPY" }): string {
+  const money = size.currency === "KRW" ? `₩${Math.round(size.loss).toLocaleString("ko-KR")}`
+    : size.currency === "JPY" ? `¥${Math.round(size.loss).toLocaleString("ko-KR")}`
     : `$${size.loss.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
   const shares = size.shares >= 10 ? Math.floor(size.shares).toLocaleString("ko-KR")
     : (Math.floor(size.shares * 1e4) / 1e4).toString();

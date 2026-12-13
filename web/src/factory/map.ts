@@ -118,6 +118,29 @@ function towers(ctx: CanvasRenderingContext2D, x: number, y: number, t: number) 
   rect(ctx, Math.floor(t * 2) % 2 ? RAMP.red[3] : RAMP.red[1], x + 64, y + 9, 2, 2);
 }
 
+function tower(ctx: CanvasRenderingContext2D, x: number, y: number, t: number) {
+  // 붉은·흰 띠의 철탑과 낮은 집 두 채. 철탑은 아래로 갈수록 벌어진다.
+  const cx = x + 18;
+  rect(ctx, PAL.shadow, cx - 7, y + 31, 17, 2);
+  for (let k = 0; k < 30; k++) {
+    const half = Math.round(1 + (k / 30) * 6);
+    const col = Math.floor(k / 5) % 2 ? RAMP.chalk[2] : RAMP.red[2];
+    rect(ctx, col, cx - half, y + k, 1, 1);
+    rect(ctx, col, cx + half, y + k, 1, 1);
+    if (k % 5 === 0) rect(ctx, col, cx - half, y + k, half * 2 + 1, 1);
+  }
+  rect(ctx, PAL.frame, cx - 3, y + 10, 7, 3);
+  rect(ctx, RAMP.sky[2], cx - 2, y + 11, 5, 1);
+  rect(ctx, RAMP.red[2], cx, y - 8, 1, 8);
+  rect(ctx, Math.floor(t * 2) % 2 ? RAMP.red[3] : RAMP.red[1], cx, y - 9, 1, 1);
+  for (const [hx, hw] of [[x - 2, 10], [x + 28, 12]]) {
+    rect(ctx, PAL.frame, hx - 1, y + 21, hw + 2, 10);
+    rect(ctx, RAMP.wall[2], hx, y + 24, hw, 7);
+    rect(ctx, RAMP.metal[1], hx - 1, y + 21, hw + 2, 3);
+    rect(ctx, RAMP.sky[2], hx + 2, y + 26, 2, 2);
+  }
+}
+
 function fog(ctx: CanvasRenderingContext2D, x: number, y: number, t: number) {
   // 준비 중인 지역 — 공사 표지와 안개
   rect(ctx, RAMP.wood[1], x + 12, y + 14, 2, 14);
@@ -187,6 +210,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, regions: MapRegion[], t: 
     if (r.id === "seoul") factory(ctx, spot.bx, spot.by, t);
     else if (r.id === "crypto") rig(ctx, spot.bx, spot.by, t);
     else if (r.id === "newyork") towers(ctx, spot.bx, spot.by - 30, t);
+    else if (r.id === "tokyo") tower(ctx, spot.bx, spot.by, t);
     else factory(ctx, spot.bx, spot.by, t);
   }
   for (const r of regions) {

@@ -28,7 +28,8 @@ const REASON: Record<string, string> = {
 
 function money(value: number | null | undefined, currency: string): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
-  const digits = currency === "KRW" ? 0 : Math.abs(value) >= 100 ? 2 : 4;
+  // 원화·엔화는 1 단위 아래가 없다.
+  const digits = currency === "KRW" || currency === "JPY" ? 0 : Math.abs(value) >= 100 ? 2 : 4;
   return `${SIGN[currency] ?? ""}${value.toLocaleString("ko-KR", {
     maximumFractionDigits: digits,
   })}`;
