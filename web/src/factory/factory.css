@@ -5,7 +5,7 @@
 .factory {
   --ink: #3b2027; --ink-2: #6b3a2e; --paper: #efe0bf; --paper-2: #e2cc9f; --paper-3: #fff6e0;
   --wood: #9c5b3a; --wood-2: #c98a4b; --wood-3: #e8b874;
-  --up-ink: #2f6a45; --down-ink: #c0453c; --up-lit: #8fcf63; --down-lit: #ec7b55;
+  --up-ink: #2f6a45; --down-ink: #7a2a35; --up-lit: #8fcf63; --down-lit: #ec7b55;
   --chalk: #f4e9d0; --gold: #f2c03a;
   display: flex; flex-direction: column; min-height: 100vh;
   background: #241318; color: var(--ink);
@@ -18,7 +18,7 @@
   background: var(--wood); border-bottom: 2px solid var(--ink); color: var(--paper-3);
   box-shadow: inset 0 2px 0 var(--wood-2);
 }
-.factory-top a { color: var(--paper); text-decoration: none; }
+.factory-top a { color: var(--paper-3); text-decoration: none; }
 .factory-top b { font: 22px Galmuri11, sans-serif; font-weight: normal; letter-spacing: 1px; text-shadow: 2px 2px 0 var(--ink); }
 .factory-top .grade { padding: 2px 8px; background: var(--gold); color: var(--ink);
   box-shadow: 0 -2px 0 var(--ink), 0 2px 0 var(--ink), -2px 0 0 var(--ink), 2px 0 0 var(--ink); }
@@ -99,8 +99,10 @@
 .factory .ticket { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; border-top: 2px dashed var(--ink-2); }
 .factory .holding { display: flex; flex-direction: column; gap: 4px; padding-bottom: 6px; border-bottom: 2px dotted var(--paper-2); }
 .factory .holding button { padding: 1px 6px; margin-left: 8px; }
-.factory .note { padding: 6px 8px; background: var(--paper-3); }
-.factory .shop-item[data-locked="true"] b { color: var(--wood); }
+/* theme.css 의 `.note`(차트 화면용 흐린 글자·왼쪽 띠)가 번져 와 종이 위 2.5:1 이었다(평가표 C5) — 잉크색으로 덮는다. */
+.factory .note { margin: 0; padding: 6px 8px; font: inherit; line-height: normal; border-radius: 0;
+  background: var(--paper-3); color: var(--ink); border-left: 2px solid var(--ink-2); }
+.factory .shop-item[data-locked="true"] b { color: var(--ink-2); }
 .factory .shop-item b { font-weight: normal; }
 .factory .shop-item button { white-space: nowrap; }
 
@@ -140,8 +142,8 @@
   box-shadow: 0 -2px 0 var(--ink-2), 0 2px 0 var(--ink-2), -2px 0 0 var(--ink-2), 2px 0 0 var(--ink-2); }
 .factory-top .xp > span { position: absolute; inset: 0 auto 0 0; background: var(--gold);
   box-shadow: inset 0 -2px 0 var(--wood-2); }
-.factory-top .xp-word { font: 11px Galmuri11, sans-serif; color: var(--paper); white-space: nowrap; }
-.factory-top .purse-word { font: 11px Galmuri11, sans-serif; color: var(--wood-3); margin-left: 6px; }
+.factory-top .xp-word { font: 11px Galmuri11, sans-serif; color: var(--paper-3); white-space: nowrap; }
+.factory-top .purse-word { font: 11px Galmuri11, sans-serif; color: var(--paper-3); margin-left: 6px; }
 .factory-top .coin { padding: 1px 6px; background: var(--ink); color: var(--gold); white-space: nowrap;
   box-shadow: 0 -2px 0 var(--ink-2), 0 2px 0 var(--ink-2), -2px 0 0 var(--ink-2), 2px 0 0 var(--ink-2); }
 
@@ -186,3 +188,30 @@
   .stage-bar { flex-wrap: nowrap; overflow-x: auto; min-width: 0; gap: 10px; padding: 2px 2px 4px; }
   .stage-bar .seg { flex-wrap: nowrap; }
 }
+
+/* 대비(평가표 C5): 나무 바탕 위 글자는 종이-3(4.9:1), 종이 바탕 위 흐린 글자는 잉크-2(7.1:1).
+   --wood(#9c5b3a) 를 종이 위 글자로 쓰면 4.05:1 이라 AA 미달이다 — 잠긴 항목은 색이 아니라 `Lv.n` 으로 알린다. */
+
+/* 폰 전용 목표 한 줄 — 데스크톱은 도크의 목표 카드가 첫 화면 안에 있다. */
+.factory .goal-strip { display: none; background: var(--paper-3); color: var(--ink); padding: 6px 10px;
+  box-shadow: 0 -2px 0 var(--ink), 0 2px 0 var(--ink), -2px 0 0 var(--ink), 2px 0 0 var(--ink); }
+@media (max-width: 820px) { .factory .goal-strip { display: block; } }
+
+/* 무대 위 반응 — 체결·건설·등급. 그림 안의 명판 모양, 위에서 툭 떨어졌다 사라진다(계단식 움직임 = 픽셀 느낌). */
+.stage .toast {
+  position: absolute; left: 50%; top: 6%; transform: translateX(-50%); z-index: 3;
+  padding: 4px 12px; background: var(--ink); color: var(--gold); white-space: nowrap; pointer-events: none;
+  font: 14px Galmuri14, sans-serif;
+  box-shadow: 0 -2px 0 var(--gold), 0 2px 0 var(--wood), -2px 0 0 var(--gold), 2px 0 0 var(--wood), 4px 4px 0 rgba(0,0,0,0.35);
+  animation: toast-drop 2.6s steps(6, end) forwards;
+}
+.stage[data-scale="3"] .toast, .stage[data-scale="4"] .toast { font: 22px Galmuri11, sans-serif; padding: 6px 16px; }
+.stage .toast[data-tone="up"] { color: var(--up-lit); }
+.stage .toast[data-tone="down"] { color: var(--down-lit); }
+@keyframes toast-drop {
+  0% { opacity: 0; transform: translate(-50%, -12px); }
+  12% { opacity: 1; transform: translate(-50%, 0); }
+  85% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -6px); }
+}
+@media (prefers-reduced-motion: reduce) { .stage .toast { animation: none; } }

@@ -942,6 +942,7 @@
 cd web; npx tsc -b
 cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
+cd web; npm run gamecheck  # 투자 공장 평가표 19개 × 데스크톱·폰 (docs/FACTORY-SCORECARD.md)
 ```
 
 `npm run shot` 은 실제로 질문을 던져 답이 뜰 때까지 기다린다. `chart-predict.png` 에서

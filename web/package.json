@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "shot": "node scripts/shot.mjs",
     "phone": "node scripts/phone.mjs",
-    "factory": "node scripts/factory.mjs"
+    "factory": "node scripts/factory.mjs",
+    "gamecheck": "node scripts/gamecheck.mjs"
   },
   "dependencies": {
     "galmuri": "^2.40.3",
