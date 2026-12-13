@@ -2,18 +2,37 @@
  *  한 글자가 한 픽셀이고 `.` 은 투명이다. 색은 `PAL` 한 벌에서 온다 — 같은 색을
  *  두 곳에 hex 로 적으면 한쪽만 고치게 된다. */
 
+/** 재질마다 명암 램프 하나. 어두운 쪽은 보라·파랑으로, 밝은 쪽은 노랑으로 색상을 돌린다
+ *  (휴 시프팅, `docs/ANALYSIS.md` 3-2). 밝기만 바꾸면 그림이 진흙색이 된다.
+ *  **새 색을 hex 로 더하지 말 것** — 램프 안에서 고른다. 그게 그림이 한 세계로 보이는 이유다. */
+export const RAMP = {
+  wood: ["#3b2027", "#6b3a2e", "#9c5b3a", "#c98a4b", "#e8b874"],
+  wall: ["#a8653f", "#cf8f5a", "#e7b57c", "#f6d6a0"],
+  metal: ["#1f2433", "#3a4256", "#5d6b80", "#8fa1b3", "#c8d6df"],
+  green: ["#1d3b33", "#2f6a45", "#4f9a4f", "#8fcf63"],
+  red: ["#3d1a2a", "#7a2a35", "#c0453c", "#ec7b55"],
+  gold: ["#7a4a1a", "#c9861f", "#f2c03a", "#fff1a8"],
+  sky: ["#2f4f7a", "#4f86b0", "#7fb7d9", "#d4ecf7"],
+  skin: ["#a8644a", "#e0a47a", "#f6cfa3"],
+  chalk: ["#16302a", "#1f4237", "#f4e9d0"],
+};
+
 export const PAL: Record<string, string> = {
-  wall: "#e7b57c", wallLine: "#d29b5e", wallDark: "#b9824a",
-  floor: "#c98a4b", floorLine: "#ad7340", floorDark: "#8f5d33",
-  frame: "#3b2a20", metal: "#5d6773", metalLight: "#8a96a3", metalDark: "#3a414b",
-  belt: "#2b2f36", beltLine: "#4b525d", screen: "#0f1a14", screenGrid: "#1b2c22",
-  up: "#46d160", down: "#ff5a52", flat: "#c9d1d9",
-  crate: "#c58b4e", crateDark: "#8f5f31", gold: "#ffcf3f", goldDark: "#c9961a",
-  glass: "#8fc7e8", glassLight: "#d6efff", leaf: "#3f9d4a", leafDark: "#2b6e33",
-  pot: "#a8552f", red: "#e04a3c", white: "#f4f1ea", wood: "#7a4a2a", woodLight: "#9c6438",
+  wall: RAMP.wall[2], wallLine: RAMP.wall[1], wallDark: RAMP.wall[0], wallLight: RAMP.wall[3],
+  floor: RAMP.wood[3], floorLine: RAMP.wood[2], floorDark: RAMP.wood[1], shadow: RAMP.wood[2],
+  frame: RAMP.wood[0], plate: RAMP.wood[1], plateLight: RAMP.wood[2],
+  metal: RAMP.metal[2], metalLight: RAMP.metal[3], metalShine: RAMP.metal[4], metalDark: RAMP.metal[1],
+  belt: RAMP.metal[0], beltLine: RAMP.metal[1], screen: RAMP.chalk[0], screenGrid: RAMP.chalk[1],
+  up: RAMP.green[3], down: RAMP.red[3], flat: RAMP.metal[3],
+  crate: RAMP.wood[3], crateDark: RAMP.wood[1], crateLight: RAMP.wood[4],
+  gold: RAMP.gold[2], goldDark: RAMP.gold[1], goldLight: RAMP.gold[3],
+  glass: RAMP.sky[2], glassLight: RAMP.sky[3], glassDark: RAMP.sky[1],
+  leaf: RAMP.green[2], leafDark: RAMP.green[1], pot: RAMP.red[1], red: RAMP.red[2],
+  white: RAMP.chalk[2], wood: RAMP.wood[1], woodLight: RAMP.wood[2],
+  board: RAMP.chalk[1],
   // 사람
-  s: "#f2c9a0", d: "#2a1d16", c: "#3f7fd1", b: "#33415c", k: "#1e1e24", h: "#3a2a1e", y: "#e8b23a",
-  o: "#c58b4e", x: "#8f5f31",
+  s: RAMP.skin[2], S: RAMP.skin[1], d: RAMP.wood[0], c: RAMP.sky[1], b: RAMP.metal[1],
+  k: RAMP.metal[0], h: RAMP.wood[0], y: RAMP.gold[2], o: RAMP.wood[3], x: RAMP.wood[1],
 };
 
 type Sprite = string[];
@@ -23,9 +42,9 @@ export const WORKER: Sprite = [
   "..yyyyyy..",
   ".yyyyyyyy.",
   "..ssssss..",
-  "..sdssds..",
-  "..ssssss..",
-  "...ssss...",
+  "..sdssdS..",
+  "..sssssS..",
+  "...sssS...",
   "..cccccc..",
   ".cccccccc.",
   ".sccccccs.",
@@ -117,8 +136,8 @@ export function drawSprite(
 
 /** 작업자 모자·옷 색. 라인마다 달라야 줄이 구별된다. */
 export const CREW = [
-  { y: "#e8b23a", c: "#3f7fd1" }, { y: "#d9534f", c: "#5cb85c" },
-  { y: "#5bc0de", c: "#8e5ad1" }, { y: "#f0ad4e", c: "#d1603f" },
-  { y: "#7cc576", c: "#3f9dd1" }, { y: "#b07cd6", c: "#d1a33f" },
-  { y: "#4fb3a9", c: "#c74f7a" }, { y: "#e06666", c: "#4f6fc7" },
+  { y: RAMP.gold[2], c: RAMP.sky[1] }, { y: RAMP.red[2], c: RAMP.green[2] },
+  { y: RAMP.sky[2], c: RAMP.red[1] }, { y: RAMP.gold[1], c: RAMP.metal[2] },
+  { y: RAMP.green[3], c: RAMP.sky[0] }, { y: RAMP.wall[3], c: RAMP.red[2] },
+  { y: RAMP.metal[3], c: RAMP.green[1] }, { y: RAMP.red[3], c: RAMP.metal[1] },
 ];

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -54,8 +55,21 @@ async def factory_quotes(items: str = Query("", description="provider:symbol,…
     return {"quotes": out}
 
 
+# 등급용 시세는 15초 묵혀 쓴다. 화면이 20초마다 지갑을 다시 받는데, 매번 종목 수만큼
+# 분봉을 받으면 지갑 한 번에 3초가 걸려 첫 화면이 비어 있었다. **체결에는 안 쓴다** —
+# `trade` 는 늘 그 순간 시세를 새로 받는다.
+STANDING_TTL = 15.0
+_recent: dict[tuple[str, str], tuple[float, float]] = {}
+
+
 async def _standing(wallet: game.Wallet) -> dict:
-    prices = await quotes.last_prices([(h.provider, h.symbol) for h in wallet.holdings])
+    now = time.monotonic()
+    pairs = [(h.provider, h.symbol) for h in wallet.holdings]
+    stale = [p for p in pairs if p not in _recent or now - _recent[p][0] > STANDING_TTL]
+    if stale:
+        for pair, price in (await quotes.last_prices(stale)).items():
+            _recent[pair] = (now, price)
+    prices = {p: _recent[p][1] for p in pairs if p in _recent}
     return game.standing(wallet, prices)
 
 

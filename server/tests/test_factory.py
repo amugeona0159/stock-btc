@@ -14,6 +14,7 @@ from marketlens.positions import store as positions
 @pytest.fixture(autouse=True)
 def _isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(alerts, "FOLDER", tmp_path)
+    factory_api._recent.clear()
 
 
 def test_buy_then_sell_moves_cash_and_average():

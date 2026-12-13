@@ -1,7 +1,7 @@
 /** 공장 장면 한 장. 논리 해상도 480×270 에 그리고 CSS 가 키운다.
  *  글자는 여기 그리지 않는다 — `FactoryApp` 이 같은 좌표(`cell`·`OFFICE`·`VAULTS`)로
  *  DOM 을 얹는다. 좌표를 두 곳에 적으면 그림과 글자가 어긋난다. */
-import { BOSS, CREW, PAL, PLANT, TROPHY, WORKER, WORKER_LIFT, drawSprite } from "./sprites";
+import { BOSS, CREW, PAL, PLANT, RAMP, TROPHY, WORKER, WORKER_LIFT, drawSprite } from "./sprites";
 
 export const W = 480;
 export const H = 270;
@@ -21,6 +21,8 @@ export function cell(i: number) {
 }
 
 export interface SceneLine {
+  /** 종목 이름에서 뽑은 고정 난수. 기계 모양·바닥 얼룩이 새로고침해도 같다. */
+  seed: number;
   changePct: number | null;
   spark: number[];
   alert: boolean;
@@ -33,6 +35,51 @@ export interface SceneState {
   decor: string[];
   /** 통화별 현금 비중 0~1. 없는 통화는 빈 금고. */
   cashRatio: Record<string, number | null>;
+}
+
+
+/** 문자열 → 고정 난수. 같은 종목은 언제 열어도 같은 공장이어야 한다(진짜 장소처럼). */
+export function seedOf(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+function rng(seed: number) {
+  let a = seed || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** 빛은 왼쪽 위 한 곳. 물건마다 위·왼쪽은 밝게, 아래·오른쪽은 어둡게, 바닥엔 그림자. */
+function block(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number,
+               ramp: string[], floorShadow = true) {
+  if (floorShadow) rect(ctx, PAL.shadow, x + 2, y + h, w, 2);
+  rect(ctx, PAL.frame, x - 1, y - 1, w + 2, h + 2);
+  rect(ctx, ramp[2], x, y, w, h);
+  rect(ctx, ramp[3], x, y, w, 1);
+  rect(ctx, ramp[3], x, y, 1, h);
+  rect(ctx, ramp[1], x, y + h - 1, w, 1);
+  rect(ctx, ramp[1], x + w - 1, y, 1, h);
+}
+
+/** 라인 이름표. 화면 위에 붙인 위젯이 아니라 공장 벽에 박힌 나무 명판이다. 글자는 DOM 이 얹는다. */
+export const PLATE = { dx: 2, dy: 1, w: 112, h: 17 };
+function plate(ctx: CanvasRenderingContext2D, x: number, y: number, dim: boolean) {
+  const { w, h } = PLATE;
+  // 어두운 판 + 한 단계 밝은 테두리(위·왼쪽이 더 밝다). 글자 대비를 판이 맡는다.
+  rect(ctx, PAL.shadow, x + 1, y + 1, w, h);
+  rect(ctx, dim ? PAL.floorLine : PAL.plate, x - 1, y - 1, w + 1, h + 1);
+  rect(ctx, dim ? PAL.floor : PAL.plateLight, x - 1, y - 1, w + 1, 1);
+  rect(ctx, dim ? PAL.floor : PAL.plateLight, x - 1, y - 1, 1, h + 1);
+  rect(ctx, dim ? PAL.floorLine : PAL.frame, x, y, w - 1, h - 1);
+  for (const [sx, sy] of [[x + 1, y + 1], [x + w - 3, y + 1], [x + 1, y + h - 3], [x + w - 3, y + h - 3]]) {
+    rect(ctx, PAL.metalLight, sx, sy, 1, 1);
+  }
 }
 
 function rect(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, w: number, h: number) {
@@ -61,7 +108,9 @@ function backdrop(ctx: CanvasRenderingContext2D, grade: number, decor: Set<strin
     rect(ctx, PAL.glass, x + 2, 7, 26, 16);
     rect(ctx, PAL.frame, x + 14, 7, 2, 16);
     rect(ctx, PAL.frame, x + 2, 14, 26, 2);
+    rect(ctx, PAL.glassDark, x + 2, 21, 26, 2);
     rect(ctx, PAL.glassLight, x + 4, 9, 6, 2);
+    rect(ctx, PAL.wallDark, x - 1, 26, 32, 1);
   }
   // 시계 — 실제 시각
   const now = new Date();
@@ -83,6 +132,14 @@ function backdrop(ctx: CanvasRenderingContext2D, grade: number, decor: Set<strin
     rect(ctx, PAL.floorLine, HALL.x, y, HALL.w, 1);
     for (let x = HALL.x + ((y / 8) % 3) * 10; x < HALL.x + HALL.w; x += 30) rect(ctx, PAL.floorLine, x, y, 1, 8);
   }
+  // 바닥이 닳은 자리 — 고정 난수라 매번 같은 곳이다
+  const wear = rng(7);
+  for (let n = 0; n < 26; n++) {
+    const sx = HALL.x + Math.floor(wear() * (HALL.w - 6)), sy = HALL.y + Math.floor(wear() * (HALL.h - 3));
+    rect(ctx, n % 3 ? PAL.floorLine : PAL.floorDark, sx, sy, 2 + Math.floor(wear() * 3), 1);
+  }
+  // 창틀 아래 그림자와 벽 위 밝은 줄
+  rect(ctx, PAL.wallLight, 0, 0, W, 1);
   // 가운데 세로 배관
   rect(ctx, PAL.metalDark, HALL.x + 147, HALL.y, 4, HALL.h);
   rect(ctx, PAL.metalLight, HALL.x + 148, HALL.y, 1, HALL.h);
@@ -124,13 +181,30 @@ function productionLine(ctx: CanvasRenderingContext2D, i: number, line: SceneLin
   const speed = line ? 8 + Math.min(Math.abs(change), 10) * 7 : 0;
   const beltX = x + 28, beltY = y + 38, beltW = 108;
 
-  // 기계 + 모니터
-  rect(ctx, PAL.frame, x + 2, y + 22, 26, 24);
-  rect(ctx, line ? PAL.metal : PAL.metalDark, x + 3, y + 23, 24, 22);
-  rect(ctx, PAL.metalLight, x + 3, y + 23, 24, 1);
-  sparkline(ctx, line?.spark ?? [], x + 5, y + 26, 20, 11, color);
-  rect(ctx, PAL.metalDark, x + 6, y + 40, 4, 3);
-  rect(ctx, line ? color : PAL.metalDark, x + 20, y + 40, 4, 3);
+  // 기계 — 종목마다 세 가지 중 하나(고정 난수). 여덟 라인이 복사본처럼 보이지 않게.
+  const seed = line?.seed ?? i * 977;
+  const kind = seed % 3;
+  const ramp = line ? RAMP.metal.slice(0, 4) : [RAMP.metal[0], RAMP.metal[0], RAMP.metal[1], RAMP.metal[2]];
+  if (kind === 1) {
+    // 깔때기가 달린 투입기
+    block(ctx, x + 3, y + 25, 24, 20, ramp);
+    rect(ctx, PAL.frame, x + 8, y + 19, 14, 6);
+    rect(ctx, ramp[1], x + 9, y + 20, 12, 4);
+    rect(ctx, ramp[3], x + 9, y + 20, 12, 1);
+  } else if (kind === 2) {
+    // 프레스 — 피스톤이 오르내린다
+    block(ctx, x + 3, y + 23, 24, 22, ramp);
+    const lift = line ? Math.round((Math.sin(t * (2 + Math.abs(change))) + 1) * 1.5) : 0;
+    rect(ctx, PAL.frame, x + 24, y + 30 + lift, 8, 3);
+    rect(ctx, ramp[3], x + 24, y + 30 + lift, 8, 1);
+  } else {
+    block(ctx, x + 3, y + 23, 24, 22, ramp);
+  }
+  sparkline(ctx, line?.spark ?? [], x + 5, y + (kind === 1 ? 28 : 26), 20, 10, color);
+  rect(ctx, ramp[1], x + 6, y + 40, 4, 3);
+  rect(ctx, line ? color : ramp[1], x + 20, y + 40, 4, 3);
+  // 명판(글자는 DOM)
+  plate(ctx, x + PLATE.dx, y + PLATE.dy, !line);
   // 경고등
   if (line?.alert) rect(ctx, Math.floor(t * 3) % 2 ? PAL.red : PAL.frame, x + 13, y + 19, 4, 3);
 
@@ -138,6 +212,7 @@ function productionLine(ctx: CanvasRenderingContext2D, i: number, line: SceneLin
   const lifting = line && change > 0.3;
   const bob = line ? Math.round(Math.sin(t * (lifting ? 6 : 2) + i) * (lifting ? 1.5 : 0.6)) : 0;
   const wx = x + 78, wy = y + 25 + bob;
+  rect(ctx, PAL.shadow, wx + 1, y + 41, 9, 1);
   drawSprite(ctx, lifting ? WORKER_LIFT : WORKER, wx, wy, crew, i % 2 === 1);
   if (lifting) {
     rect(ctx, PAL.crateDark, wx + 2, wy - 6, 6, 5);
@@ -146,6 +221,7 @@ function productionLine(ctx: CanvasRenderingContext2D, i: number, line: SceneLin
   if (line && change < -3) rect(ctx, PAL.glass, wx + 9, wy + 2 + (Math.floor(t * 2) % 3), 1, 2);
 
   // 벨트
+  rect(ctx, PAL.shadow, beltX + 1, beltY + 7, beltW, 2);
   rect(ctx, PAL.frame, beltX - 1, beltY - 1, beltW + 2, 8);
   const gold = decor.has("goldbelt");
   rect(ctx, gold ? PAL.goldDark : PAL.belt, beltX, beltY, beltW, 6);
@@ -161,6 +237,7 @@ function productionLine(ctx: CanvasRenderingContext2D, i: number, line: SceneLin
       if (bx < beltX) continue;
       rect(ctx, PAL.crateDark, bx, beltY - 6, 7, 6);
       rect(ctx, PAL.crate, bx + 1, beltY - 5, 5, 4);
+      rect(ctx, PAL.crateLight, bx + 1, beltY - 5, 5, 1);
       rect(ctx, color, bx + 2, beltY - 4, 3, 2);
     }
   }
@@ -173,8 +250,16 @@ function productionLine(ctx: CanvasRenderingContext2D, i: number, line: SceneLin
     rect(ctx, PAL.metal, rx + 1 + swing, y + 31, 4, 1);
     rect(ctx, PAL.y, rx + 2, y + 21, 2, 1);
   }
-  // 끝의 팔레트
+  // 끝의 팔레트와 쌓인 상자 — 개수는 고정 난수
   rect(ctx, PAL.woodLight, x + 137, y + 44, 7, 2);
+  if (line) {
+    const stack = 1 + (seed >> 3) % 3;
+    for (let k = 0; k < stack; k++) {
+      rect(ctx, PAL.frame, x + 137, y + 37 - k * 6, 7, 6);
+      rect(ctx, PAL.crate, x + 138, y + 38 - k * 6, 5, 4);
+      rect(ctx, PAL.crateLight, x + 138, y + 38 - k * 6, 5, 1);
+    }
+  }
 }
 
 function office(ctx: CanvasRenderingContext2D, decor: Set<string>, t: number) {
@@ -187,7 +272,8 @@ function office(ctx: CanvasRenderingContext2D, decor: Set<string>, t: number) {
   for (let i = 0; i < 2; i++) {
     const bx = x + 4 + i * 79;
     rect(ctx, PAL.frame, bx, y + 4, 75, 42);
-    rect(ctx, "#1f3a2e", bx + 2, y + 6, 71, 38);
+    rect(ctx, PAL.board, bx + 2, y + 6, 71, 38);
+    rect(ctx, PAL.screen, bx + 2, y + 6, 71, 1);
   }
   // 책상 + 모니터 + 사장
   const dx = x + 50, dy = y + h - 32;
@@ -208,26 +294,31 @@ function office(ctx: CanvasRenderingContext2D, decor: Set<string>, t: number) {
     rect(ctx, PAL.frame, x + 9, y + 59, 8, 1);
   }
   if (decor.has("sofa")) {
-    rect(ctx, "#7a2f3a", x + 4, y + h - 30, 24, 6);
-    rect(ctx, "#9c3d4b", x + 4, y + h - 24, 24, 5);
-    rect(ctx, "#5e2430", x + 4, y + h - 19, 3, 3);
-    rect(ctx, "#5e2430", x + 25, y + h - 19, 3, 3);
+    rect(ctx, RAMP.red[1], x + 4, y + h - 30, 24, 6);
+    rect(ctx, RAMP.red[2], x + 4, y + h - 30, 24, 1);
+    rect(ctx, RAMP.red[2], x + 4, y + h - 24, 24, 5);
+    rect(ctx, RAMP.red[3], x + 5, y + h - 24, 22, 1);
+    rect(ctx, RAMP.red[0], x + 4, y + h - 19, 3, 3);
+    rect(ctx, RAMP.red[0], x + 25, y + h - 19, 3, 3);
   }
   if (decor.has("aquarium")) {
     const ax = x + 30, ay = y + h - 38;
     rect(ctx, PAL.frame, ax, ay, 18, 14);
-    rect(ctx, "#2f7fb5", ax + 1, ay + 2, 16, 11);
+    rect(ctx, RAMP.sky[1], ax + 1, ay + 2, 16, 11);
+    rect(ctx, RAMP.sky[0], ax + 1, ay + 10, 16, 3);
     rect(ctx, PAL.leaf, ax + 3, ay + 9, 1, 4);
     rect(ctx, PAL.leaf, ax + 13, ay + 8, 1, 5);
     const fx = ax + 2 + Math.round((Math.sin(t * 0.8) + 1) * 6);
-    rect(ctx, "#ff9f43", fx, ay + 5, 3, 2);
+    rect(ctx, RAMP.gold[2], fx, ay + 5, 3, 2);
     rect(ctx, PAL.white, ax + 8, ay + 3 + (Math.floor(t * 2) % 6), 1, 1);
     rect(ctx, PAL.wood, ax + 2, ay + 14, 14, 8);
   }
   if (decor.has("vending")) {
     const vx = x + w - 20, vy = y + h - 46;
     rect(ctx, PAL.frame, vx, vy, 16, 26);
-    rect(ctx, "#c0392b", vx + 1, vy + 1, 14, 24);
+    rect(ctx, RAMP.red[2], vx + 1, vy + 1, 14, 24);
+    rect(ctx, RAMP.red[3], vx + 1, vy + 1, 1, 24);
+    rect(ctx, RAMP.red[1], vx + 14, vy + 1, 1, 24);
     rect(ctx, PAL.glass, vx + 3, vy + 3, 7, 14);
     for (let k = 0; k < 3; k++) rect(ctx, [PAL.gold, PAL.up, PAL.white][k], vx + 4, vy + 5 + k * 4, 5, 2);
     rect(ctx, PAL.frame, vx + 3, vy + 19, 7, 3);
@@ -245,7 +336,7 @@ function vault(ctx: CanvasRenderingContext2D, v: (typeof VAULTS)[number], ratio:
   rect(ctx, PAL.frame, x - 2, y - 2, w + 4, h + 4);
   rect(ctx, PAL.metalDark, x, y, w, h);
   rect(ctx, PAL.metal, x + 3, y + 14, w - 6, h - 17);
-  rect(ctx, "#2b3038", x + 5, y + 16, w - 10, h - 21);
+  rect(ctx, RAMP.metal[0], x + 5, y + 16, w - 10, h - 21);
   if (ratio === null) return;
   // 금괴: 현금 비중만큼
   const cols = 6, rows = 9;
@@ -267,7 +358,7 @@ function cat(ctx: CanvasRenderingContext2D, t: number) {
   const cx = HALL.x + 20 + (right ? phase : span * 2 - phase);
   const cy = HALL.y + HALL.h - 7;
   const step = Math.floor(t * 6) % 2;
-  const col = "#3a3a44";
+  const col = RAMP.metal[1];
   rect(ctx, col, cx, cy, 7, 3);
   rect(ctx, col, right ? cx + 6 : cx - 2, cy - 2, 3, 3);
   rect(ctx, col, right ? cx + 6 : cx - 2, cy - 3, 1, 1);

@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, factory, positions as ledger } from "../api";
 import { formatPrice, pricePrecision } from "../price";
 import type { FactoryQuote, GameWallet, Position } from "../types";
-import { H, MAX_LINES, OFFICE, VAULTS, W, cell, drawScene, type SceneState } from "./scene";
+import "galmuri/dist/galmuri.css";
+
+import { H, MAX_LINES, OFFICE, PLATE, VAULTS, W, cell, drawScene, seedOf, type SceneState } from "./scene";
 import "./factory.css";
 
 type Mode = "real" | "game";
@@ -47,8 +49,11 @@ function labelOf(q: FactoryQuote | null, symbol: string) {
 }
 
 /** 화면 좌표(논리 480×270)를 백분율로. 그림과 글자가 같은 좌표계를 쓴다. */
-function at(x: number, y: number, w?: number) {
-  return { left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: w ? `${(w / W) * 100}%` : undefined };
+function at(x: number, y: number, w?: number, h?: number) {
+  return {
+    left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`,
+    width: w ? `${(w / W) * 100}%` : undefined, height: h ? `${(h / H) * 100}%` : undefined,
+  };
 }
 
 export default function FactoryApp() {
@@ -140,6 +145,7 @@ export default function FactoryApp() {
 
   const scene: SceneState = {
     lines: shown.map((l) => ({
+      seed: seedOf(key(l)),
       changePct: l.changePct,
       spark: l.quote?.spark ?? [],
       alert: l.ledgerAlert || (l.changePct !== null && l.changePct <= -5),
@@ -151,6 +157,25 @@ export default function FactoryApp() {
   };
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
+
+  // **정수 배율로만 키운다**(2배·3배). 소수 배율이면 픽셀 폭이 2px·3px 로 들쭉날쭉해
+  // 컨베이어가 움직일 때 떨린다. 좁은 화면은 2배로 두고 상자 안에서 가로로 민다.
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(2);
+  useEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const fit = () => {
+      const r = node.getBoundingClientRect();
+      const room = Math.floor(Math.min(r.width / W, (window.innerHeight - r.top - 16) / H));
+      setScale(r.width < W * 2 ? 2 : Math.max(2, room));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(node);
+    window.addEventListener("resize", fit);
+    return () => { observer.disconnect(); window.removeEventListener("resize", fit); };
+  }, []);
 
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -185,14 +210,15 @@ export default function FactoryApp() {
 
       <div className="factory-body">
         {/* 폰에서는 장면을 줄이지 않고 가로로 민다 — 줄이면 이름표를 못 읽는다. */}
-        <div className="stage-scroll">
-        <div className="stage">
+        <div className="stage-scroll" ref={box}>
+        <div className="stage" data-scale={Math.min(scale, 4)}
+             style={{ width: W * scale, height: H * scale }}>
           <canvas ref={canvas} width={W} height={H} />
 
           {shown.map((l, i) => {
             const c = cell(i);
             return (
-              <button key={key(l)} className="lab line" style={at(c.x + 2, c.y + 1, 110)}
+              <button key={key(l)} className="lab line" style={at(c.x + PLATE.dx + 3, c.y + PLATE.dy, PLATE.w - 7, PLATE.h - 1)}
                       onClick={() => openChart(l)} title="차트로 열기">
                 {/* 두 줄만. 세 줄이면 아래 기계와 작업자를 가린다. */}
                 <span className="head">
@@ -209,7 +235,7 @@ export default function FactoryApp() {
           {Array.from({ length: MAX_LINES - shown.length }, (_, j) => {
             const c = cell(shown.length + j);
             return (
-              <span key={`empty-${j}`} className="lab empty" style={at(c.x + 2, c.y + 4, 90)}>
+              <span key={`empty-${j}`} className="lab empty" style={at(c.x + PLATE.dx + 3, c.y + PLATE.dy + 4, PLATE.w - 6)}>
                 {j === 0 ? (mode === "game" ? "빈 라인 — 오른쪽에서 사면 돈다" : "빈 라인") : "빈 라인"}
               </span>
             );
@@ -218,7 +244,7 @@ export default function FactoryApp() {
 
           {boards.map((b, i) => (
             <div key={b.cur} className="lab board" style={at(OFFICE.x + 6 + i * 79, OFFICE.y + 7, 71)}>
-              <span className="dim">{b.cur === "KRW" ? "국내·코인 (원)" : "미국 (달러)"}{mode === "game" ? " · 공장 가치" : " · 평가"}</span>
+              <span>{b.cur === "KRW" ? "원화" : "달러"} · {mode === "game" ? "공장 가치" : "평가액"}</span>
               <b>{money(b.total, b.cur, true)}</b>
               <i className={tone(b.growth)}>{b.count || b.cash ? pct(b.growth) : "—"}</i>
             </div>

@@ -1,92 +1,109 @@
-/* 투자 공장. 색은 theme.css 토큰을 쓰고, 그림 안의 색만 sprites.ts 의 PAL 이다. */
-.factory { display: flex; flex-direction: column; height: 100vh; background: #1a120c; color: var(--text); }
+/* 투자 공장. 방향은 docs/ANALYSIS.md 3-2 — "화면 위에 붙인 UI" 가 아니라 "세계 안의 물건".
+   - 글꼴은 갈무리(픽셀). **크기는 그 글꼴의 정수배만**(7·11·14·22·28px) — 아니면 번진다.
+   - 둥근 모서리·반투명 상자 금지. 테두리는 2px 실선, 모서리는 깎는다(box-shadow 네 방향).
+   - 색은 sprites.ts 의 RAMP 에서만 고른다. 아래 변수가 그 사본이다. */
+.factory {
+  --ink: #3b2027; --ink-2: #6b3a2e; --paper: #efe0bf; --paper-2: #e2cc9f; --paper-3: #fff6e0;
+  --wood: #9c5b3a; --wood-2: #c98a4b; --wood-3: #e8b874;
+  --up-ink: #2f6a45; --down-ink: #c0453c; --up-lit: #8fcf63; --down-lit: #ec7b55;
+  --chalk: #f4e9d0; --gold: #f2c03a;
+  display: flex; flex-direction: column; min-height: 100vh;
+  background: #241318; color: var(--ink);
+  font: 14px Galmuri14, sans-serif;
+}
+
 
 .factory-top {
-  display: flex; align-items: center; gap: 12px; padding: 8px 14px;
-  background: #2a1c12; border-bottom: 2px solid #3b2a20;
+  display: flex; align-items: center; gap: 14px; padding: 8px 14px;
+  background: var(--wood); border-bottom: 2px solid var(--ink); color: var(--paper-3);
+  box-shadow: inset 0 2px 0 var(--wood-2);
 }
-.factory-top a { color: var(--text-dim); text-decoration: none; }
-.factory-top b { font-size: 16px; letter-spacing: 1px; }
-.factory-top .grade {
-  padding: 2px 8px; border-radius: 4px; background: #ffcf3f; color: #3b2a20; font-weight: 700;
-}
+.factory-top a { color: var(--paper); text-decoration: none; }
+.factory-top b { font: 22px Galmuri11, sans-serif; font-weight: normal; letter-spacing: 1px; text-shadow: 2px 2px 0 var(--ink); }
+.factory-top .grade { padding: 2px 8px; background: var(--gold); color: var(--ink);
+  box-shadow: 0 -2px 0 var(--ink), 0 2px 0 var(--ink), -2px 0 0 var(--ink), 2px 0 0 var(--ink); }
 
-.factory .seg { display: inline-flex; gap: 4px; }
+.factory .seg { display: inline-flex; gap: 6px; }
 .factory button {
-  background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
-  border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit;
+  font: inherit; color: var(--ink); background: var(--wood-3); cursor: pointer;
+  padding: 3px 10px; border: none; border-radius: 0;
+  box-shadow: 0 -2px 0 var(--ink), 0 2px 0 var(--ink), -2px 0 0 var(--ink), 2px 0 0 var(--ink),
+              inset 0 -2px 0 var(--wood-2);
 }
-.factory button[data-active="true"] { border-color: var(--accent); color: var(--accent); }
-.factory button:disabled { opacity: 0.45; cursor: default; }
-.factory button.primary { background: var(--accent); color: #0d1117; border-color: var(--accent); font-weight: 700; }
-.factory button.danger { border-color: var(--down); color: var(--down); }
+.factory button:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 -2px 0 var(--ink), 0 2px 0 var(--ink), -2px 0 0 var(--ink), 2px 0 0 var(--ink); }
+.factory button[data-active="true"] { background: var(--gold); color: var(--ink); border: none; }
+.factory button:disabled { opacity: 0.5; cursor: default; }
+.factory button.primary { background: var(--up-lit); }
+.factory button.danger { background: var(--down-lit); }
 
-.factory-body { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 12px; }
+.factory-body { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 14px; align-items: flex-start; }
 
-/* 그림과 글자가 같은 상자 안에서 같은 비율로 커진다. 글자 크기는 상자 폭을 따른다(cqw). */
-.stage-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; align-self: flex-start; max-height: 100%; }
-.stage {
-  position: relative; width: 100%; min-width: 0;
-  aspect-ratio: 480 / 270; max-height: 100%;
-  container-type: inline-size;
-  border: 3px solid #3b2a20; border-radius: 6px; overflow: hidden;
-}
+.stage-scroll { flex: 0 1 auto; min-width: 0; overflow-x: auto; }
+.stage { position: relative; outline: 2px solid var(--ink); }
 .stage canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 
+/* 그림 위 글자. 상자가 없다 — 바탕은 캔버스의 명판·칠판·금고가 맡는다. */
 .lab {
-  position: absolute; display: flex; flex-direction: column; gap: 0.1cqw;
-  font-size: 1.25cqw; line-height: 1.2; color: #fff; text-shadow: 0 1px 0 #000;
-  pointer-events: none;
+  position: absolute; display: flex; flex-direction: column; justify-content: center;
+  color: var(--chalk); pointer-events: none; white-space: nowrap; overflow: hidden;
+  font: 11px Galmuri11, sans-serif; line-height: 14px;
 }
+/* 줄간격을 px 로 박는다 — 글꼴 기본 줄간격이 커서 두 번째 줄이 명판 밖으로 나갔다. */
+.stage[data-scale="3"] .lab { font: 14px Galmuri14, sans-serif; line-height: 20px; }
+.stage[data-scale="4"] .lab { font: 22px Galmuri11, sans-serif; line-height: 28px; }
 .lab i { font-style: normal; }
-.lab .up, .factory .up { color: #46d160; }
-.lab .down, .factory .down { color: #ff6a62; }
-.lab .dim { color: #d8c9b6; }
-.lab .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage .lab .up { color: var(--up-lit); }
+.stage .lab .down { color: var(--down-lit); }
+.stage .lab .dim { color: var(--wood-3); }
+.lab .name { overflow: hidden; text-overflow: ellipsis; }
 
-.lab.line {
-  pointer-events: auto; cursor: pointer; text-align: left; align-items: flex-start;
-  background: rgba(27, 19, 13, 0.82); border: 1px solid #5a4030; border-radius: 0.5cqw;
-  padding: 0.2cqw 0.6cqw; font-size: 1.05cqw; gap: 0; color: #fff;
-}
-.lab.line .head { display: flex; justify-content: space-between; gap: 0.6cqw; width: 100%; }
-.lab.line .name { min-width: 0; }
-.lab.line:hover { border-color: #ffcf3f; }
-.lab.empty { color: #8f5d33; font-size: 1.1cqw; text-shadow: none; }
-.lab.board { align-items: center; gap: 0.3cqw; font-size: 1.15cqw; }
-.lab.board b { font-size: 1.9cqw; color: #ffcf3f; }
-.lab.vault { align-items: center; font-size: 1.1cqw; }
+.lab.line { pointer-events: auto; cursor: pointer; background: none; box-shadow: none; padding: 0;
+  color: var(--chalk); text-align: left; align-items: stretch; }
+.lab.line:hover .name { color: var(--gold); }
+.lab.line .head { display: flex; justify-content: space-between; gap: 6px; }
+.lab.empty { color: var(--wood-3); }
+.lab.board { align-items: center; gap: 2px; }
+.lab.board b { font: 14px Galmuri14, sans-serif; color: var(--gold); }
+.stage[data-scale="3"] .lab.board b { font: 22px Galmuri11, sans-serif; }
+.stage[data-scale="4"] .lab.board b { font: 28px Galmuri14, sans-serif; }
+.lab.vault { align-items: center; }
 
-.factory-side { width: 320px; flex: 0 0 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+/* 오른쪽: 공장장의 장부. 종이·갈색 잉크. 색은 손익에만. */
+.factory-side { flex: 1 1 320px; min-width: 300px; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
 .factory .card {
-  background: #241911; border: 1px solid #4a3426; border-radius: 8px; padding: 12px;
-  display: flex; flex-direction: column; gap: 8px; font-size: 13px;
+  background: var(--paper); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: 0 -2px 0 var(--ink), 0 2px 0 var(--ink), -2px 0 0 var(--ink), 2px 0 0 var(--ink),
+              inset 0 -3px 0 var(--paper-2);
 }
-.factory .card h3 { margin: 0; font-size: 14px; color: #ffcf3f; }
+.factory .card h3 { margin: 0 0 2px; font: 14px Galmuri14, sans-serif; color: var(--ink);
+  padding-bottom: 4px; border-bottom: 2px dashed var(--ink-2); }
 .factory .card p { margin: 0; }
-.factory .dim { color: var(--text-dim); }
+.factory .dim { color: var(--ink-2); }
+.factory .up { color: var(--up-ink); }
+.factory .down { color: var(--down-ink); }
 .factory .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .factory .row i { font-style: normal; }
+/* theme.css 의 `.row span { color: var(--text-dim) }` 가 여기까지 번진다 — 장부는 잉크색. */
+.factory .row span { color: inherit; }
 .factory input {
-  background: #120c08; color: var(--text); border: 1px solid #4a3426; border-radius: 6px;
-  padding: 6px 8px; font: inherit;
+  font: inherit; color: var(--ink); background: var(--paper-3); padding: 5px 8px; border: none;
+  box-shadow: 0 -2px 0 var(--ink-2), 0 2px 0 var(--ink-2), -2px 0 0 var(--ink-2), 2px 0 0 var(--ink-2);
 }
-.factory .found { display: flex; flex-direction: column; gap: 4px; }
+.factory input::placeholder { color: var(--wood); }
+.factory .found { display: flex; flex-direction: column; gap: 6px; padding: 2px; }
 .factory .found button { text-align: left; }
-.factory .ticket { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; border-top: 1px dashed #4a3426; }
-.factory .holding { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid #3a2a1e; }
-.factory .holding button { padding: 2px 6px; margin-left: 4px; font-size: 12px; }
-.factory .note { padding: 6px 8px; background: #120c08; border-radius: 6px; }
+.factory .ticket { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; border-top: 2px dashed var(--ink-2); }
+.factory .holding { display: flex; flex-direction: column; gap: 4px; padding-bottom: 6px; border-bottom: 2px dotted var(--paper-2); }
+.factory .holding button { padding: 1px 6px; margin-left: 8px; }
+.factory .note { padding: 6px 8px; background: var(--paper-3); }
+.factory .shop-item[data-locked="true"] b { color: var(--wood); }
+.factory .shop-item b { font-weight: normal; }
+.factory .shop-item button { white-space: nowrap; }
 
-/* 폰: 그림 위, 패널 아래 */
+/* 폰: 그림 위, 장부 아래. 그림은 2배로 두고 상자 안에서만 민다(페이지는 안 밀린다). */
 @media (max-width: 820px) {
-  .factory { height: auto; min-height: 100vh; }
-  .factory-body { flex-direction: column; padding: 8px; }
-  .stage-scroll { align-self: stretch; }
-  /* 이름표가 읽히는 최소 폭. 넘치면 이 상자 안에서만 민다(페이지는 안 밀린다). */
-  .stage { min-width: 760px; }
-  .factory-side { width: auto; flex: none; }
+  .factory-body { flex-direction: column; padding: 8px; align-items: stretch; }
+  .stage-scroll { width: 100%; }
+  .factory-side { max-width: none; min-width: 0; }
   .factory-top { flex-wrap: wrap; }
 }
-.factory .shop-item[data-locked="true"] b { color: var(--text-dim); }
-.factory .shop-item button { white-space: nowrap; }
