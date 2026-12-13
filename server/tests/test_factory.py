@@ -125,3 +125,19 @@ def test_the_server_measures_the_grade_itself(monkeypatch):
     res = TestClient(app).post("/api/factory/decor", json={"id": "cat"})
     assert res.status_code == 200
     assert res.json()["wallet"]["decor"] == ["cat"]
+
+
+def test_every_tradable_market_has_a_region():
+    """살 수 있는 시장인데 지도에 자리가 없으면 그 종목은 지도에서 사라진다."""
+    from marketlens.providers import get as get_provider
+    markets = {r["market"] for r in game.REGIONS if r["market"]}
+    for key in game.TRADABLE:
+        assert get_provider(key).info.market in markets, key
+
+
+def test_wallet_view_tells_the_market_of_each_holding():
+    w = game.Wallet()
+    game.trade(w, "upbit", "KRW-BTC", "buy", 0.01, 50_000_000)
+    view = factory_api._view(w, game.standing(w, {}))
+    assert view["holdings"][0]["market"] == "crypto"
+    assert [r["id"] for r in view["regions"]][:3] == ["seoul", "crypto", "newyork"]

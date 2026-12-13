@@ -190,3 +190,15 @@ def standing(wallet: Wallet, prices: dict[tuple[str, str], float]) -> dict:
     growth = sum(v["growth"] for v in by.values()) / len(by)
     grade = max(1, min(GRADE_MAX, 1 + int(growth // GRADE_STEP)))
     return {"byCurrency": by, "growth": growth, "grade": grade, "step": GRADE_STEP}
+
+
+# 세계 지도의 지역. **시장이 곧 지역이다** — `info.market` 으로 잇는다(프로바이더 이름으로
+# 잇지 않는다. 새 증권사가 붙어도 이 표는 안 바뀌어야 한다). 표는 여기 한 벌.
+# 셋 다 처음부터 열린다: 잠그면 시작 달러를 못 쓰게 된다. 잠금은 데이터가 아직 없는
+# 지역에만 쓴다(`market: None` — 화면이 '준비 중' 으로 그린다).
+REGIONS: tuple[dict, ...] = (
+    {"id": "seoul", "name": "서울 본사", "market": "kr", "building": "공장"},
+    {"id": "crypto", "name": "크립토 섬", "market": "crypto", "building": "채굴장"},
+    {"id": "newyork", "name": "뉴욕 지사", "market": "us", "building": "빌딩"},
+    {"id": "tokyo", "name": "도쿄", "market": None, "building": "준비 중"},
+)

@@ -772,6 +772,7 @@ export interface PositionAdvice {
 export interface FactoryQuote {
   provider: string;
   symbol: string;
+  market: string | null;
   currency: "KRW" | "USD";
   name: string | null;
   ticker: string;
@@ -810,13 +811,15 @@ export interface GameWallet {
   shop: ShopItem[];
   shopCurrency: "KRW" | "USD";
   decor: string[];
+  /** 세계 지도의 지역(`game.REGIONS`). `market` 이 null 이면 준비 중. */
+  regions: Array<{ id: string; name: string; market: string | null; building: string }>;
   cash: Record<string, number>;
   startCash: Record<string, number>;
   fee: number;
   tradable: string[];
   started: string;
   holdings: Array<{
-    provider: string; symbol: string; currency: "KRW" | "USD";
+    provider: string; symbol: string; currency: "KRW" | "USD"; market: string | null;
     name: string | null; ticker: string; shares: number; avg: number;
   }>;
   log: GameTrade[];

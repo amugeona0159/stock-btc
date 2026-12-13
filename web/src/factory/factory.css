@@ -110,3 +110,10 @@
 .factory .advice { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; background: var(--paper-3); }
 .factory .advice p { margin: 0; }
 .factory .advice button { align-self: flex-start; }
+
+/* 지도의 지역 명판. 캔버스에 판이 없으므로 여기서 같은 모양(어두운 판·밝은 위 테두리)을 낸다. */
+.stage .lab.region {
+  background: #3b2027; padding: 2px 6px;
+  box-shadow: 0 -2px 0 #9c5b3a, -2px 0 0 #9c5b3a, 0 2px 0 #6b3a2e, 2px 0 0 #6b3a2e;
+}
+.stage .lab.region:disabled { opacity: 0.75; cursor: default; }

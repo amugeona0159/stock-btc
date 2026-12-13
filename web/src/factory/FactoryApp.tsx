@@ -7,10 +7,13 @@ import type { FactoryQuote, GameWallet, Position, RiskSize } from "../types";
 import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
+import { SPOTS, drawMap, weatherOf, type MapRegion } from "./map";
 import { H, MAX_LINES, OFFICE, PLATE, VAULTS, W, cell, drawScene, seedOf, type SceneState } from "./scene";
 import "./factory.css";
 
 type Mode = "real" | "game";
+type View = "map" | "factory";
+const WEATHER_WORDS = { sun: "맑음", cloud: "흐림", rain: "비" } as const;
 type Currency = "KRW" | "USD";
 const CURRENCIES: Currency[] = ["KRW", "USD"];
 const REFRESH_MS = 20_000;
@@ -22,6 +25,7 @@ interface Item {
   shares: number;
   cost: number;
   currency: Currency;
+  market: string | null;
   ledgerAlert: boolean;
 }
 
@@ -63,8 +67,19 @@ export default function FactoryApp() {
   const [real, setReal] = useState<Position[]>([]);
   const [quotes, setQuotes] = useState<Record<string, FactoryQuote>>({});
   const [error, setError] = useState<string | null>(null);
+  // 지도가 첫 화면이다. 지역을 누르면 그 지역 공장으로 들어간다.
+  const [view, setView] = useState<View>(() => (localStorage.getItem("factory.view") as View) || "map");
+  const [region, setRegion] = useState<string>(() => localStorage.getItem("factory.region") || "all");
+  // 실제 장부에는 시장이 없으므로 프로바이더 목록에서 잇는다(`info.market`).
+  const [markets, setMarkets] = useState<Record<string, string>>({});
 
   useEffect(() => localStorage.setItem("factory.mode", mode), [mode]);
+  useEffect(() => localStorage.setItem("factory.view", view), [view]);
+  useEffect(() => localStorage.setItem("factory.region", region), [region]);
+  useEffect(() => {
+    api.providers().then((r) => setMarkets(Object.fromEntries(r.providers.map((x) => [x.key, x.market]))))
+      .catch(() => undefined);
+  }, []);
 
   const reload = useCallback(async () => {
     try {
@@ -86,16 +101,18 @@ export default function FactoryApp() {
   const items: Item[] = useMemo(() => {
     if (mode === "game") {
       return (wallet?.holdings ?? []).map((h) => ({
-        provider: h.provider, symbol: h.symbol, shares: h.shares, cost: h.avg, currency: h.currency, ledgerAlert: false,
+        provider: h.provider, symbol: h.symbol, shares: h.shares, cost: h.avg, currency: h.currency,
+        market: h.market, ledgerAlert: false,
       }));
     }
     return real.map((p) => ({
       provider: p.provider, symbol: p.symbol,
       // 남은 주수가 안 적혔으면(음수) 산 주수 그대로다 — `positions/store.py` 의 약속.
       shares: p.sharesLeft >= 0 ? p.sharesLeft : p.shares,
-      cost: p.entry, currency: p.currency, ledgerAlert: p.stopHitAt !== null,
+      cost: p.entry, currency: p.currency, market: markets[p.provider] ?? null,
+      ledgerAlert: p.stopHitAt !== null,
     })).filter((i) => i.shares > 0);
-  }, [mode, wallet, real]);
+  }, [mode, wallet, real, markets]);
 
   const itemKeys = items.map(key).join(",");
   useEffect(() => {
@@ -122,8 +139,22 @@ export default function FactoryApp() {
     };
   }).sort((a, b) => (b.value ?? 0) - (a.value ?? 0)), [items, quotes]);
 
-  const shown = lines.slice(0, MAX_LINES);
-  const stored = lines.length - shown.length;
+  const regions = wallet?.regions ?? [];
+  const here = regions.find((r) => r.id === region && r.market);
+  // 지역 공장은 그 시장의 라인만. '전체' 는 지금까지처럼 한 공장에 다 모은다.
+  const local = here ? lines.filter((l) => l.market === here.market) : lines;
+  const shown = local.slice(0, MAX_LINES);
+  const stored = local.length - shown.length;
+
+  const mapRegions: MapRegion[] = regions.map((r) => {
+    const mine = lines.filter((l) => r.market && l.market === r.market);
+    return { id: r.id, open: r.market !== null, count: mine.length,
+             weather: weatherOf(mine.map((l) => ({ change: l.changePct, value: l.value }))) };
+  });
+  const mapRef = useRef(mapRegions);
+  mapRef.current = mapRegions;
+  const viewRef = useRef(view);
+  viewRef.current = view;
 
   // 통화별 판. **통화를 더하지 않는다** — 원화 판과 달러 판이 따로다.
   const boards = useMemo(() => CURRENCIES.map((cur) => {
@@ -185,7 +216,9 @@ export default function FactoryApp() {
     let frame = 0;
     const start = performance.now();
     const tick = () => {
-      drawScene(ctx, sceneRef.current, (performance.now() - start) / 1000);
+      const t = (performance.now() - start) / 1000;
+      if (viewRef.current === "map") drawMap(ctx, mapRef.current, t);
+      else drawScene(ctx, sceneRef.current, t);
       frame = requestAnimationFrame(tick);
     };
     tick();
@@ -206,6 +239,18 @@ export default function FactoryApp() {
           <button data-active={mode === "real"} onClick={() => setMode("real")}>실제 보유</button>
           <button data-active={mode === "game"} onClick={() => setMode("game")}>게임</button>
         </div>
+        <div className="seg">
+          <button data-active={view === "map"} onClick={() => setView("map")}>지도</button>
+          <button data-active={view === "factory"} onClick={() => setView("factory")}>공장</button>
+        </div>
+        {view === "factory" && (
+          <div className="seg">
+            <button data-active={!here} onClick={() => setRegion("all")}>전체</button>
+            {regions.filter((r) => r.market).map((r) => (
+              <button key={r.id} data-active={here?.id === r.id} onClick={() => setRegion(r.id)}>{r.name}</button>
+            ))}
+          </div>
+        )}
         {error && <span className="down">{error}</span>}
       </header>
 
@@ -216,7 +261,31 @@ export default function FactoryApp() {
              style={{ width: W * scale, height: H * scale }}>
           <canvas ref={canvas} width={W} height={H} />
 
-          {shown.map((l, i) => {
+          {view === "map" && regions.map((r) => {
+            const spot = SPOTS[r.id];
+            if (!spot) return null;
+            const m = mapRegions.find((x) => x.id === r.id)!;
+            const mine = lines.filter((l) => r.market && l.market === r.market);
+            const moves = mine.filter((l) => l.changePct !== null);
+            const avg = moves.length ? moves.reduce((a, l) => a + (l.changePct ?? 0), 0) / moves.length : null;
+            return (
+              <button key={r.id} className="lab line region" disabled={!r.market}
+                      style={at(spot.label[0], spot.label[1], 112, 24)}
+                      onClick={() => { setRegion(r.id); setView("factory"); }}
+                      title={r.market ? `${r.name} 공장으로` : "아직 데이터가 없는 지역"}>
+                <span className="head">
+                  <span className="name">{r.name}</span>
+                  <span className="dim">{r.market ? (m.weather ? WEATHER_WORDS[m.weather] : "빈 땅") : "준비 중"}</span>
+                </span>
+                <span>
+                  {r.market ? (m.count ? `${r.building} ${m.count}라인 ` : "아직 산 게 없다") : "데이터가 생기면 열린다"}
+                  {avg !== null && <i className={tone(avg)}>오늘 {pct(avg)}</i>}
+                </span>
+              </button>
+            );
+          })}
+
+          {view === "factory" && shown.map((l, i) => {
             const c = cell(i);
             return (
               <button key={key(l)} className="lab line" style={at(c.x + PLATE.dx + 3, c.y + PLATE.dy, PLATE.w - 7, PLATE.h - 1)}
@@ -233,7 +302,7 @@ export default function FactoryApp() {
               </button>
             );
           })}
-          {Array.from({ length: MAX_LINES - shown.length }, (_, j) => {
+          {view === "factory" && Array.from({ length: MAX_LINES - shown.length }, (_, j) => {
             const c = cell(shown.length + j);
             return (
               <span key={`empty-${j}`} className="lab empty" style={at(c.x + PLATE.dx + 3, c.y + PLATE.dy + 4, PLATE.w - 6)}>
@@ -241,9 +310,9 @@ export default function FactoryApp() {
               </span>
             );
           })}
-          {stored > 0 && <span className="lab dim" style={at(230, 255)}>창고 {stored}종목</span>}
+          {view === "factory" && stored > 0 && <span className="lab dim" style={at(230, 255)}>창고 {stored}종목</span>}
 
-          {boards.map((b, i) => (
+          {view === "factory" && boards.map((b, i) => (
             <div key={b.cur} className="lab board" style={at(OFFICE.x + 6 + i * 79, OFFICE.y + 7, 71)}>
               <span>{b.cur === "KRW" ? "원화" : "달러"} · {mode === "game" ? "공장 가치" : "평가액"}</span>
               <b>{money(b.total, b.cur, true)}</b>
@@ -251,7 +320,7 @@ export default function FactoryApp() {
             </div>
           ))}
 
-          {VAULTS.map((v) => {
+          {view === "factory" && VAULTS.map((v) => {
             const b = boards.find((x) => x.cur === v.currency)!;
             return (
               <span key={v.currency} className="lab vault" style={at(v.x + 3, v.y + 2, v.w - 6)}>

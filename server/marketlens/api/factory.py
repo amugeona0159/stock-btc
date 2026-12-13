@@ -31,8 +31,16 @@ async def _quote(provider_key: str, symbol: str) -> dict:
     return {"price": closes[-1], "prevClose": closes[-2], "spark": closes[-SPARK:]}
 
 
+def _market(provider: str) -> str | None:
+    try:
+        return get_provider(provider).info.market
+    except Exception:                                          # noqa: BLE001
+        return None
+
+
 def _named(provider: str, symbol: str) -> dict:
     return {"provider": provider, "symbol": symbol, "currency": currency_of(provider),
+            "market": _market(provider),
             "name": names.of(symbol), "ticker": names.ticker(symbol)}
 
 
@@ -78,6 +86,7 @@ def _view(wallet: game.Wallet, standing: dict) -> dict:
         "standing": standing,
         "shop": [{**item, "owned": item["id"] in wallet.decor} for item in game.SHOP],
         "shopCurrency": game.SHOP_CURRENCY,
+        "regions": list(game.REGIONS),
         "decor": wallet.decor,
         "cash": wallet.cash,
         "startCash": game.START_CASH,
