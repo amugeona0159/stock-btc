@@ -166,7 +166,10 @@ export function AlertLog({ onPick }: Props) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `알림기록-${new Date().toISOString().slice(0, 10)}.csv`;
+    // 파일 이름은 **이 PC 의 날짜**로. toISOString 은 UTC 라 KST 0~9시에 받으면 어제 날짜가 붙었다.
+    const now = new Date();
+    const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    link.download = `알림기록-${day}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   };

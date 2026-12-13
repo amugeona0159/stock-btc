@@ -288,7 +288,8 @@ export default function FactoryApp() {
         {error && <span className="down">{error}</span>}
       </header>
 
-      <div className="factory-body">
+      {/* 타임머신 출발 전에는 공장이 비어 있다 — 폰에서는 출발 칸을 위로 올린다(그림이 한 화면을 다 먹는다). */}
+      <div className="factory-body" data-side-first={mode === "time" && !time?.active}>
         {/* 폰에서는 장면을 줄이지 않고 가로로 민다 — 줄이면 이름표를 못 읽는다. */}
         <div className="stage-scroll" ref={box}>
         <div className="stage" data-scale={Math.min(scale, 4)}
@@ -596,10 +597,12 @@ function weekday(day: string): string {
   return `(${WEEKDAYS[new Date(`${day}T00:00:00`).getDay()]})`;
 }
 
+/** 날짜 문자열을 그대로 다룬다. `Date` → `toISOString` 은 UTC 로 바꿔 쓰므로 KST 자정이 전날이 된다
+ *  (실제로 "1년 전" 이 하루 밀려 2025-12-11 로 찍혔다). 2/29 는 2/28 로. */
 function shiftYears(day: string, years: number): string {
-  const d = new Date(`${day}T00:00:00`);
-  d.setFullYear(d.getFullYear() - years);
-  return d.toISOString().slice(0, 10);
+  const [y, m, d] = day.split("-").map(Number);
+  const last = new Date(y - years, m, 0).getDate();     // 그 해 그 달의 마지막 날
+  return `${y - years}-${String(m).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
 }
 
 /** 이름이 붙은 출발점. 날짜는 확실한 것만 — 시장이 실제로 꺾인 날이다. */

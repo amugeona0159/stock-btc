@@ -24,6 +24,10 @@
   box-shadow: 0 -2px 0 var(--ink), 0 2px 0 var(--ink), -2px 0 0 var(--ink), 2px 0 0 var(--ink); }
 
 .factory .seg { display: inline-flex; gap: 6px; }
+/* 버튼 글자는 쪼개지 않는다 — 좁으면 버튼째 다음 줄로. 폰에서 "전/체" · "서울 본/사" 로 쪼개졌었다
+   (출발점 버튼에서 한 번 고친 것을 헤더에서 또 만났다 → 모든 seg 에 건다). */
+.factory .seg { flex-wrap: wrap; }
+.factory .seg button { flex: 0 0 auto; white-space: nowrap; }
 .factory button {
   font: inherit; color: var(--ink); background: var(--wood-3); cursor: pointer;
   padding: 3px 10px; border: none; border-radius: 0;
@@ -106,6 +110,7 @@
   .stage-scroll { width: 100%; }
   .factory-side { max-width: none; min-width: 0; }
   .factory-top { flex-wrap: wrap; }
+  .factory-body[data-side-first="true"] .factory-side { order: -1; }
 }
 .factory .advice { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; background: var(--paper-3); }
 .factory .advice p { margin: 0; }
@@ -119,8 +124,6 @@
 .stage .lab.region:disabled { opacity: 0.75; cursor: default; }
 
 /* 타임머신 출발점 — 이름이 길어 한 칸에 우겨넣으면 "1년/전" 으로 쪼개진다. 줄을 바꾼다. */
-.factory .seg.presets { flex-wrap: wrap; }
-.factory .seg.presets button { flex: 0 0 auto; white-space: nowrap; }
 
 /* 타임머신 성적표 — 장부 안의 한 칸. 줄이 길어 두 칸을 위아래로 쌓는다. */
 .factory .scorecard { border-top: 2px dashed var(--ink-2); margin-top: 8px; padding-top: 6px; }
