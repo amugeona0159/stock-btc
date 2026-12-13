@@ -15,8 +15,8 @@ export interface MapRegion {
 }
 
 /** 지역 자리. 서버 표에 없는 id 는 그리지 않는다 — 새 지역은 여기 자리를 먼저 만든다. */
-export const SPOTS: Record<string, { land: Array<[number, number, number, number]>;
-  bx: number; by: number; label: [number, number] }> = {
+type Spot = { land: Array<[number, number, number, number]>; bx: number; by: number; label: [number, number] };
+export const SPOTS: Record<string, Spot> = {
   seoul: {
     land: [[40, 78, 130, 96], [28, 98, 160, 72], [52, 168, 110, 26], [70, 62, 80, 20]],
     bx: 84, by: 112, label: [44, 196],
@@ -35,7 +35,23 @@ export const SPOTS: Record<string, { land: Array<[number, number, number, number
   },
 };
 
-const W = 480, H = 270;
+/** 세로 지도(폰). 섬 모양은 그대로 두고 **옮기기만** 한다 — 본사가 맨 위, 지사가 아래로.
+ *  모양을 두 벌 그리면 한쪽만 고쳐지는 날이 온다. 옮길 거리만 여기 적는다. */
+const PORTRAIT_SHIFT: Record<string, [number, number]> = {
+  seoul: [-18, -47], crypto: [-170, 35], tokyo: [-180, 300], newyork: [-304, 415],
+};
+function shift(sp: Spot, [dx, dy]: [number, number]): Spot {
+  return { land: sp.land.map(([x, y, w, h]) => [x + dx, y + dy, w, h]), bx: sp.bx + dx, by: sp.by + dy,
+           label: [sp.label[0] + dx, sp.label[1] + dy] };
+}
+export const PORTRAIT_SPOTS: Record<string, Spot> = Object.fromEntries(
+  Object.entries(SPOTS).map(([id, sp]) => [id, shift(sp, PORTRAIT_SHIFT[id] ?? [0, 0])]));
+export const MAP_SIZE = { landscape: { W: 480, H: 270 }, portrait: { W: 180, H: 650 } } as const;
+export const spotsOf = (portrait: boolean) => (portrait ? PORTRAIT_SPOTS : SPOTS);
+
+// 지금 그리는 지도의 크기·자리. `drawMap` 이 그리기 전에 정한다(한 프레임 안에서만 쓴다).
+let W = 480, H = 270;
+let SP: Record<string, Spot> = SPOTS;
 
 function rect(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, w: number, h: number) {
   ctx.fillStyle = color;
@@ -187,7 +203,7 @@ function sky(ctx: CanvasRenderingContext2D, x: number, y: number, weather: Weath
  *  않는다) "여기도 내 공장이 있다" 를 보이는 선이다. 점선 위를 배가 오간다. */
 const HQ = "seoul";
 function dock(id: string): [number, number] {
-  const s = SPOTS[id];
+  const s = SP[id];
   // 각 섬의 물가 쪽 한 점. 건물 기준점에서 아래·옆으로 조금 비킨 자리.
   const at: Record<string, [number, number]> = {
     seoul: [s.bx + 112, s.by + 46], crypto: [s.bx - 32, s.by + 20],
@@ -218,8 +234,8 @@ function boat(ctx: CanvasRenderingContext2D, t: number) {
   const span = 120;
   const phase = (t * 8) % (span * 2);
   const right = phase < span;
-  const x = 190 + (right ? phase : span * 2 - phase);
-  const y = 140 + Math.round(Math.sin(t * 2));
+  const x = (W === 480 ? 190 : 20) + (right ? phase : span * 2 - phase);
+  const y = (W === 480 ? 140 : 178) + Math.round(Math.sin(t * 2));
   rect(ctx, RAMP.chalk[2], x + 4, y - 7, 1, 6);
   rect(ctx, RAMP.chalk[2], right ? x + 5 : x + 1, y - 7, 3, 4);
   rect(ctx, PAL.frame, x, y - 1, 12, 3);
@@ -329,18 +345,20 @@ function builds(ctx: CanvasRenderingContext2D, id: string, x: number, y: number,
   }
 }
 
-export function drawMap(ctx: CanvasRenderingContext2D, regions: MapRegion[], t: number) {
+export function drawMap(ctx: CanvasRenderingContext2D, regions: MapRegion[], t: number, portrait = false) {
   ctx.imageSmoothingEnabled = false;
+  ({ W, H } = portrait ? MAP_SIZE.portrait : MAP_SIZE.landscape);
+  SP = spotsOf(portrait);
   sea(ctx, t);
   for (const r of regions) {
-    const spot = SPOTS[r.id];
+    const spot = SP[r.id];
     if (spot) land(ctx, spot.land, r.open);
   }
-  const linked = regions.filter((r) => r.id !== HQ && r.open && SPOTS[r.id] && (r.count > 0 || r.level > 0));
+  const linked = regions.filter((r) => r.id !== HQ && r.open && SP[r.id] && (r.count > 0 || r.level > 0));
   if (linked.length) linked.forEach((r, k) => route(ctx, r.id, k, t));
   else boat(ctx, t);   // 아직 지사가 없으면 배 한 척이 그냥 떠다닌다
   for (const r of regions) {
-    const spot = SPOTS[r.id];
+    const spot = SP[r.id];
     if (!spot) continue;
     if (!r.open) { fog(ctx, spot.bx, spot.by, t); continue; }
     if (r.count === 0 && r.level === 0) { construction(ctx, spot.bx, spot.by + 10); continue; }
@@ -352,7 +370,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, regions: MapRegion[], t: 
     builds(ctx, r.id, spot.bx, r.id === "newyork" ? spot.by - 30 : spot.by, r.level, t);
   }
   for (const r of regions) {
-    const spot = SPOTS[r.id];
+    const spot = SP[r.id];
     if (spot && r.open && r.count > 0) sky(ctx, spot.bx + (r.id === "newyork" ? 96 : 40), spot.by - 26, r.weather, t);
   }
 }

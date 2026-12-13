@@ -1,7 +1,7 @@
 {
   "name": "market-lens",
   "short_name": "market-lens",
-  "description": "가격 알림과 아침 추천",
+  "description": "가격 알림과 아침 추천 · 투자 공장",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -9,8 +9,43 @@
   "theme_color": "#15131b",
   "orientation": "portrait",
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "투자 공장",
+      "short_name": "공장",
+      "description": "게임 화면으로 바로",
+      "url": "/#factory",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "차트",
+      "short_name": "차트",
+      "url": "/"
+    }
   ]
 }

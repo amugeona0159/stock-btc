@@ -38,7 +38,7 @@ const restore = () => FILES.forEach((f, i) => {
 const browser = await chromium.launch();
 const all = [];
 try {
-  for (const s of SIZES) {
+  for (const s of process.env.ONLY === "app" ? [] : SIZES) {
     await post("/api/factory/tm/stop").catch(() => {});
     await post("/api/factory/reset");
     const ledgerBefore = (await get("/api/positions")).positions.length;
@@ -61,9 +61,25 @@ try {
       try { [ok, detail] = await fn(); } catch (e) { detail = String(e.message ?? e).split("\n")[0]; }
       rows.push({ id, ok, detail });
     };
-    const activeTab = () => page.locator(".dock-tabs button[data-active=true]").textContent().catch(() => "");
+    // 폰은 도크 탭 줄 대신 **아래 탭바 + 시트**다(목표 2). 지금 탭은 열린 시트의 머리 글자로 읽는다.
+    const TABS = s.phone ? ".tabbar" : ".dock-tabs";
+    const activeTab = () => (s.phone
+      ? page.evaluate(() => (document.querySelector(".factory-side")?.dataset.sheet === "open"
+        ? document.querySelector(".sheet-head b")?.textContent ?? "" : ""))
+      : page.locator(".dock-tabs button[data-active=true]").textContent().catch(() => ""));
     const coins = () => page.locator(".hud .coin").allTextContents();
-    const tab = (label) => page.locator(".dock-tabs button", { hasText: label }).click();
+    const tab = async (label) => {
+      if (s.phone && (await activeTab()).includes(label)) return;   // 탭바는 같은 탭을 다시 누르면 시트를 닫는다
+      await page.locator(`${TABS} button`, { hasText: label }).click();
+    };
+    // 폰: 시트가 열려 있으면 그림을 가린다 — 사람처럼 먼저 닫고 명판을 누른다.
+    const plate = async () => {
+      if (s.phone && await page.locator(".factory-side[data-sheet=open]").count()) {
+        await page.locator(".sheet-close").click();
+        await page.waitForTimeout(300);
+      }
+      await page.locator(".stage .lab.line:not(.empty):not(.region)").first().click();
+    };
     const button = (label) => page.locator(".factory-side button:visible", { hasText: label }).first();
 
     await page.goto(PAGE, { waitUntil: "domcontentloaded", timeout: 120000 });
@@ -162,7 +178,7 @@ try {
       await page.locator(".ticket button.primary").click();
       toast = await page.locator(".stage .toast").first().waitFor({ timeout: 1500 }).then(() => true, () => false);
       await page.locator(".note", { hasText: "샀다" }).first().waitFor({ timeout: 15000 });
-      await page.waitForFunction(() => /라인 1/.test(document.querySelector(".dock-tabs")?.textContent ?? ""), null, { timeout: 15000 });
+      await page.waitForFunction((sel) => /라인 1/.test(document.querySelector(sel)?.textContent ?? ""), TABS, { timeout: 15000 });
       const after = await coins();
       return [after[0] !== cashBefore[0], `현금 ${cashBefore[0]} → ${after[0]}`];
     });
@@ -171,7 +187,7 @@ try {
     await page.waitForTimeout(3000);
     const afterTrade = await lint();
     await check("F3", async () => {
-      await page.locator(".stage .lab.line:not(.empty):not(.region)").first().click();
+      await plate();
       await page.waitForTimeout(400);
       const t = await activeTab();
       const open = await page.locator(".holding[data-open=true]:visible").count();
@@ -186,10 +202,10 @@ try {
       return [t.includes("사기") && title.includes("비트코인"), `탭 ${t} · ${title}`];
     });
     await check("F5", async () => {
-      await page.locator(".stage .lab.line:not(.empty):not(.region)").first().click();
+      await plate();
       await button("전부 팔기").click();
       await page.locator(".note:visible", { hasText: "팔았다" }).first().waitFor({ timeout: 15000 });
-      await page.waitForFunction(() => /라인 0/.test(document.querySelector(".dock-tabs")?.textContent ?? ""), null, { timeout: 15000 });
+      await page.waitForFunction((sel) => /라인 0/.test(document.querySelector(sel)?.textContent ?? ""), TABS, { timeout: 15000 });
       return [true, "라인 0"];
     });
     await check("F6", async () => {
@@ -226,7 +242,7 @@ try {
       await page.locator(".factory-top .seg button", { hasText: "타임머신" }).click();
       await button("1년 전").click();
       await page.locator(".factory-side button.primary", { hasText: "출발" }).click();
-      await page.waitForFunction(() => (document.querySelectorAll(".dock-tabs button").length === 4), null, { timeout: 30000 });
+      await page.waitForFunction((sel) => (document.querySelectorAll(`${sel} button`).length === 4), TABS, { timeout: 30000 });
       const clock = page.locator(".factory-top .clock");
       const c0 = await clock.textContent();
       await button("하루").click();
@@ -243,10 +259,11 @@ try {
       await tab("기록");
       await page.waitForTimeout(300);
       await page.reload({ waitUntil: "domcontentloaded" });
-      await page.waitForSelector(".dock-tabs", { timeout: 60000 });
+      await page.waitForSelector(TABS, { timeout: 60000 });
       const mode = await page.locator(".factory-top .seg button[data-active=true]").first().textContent();
       const view = await page.locator(".stage-bar button[data-active=true]").first().textContent();
-      const t = await activeTab();
+      // 폰은 새로고침하면 시트가 닫힌 채 열린다(그림부터) — 고른 탭은 시트 머리에 남아 있다.
+      const t = s.phone ? await page.locator(".sheet-head b").textContent() : await activeTab();
       return [mode === "게임" && view === "지도" && t === "기록", `${mode} · ${view} · ${t}`];
     });
     // 대비는 맨 끝에 — 라인·건물·안내가 다 나온 상태에서 잰다.
@@ -262,6 +279,111 @@ try {
     console.log(`\n■ ${s.name} ${s.w}×${s.h} — ${pass}/${rows.length}`);
     for (const r of rows.sort((a, b) => a.id.localeCompare(b.id))) console.log(`  ${r.ok ? "✓" : "✗"} ${r.id}  ${r.detail}`);
     all.push({ size: s.name, pass, total: rows.length });
+  }
+  // ── 목표 2: 폰 앱 (A1~A8) ── docs/FACTORY-SCORECARD.md
+  {
+    await post("/api/factory/tm/stop").catch(() => {});
+    await post("/api/factory/reset");
+    const page = await browser.newPage({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+    const rows = [];
+    const check = async (id, fn) => {
+      let ok = false, detail = "";
+      try { [ok, detail] = await fn(); } catch (e) { detail = String(e.message ?? e).split("\n")[0]; }
+      rows.push({ id, ok, detail });
+    };
+    // 지난 방문: 세 시간 전, 원화 공장 가치가 지금의 90% 였다고 심는다(A7).
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      Object.entries({ "factory.mode": "game", "factory.view": "factory", "factory.region": "all", "factory.tab": "buy",
+        "factory.visit": JSON.stringify({ at: Date.now() - 3 * 3600_000, mode: "game", totals: { KRW: 9_000_000, USD: 7_000 } }) })
+        .forEach(([k, v]) => localStorage.setItem(k, v));
+    });
+    await page.goto(PAGE, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.waitForSelector(".hud .coin", { timeout: 60000 });
+    await page.waitForTimeout(1500);
+
+    const fits = () => page.evaluate(() => {
+      const st = document.querySelector(".stage"), box = document.querySelector(".stage-scroll");
+      const r = st.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height), vw: innerWidth, scale: Number(st.dataset.scale),
+        inner: box.scrollWidth - box.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    });
+    await check("A7", async () => {
+      const el = page.locator(".welcome");
+      const ok = await el.isVisible().catch(() => false);
+      const t = ok ? (await el.textContent()).replace(/\s+/g, " ") : "";
+      return [ok && /자리 비운/.test(t) && /%/.test(t) && /시장/.test(t), t.slice(0, 70) || "없음"];
+    });
+    await page.locator(".welcome button").first().click().catch(() => {});
+    await check("A1", async () => {
+      const f = await fits();
+      return [f.w <= f.vw && f.inner <= 1 && f.page <= 0 && f.h > f.w && f.scale >= 2, JSON.stringify(f)];
+    });
+    await check("A3", async () => {
+      const r = await page.evaluate(() => {
+        const bar = document.querySelector(".tabbar");
+        if (!bar) return null;
+        const b = bar.getBoundingClientRect();
+        const btns = [...bar.querySelectorAll("button")].map((x) => Math.round(x.getBoundingClientRect().height));
+        return { fixed: getComputedStyle(bar).position === "fixed", gap: Math.round(innerHeight - b.bottom), min: Math.min(...btns), n: btns.length };
+      });
+      return [!!r && r.fixed && r.gap <= 1 && r.min >= 44, JSON.stringify(r)];
+    });
+    await check("A4", async () => {
+      await page.locator(".tabbar button", { hasText: "라인" }).click();
+      await page.waitForTimeout(500);
+      const open = await page.evaluate(() => {
+        const r = document.querySelector(".factory-side").getBoundingClientRect();
+        return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, y: scrollY };
+      });
+      await page.locator(".sheet-close").click();
+      await page.waitForTimeout(500);
+      const shut = await page.evaluate(() => {
+        const r = document.querySelector(".factory-side").getBoundingClientRect();
+        return r.height === 0 || r.top >= innerHeight - 1 || getComputedStyle(document.querySelector(".factory-side")).visibility === "hidden";
+      });
+      return [open.top >= 0 && open.top < open.vh * 0.6 && open.bottom <= open.vh && open.y === 0 && shut, `${JSON.stringify(open)} · 닫힘 ${shut}`];
+    });
+    await check("A5", async () => {
+      const n = await page.evaluate(() => [...document.styleSheets].flatMap((sh) => { try { return [...sh.cssRules]; } catch { return []; } })
+        .filter((r) => /safe-area-inset-bottom/.test(r.cssText)).length);
+      return [n > 0, `규칙 ${n}개`];
+    });
+    await check("A6", async () => {
+      const m = await fetch("http://localhost:5173/manifest.webmanifest").then((r) => r.json());
+      const sc = (m.shortcuts ?? []).find((x) => String(x.url).includes("#factory"));
+      return [!!sc, sc ? `${sc.name} → ${sc.url}` : "바로가기 없음"];
+    });
+    await check("A8", async () => {
+      await page.locator(".tabbar button", { hasText: "사기" }).click();
+      const input = page.locator(".factory-side input[placeholder^='종목 찾기']:visible");
+      await input.fill("비트코인");
+      await page.locator(".found button", { hasText: "비트코인" }).first().click();
+      await page.waitForFunction(() => !document.querySelector(".ticket .seg button")?.disabled, null, { timeout: 20000 });
+      await page.locator(".ticket .seg button", { hasText: "10%" }).click();
+      await page.locator(".ticket button.primary").click();
+      await page.locator(".toast").first().waitFor({ timeout: 3000 });
+      const r = await page.evaluate(() => {
+        const t = document.querySelector(".toast").getBoundingClientRect();
+        const sh = document.querySelector(".factory-side").getBoundingClientRect();
+        return { toastBottom: Math.round(t.bottom), toastTop: Math.round(t.top), sheetTop: Math.round(sh.top) };
+      });
+      return [r.toastTop >= 0 && r.toastBottom <= r.sheetTop, JSON.stringify(r)];
+    });
+    await page.locator(".sheet-close").click().catch(() => {});
+    await page.locator(".stage-bar button", { hasText: "지도" }).click();
+    await page.waitForTimeout(800);
+    await check("A2", async () => {
+      const f = await fits();
+      return [f.w <= f.vw && f.inner <= 1 && f.page <= 0 && f.scale >= 2, JSON.stringify(f)];
+    });
+    await page.screenshot({ path: "../screenshots/gamecheck-app.png" });
+    await page.close();
+    const pass = rows.filter((r) => r.ok).length;
+    console.log(`\n■ 폰 앱 390×664 — ${pass}/${rows.length}`);
+    for (const r of rows.sort((a, b) => a.id.localeCompare(b.id))) console.log(`  ${r.ok ? "✓" : "✗"} ${r.id}  ${r.detail}`);
+    all.push({ size: "폰 앱", pass, total: rows.length });
   }
 } finally {
   await browser.close();

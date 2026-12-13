@@ -7,19 +7,27 @@ import type { BuildItem, FactoryQuote, GameWallet, Position, RiskSize, TimeFill,
 import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
-import { SPOTS, drawMap, moveOf, weatherOf, type MapRegion } from "./map";
-import { H, MAX_LINES, OFFICE, PLATE, W, cell, drawScene, seedOf, slots, type SceneState } from "./scene";
+import { MAP_SIZE, drawMap, moveOf, spotsOf, weatherOf, type MapRegion } from "./map";
+import { LANDSCAPE, MAX_LINES, PLATE, capacity, cell, drawScene, portraitLayout, seedOf, slots, type Layout, type SceneState } from "./scene";
 import "./factory.css";
 
 type Mode = "real" | "game" | "time";
 type View = "map" | "factory";
 /** 도크 탭(docs/FACTORY.md 5단계). */
 type Tab = "buy" | "lines" | "grow" | "log" | "clock";
+/** 탭바 글리프. 갈무리에 있는 글자만 쓴다(그림 글꼴을 더 들이지 않는다). */
+const TAB_ICON: Record<Tab, string> = { buy: "＋", lines: "≡", grow: "▲", log: "□", clock: "◷" };
 const WEATHER_WORDS = { sun: "맑음", cloud: "흐림", rain: "비" } as const;
 type Currency = "KRW" | "USD" | "JPY";
 const CURRENCIES: Currency[] = ["KRW", "USD", "JPY"];
 const CUR_WORD: Record<Currency, string> = { KRW: "원화", USD: "달러", JPY: "엔화" };
 const REFRESH_MS = 20_000;
+const VISIT_KEY = "factory.visit";
+/** 이만큼 비웠을 때만 "자리 비운 사이" 를 띄운다 — 새로고침마다 뜨면 잡음이다. */
+const AWAY_HOURS = 1;
+interface Visit { at: number; mode: "game"; started?: string; totals: Record<string, number> }
+/** 세로 배치를 쓰는 화면 — 세로로 든 폰. */
+const PORTRAIT = "(max-width: 600px) and (orientation: portrait)";
 const GRADE_TIP = "5%마다 한 단계 (쓰고 있는 통화마다 잰 성장률의 평균, 꾸미기·건물에 쓴 돈 포함)";
 
 interface Item {
@@ -62,8 +70,9 @@ function labelOf(q: FactoryQuote | null, symbol: string, name?: string | null) {
   return q?.name ?? name ?? q?.ticker ?? symbol;
 }
 
-/** 화면 좌표(논리 480×270)를 백분율로. 그림과 글자가 같은 좌표계를 쓴다. */
-function at(x: number, y: number, w?: number, h?: number) {
+/** 화면 좌표(논리 좌표, 배치 `L`)를 백분율로. 그림과 글자가 같은 좌표계를 쓴다. */
+function at(L: Layout, x: number, y: number, w?: number, h?: number) {
+  const { W, H } = L;
   return {
     left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`,
     width: w ? `${(w / W) * 100}%` : undefined, height: h ? `${(h / H) * 100}%` : undefined,
@@ -86,6 +95,12 @@ export default function FactoryApp() {
   const [tab, setTab] = useState<Tab>(() => (localStorage.getItem("factory.tab") as Tab) || "buy");
   // 무대에서 누른 라인. 「라인」 탭이 그 줄을 펼친다.
   const [selected, setSelected] = useState<string | null>(null);
+  const [sheet, setSheet] = useState(false);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setSheet(false); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, []);
   // 무대 위 반응(체결·건설·등급). 장부의 안내 글과 별개로 **그림 안에서** 답한다 — 손이 한 일이 세계를 바꿨다는 표시.
   const [toast, setToast] = useState<{ id: number; text: string; tone?: "up" | "down" } | null>(null);
   const shout = useCallback((text: string, tone?: "up" | "down") => setToast({ id: Date.now(), text, tone }), []);
@@ -95,6 +110,14 @@ export default function FactoryApp() {
     return () => window.clearTimeout(id);
   }, [toast]);
 
+  // 앱(홈 화면)으로 열면 상태 막대 색이 차트 화면의 검정 그대로라 공장 나무 지붕과 끊겨 보인다 — 공장에 있는 동안만 바꾼다.
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) return;
+    const before = meta.content;
+    meta.content = "#9c5b3a";
+    return () => { meta.content = before; };
+  }, []);
   useEffect(() => localStorage.setItem("factory.mode", mode), [mode]);
   useEffect(() => localStorage.setItem("factory.view", view), [view]);
   useEffect(() => localStorage.setItem("factory.region", region), [region]);
@@ -182,6 +205,19 @@ export default function FactoryApp() {
   const shown = local.slice(0, MAX_LINES);
   const stored = local.length - shown.length;
 
+  // 세로 폰이면 세로 배치(폭 180 → 2배 360px). 가로 폰·데스크톱은 그대로 480×270.
+  const [portrait, setPortrait] = useState(() => window.matchMedia(PORTRAIT).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(PORTRAIT);
+    const on = () => setPortrait(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  // 지도도 세로 폰에서는 세로 한 장(섬을 위아래로 쌓는다). 글자 좌표는 W·H 만 쓴다.
+  const L: Layout = view === "map"
+    ? (portrait ? { ...LANDSCAPE, ...MAP_SIZE.portrait, portrait: true } : LANDSCAPE)
+    : portrait ? portraitLayout(shown.length) : LANDSCAPE;
+
   const mapRegions: MapRegion[] = regions.map((r) => {
     const mine = lines.filter((l) => r.market && l.market === r.market);
     return { id: r.id, open: r.market !== null, count: mine.length, level: mode === "time" ? 0 : r.level ?? 0,
@@ -226,10 +262,11 @@ export default function FactoryApp() {
   const shownCur: Currency[] = here ? [here.currency as Currency]
     : CURRENCIES.filter((c) => c !== "JPY" || jpyUsed);
   const shownBoards = shownCur.map((c) => boards.find((b) => b.cur === c)!);
-  const layout = slots(shownCur.length);
+  const slotsAt = slots(shownCur.length, L);
   const tight = shownCur.length > 2;
 
   const scene: SceneState = {
+    layout: L,
     lines: shown.map((l) => ({
       seed: seedOf(key(l)),
       changePct: l.changePct,
@@ -243,6 +280,8 @@ export default function FactoryApp() {
     currencies: shownCur,
   };
   const sceneRef = useRef(scene);
+  const layoutRef = useRef(L);
+  layoutRef.current = L;
   sceneRef.current = scene;
 
   // **정수 배율로만 키운다**(2배·3배). 소수 배율이면 픽셀 폭이 2px·3px 로 들쭉날쭉해
@@ -254,6 +293,7 @@ export default function FactoryApp() {
     if (!node) return;
     const fit = () => {
       const r = node.getBoundingClientRect();
+      const { W, H } = layoutRef.current;
       const room = Math.floor(Math.min(r.width / W, (window.innerHeight - r.top - 16) / H));
       setScale(r.width < W * 2 ? 2 : Math.max(2, room));
     };
@@ -272,7 +312,7 @@ export default function FactoryApp() {
     const start = performance.now();
     const tick = () => {
       const t = (performance.now() - start) / 1000;
-      if (viewRef.current === "map") drawMap(ctx, mapRef.current, t);
+      if (viewRef.current === "map") drawMap(ctx, mapRef.current, t, layoutRef.current.portrait);
       else drawScene(ctx, sceneRef.current, t);
       frame = requestAnimationFrame(tick);
     };
@@ -285,15 +325,25 @@ export default function FactoryApp() {
   };
 
   // 무대를 누르면 도크가 답한다 — 명판은 「라인」 탭의 그 줄을 펼친다(바로 차트로 나가지 않는다).
-  // 폰에서는 도크가 그림 아래 멀리 있다 — 눌러도 아무 일 없는 것처럼 보여서 도크까지 내려 준다.
+  // 폰에서는 도크가 **아래에서 올라오는 시트**다(앱처럼). 탭·명판·목표를 누르면 열리고, 「닫기」나 같은 탭으로 닫는다.
+  // 데스크톱에서는 시트 상태를 안 본다(도크가 늘 옆에 있다).
   const side = useRef<HTMLElement>(null);
-  const goTab = (t: Tab) => {
-    setTab(t);
-    if (window.matchMedia("(max-width: 820px)").matches) {
-      requestAnimationFrame(() => side.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  const goTab = (t: Tab) => { setTab(t); setSheet(true); };
+  const pickLine = (l: Line, el?: HTMLElement) => {
+    setSelected(key(l));
+    goTab("lines");
+    // 세로 폰: 시트가 아래 58% 를 덮는다 — 누른 명판이 시트 바로 위에 오게 올려 준다(어느 라인을 열었는지 보이게).
+    if (el && portrait) {
+      // 시트가 열리며 그림 아래 여백이 생긴 **다음**에 내려야 한다 — 같은 틱에 내리면 페이지 끝에 걸려 덜 내려간다.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        // 시트 위 끝 = 화면의 42% − 탭바(60). 명판(약 40px)이 그 바로 위에 오게.
+        const sheetTop = window.innerHeight * 0.42 - 60;
+        window.scrollTo({ top: Math.max(0, top - sheetTop + 48), behavior: "smooth" });
+      }));
     }
   };
-  const pickLine = (l: Line) => { setSelected(key(l)); goTab("lines"); };
+  const tapBar = (t: Tab) => (sheet && active === t ? setSheet(false) : goTab(t));
 
   // 도크 탭. 모드마다 다르다(docs/FACTORY.md 5단계). 고른 탭이 이 모드에 없으면 첫 탭.
   const tabs: Array<[Tab, string]> = mode === "real" ? [["lines", `라인 ${lines.length}`]]
@@ -302,6 +352,9 @@ export default function FactoryApp() {
       : [["clock", "시계"]])
     : [["buy", "사기"], ["lines", `라인 ${lines.length}`], ["grow", "키우기"], ["log", "기록"]];
   const active: Tab = tabs.some(([t]) => t === tab) ? tab : tabs[0][0];
+  // 타임머신 출발 전에는 할 일이 출발 하나뿐이다 — 시트를 열어 둔다.
+  const waiting = mode === "time" && time !== null && !time.active;
+  useEffect(() => { if (waiting) setSheet(true); }, [waiting]);
 
   // HUD — 등급 막대. 식은 서버(`standing`)의 값으로만 — 여기서는 칸을 채우기만 한다.
   const standing = (mode === "time" ? play : wallet)?.standing ?? null;
@@ -312,6 +365,37 @@ export default function FactoryApp() {
   const need = standing && grade < top ? grade * step - standing.growth : null;
   // 지갑 칸 — 쓰고 있는 통화만. 게임은 현금, 실제 보유는 평가액(현금은 장부 밖이다).
   const goals = mode === "game" && wallet ? goalsOf(wallet, lines.length === 0) : null;
+
+  // ── 자리 비운 사이(키우기 장르의 "돌아왔다" 화면) ──
+  // 지난 방문의 공장 가치를 기억해 두었다가, 한 시간 넘게 비웠으면 그 사이 변한 만큼을 **문장으로** 먼저 보여 준다.
+  // 보상이 아니다 — 시장이 움직인 것이라고 밝힌다(접속 보상을 만들면 매일 들어와 뭔가 하게 만드는 고리가 된다).
+  const visitRef = useRef<Visit | null | undefined>(undefined);
+  if (visitRef.current === undefined) {
+    try { visitRef.current = JSON.parse(localStorage.getItem(VISIT_KEY) ?? "null"); } catch { visitRef.current = null; }
+  }
+  const [welcome, setWelcome] = useState<{ hours: number; rows: Array<{ cur: Currency; from: number; to: number }> } | null>(null);
+  const welcomed = useRef(false);
+  const ready = mode === "game" && wallet !== null && lines.every((l) => l.value !== null);
+  useEffect(() => {
+    if (!ready || !wallet) return;
+    const totals = Object.fromEntries(boards.map((b) => [b.cur, b.total]));
+    if (!welcomed.current) {
+      welcomed.current = true;
+      const prev = visitRef.current;
+      const hours = prev ? (Date.now() - prev.at) / 3_600_000 : 0;
+      // 그 사이 "처음부터" 를 눌렀으면 견줄 수 없다.
+      if (prev && prev.mode === "game" && hours >= AWAY_HOURS && (!prev.started || prev.started === wallet.started)) {
+        const all = boards.filter((b) => prev.totals[b.cur] > 0 && (b.cur !== "JPY" || jpyUsed))
+          .map((b) => ({ cur: b.cur, from: prev.totals[b.cur], to: b.total }));
+        // 안 움직인 통화(손 안 댄 달러 +0.00%)는 줄만 차지한다 — 다 안 움직였을 때만 그대로 보인다.
+        const moved = all.filter((r) => Math.abs(r.to / r.from - 1) >= 0.0005);
+        const rows = moved.length ? moved : all;
+        if (rows.length) setWelcome({ hours, rows });
+      }
+    }
+    localStorage.setItem(VISIT_KEY, JSON.stringify({ at: Date.now(), mode: "game", started: wallet.started, totals } satisfies Visit));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, boards]);
   const purse = boards.filter((b) => (play ? b.cur !== "JPY" || jpyUsed : b.count > 0));
 
   return (
@@ -346,10 +430,14 @@ export default function FactoryApp() {
       </header>
 
       {/* 타임머신 출발 전에는 공장이 비어 있다 — 폰에서는 출발 칸을 위로 올린다(그림이 한 화면을 다 먹는다). */}
-      <div className="factory-body" data-side-first={mode === "time" && !time?.active}>
-        <div className="factory-main">
+      <div className="factory-body" data-sheet={sheet ? "open" : "closed"}>
+        {/* 폰: 시트가 열려 있을 때 그림을 누르면 시트가 닫힌다(앱의 반쪽 시트처럼). 명판·버튼은 자기 일을 한다. */}
+        <div className="factory-main" onClick={(e) => {
+          if (sheet && !(e.target as HTMLElement).closest("button")) setSheet(false);
+        }}>
         {/* 보는 곳과 지역은 무대 바로 위 — 무엇을 바꾸는 버튼인지 자리로 읽힌다. */}
         {/* 폰에서는 목표 카드가 그림 아래 멀리 있다 — 제일 앞의 목표 하나를 그림 위에 한 줄로. */}
+        {welcome && mode === "game" && <Welcome {...welcome} onClose={() => setWelcome(null)} />}
         {goals && <div className="goal-strip"><GoalRow goal={goals[0]} onTab={goTab} /></div>}
         <div className="stage-bar">
           <div className="seg">
@@ -368,19 +456,19 @@ export default function FactoryApp() {
         {/* 폰에서는 장면을 줄이지 않고 가로로 민다 — 줄이면 이름표를 못 읽는다. */}
         <div className="stage-scroll" ref={box}>
         <div className="stage" data-scale={Math.min(scale, 4)}
-             style={{ width: W * scale, height: H * scale }}>
-          <canvas ref={canvas} width={W} height={H} />
+             style={{ width: L.W * scale, height: L.H * scale }}>
+          <canvas ref={canvas} width={L.W} height={L.H} />
           {toast && <div key={toast.id} className="toast" data-tone={toast.tone} role="status">{toast.text}</div>}
 
           {view === "map" && regions.map((r) => {
-            const spot = SPOTS[r.id];
+            const spot = spotsOf(L.portrait)[r.id];
             if (!spot) return null;
             const m = mapRegions.find((x) => x.id === r.id)!;
             const mine = lines.filter((l) => r.market && l.market === r.market);
             const avg = moveOf(mine.map((l) => ({ change: l.changePct, value: l.value })));
             return (
               <button key={r.id} className="lab line region" disabled={!r.market}
-                      style={at(spot.label[0], spot.label[1], 112, 24)}
+                      style={at(L, spot.label[0], spot.label[1], 112, 24)}
                       onClick={() => { setRegion(r.id); setView("factory"); }}
                       title={r.market ? `${r.name} 공장으로` : "아직 데이터가 없는 지역"}>
                 <span className="head">
@@ -396,11 +484,11 @@ export default function FactoryApp() {
           })}
 
           {view === "factory" && shown.map((l, i) => {
-            const c = cell(i);
+            const c = cell(i, L);
             return (
               <button key={key(l)} className="lab line" data-selected={selected === key(l)}
-                      style={at(c.x + PLATE.dx + 3, c.y + PLATE.dy, PLATE.w - 7, PLATE.h - 1)}
-                      onClick={() => pickLine(l)} title="이 라인 열기">
+                      style={at(L, c.x + PLATE.dx + 3, c.y + PLATE.dy, PLATE.w - 7, PLATE.h - 1)}
+                      onClick={(e) => { e.stopPropagation(); pickLine(l, e.currentTarget); }} title="이 라인 열기">
                 {/* 두 줄만. 세 줄이면 아래 기계와 작업자를 가린다. */}
                 <span className="head">
                   <span className="name">{l.label}</span>
@@ -413,9 +501,9 @@ export default function FactoryApp() {
               </button>
             );
           })}
-          {view === "factory" && Array.from({ length: MAX_LINES - shown.length }, (_, j) => {
-            const c = cell(shown.length + j);
-            const style = at(c.x + PLATE.dx + 3, c.y + PLATE.dy + 4, PLATE.w - 6);
+          {view === "factory" && Array.from({ length: capacity(L) - shown.length }, (_, j) => {
+            const c = cell(shown.length + j, L);
+            const style = at(L, c.x + PLATE.dx + 3, c.y + PLATE.dy + 4, PLATE.w - 6);
             // 첫 빈 라인은 「사기」 탭으로 가는 문이다(게임 판일 때만 — 실제 보유는 여기서 안 산다).
             return j === 0 && play ? (
               <button key="empty-0" className="lab line empty" style={style} onClick={() => goTab("buy")}>
@@ -425,10 +513,10 @@ export default function FactoryApp() {
               <span key={`empty-${j}`} className="lab empty" style={style}>빈 라인</span>
             );
           })}
-          {view === "factory" && stored > 0 && <span className="lab dim" style={at(230, 255)}>창고 {stored}종목</span>}
+          {view === "factory" && stored > 0 && <span className="lab dim" style={at(L, 230, 255)}>창고 {stored}종목</span>}
 
           {view === "factory" && shownBoards.map((b, i) => (
-            <div key={b.cur} className="lab board" style={at(layout[i].board.x + 2, OFFICE.y + 7, layout[i].board.w - 4)}>
+            <div key={b.cur} className="lab board" style={at(L, slotsAt[i].board.x + 2, L.office.y + 7, slotsAt[i].board.w - 4)}>
               {/* 세 칸이면 좁아서 통화 이름만 */}
               <span>{CUR_WORD[b.cur]}{tight ? "" : ` · ${play ? "공장 가치" : "평가액"}`}</span>
               <b>{money(b.total, b.cur, true)}</b>
@@ -437,9 +525,9 @@ export default function FactoryApp() {
           ))}
 
           {view === "factory" && shownBoards.map((b, i) => {
-            const v = layout[i].vault;
+            const v = slotsAt[i].vault;
             return (
-              <span key={b.cur} className="lab vault" style={at(v.x + 3, v.y + 2, v.w - 6)}>
+              <span key={b.cur} className="lab vault" style={at(L, v.x + 3, v.y + 2, v.w - 6)}>
                 {b.cash === null ? (tight ? "장부 밖" : "현금은 장부 밖")
                   : `${tight ? "" : "현금 "}${money(b.cash, b.cur, true)}`}
               </span>
@@ -449,7 +537,12 @@ export default function FactoryApp() {
         </div>
         </div>
 
-        <aside className="factory-side" ref={side}>
+        <aside className="factory-side" ref={side} data-sheet={sheet ? "open" : "closed"}>
+          {/* 폰 시트의 머리 — 지금 탭 이름과 닫기. 데스크톱에서는 안 보인다. */}
+          <div className="sheet-head">
+            <b>{tabs.find(([t]) => t === active)?.[1]}</b>
+            <button className="sheet-close" onClick={() => setSheet(false)} aria-label="시트 닫기">닫기 ▼</button>
+          </div>
           {goals && <Goals goals={goals} onTab={goTab} />}
           {tabs.length > 1 && (
             <div className="dock-tabs" role="tablist">
@@ -476,6 +569,39 @@ export default function FactoryApp() {
           {mode === "real" && <RealPanel lines={lines} selected={selected} onSelect={setSelected} onChart={openChart} />}
         </aside>
       </div>
+
+      {/* 폰 아래 탭바 — 엄지가 닿는 자리. 데스크톱에서는 안 보인다(도크 탭이 같은 일을 한다). */}
+      <nav className="tabbar" role="tablist">
+        {tabs.map(([t, label]) => (
+          <button key={t} role="tab" data-active={sheet && active === t} onClick={() => tapBar(t)}>
+            <i aria-hidden>{TAB_ICON[t]}</i>{label}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+/** 자리 비운 사이 — 통화마다 한 줄. **통화를 더하지 않는다.** 문장이 먼저, 숫자는 괄호 안. */
+function Welcome({ hours, rows, onClose }: {
+  hours: number; rows: Array<{ cur: Currency; from: number; to: number }>; onClose: () => void;
+}) {
+  const away = hours >= 48 ? `${Math.round(hours / 24)}일` : `${Math.round(hours)}시간`;
+  return (
+    <div className="card welcome" role="status">
+      <h3>자리 비운 사이 ({away})</h3>
+      {rows.map((r) => {
+        const g = (r.to / r.from - 1) * 100;
+        const words = Math.abs(g) < 0.05 ? "그대로다" : g > 0 ? "늘었다" : "줄었다";
+        return (
+          <div key={r.cur} className="row">
+            <span>{CUR_WORD[r.cur]} 공장 가치가 {words}</span>
+            <span><i className={tone(g)}>{pct(g)}</i> <span className="dim">({money(r.from, r.cur, true)} → {money(r.to, r.cur, true)})</span></span>
+          </div>
+        );
+      })}
+      <p className="dim">그동안 내가 한 일은 없다 — 시장이 움직인 만큼이다. 보상이 아니라 결과다.</p>
+      <button onClick={onClose}>확인</button>
     </div>
   );
 }

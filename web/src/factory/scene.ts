@@ -1,29 +1,52 @@
 /** 공장 장면 한 장. 논리 해상도 480×270 에 그리고 CSS 가 키운다.
- *  글자는 여기 그리지 않는다 — `FactoryApp` 이 같은 좌표(`cell`·`OFFICE`·`VAULTS`)로
+ *  글자는 여기 그리지 않는다 — `FactoryApp` 이 같은 좌표(`cell`·`slots`·`Layout`)로
  *  DOM 을 얹는다. 좌표를 두 곳에 적으면 그림과 글자가 어긋난다. */
 import { BOSS, CREW, PAL, PLANT, RAMP, TROPHY, WORKER, WORKER_LIFT, drawSprite } from "./sprites";
 
-export const W = 480;
-export const H = 270;
 export const MAX_LINES = 8;
 
-const HALL = { x: 6, y: 34, w: 300, h: 230 };
-export const OFFICE = { x: 312, y: 34, w: 162, h: 116 };
-/** 판(사무실 벽)과 금고를 **통화 수만큼** 나눈다. 두 칸이 예전 고정 배치와 같은 자리다.
+interface Box { x: number; y: number; w: number; h: number }
+/** 장면 배치. **가로**(데스크톱·가로 폰, 480×270)와 **세로**(폰, 폭 180 — 2배면 360px 라 390px 폰에 맞는다).
+ *  좌표는 여기 한 곳에서만 나온다 — 그림(이 파일)과 글자(`FactoryApp` 의 DOM)가 같은 배치를 읽는다. */
+export interface Layout {
+  W: number; H: number; portrait: boolean;
+  hall: Box; office: Box; vaults: Box;
+  /** 라인 칸 수(열 × 행). 세로는 라인 수 + 빈 칸 하나만큼만 그린다. */
+  cols: number; rows: number;
+  boardH: number;
+}
+export const LANDSCAPE: Layout = {
+  W: 480, H: 270, portrait: false,
+  hall: { x: 6, y: 34, w: 300, h: 230 }, office: { x: 312, y: 34, w: 162, h: 116 },
+  vaults: { x: 314, y: 158, w: 160, h: 104 }, cols: 2, rows: 4, boardH: 42,
+};
+/** 세로: 벽·창 → 사무실(판) → 금고 → 라인(한 줄에 하나). 위에서부터 "얼마 있나 → 무엇이 도나" 순서로 읽힌다. */
+export function portraitLayout(lines: number): Layout {
+  const rows = Math.max(2, Math.min(MAX_LINES, lines + 1));
+  const office = { x: 6, y: 36, w: 168, h: 84 };
+  const vaults = { x: 6, y: office.y + office.h + 8, w: 168, h: 50 };
+  const hall = { x: 6, y: vaults.y + vaults.h + 10, w: 168, h: rows * 56 + 6 };
+  return { W: 180, H: hall.y + hall.h + 6, portrait: true, hall, office, vaults, cols: 1, rows, boardH: 36 };
+}
+export const capacity = (L: Layout) => L.cols * L.rows;
+
+/** 판(사무실 벽)과 금고를 **통화 수만큼** 나눈다.
  *  지역 공장은 그 지역 통화 한 칸, 전체 공장은 쓰고 있는 통화만(엔화를 안 쓰면 두 칸). */
-export function slots(n: number) {
+export function slots(n: number, L: Layout = LANDSCAPE) {
   const gap = 4;
-  const bw = Math.floor((154 - gap * (n - 1)) / n);
-  const vw = Math.floor((160 - gap * (n - 1)) / n);
+  const bw = Math.floor((L.office.w - 8 - gap * (n - 1)) / n);
+  const vw = Math.floor((L.vaults.w - gap * (n - 1)) / n);
   return Array.from({ length: n }, (_, i) => ({
-    board: { x: OFFICE.x + 4 + i * (bw + gap), y: OFFICE.y + 4, w: bw, h: 42 },
-    vault: { x: 314 + i * (vw + gap), y: 158, w: vw, h: 104 },
+    board: { x: L.office.x + 4 + i * (bw + gap), y: L.office.y + 4, w: bw, h: L.boardH },
+    vault: { x: L.vaults.x + i * (vw + gap), y: L.vaults.y, w: vw, h: L.vaults.h },
   }));
 }
-export function cell(i: number) {
-  const col = i % 2;
-  const row = Math.floor(i / 2);
-  return { x: HALL.x + 4 + col * 148, y: HALL.y + 4 + row * 56, w: 144, h: 54 };
+export function cell(i: number, L: Layout = LANDSCAPE) {
+  const col = i % L.cols;
+  const row = Math.floor(i / L.cols);
+  // 세로는 한 열 — 칸(144)을 홀 가운데에 둔다.
+  const x0 = L.cols === 1 ? L.hall.x + Math.floor((L.hall.w - 144) / 2) : L.hall.x + 4;
+  return { x: x0 + col * 148, y: L.hall.y + 4 + row * 56, w: 144, h: 54 };
 }
 
 export interface SceneLine {
@@ -35,6 +58,7 @@ export interface SceneLine {
 }
 
 export interface SceneState {
+  layout: Layout;
   lines: Array<SceneLine | null>;
   grade: number;
   /** 산 장식 id (`game.SHOP`). 등급은 창문 수만 정하고, 장식은 사야 생긴다. */
@@ -95,7 +119,8 @@ function rect(ctx: CanvasRenderingContext2D, color: string, x: number, y: number
   ctx.fillRect(Math.round(x), Math.round(y), w, h);
 }
 
-function backdrop(ctx: CanvasRenderingContext2D, grade: number, decor: Set<string>, t: number) {
+function backdrop(ctx: CanvasRenderingContext2D, L: Layout, grade: number, decor: Set<string>, t: number) {
+  const { W, H } = L, HALL = L.hall;
   // 벽: 벽돌 줄눈
   rect(ctx, PAL.wall, 0, 0, W, H);
   for (let y = 0; y < 32; y += 6) {
@@ -104,14 +129,16 @@ function backdrop(ctx: CanvasRenderingContext2D, grade: number, decor: Set<strin
   }
   rect(ctx, PAL.wallDark, 0, 31, W, 2);
   // 창문 — 등급이 오르면 늘어난다
-  const windows = Math.min(2 + grade, 8);
+  // 세로는 폭이 좁아 넷까지(양쪽에 둘씩) — 그 위 등급은 건물·꾸미기가 보여 준다.
+  const windows = Math.min(2 + grade, L.portrait ? 4 : 8);
   // 가운데(시계 자리)를 비우고 양쪽 절반에 나눠 단다 — 여덟 개면 하나가 시계를 덮었다.
   const left = Math.ceil(windows / 2);
+  const side = (W - 60) / 2;
   for (let i = 0; i < windows; i++) {
-    const side = i < left ? 0 : 1;
-    const k = side ? i - left : i;
-    const n = side ? windows - left : left;
-    const x = (side ? 262 : 8) + (k + 0.5) * (210 / n) - 15;
+    const s = i < left ? 0 : 1;
+    const k = s ? i - left : i;
+    const n = s ? windows - left : left;
+    const x = (s ? W - 8 - side : 8) + (k + 0.5) * (side / n) - 15;
     rect(ctx, PAL.frame, x, 5, 30, 20);
     rect(ctx, PAL.glass, x + 2, 7, 26, 16);
     rect(ctx, PAL.frame, x + 14, 7, 2, 16);
@@ -122,7 +149,7 @@ function backdrop(ctx: CanvasRenderingContext2D, grade: number, decor: Set<strin
   }
   // 시계 — 실제 시각
   const now = new Date();
-  const cx = 240, cy = 15;
+  const cx = Math.floor(W / 2), cy = 15;
   rect(ctx, PAL.frame, cx - 7, cy - 7, 15, 15);
   rect(ctx, PAL.white, cx - 6, cy - 6, 13, 13);
   const hand = (len: number, frac: number, color: string) => {
@@ -148,9 +175,11 @@ function backdrop(ctx: CanvasRenderingContext2D, grade: number, decor: Set<strin
   }
   // 창틀 아래 그림자와 벽 위 밝은 줄
   rect(ctx, PAL.wallLight, 0, 0, W, 1);
-  // 가운데 세로 배관
-  rect(ctx, PAL.metalDark, HALL.x + 147, HALL.y, 4, HALL.h);
-  rect(ctx, PAL.metalLight, HALL.x + 148, HALL.y, 1, HALL.h);
+  // 가운데 세로 배관(두 열일 때만 — 열 사이)
+  if (L.cols === 2) {
+    rect(ctx, PAL.metalDark, HALL.x + 147, HALL.y, 4, HALL.h);
+    rect(ctx, PAL.metalLight, HALL.x + 148, HALL.y, 1, HALL.h);
+  }
   // 산 장식
   if (decor.has("plants")) {
     drawSprite(ctx, PLANT, HALL.x + 2, HALL.y + HALL.h - 10);
@@ -180,8 +209,8 @@ function sparkline(ctx: CanvasRenderingContext2D, spark: number[], x: number, y:
   }
 }
 
-function productionLine(ctx: CanvasRenderingContext2D, i: number, line: SceneLine | null, decor: Set<string>, t: number) {
-  const { x, y } = cell(i);
+function productionLine(ctx: CanvasRenderingContext2D, L: Layout, i: number, line: SceneLine | null, decor: Set<string>, t: number) {
+  const { x, y } = cell(i, L);
   const crew = CREW[i % CREW.length];
   const change = line?.changePct ?? 0;
   const color = !line || line.changePct === null ? PAL.flat : change >= 0 ? PAL.up : PAL.down;
@@ -270,14 +299,14 @@ function productionLine(ctx: CanvasRenderingContext2D, i: number, line: SceneLin
   }
 }
 
-function office(ctx: CanvasRenderingContext2D, decor: Set<string>, t: number, n: number) {
-  const { x, y, w, h } = OFFICE;
+function office(ctx: CanvasRenderingContext2D, L: Layout, decor: Set<string>, t: number, n: number) {
+  const { x, y, w, h } = L.office;
   rect(ctx, PAL.frame, x - 2, y - 2, w + 4, h + 4);
   rect(ctx, PAL.wall, x, y, w, h);
   rect(ctx, PAL.floorDark, x, y + h - 22, w, 22);
   for (let fx = x; fx < x + w; fx += 12) rect(ctx, PAL.floor, fx, y + h - 22, 1, 22);
   // 통화마다 판 하나(글자는 DOM). 칠판색
-  for (const { board: b } of slots(n)) {
+  for (const { board: b } of slots(n, L)) {
     rect(ctx, PAL.frame, b.x, b.y, b.w, b.h);
     rect(ctx, PAL.board, b.x + 2, b.y + 2, b.w - 4, b.h - 4);
     rect(ctx, PAL.screen, b.x + 2, b.y + 2, b.w - 4, 1);
@@ -347,7 +376,8 @@ function vault(ctx: CanvasRenderingContext2D, v: { x: number; y: number; w: numb
   rect(ctx, RAMP.metal[0], x + 5, y + 16, w - 10, h - 21);
   if (ratio === null) return;
   // 금괴: 현금 비중만큼
-  const cols = Math.max(1, Math.floor((w - 10) / 11)), rows = 9;
+  // 줄 수는 금고 높이에서 — 가로(104)는 아홉 줄, 세로(50)는 세 줄.
+  const cols = Math.max(1, Math.floor((w - 10) / 11)), rows = Math.max(1, Math.floor((h - 18) / 9));
   const bars = Math.round(Math.max(0, Math.min(1, ratio)) * cols * rows);
   for (let n = 0; n < bars; n++) {
     const c = n % cols, r = Math.floor(n / cols);
@@ -359,7 +389,7 @@ function vault(ctx: CanvasRenderingContext2D, v: { x: number; y: number; w: numb
 }
 
 /** 공장 고양이. 바닥 아래쪽을 왔다 갔다 한다. */
-function cat(ctx: CanvasRenderingContext2D, t: number) {
+function cat(ctx: CanvasRenderingContext2D, HALL: Box, t: number) {
   const span = HALL.w - 40;
   const phase = (t * 10) % (span * 2);
   const right = phase < span;
@@ -379,11 +409,12 @@ function cat(ctx: CanvasRenderingContext2D, t: number) {
 
 export function drawScene(ctx: CanvasRenderingContext2D, state: SceneState, t: number) {
   ctx.imageSmoothingEnabled = false;
+  const L = state.layout;
   const decor = new Set(state.decor);
-  backdrop(ctx, state.grade, decor, t);
-  for (let i = 0; i < MAX_LINES; i++) productionLine(ctx, i, state.lines[i] ?? null, decor, t);
-  if (decor.has("cat")) cat(ctx, t);
-  office(ctx, decor, t, state.currencies.length);
-  slots(state.currencies.length).forEach((s, i) =>
+  backdrop(ctx, L, state.grade, decor, t);
+  for (let i = 0; i < capacity(L); i++) productionLine(ctx, L, i, state.lines[i] ?? null, decor, t);
+  if (decor.has("cat")) cat(ctx, L.hall, t);
+  office(ctx, L, decor, t, state.currencies.length);
+  slots(state.currencies.length, L).forEach((s, i) =>
     vault(ctx, s.vault, state.cashRatio[state.currencies[i]] ?? null));
 }

@@ -42,7 +42,9 @@ for (const s of SIZES) {
       localStorage.setItem("factory.region", "all");
     }, [v.mode, v.view]);
     await page.goto(URL, { waitUntil: "domcontentloaded" });
-    await page.waitForSelector(".factory-side .card", { timeout: 30000 });
+    // 폰은 도크가 닫힌 시트라 안 보인다 — HUD 지갑으로 첫 화면이 떴는지 본다.
+    await page.waitForSelector(".stage canvas", { timeout: 30000 });
+    await page.waitForTimeout(1500);
     // 시세가 붙을 때까지("…" 가 사라질 때까지). 못 받아도 20초 뒤에는 잰다.
     await page.waitForFunction(() => ![...document.querySelectorAll(".lab")]
       .some((e) => e.textContent.includes("…")), null, { timeout: 20000 }).catch(() => {});
