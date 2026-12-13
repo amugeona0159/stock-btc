@@ -29,6 +29,8 @@ export interface SceneLine {
 export interface SceneState {
   lines: Array<SceneLine | null>;
   grade: number;
+  /** 산 장식 id (`game.SHOP`). 등급은 창문 수만 정하고, 장식은 사야 생긴다. */
+  decor: string[];
   /** 통화별 현금 비중 0~1. 없는 통화는 빈 금고. */
   cashRatio: Record<string, number | null>;
 }
@@ -38,7 +40,7 @@ function rect(ctx: CanvasRenderingContext2D, color: string, x: number, y: number
   ctx.fillRect(Math.round(x), Math.round(y), w, h);
 }
 
-function backdrop(ctx: CanvasRenderingContext2D, grade: number, t: number) {
+function backdrop(ctx: CanvasRenderingContext2D, grade: number, decor: Set<string>, t: number) {
   // 벽: 벽돌 줄눈
   rect(ctx, PAL.wall, 0, 0, W, H);
   for (let y = 0; y < 32; y += 6) {
@@ -48,8 +50,13 @@ function backdrop(ctx: CanvasRenderingContext2D, grade: number, t: number) {
   rect(ctx, PAL.wallDark, 0, 31, W, 2);
   // 창문 — 등급이 오르면 늘어난다
   const windows = Math.min(2 + grade, 8);
+  // 가운데(시계 자리)를 비우고 양쪽 절반에 나눠 단다 — 여덟 개면 하나가 시계를 덮었다.
+  const left = Math.ceil(windows / 2);
   for (let i = 0; i < windows; i++) {
-    const x = 18 + i * (440 / windows);
+    const side = i < left ? 0 : 1;
+    const k = side ? i - left : i;
+    const n = side ? windows - left : left;
+    const x = (side ? 262 : 8) + (k + 0.5) * (210 / n) - 15;
     rect(ctx, PAL.frame, x, 5, 30, 20);
     rect(ctx, PAL.glass, x + 2, 7, 26, 16);
     rect(ctx, PAL.frame, x + 14, 7, 2, 16);
@@ -79,10 +86,12 @@ function backdrop(ctx: CanvasRenderingContext2D, grade: number, t: number) {
   // 가운데 세로 배관
   rect(ctx, PAL.metalDark, HALL.x + 147, HALL.y, 4, HALL.h);
   rect(ctx, PAL.metalLight, HALL.x + 148, HALL.y, 1, HALL.h);
-  // 등급 장식
-  if (grade >= 2) drawSprite(ctx, PLANT, HALL.x + 2, HALL.y + HALL.h - 10);
-  if (grade >= 3) drawSprite(ctx, PLANT, HALL.x + HALL.w - 10, HALL.y + HALL.h - 10);
-  if (grade >= 6) {
+  // 산 장식
+  if (decor.has("plants")) {
+    drawSprite(ctx, PLANT, HALL.x + 2, HALL.y + HALL.h - 10);
+    drawSprite(ctx, PLANT, HALL.x + HALL.w - 10, HALL.y + HALL.h - 10);
+  }
+  if (decor.has("goldbelt")) {
     rect(ctx, PAL.gold, HALL.x - 2, HALL.y - 2, HALL.w + 4, 1);
     rect(ctx, PAL.gold, HALL.x - 2, HALL.y + HALL.h + 1, HALL.w + 4, 1);
   }
@@ -106,7 +115,7 @@ function sparkline(ctx: CanvasRenderingContext2D, spark: number[], x: number, y:
   }
 }
 
-function productionLine(ctx: CanvasRenderingContext2D, i: number, line: SceneLine | null, t: number) {
+function productionLine(ctx: CanvasRenderingContext2D, i: number, line: SceneLine | null, decor: Set<string>, t: number) {
   const { x, y } = cell(i);
   const crew = CREW[i % CREW.length];
   const change = line?.changePct ?? 0;
@@ -138,9 +147,10 @@ function productionLine(ctx: CanvasRenderingContext2D, i: number, line: SceneLin
 
   // 벨트
   rect(ctx, PAL.frame, beltX - 1, beltY - 1, beltW + 2, 8);
-  rect(ctx, PAL.belt, beltX, beltY, beltW, 6);
+  const gold = decor.has("goldbelt");
+  rect(ctx, gold ? PAL.goldDark : PAL.belt, beltX, beltY, beltW, 6);
   const offset = (t * speed) % 6;
-  for (let sx = beltX + offset; sx < beltX + beltW; sx += 6) rect(ctx, PAL.beltLine, sx, beltY + 1, 1, 4);
+  for (let sx = beltX + offset; sx < beltX + beltW; sx += 6) rect(ctx, gold ? PAL.gold : PAL.beltLine, sx, beltY + 1, 1, 4);
   for (const lx of [beltX + 4, beltX + beltW - 6]) rect(ctx, PAL.metalDark, lx, beltY + 7, 2, 6);
 
   // 상자 — 오르면 초록, 내리면 빨강
@@ -154,11 +164,20 @@ function productionLine(ctx: CanvasRenderingContext2D, i: number, line: SceneLin
       rect(ctx, color, bx + 2, beltY - 4, 3, 2);
     }
   }
+  // 로봇 팔 — 라인이 돌 때만 움직인다
+  if (decor.has("robot")) {
+    const rx = x + 112, swing = line ? Math.round(Math.sin(t * (speed / 6)) * 4) : 0;
+    rect(ctx, PAL.metalDark, rx, y + 20, 6, 3);
+    rect(ctx, PAL.metal, rx + 2, y + 23, 2, 6);
+    rect(ctx, PAL.metalLight, rx + 2 + swing, y + 29, 2, 2);
+    rect(ctx, PAL.metal, rx + 1 + swing, y + 31, 4, 1);
+    rect(ctx, PAL.y, rx + 2, y + 21, 2, 1);
+  }
   // 끝의 팔레트
   rect(ctx, PAL.woodLight, x + 137, y + 44, 7, 2);
 }
 
-function office(ctx: CanvasRenderingContext2D, grade: number, t: number) {
+function office(ctx: CanvasRenderingContext2D, decor: Set<string>, t: number) {
   const { x, y, w, h } = OFFICE;
   rect(ctx, PAL.frame, x - 2, y - 2, w + 4, h + 4);
   rect(ctx, PAL.wall, x, y, w, h);
@@ -180,9 +199,41 @@ function office(ctx: CanvasRenderingContext2D, grade: number, t: number) {
   rect(ctx, PAL.frame, dx + 4, dy - 6, 14, 10);
   rect(ctx, PAL.screen, dx + 5, dy - 5, 12, 7);
   rect(ctx, PAL.up, dx + 6, dy - 2 - (Math.floor(t * 2) % 3), 2, 1);
-  drawSprite(ctx, PLANT, x + w - 12, y + h - 30);
-  if (grade >= 4) drawSprite(ctx, TROPHY, dx + 44, dy - 3);
-  if (grade >= 5) {
+  drawSprite(ctx, PLANT, x + 110, y + h - 30);
+  if (decor.has("trophy")) drawSprite(ctx, TROPHY, dx + 44, dy - 3);
+  if (decor.has("poster")) {
+    rect(ctx, PAL.frame, x + 6, y + 56, 18, 22);
+    rect(ctx, PAL.white, x + 7, y + 57, 16, 20);
+    for (let k = 0; k < 12; k++) rect(ctx, k > 8 ? PAL.up : PAL.down, x + 9 + k, y + 72 - Math.round(Math.abs(Math.sin(k * 0.9)) * 6 + k * 0.6), 1, 2);
+    rect(ctx, PAL.frame, x + 9, y + 59, 8, 1);
+  }
+  if (decor.has("sofa")) {
+    rect(ctx, "#7a2f3a", x + 4, y + h - 30, 24, 6);
+    rect(ctx, "#9c3d4b", x + 4, y + h - 24, 24, 5);
+    rect(ctx, "#5e2430", x + 4, y + h - 19, 3, 3);
+    rect(ctx, "#5e2430", x + 25, y + h - 19, 3, 3);
+  }
+  if (decor.has("aquarium")) {
+    const ax = x + 30, ay = y + h - 38;
+    rect(ctx, PAL.frame, ax, ay, 18, 14);
+    rect(ctx, "#2f7fb5", ax + 1, ay + 2, 16, 11);
+    rect(ctx, PAL.leaf, ax + 3, ay + 9, 1, 4);
+    rect(ctx, PAL.leaf, ax + 13, ay + 8, 1, 5);
+    const fx = ax + 2 + Math.round((Math.sin(t * 0.8) + 1) * 6);
+    rect(ctx, "#ff9f43", fx, ay + 5, 3, 2);
+    rect(ctx, PAL.white, ax + 8, ay + 3 + (Math.floor(t * 2) % 6), 1, 1);
+    rect(ctx, PAL.wood, ax + 2, ay + 14, 14, 8);
+  }
+  if (decor.has("vending")) {
+    const vx = x + w - 20, vy = y + h - 46;
+    rect(ctx, PAL.frame, vx, vy, 16, 26);
+    rect(ctx, "#c0392b", vx + 1, vy + 1, 14, 24);
+    rect(ctx, PAL.glass, vx + 3, vy + 3, 7, 14);
+    for (let k = 0; k < 3; k++) rect(ctx, [PAL.gold, PAL.up, PAL.white][k], vx + 4, vy + 5 + k * 4, 5, 2);
+    rect(ctx, PAL.frame, vx + 3, vy + 19, 7, 3);
+    rect(ctx, PAL.white, vx + 11, vy + 5, 2, 4);
+  }
+  if (decor.has("neon")) {
     // 간판 불빛
     const on = Math.floor(t * 2) % 2 === 0;
     rect(ctx, on ? PAL.gold : PAL.goldDark, x + 4, y + 50, w - 8, 2);
@@ -208,10 +259,31 @@ function vault(ctx: CanvasRenderingContext2D, v: (typeof VAULTS)[number], ratio:
   }
 }
 
+/** 공장 고양이. 바닥 아래쪽을 왔다 갔다 한다. */
+function cat(ctx: CanvasRenderingContext2D, t: number) {
+  const span = HALL.w - 40;
+  const phase = (t * 10) % (span * 2);
+  const right = phase < span;
+  const cx = HALL.x + 20 + (right ? phase : span * 2 - phase);
+  const cy = HALL.y + HALL.h - 7;
+  const step = Math.floor(t * 6) % 2;
+  const col = "#3a3a44";
+  rect(ctx, col, cx, cy, 7, 3);
+  rect(ctx, col, right ? cx + 6 : cx - 2, cy - 2, 3, 3);
+  rect(ctx, col, right ? cx + 6 : cx - 2, cy - 3, 1, 1);
+  rect(ctx, col, right ? cx + 8 : cx, cy - 3, 1, 1);
+  rect(ctx, PAL.gold, right ? cx + 7 : cx - 1, cy - 1, 1, 1);
+  rect(ctx, col, right ? cx - 2 : cx + 7, cy - 2 + step, 2, 1);
+  rect(ctx, col, cx + 1 + step, cy + 3, 1, 1);
+  rect(ctx, col, cx + 5 - step, cy + 3, 1, 1);
+}
+
 export function drawScene(ctx: CanvasRenderingContext2D, state: SceneState, t: number) {
   ctx.imageSmoothingEnabled = false;
-  backdrop(ctx, state.grade, t);
-  for (let i = 0; i < MAX_LINES; i++) productionLine(ctx, i, state.lines[i] ?? null, t);
-  office(ctx, state.grade, t);
+  const decor = new Set(state.decor);
+  backdrop(ctx, state.grade, decor, t);
+  for (let i = 0; i < MAX_LINES; i++) productionLine(ctx, i, state.lines[i] ?? null, decor, t);
+  if (decor.has("cat")) cat(ctx, t);
+  office(ctx, decor, t);
   for (const v of VAULTS) vault(ctx, v, state.cashRatio[v.currency] ?? null);
 }

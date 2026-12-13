@@ -75,3 +75,52 @@ def test_reset_starts_over():
     game.save(w)
     TestClient(app).post("/api/factory/reset")
     assert game.load().holdings == []
+
+
+def test_decor_costs_cash_but_does_not_lower_the_grade():
+    w = game.Wallet()
+    before = game.standing(w, {})
+    game.buy_decor(w, "plants", before["grade"])
+    after = game.standing(w, {})
+    assert w.cash["KRW"] == game.START_CASH["KRW"] - 300_000
+    assert after["growth"] == pytest.approx(before["growth"])
+    assert after["byCurrency"]["KRW"]["decor"] == 300_000
+
+
+@pytest.mark.parametrize("item, grade, words", [
+    ("robot", 1, "Lv.5"),
+    ("nope", 10, "없는 물건"),
+])
+def test_decor_refusals(item, grade, words):
+    with pytest.raises(game.TradeError, match=words):
+        game.buy_decor(game.Wallet(), item, grade)
+
+
+def test_decor_cannot_be_bought_twice():
+    w = game.Wallet()
+    game.buy_decor(w, "cat", 1)
+    with pytest.raises(game.TradeError, match="이미"):
+        game.buy_decor(w, "cat", 1)
+
+
+def test_grade_follows_growth_and_unpriced_holdings_count_at_cost():
+    w = game.Wallet()
+    game.trade(w, "yahoo", "AAPL", "buy", 10, 100)
+    # 시세를 못 받으면 평단 — 등급이 곤두박질치지 않는다.
+    assert game.standing(w, {})["grade"] == 1
+    # 달러 쪽이 크게 올라 평균 성장이 5% 를 넘으면 Lv.2
+    rich = game.standing(w, {("yahoo", "AAPL"): 180})
+    assert rich["byCurrency"]["USD"]["growth"] > 10
+    assert rich["grade"] == 2
+
+
+def test_the_server_measures_the_grade_itself(monkeypatch):
+    async def no_prices(pairs):
+        return {}
+
+    monkeypatch.setattr(factory_api.quotes, "last_prices", no_prices)
+    res = TestClient(app).post("/api/factory/decor", json={"id": "robot", "grade": 10})
+    assert res.status_code == 400 and "Lv.5" in res.json()["detail"]
+    res = TestClient(app).post("/api/factory/decor", json={"id": "cat"})
+    assert res.status_code == 200
+    assert res.json()["wallet"]["decor"] == ["cat"]

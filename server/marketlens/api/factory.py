@@ -54,8 +54,17 @@ async def factory_quotes(items: str = Query("", description="provider:symbol,…
     return {"quotes": out}
 
 
-def _view(wallet: game.Wallet) -> dict:
+async def _standing(wallet: game.Wallet) -> dict:
+    prices = await quotes.last_prices([(h.provider, h.symbol) for h in wallet.holdings])
+    return game.standing(wallet, prices)
+
+
+def _view(wallet: game.Wallet, standing: dict) -> dict:
     return {
+        "standing": standing,
+        "shop": [{**item, "owned": item["id"] in wallet.decor} for item in game.SHOP],
+        "shopCurrency": game.SHOP_CURRENCY,
+        "decor": wallet.decor,
         "cash": wallet.cash,
         "startCash": game.START_CASH,
         "fee": game.FEE,
@@ -69,7 +78,8 @@ def _view(wallet: game.Wallet) -> dict:
 
 @router.get("/wallet")
 async def wallet_view() -> dict:
-    return _view(game.load())
+    wallet = game.load()
+    return _view(wallet, await _standing(wallet))
 
 
 class TradeBody(BaseModel):
@@ -93,11 +103,28 @@ async def trade(body: TradeBody) -> dict:
     except game.TradeError as exc:
         raise HTTPException(400, str(exc)) from exc
     game.save(wallet)
-    return {"trade": entry, "wallet": _view(wallet)}
+    return {"trade": entry, "wallet": _view(wallet, await _standing(wallet))}
 
 
 @router.post("/reset")
 async def reset() -> dict:
     wallet = game.Wallet()
     game.save(wallet)
-    return _view(wallet)
+    return _view(wallet, game.standing(wallet, {}))
+
+
+class DecorBody(BaseModel):
+    id: str
+
+
+@router.post("/decor")
+async def decor(body: DecorBody) -> dict:
+    """꾸미기 구입. 등급은 **서버가 지금 시세로 다시 잰다** — 화면이 보낸 등급을 믿지 않는다."""
+    wallet = game.load()
+    standing = await _standing(wallet)
+    try:
+        entry = game.buy_decor(wallet, body.id, standing["grade"])
+    except game.TradeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    game.save(wallet)
+    return {"trade": entry, "wallet": _view(wallet, await _standing(wallet))}

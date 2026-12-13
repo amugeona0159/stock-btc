@@ -23,6 +23,23 @@ FEE = 0.0005
 TRADABLE = ("upbit", "toss_kr", "yahoo", "toss_us")
 LOG_LIMIT = 50
 
+# 꾸미기 상점. **목록은 여기 한 벌** — 화면은 `/api/factory/wallet` 이 준 것을 그린다.
+# 값은 원화 현금에서 나간다. `grade` 는 그 공장 등급부터 살 수 있다는 뜻이다.
+# 장식은 돈을 벌어 주지 않는다 — 매매 성적에 영향을 주면 게임이 주식 연습이 아니게 된다.
+SHOP: tuple[dict, ...] = (
+    {"id": "plants", "name": "화분 세트", "price": 300_000, "grade": 1, "where": "공장 바닥 양쪽"},
+    {"id": "poster", "name": "차트 포스터", "price": 500_000, "grade": 1, "where": "공장 벽"},
+    {"id": "cat", "name": "공장 고양이", "price": 700_000, "grade": 1, "where": "바닥을 돌아다닌다"},
+    {"id": "vending", "name": "자판기", "price": 800_000, "grade": 2, "where": "사무실"},
+    {"id": "trophy", "name": "트로피", "price": 1_000_000, "grade": 2, "where": "사장 책상"},
+    {"id": "sofa", "name": "소파", "price": 1_200_000, "grade": 3, "where": "사무실"},
+    {"id": "neon", "name": "네온 간판", "price": 1_500_000, "grade": 3, "where": "사무실 벽"},
+    {"id": "aquarium", "name": "수족관", "price": 2_000_000, "grade": 4, "where": "사무실"},
+    {"id": "robot", "name": "로봇 팔", "price": 3_000_000, "grade": 5, "where": "모든 라인"},
+    {"id": "goldbelt", "name": "황금 컨베이어", "price": 5_000_000, "grade": 6, "where": "모든 라인"},
+)
+SHOP_CURRENCY = "KRW"
+
 
 class TradeError(ValueError):
     """사람에게 그대로 보여 줄 문장을 담는다."""
@@ -46,6 +63,7 @@ class Wallet:
     holdings: list[Holding] = field(default_factory=list)
     log: list[dict] = field(default_factory=list)
     started: str = field(default_factory=lambda: _now())
+    decor: list[str] = field(default_factory=list)
 
     def find(self, provider: str, symbol: str) -> Holding | None:
         return next((h for h in self.holdings
@@ -71,6 +89,7 @@ def load() -> Wallet:
         holdings=[Holding(**h) for h in raw.get("holdings", [])],
         log=raw.get("log", []),
         started=raw.get("started") or _now(),
+        decor=[d for d in raw.get("decor", []) if any(i["id"] == d for i in SHOP)],
     )
 
 
@@ -123,3 +142,51 @@ def trade(wallet: Wallet, provider: str, symbol: str, side: str,
              "gain": gain}
     wallet.log = [entry, *wallet.log][:LOG_LIMIT]
     return entry
+
+
+def decor_value(wallet: Wallet) -> float:
+    """꾸미기에 쓴 돈. 공장 등급은 이걸 자산에 **다시 더해** 잰다 — 안 그러면 꾸밀수록
+    등급이 떨어져 아무도 안 꾸민다. 대신 판의 '총자산' 에는 안 넣는다(팔 수 없는 돈이다)."""
+    return sum(i["price"] for i in SHOP if i["id"] in wallet.decor)
+
+
+def buy_decor(wallet: Wallet, item_id: str, grade: int) -> dict:
+    item = next((i for i in SHOP if i["id"] == item_id), None)
+    if item is None:
+        raise TradeError("없는 물건이다")
+    if item_id in wallet.decor:
+        raise TradeError("이미 있다")
+    if grade < item["grade"]:
+        raise TradeError(f"공장 Lv.{item['grade']} 부터 살 수 있다")
+    if item["price"] > wallet.cash[SHOP_CURRENCY] + 1e-9:
+        raise TradeError("현금이 모자란다")
+    wallet.cash[SHOP_CURRENCY] -= item["price"]
+    wallet.decor.append(item_id)
+    entry = {"at": _now(), "side": "decor", "provider": "", "symbol": item["name"],
+             "shares": 1, "price": item["price"], "fee": 0.0,
+             "currency": SHOP_CURRENCY, "gain": None}
+    wallet.log = [entry, *wallet.log][:LOG_LIMIT]
+    return entry
+
+
+GRADE_STEP = 5.0
+GRADE_MAX = 10
+
+
+def standing(wallet: Wallet, prices: dict[tuple[str, str], float]) -> dict:
+    """통화별 성장률과 공장 등급. **등급 공식은 여기 한 곳** — 화면이 다시 계산하지 않는다.
+
+    통화를 더하지 않는다. 원화·달러 각각 (현금 + 보유 평가 + 꾸미기) / 시작 − 1 을 재고,
+    등급은 그 **비율**의 평균으로 낸다. 시세를 못 받은 종목은 평단으로 친다 — 0 으로 치면
+    시세 하나 끊긴 순간 등급이 곤두박질친다.
+    """
+    by: dict[str, dict] = {}
+    for cur, start in START_CASH.items():
+        held = sum(h.shares * prices.get((h.provider, h.symbol), h.avg)
+                   for h in wallet.holdings if h.currency == cur)
+        decor = decor_value(wallet) if cur == SHOP_CURRENCY else 0.0
+        total = wallet.cash[cur] + held + decor
+        by[cur] = {"held": held, "decor": decor, "growth": (total / start - 1) * 100}
+    growth = sum(v["growth"] for v in by.values()) / len(by)
+    grade = max(1, min(GRADE_MAX, 1 + int(growth // GRADE_STEP)))
+    return {"byCurrency": by, "growth": growth, "grade": grade, "step": GRADE_STEP}

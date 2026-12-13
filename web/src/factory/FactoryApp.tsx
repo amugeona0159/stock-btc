@@ -11,6 +11,7 @@ type Mode = "real" | "game";
 type Currency = "KRW" | "USD";
 const CURRENCIES: Currency[] = ["KRW", "USD"];
 const REFRESH_MS = 20_000;
+const GRADE_TIP = "5%마다 한 단계 (원화·달러 각각의 성장률 평균, 꾸미기에 쓴 돈 포함)";
 
 interface Item {
   provider: string;
@@ -69,7 +70,12 @@ export default function FactoryApp() {
       setError(String((e as Error).message ?? e));
     }
   }, []);
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    reload();
+    // 등급·판은 서버가 시세로 잰다 — 시세와 같은 주기로 다시 받는다.
+    const id = window.setInterval(reload, REFRESH_MS);
+    return () => window.clearInterval(id);
+  }, [reload]);
 
   const items: Item[] = useMemo(() => {
     if (mode === "game") {
@@ -118,17 +124,19 @@ export default function FactoryApp() {
     const mine = lines.filter((l) => l.currency === cur);
     const held = mine.reduce((s, l) => s + (l.value ?? l.cost * l.shares), 0);
     const cost = mine.reduce((s, l) => s + l.cost * l.shares, 0);
-    const cash = mode === "game" ? (wallet?.cash[cur] ?? 0) : null;
-    const start = mode === "game" ? (wallet?.startCash[cur] ?? 0) : cost;
-    const total = held + (cash ?? 0);
-    const growth = start ? (total / start - 1) * 100 : null;
-    return { cur, held, cash, total, growth, count: mine.length, start };
+    if (mode === "game" && wallet) {
+      // 게임 판은 서버가 잰 값 그대로 — 등급과 같은 자로 잰다. 꾸미기에 쓴 돈도 공장 가치다.
+      const s = wallet.standing.byCurrency[cur];
+      const cash = wallet.cash[cur] ?? 0;
+      return { cur, held: s?.held ?? held, cash, total: cash + (s?.held ?? held) + (s?.decor ?? 0),
+               growth: s?.growth ?? null, count: mine.length, start: wallet.startCash[cur] ?? 0 };
+    }
+    const growth = cost ? (held / cost - 1) * 100 : null;
+    return { cur, held, cash: null as number | null, total: held, growth, count: mine.length, start: cost };
   }), [lines, mode, wallet]);
 
-  // 공장 등급: 시작 대비 성장 5%마다 한 단계. 비율이라 통화를 섞지 않고 평균 낸다.
-  const active = boards.filter((b) => b.start > 0 && b.growth !== null);
-  const growth = active.length ? active.reduce((s, b) => s + (b.growth ?? 0), 0) / active.length : 0;
-  const grade = Math.max(1, Math.min(10, 1 + Math.floor(growth / 5)));
+  // 공장 등급은 서버가 잰다(`game.standing`). 실제 모드에서도 같은 공장이라 같은 등급이다.
+  const grade = wallet?.standing.grade ?? 1;
 
   const scene: SceneState = {
     lines: shown.map((l) => ({
@@ -137,6 +145,7 @@ export default function FactoryApp() {
       alert: l.ledgerAlert || (l.changePct !== null && l.changePct <= -5),
     })),
     grade,
+    decor: wallet?.decor ?? [],
     cashRatio: Object.fromEntries(boards.map((b) => [b.cur,
       b.cash === null || b.total <= 0 ? null : b.cash / b.total])),
   };
@@ -166,7 +175,7 @@ export default function FactoryApp() {
       <header className="factory-top">
         <a href="#">← 차트</a>
         <b>투자 공장</b>
-        <span className="grade">Lv.{grade}</span>
+        <span className="grade" title={`시작 대비 성장 ${GRADE_TIP}`}>Lv.{grade}</span>
         <div className="seg">
           <button data-active={mode === "real"} onClick={() => setMode("real")}>실제 보유</button>
           <button data-active={mode === "game"} onClick={() => setMode("game")}>게임</button>
@@ -209,7 +218,7 @@ export default function FactoryApp() {
 
           {boards.map((b, i) => (
             <div key={b.cur} className="lab board" style={at(OFFICE.x + 6 + i * 79, OFFICE.y + 7, 71)}>
-              <span className="dim">{b.cur === "KRW" ? "국내·코인 (원)" : "미국 (달러)"}</span>
+              <span className="dim">{b.cur === "KRW" ? "국내·코인 (원)" : "미국 (달러)"}{mode === "game" ? " · 공장 가치" : " · 평가"}</span>
               <b>{money(b.total, b.cur, true)}</b>
               <i className={tone(b.growth)}>{b.count || b.cash ? pct(b.growth) : "—"}</i>
             </div>
@@ -377,12 +386,14 @@ function GamePanel({ wallet, lines, onWallet }: {
         ))}
       </div>
 
+      <Shop wallet={wallet} onWallet={onWallet} />
+
       {wallet.log.length > 0 && (
         <div className="card">
           <h3>최근 체결</h3>
           {wallet.log.slice(0, 6).map((t, i) => (
             <div key={i} className="row dim">
-              <span>{t.side === "buy" ? "산" : "판"} {t.symbol} {Math.round(t.shares * 1e4) / 1e4}</span>
+              <span>{t.side === "decor" ? `꾸미기 ${t.symbol}` : `${t.side === "buy" ? "산" : "판"} ${t.symbol} ${Math.round(t.shares * 1e4) / 1e4}`}</span>
               {t.gain !== null ? <i className={tone(t.gain)}>{money(t.gain, t.currency)}</i> : <span>{money(t.price * t.shares, t.currency)}</span>}
             </div>
           ))}
@@ -399,5 +410,53 @@ function GamePanel({ wallet, lines, onWallet }: {
         </button>
       </div>
     </>
+  );
+}
+
+/** 꾸미기 상점. 목록·값·등급 제한은 서버(`game.SHOP`)가 준다 — 여기 다시 적지 않는다. */
+function Shop({ wallet, onWallet }: { wallet: GameWallet; onWallet: (w: GameWallet) => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const grade = wallet.standing.grade;
+  const cash = wallet.cash[wallet.shopCurrency] ?? 0;
+  const buy = async (id: string) => {
+    setBusy(id);
+    setNote(null);
+    try {
+      const r = await factory.decor(id);
+      onWallet(r.wallet);
+      setNote(`${r.trade.symbol} 을(를) 들였다`);
+    } catch (e) {
+      setNote(String((e as Error).message ?? e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="card">
+      <h3>꾸미기 상점</h3>
+      <p className="dim">
+        원화 현금으로 산다. 장식은 돈을 벌어 주지 않지만 공장 가치에는 그대로 남아 등급이 안 떨어진다.
+      </p>
+      {wallet.shop.map((item) => {
+        const locked = grade < item.grade;
+        return (
+          <div key={item.id} className="row shop-item" data-owned={item.owned} data-locked={locked}>
+            <span>
+              <b>{item.name}</b>
+              <span className="dim"> · {item.where}</span>
+            </span>
+            {item.owned ? <i className="up">있음</i>
+              : locked ? <span className="dim">Lv.{item.grade}</span>
+              : (
+                <button disabled={busy !== null || cash < item.price} onClick={() => buy(item.id)}>
+                  {money(item.price, wallet.shopCurrency, true)}
+                </button>
+              )}
+          </div>
+        );
+      })}
+      {note && <div className="note">{note}</div>}
+    </div>
   );
 }

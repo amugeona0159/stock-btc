@@ -88,3 +88,5 @@
   .factory-side { width: auto; flex: none; }
   .factory-top { flex-wrap: wrap; }
 }
+.factory .shop-item[data-locked="true"] b { color: var(--text-dim); }
+.factory .shop-item button { white-space: nowrap; }

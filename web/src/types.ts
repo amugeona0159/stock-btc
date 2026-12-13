@@ -783,7 +783,7 @@ export interface FactoryQuote {
 
 export interface GameTrade {
   at: string;
-  side: "buy" | "sell";
+  side: "buy" | "sell" | "decor";
   provider: string;
   symbol: string;
   shares: number;
@@ -793,7 +793,23 @@ export interface GameTrade {
   gain: number | null;
 }
 
+export interface ShopItem {
+  id: string; name: string; price: number; grade: number; where: string; owned: boolean;
+}
+
+/** 공장 등급과 통화별 성장. **공식은 서버 한 곳**(`factory/game.py: standing`). */
+export interface GameStanding {
+  byCurrency: Record<string, { held: number; decor: number; growth: number }>;
+  growth: number;
+  grade: number;
+  step: number;
+}
+
 export interface GameWallet {
+  standing: GameStanding;
+  shop: ShopItem[];
+  shopCurrency: "KRW" | "USD";
+  decor: string[];
   cash: Record<string, number>;
   startCash: Record<string, number>;
   fee: number;
