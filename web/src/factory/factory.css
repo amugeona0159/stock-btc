@@ -107,3 +107,6 @@
   .factory-side { max-width: none; min-width: 0; }
   .factory-top { flex-wrap: wrap; }
 }
+.factory .advice { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; background: var(--paper-3); }
+.factory .advice p { margin: 0; }
+.factory .advice button { align-self: flex-start; }

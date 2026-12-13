@@ -821,3 +821,17 @@ export interface GameWallet {
   }>;
   log: GameTrade[];
 }
+
+/** 위험 기준 수량(`positions/plan.py: risk_size`). */
+export interface RiskSize {
+  price: number;
+  atrPct: number;
+  capital: number;
+  currency: "KRW" | "USD";
+  shares: number;
+  risk: number;
+  loss: number;
+  stop: number;
+  stopPct: number;
+  capped: boolean;
+}

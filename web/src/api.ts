@@ -127,6 +127,11 @@ export const positions = {
   retarget: (id: string, body: { stop?: number; targets?: unknown[] }) =>
     send<{ position: import("./types").Position }>(`/api/positions/${id}`, "PATCH", body),
   remove: (id: string) => send<{ ok: boolean }>(`/api/positions/${id}`, "DELETE"),
+  /** 몇 주 살까 — 손절에 닿으면 계좌의 1% 를 잃는 수량. `price` 가 없으면 지금 시세. */
+  size: (provider: string, symbol: string, capital: number, price?: number) =>
+    get<import("./types").RiskSize>(
+      `/api/positions/size?provider=${encodeURIComponent(provider)}&symbol=${encodeURIComponent(symbol)}` +
+        `&capital=${capital}` + (price ? `&price=${price}` : "")),
   advice: (id: string, days = 1) =>
     get<import("./types").PositionAdvice>(`/api/positions/${id}/advice?days=${days}`),
 };

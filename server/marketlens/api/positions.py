@@ -8,7 +8,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from ..positions import advice, manage, quotes, record
+from ..positions import advice, manage, plan, quotes, record
 from ..positions.store import CLOSED, OPEN, Position, all_positions, currency_of
 from ..positions.store import get as get_position
 from ..positions.store import remove as remove_position
@@ -173,3 +173,23 @@ def next_step(position_id: str, days: int = 1) -> dict:
         raise HTTPException(400, "아직 안 닫힌 포지션이다")
     today = recommend_layer.today(position.provider, days)
     return advice.after_close(position, today)
+
+
+@router.get("/size")
+async def size(provider: str, symbol: str, capital: float, price: float | None = None) -> dict:
+    """몇 주 살까 — 위험 기준 수량. 손절은 ATR 규칙(`plan.from_atr`) 그대로다.
+    `price` 를 안 주면 지금 시세로 잰다."""
+    if price is None:
+        got = await quotes.last_prices([(provider, symbol)])
+        price = got.get((provider, symbol))
+    if not price:
+        raise HTTPException(503, "지금 시세를 못 받았다")
+    atr = await quotes.atr_pct(provider, symbol)
+    stopped = plan.from_atr(price, atr)
+    if not stopped:
+        raise HTTPException(503, "변동성(ATR)을 잴 일봉이 모자란다")
+    sized = plan.risk_size(capital, price, stopped["stop"])
+    if not sized:
+        raise HTTPException(400, "계좌 크기를 0보다 크게")
+    return {"price": price, "atrPct": atr, "capital": capital,
+            "currency": currency_of(provider), **sized}

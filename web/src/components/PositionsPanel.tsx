@@ -13,10 +13,10 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { positions as api } from "../api";
-import { ledgerWords, roomWords } from "../say";
+import { ledgerWords, roomWords, sizeWords } from "../say";
 import { Numbers } from "./Numbers";
 import { CardTabs } from "./Tabs";
-import type { Position, PositionAdvice, PositionsView } from "../types";
+import type { Position, PositionAdvice, PositionsView, RiskSize } from "../types";
 
 const SIGN: Record<string, string> = { KRW: "₩", USD: "$" };
 
@@ -187,6 +187,21 @@ function OpenForm({ provider, symbol, onDone }: {
   const [shares, setShares] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // 계좌 크기는 한 번 적으면 이 기기에 남긴다. 서버에는 안 보낸다(장부에 안 들어가는 값).
+  const capitalKey = `ml.capital.${provider}`;
+  const [capital, setCapital] = useState(() => localStorage.getItem(capitalKey) ?? "");
+  const [size, setSize] = useState<RiskSize | null>(null);
+
+  useEffect(() => {
+    setSize(null);
+    const cap = num(capital);
+    if (cap === null) return;
+    localStorage.setItem(capitalKey, capital);
+    const id = window.setTimeout(() => {
+      api.size(provider, symbol, cap, num(entry) ?? undefined).then(setSize).catch(() => setSize(null));
+    }, 400);
+    return () => window.clearTimeout(id);
+  }, [capital, entry, provider, symbol, capitalKey]);
 
   const submit = () => {
     const price = num(entry);
@@ -222,6 +237,15 @@ function OpenForm({ provider, symbol, onDone }: {
                value={shares} onChange={(e) => setShares(e.target.value)} />
         <button onClick={submit} disabled={busy}>적기</button>
       </div>
+      {/* 사기 전에 쓰는 칸. 전문가는 손절부터 정하고 수량을 거꾸로 뽑는다(docs/ANALYSIS.md). */}
+      <div className="ask-form" style={{ marginTop: 8 }}>
+        <input inputMode="decimal" placeholder="내 계좌 크기 (몇 주 살지 계산)"
+               value={capital} onChange={(e) => setCapital(e.target.value)} />
+        {size && (
+          <button onClick={() => setShares(String(Math.floor(size.shares * 1e4) / 1e4))}>이 수량으로</button>
+        )}
+      </div>
+      {size && <p className="formula" style={{ marginTop: 6 }}>{sizeWords(size)}</p>}
       {note && <p className="note" style={{ marginTop: 8 }}>{note}</p>}
     </section>
   );

@@ -87,3 +87,25 @@ def trail_to(position_entry: float, targets: list[dict], hit_price: float) -> fl
     hit = [t["price"] for t in targets
            if t.get("hitAt") and t["price"] < hit_price]
     return max([position_entry, *hit]) if hit else position_entry
+
+
+# 한 판에 거는 위험: 계좌의 1%. 전문가 관행(1~2%) 중 보수적인 쪽(`docs/ANALYSIS.md` 1-1 ④).
+RISK_PER_TRADE = 0.01
+
+
+def risk_size(capital: float, entry: float, stop: float,
+              risk: float = RISK_PER_TRADE) -> dict | None:
+    """**손절부터 정하고 수량을 거꾸로 뽑는다.** 손절에 닿으면 계좌의 `risk` 만큼 잃는 수량.
+
+    수량 = (계좌 × 위험 비율) ÷ (진입가 − 손절가). 계좌 전부를 넘으면 계좌로 자른다 —
+    변동이 아주 작은 종목은 공식만 따르면 가진 돈보다 많이 사라고 나온다.
+    """
+    if not capital or capital <= 0 or not entry or entry <= 0 or stop >= entry:
+        return None
+    per_share = entry - stop
+    shares = capital * risk / per_share
+    capped = shares * entry > capital
+    if capped:
+        shares = capital / entry
+    return {"shares": shares, "risk": risk, "loss": shares * per_share,
+            "stop": stop, "stopPct": (stop / entry - 1) * 100, "capped": capped}

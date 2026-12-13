@@ -350,3 +350,15 @@ export function eventStudyWords(count: number, after: number, carPct: number | n
   if (hit) out.push(`방향은 ${hit} 같은 쪽이었습니다.`);
   return out;
 }
+
+/** 몇 주 살까. **손절이 먼저, 수량이 나중** — 문장 순서도 그렇게 쓴다. */
+export function sizeWords(size: { shares: number; risk: number; loss: number; stopPct: number;
+                                   capped: boolean; currency: "KRW" | "USD" }): string {
+  const money = size.currency === "KRW"
+    ? `₩${Math.round(size.loss).toLocaleString("ko-KR")}`
+    : `$${size.loss.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  const shares = size.shares >= 10 ? Math.floor(size.shares).toLocaleString("ko-KR")
+    : (Math.floor(size.shares * 1e4) / 1e4).toString();
+  const head = `손절(${size.stopPct.toFixed(1)}%)에 닿아도 계좌의 ${(size.risk * 100).toFixed(0)}%(${money})만 잃는 수량은 ${shares}주입니다.`;
+  return size.capped ? `${head} 이 종목은 움직임이 작아 계좌 전부로 잘랐습니다.` : head;
+}

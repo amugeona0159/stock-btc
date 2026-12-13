@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, factory, positions as ledger } from "../api";
 import { formatPrice, pricePrecision } from "../price";
-import type { FactoryQuote, GameWallet, Position } from "../types";
+import type { FactoryQuote, GameWallet, Position, RiskSize } from "../types";
+import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
 import { H, MAX_LINES, OFFICE, PLATE, VAULTS, W, cell, drawScene, seedOf, type SceneState } from "./scene";
@@ -329,6 +330,14 @@ function GamePanel({ wallet, lines, onWallet }: {
   const cash = wallet.cash[cur] ?? 0;
   const price = quote?.price ?? null;
   const precision = pricePrecision(quote?.spark ?? []);
+  // 몇 주 살까: 이 통화의 게임 자산 전체를 계좌로 본다(현금 + 들고 있는 것).
+  const capital = cash + (wallet.standing.byCurrency[cur]?.held ?? 0);
+  const [size, setSize] = useState<RiskSize | null>(null);
+  useEffect(() => {
+    setSize(null);
+    if (!pick || !price || capital <= 0) return;
+    ledger.size(pick.provider, pick.symbol, capital, price).then(setSize).catch(() => setSize(null));
+  }, [pick, price, capital]);
 
   const trade = async (target: Pick, side: "buy" | "sell", n: number) => {
     if (!(n > 0)) return;
@@ -375,6 +384,14 @@ function GamePanel({ wallet, lines, onWallet }: {
               <span>{price === null ? (quote?.error ? "시세 없음" : "…") : formatPrice(price, precision)}</span>
             </div>
             <div className="row"><span className="dim">쓸 수 있는 현금</span><span>{money(cash, cur)}</span></div>
+            {size && (
+              <div className="advice">
+                <p>{sizeWords(size)}</p>
+                <button onClick={() => setShares(String(Math.floor(Math.min(size.shares, cash / (price! * (1 + wallet.fee))) * 1e4) / 1e4))}>
+                  권장 수량
+                </button>
+              </div>
+            )}
             <div className="seg">
               {[0.1, 0.25, 0.5, 1].map((f) => (
                 <button key={f} onClick={() => fraction(f)} disabled={!price}>{f === 1 ? "전부" : `${f * 100}%`}</button>

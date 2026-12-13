@@ -209,3 +209,45 @@ def test_a_fully_sold_position_stays_at_zero_shares():
     assert again.status == CLOSED
     assert again.shares_left == 0.0
     assert again.cost == 0.0
+
+
+# ── 몇 주 살까 (위험 기준 수량) ──────────────────────────────────────────────
+
+def test_risk_size_loses_one_percent_at_the_stop():
+    from marketlens.positions import plan
+    got = plan.risk_size(10_000_000, 100_000, 95_000)
+    assert got["shares"] == pytest.approx(20)          # 10만원 ÷ 5천원
+    assert got["loss"] == pytest.approx(100_000)        # 계좌의 1%
+    assert got["stopPct"] == pytest.approx(-5)
+    assert not got["capped"]
+
+
+def test_risk_size_never_spends_more_than_the_account():
+    from marketlens.positions import plan
+    got = plan.risk_size(1_000_000, 100, 99.99)          # 손절이 너무 가까움
+    assert got["capped"] and got["shares"] * 100 == pytest.approx(1_000_000)
+
+
+@pytest.mark.parametrize("args", [(0, 100, 90), (1000, 100, 100), (1000, 100, 120)])
+def test_risk_size_refuses_nonsense(args):
+    from marketlens.positions import plan
+    assert plan.risk_size(*args) is None
+
+
+def test_size_endpoint_uses_the_atr_stop(monkeypatch):
+    from fastapi.testclient import TestClient
+    from marketlens.api import positions as api_positions
+    from marketlens.api.app import app
+
+    async def atr(provider, symbol):
+        return 0.02
+
+    monkeypatch.setattr(api_positions.quotes, "atr_pct", atr)
+    res = TestClient(app).get("/api/positions/size",
+                              params={"provider": "upbit", "symbol": "KRW-BTC",
+                                      "capital": 10_000_000, "price": 100_000})
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["stop"] == pytest.approx(97_000)          # 1.5 × 2%
+    assert body["shares"] == pytest.approx(100_000 / 3_000)
+    assert body["currency"] == "KRW"
