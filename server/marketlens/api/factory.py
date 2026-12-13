@@ -119,6 +119,7 @@ def _view(wallet: game.Wallet, standing: dict) -> dict:
         "log": wallet.log,
         "logLimit": game.LOG_LIMIT,
         "parts": wallet.parts,
+        "perks": [{**item, "owned": item["id"] in wallet.perks} for item in game.PERKS],
         "store": {"level": wallet.store, "hours": idle.store_hours(wallet.store), "next": idle.next_store(wallet.store)},
     }
 
@@ -203,6 +204,27 @@ async def decor(body: DecorBody) -> dict:
     return {"trade": entry, "wallet": _view(wallet, await _standing(wallet))}
 
 
+# ── 지난 장 다시 보기(`pulse.replay`) ──────────────────────────────────────
+REPLAY_TTL = 600.0            # 지난 장은 안 바뀐다. 코인은 10분 묵혀도 "최근 6시간" 이 크게 안 변한다
+REPLAY_BARS = 800             # 정규장 390분 + 장외·전날(평소를 잴 앞 구간)
+_replay: dict[tuple[str, str], tuple[float, dict]] = {}
+
+
+@router.get("/replay")
+async def factory_replay(provider: str, symbol: str) -> dict:
+    """지난 장(코인은 최근 6시간)을 분마다 다시 틀 그림 값. 계산 규칙은 살아있는 공장과 한 벌이다."""
+    hit = _replay.get((provider, symbol))
+    if hit and time.monotonic() - hit[0] < REPLAY_TTL:
+        return hit[1]
+    try:
+        frame = await asyncio.wait_for(get_provider(provider).history(symbol, "1m", REPLAY_BARS), TIMEOUT * 2)
+    except Exception as exc:                                       # noqa: BLE001
+        raise HTTPException(502, "1분봉을 못 받았다 — 잠시 뒤 다시") from exc
+    body = {"provider": provider, "symbol": symbol, **pulse_mod.replay(frame, _market(provider))}
+    _replay[(provider, symbol)] = (time.monotonic(), body)
+    return body
+
+
 # ── 방치형 정산(`factory/idle.py`) ──────────────────────────────────────────
 IDLE_TTL = 60.0               # 같은 종목 5분봉은 1분에 한 번만 받는다
 IDLE_MAX_BARS = 700           # 이틀(576봉) + 평소를 잴 앞 구간
@@ -266,14 +288,32 @@ async def settle() -> dict:
                 "wallet": _view(wallet, await _standing(wallet))}
 
 
+class PerkBody(BaseModel):
+    id: str
+
+
+@router.post("/perk")
+async def perk(body: PerkBody) -> dict:
+    # 정산과 같은 잠금 — 정산이 지갑을 읽고 쓰는 사이에 끼면 한쪽 저장이 다른 쪽을 덮어 부품이 되살아나거나 사라진다.
+    async with _settle_lock:
+        wallet = game.load()
+        try:
+            game.buy_perk(wallet, body.id)
+        except game.TradeError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        game.save(wallet)
+    return {"wallet": _view(wallet, await _standing(wallet))}
+
+
 @router.post("/store")
 async def store() -> dict:
-    wallet = game.load()
-    try:
-        game.upgrade_store(wallet)
-    except game.TradeError as exc:
-        raise HTTPException(400, str(exc)) from exc
-    game.save(wallet)
+    async with _settle_lock:                     # perk 와 같은 이유
+        wallet = game.load()
+        try:
+            game.upgrade_store(wallet)
+        except game.TradeError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        game.save(wallet)
     return {"wallet": _view(wallet, await _standing(wallet))}
 
 

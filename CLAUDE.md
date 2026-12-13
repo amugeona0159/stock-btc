@@ -814,12 +814,18 @@
 - **살아있는 공장**(`factory/pulse.py`)은 닫힌 1분봉만 본다. 사는/파는 쪽은 **추정**이라 화면이 늘 밝힌다.
   문장은 일어난 일만 — 명령형 금지. 고치면 `npm run livecheck`(L1~L9).
 - **방치형 부품**(`factory/idle.py`, 설계 `docs/PLAN-IDLE.md`)에 가격·평단·손익·매매 횟수를 넣지 말 것 — "더 크게·더 자주 걸어라" 가 된다.
-  부품은 돈이 아니라 `.coin` 이 아닌 `.parts` 칸이다. 고치면 `npm run idlecheck`.
+  부품은 돈이 아니라 `.coin` 이 아닌 `.parts` 칸이다. 부품으로 사는 것(`game.PERKS`)은 **모습만** 바꾼다. 고치면 `npm run idlecheck`.
 - **차트 화면의 [차트][공장][미니]**(`SoloFactory`)는 차트를 숨길 뿐 끄지 않는다 — 언마운트하면 실시간 연결·확대가 날아간다.
   정산 결과 같은 "한 번뿐인" 응답은 컴포넌트가 내려가도 잃지 않게 한다(`announceAway`). 고치면 `npm run viewcheck`.
 - **탭이 안 보이면 묻지 않는다**(`useVisible`). 새 주기 요청을 만들면 거기에도 건다 — `webcheck` W7 이 숨긴 동안 요청 0 을 잰다.
   서버 오류 글을 화면에 그대로 내지 않는다(끊김 띠 `.offline` 하나).
 - 라인은 **가진 만큼만** 그린다(빈 라인에 작업자를 세우지 말 것). 수량은 `scene.crates` 한 곳 — 그림과 문장이 같은 단위를 말한다.
+
+## 일하는 방식 (Karpathy 4규칙, `docs/RESEARCH-TOOLS.md`)
+- **가정을 밝힌다.** 해석이 둘이면 고르지 말고 둘 다 적는다.
+- **문제를 푸는 최소 코드만.** 요청 안 한 설정·추상화·일어날 수 없는 오류 처리를 만들지 않는다.
+- **고칠 곳만 고친다.** 옆 코드·주석·서식을 손대지 않는다. 내가 만든 쓰레기(안 쓰는 import)만 치운다.
+- **성공 기준을 먼저 정하고 검증될 때까지 돈다.** 이 저장소에서는 그게 `*check` 항목과 pytest 다.
 
 ## 배포하지 않는다 — 이 PC 한 대로 돈다
 
@@ -955,8 +961,8 @@ cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
 cd web; npm run gamecheck  # 투자 공장 평가표 19개 × 데스크톱·폰 (docs/FACTORY-SCORECARD.md)
 cd web; npm run livecheck  # 살아있는 공장 L1~L9
-cd web; npm run idlecheck  # 방치형 I1~I6
-cd web; npm run viewcheck  # 차트 옆 공장 V1~V7
+cd web; npm run idlecheck  # 방치형 I1~I7 (I7 부품 상점)
+cd web; npm run viewcheck  # 차트 옆 공장 V1~V8 (V8 지난 장 다시 보기)
 cd web; npm run webcheck   # 웹 완성 W2~W8 (W1 = BROWSER=firefox|webkit npm run gamecheck)
 ```
 

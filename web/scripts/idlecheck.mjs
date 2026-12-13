@@ -95,6 +95,18 @@ try {
     const w = JSON.parse(fs.readFileSync(FILE, "utf8"));
     return [/8시간/.test(t) && w.store === 1 && Math.round(w.parts) <= 70, `창고 Lv.${w.store + 1} · 남은 부품 ${Math.round(w.parts)}`];
   });
+  // I7 — 부품 상점: 부품으로 사고, 모습만 바뀐다(현금·장부 그대로)
+  await check("I7", async () => {
+    const before = JSON.parse(fs.readFileSync(FILE, "utf8"));
+    const row = page.locator(".perk-shop .perk", { hasText: "금빛 안전모" });
+    await row.locator("button").click();
+    await row.getByText("달았다").waitFor({ timeout: 10000 });
+    const w = JSON.parse(fs.readFileSync(FILE, "utf8"));
+    const same = JSON.stringify(w.cash) === JSON.stringify(before.cash) && w.log.length === before.log.length;
+    await page.screenshot({ path: new URL("../../screenshots/factory-perks.png", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1") });
+    return [w.perks.includes("helmets") && same && Math.round(before.parts - w.parts) === 60,
+      `산 것 ${w.perks.join(",")} · 부품 ${Math.round(before.parts)} → ${Math.round(w.parts)} · 현금·장부 그대로 ${same}`];
+  });
   await check("오류", async () => [errors.length === 0, errors.slice(0, 2).join(" | ") || "없음"]);
   await ctx.close();
 

@@ -154,3 +154,42 @@ def alert_events(rows: list[dict], provider: str, symbol: str, since_iso: str) -
         out.append({"at": at, "kind": "alert", "source": "내 알림",
                     "title": r.get("title") or "걸어 둔 가격에 닿았다", "note": r.get("body") or ""})
     return out
+
+
+REPLAY_HOURS = 6     # 24시간 시장(코인)은 "지난 장" 이 없다 — 최근 이만큼을 다시 튼다
+
+
+def replay(df: pd.DataFrame | None, market: str | None) -> dict:
+    """지난 장을 1분씩 다시 튼다 — 분마다 그때의 `pulse` 를 그대로 계산해 둔다(그림 규칙이 한 벌).
+
+    주식은 **정규장 봉만** 다시 튼다(토스는 장외 봉도 준다 — 셔터가 내려가 있던 시간이다).
+    '평소'(작업자 수의 기준)는 그 분 **이전** 봉으로만 잰다 — 다시 틀 때도 미래를 안 본다.
+    """
+    from ..core.timeframe import SESSION_END, SESSION_START, market_open
+
+    empty = {"frames": [], "from": None, "to": None, "session": None}
+    if df is None or df.empty:
+        return empty
+    done = (df[df["closed"]] if "closed" in df else df).reset_index(drop=True)
+    if done.empty:
+        return empty
+    if market in SESSION_START and market in SESSION_END:
+        zone = SESSION_START[market][0]
+        regular = done[[market_open(market, int(t)) for t in done["ts"]]]
+        if regular.empty:
+            return empty
+        days = pd.to_datetime(regular["ts"], unit="ms", utc=True).dt.tz_convert(zone).dt.date
+        session = regular[days == days.iloc[-1]]
+        kind = "session"
+    else:
+        last = int(done["ts"].iloc[-1])
+        session = done[done["ts"] > last - REPLAY_HOURS * 3_600_000]
+        kind = "recent"
+    frames = []
+    for idx in session.index:
+        p = pulse(done.loc[:idx].tail(240), True)
+        frames.append({"at": int(done.at[idx, "ts"]), "price": float(done.at[idx, "close"]),
+                       "workers": p["workers"], "flow": p["flow"], "change15": p["change15"], "alarm": p["alarm"],
+                       "rvol": p["rvol"]})
+    return {"frames": frames, "from": frames[0]["at"] if frames else None,
+            "to": frames[-1]["at"] if frames else None, "session": kind}

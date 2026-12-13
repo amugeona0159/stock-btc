@@ -41,6 +41,14 @@ SHOP: tuple[dict, ...] = (
 )
 SHOP_CURRENCY = "KRW"
 
+# 부품 상점 — **보이는 것만 바뀐다.** 등급·현금·체결·부품 생산 어느 것에도 안 닿는다(설계 docs/PLAN-IDLE.md).
+# 부품으로 돈을 벌게 만드는 순간 "더 크게 걸어라" 가 된다.
+PERKS: tuple[dict, ...] = (
+    {"id": "helmets", "name": "금빛 안전모", "cost": 60, "where": "작업자 모자"},
+    {"id": "lamps", "name": "라인 등불", "cost": 200, "where": "벨트 위 갓등"},
+    {"id": "paint", "name": "트럭 도색", "cost": 500, "where": "입고 트럭·출고 택배차"},
+)
+
 
 class TradeError(ValueError):
     """사람에게 그대로 보여 줄 문장을 담는다."""
@@ -71,6 +79,7 @@ class Wallet:
     # 방치형: 라인이 들고 있는 동안 만든 부품과 창고 단계. **돈이 아니다** — 현금·등급과 안 섞인다.
     parts: float = 0.0
     store: int = 0
+    perks: list[str] = field(default_factory=list)
 
     def find(self, provider: str, symbol: str) -> Holding | None:
         return next((h for h in self.holdings
@@ -92,6 +101,20 @@ def upgrade_store(wallet: Wallet) -> dict:
     wallet.parts -= nxt["cost"]
     wallet.store += 1
     return {"level": wallet.store, "hours": idle.store_hours(wallet.store)}
+
+
+def buy_perk(wallet: Wallet, perk_id: str) -> dict:
+    """부품 상점 — 부품으로만 산다. 장부(log)에 안 적는다: 돈이 오간 게 아니다."""
+    item = next((i for i in PERKS if i["id"] == perk_id), None)
+    if item is None:
+        raise TradeError("없는 물건이다")
+    if perk_id in wallet.perks:
+        raise TradeError("이미 있다")
+    if wallet.parts + 1e-9 < item["cost"]:
+        raise TradeError(f"부품이 모자란다 — {item['cost']}개 필요")
+    wallet.parts -= item["cost"]
+    wallet.perks.append(perk_id)
+    return item
 
 
 def _now() -> str:
@@ -117,6 +140,7 @@ def load() -> Wallet:
         builds=[b for b in raw.get("builds", []) if any(i["id"] == b for i in BUILDS)],
         parts=float(raw.get("parts", 0.0)),
         store=int(raw.get("store", 0)),
+        perks=[p for p in raw.get("perks", []) if any(i["id"] == p for i in PERKS)],
     )
 
 

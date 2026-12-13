@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { factory, positions as ledger } from "../api";
-import type { FactoryPulse, FactoryQuote } from "../types";
+import type { FactoryPulse, FactoryQuote, FactoryReplay } from "../types";
 import { closedWords, crateWords, liveWords, qtyWords, useVisible } from "./FactoryApp";
 import { PLATE, SOLO, cell, drawScene, seedOf, type SceneState } from "./scene";
 
@@ -19,6 +19,13 @@ const POP_GAP_MS = 250;
 /** "자리 비운 사이" 한 줄은 **닫을 때까지** 남는다 — 공장↔차트를 바꾸며 컴포넌트가 내려가도.
  *  (정산은 서버에서 이미 끝나서, 여기서 잃으면 다시 못 본다. 평가표 V5 가 잡았다.) */
 let pendingAway: string | null = null;
+/** 미니의 「▶」 → 큰 공장으로 가서 바로 다시 보기. 컴포넌트가 바뀌므로 모듈에 잠깐 들고 간다. */
+let pendingReplay = false;
+/** 다시 보기 속도 — 1배는 1분을 0.25초에(정규장 390분 ≈ 100초). */
+const REPLAY_STEP_MS = 250;
+const SPEEDS = [1, 4, 16];
+/** 대량 체결: 직전 갱신 사이 거래량 증가가 평소 증가의 이 배수 이상. */
+const BIG_TRADE = 6;
 const awayListeners = new Set<(v: string | null) => void>();
 /** 응답이 컴포넌트가 내려간 **뒤에** 올 수도 있다 — 그때 떠 있는 쪽(공장↔미니)에 알린다. */
 function announceAway(v: string | null) {
@@ -31,18 +38,21 @@ interface Props {
   symbol: string;
   /** 차트가 받는 실시간 마지막 값. 바뀔 때마다 무대가 반응한다. */
   price: number | null;
+  /** 차트의 진행 중인 봉 거래량. 한 번에 크게 늘면 "대량 체결" 반응. */
+  volume?: number | null;
   variant: "full" | "mini";
   onBig?: () => void;
   onClose?: () => void;
 }
 
-export default function SoloFactory({ provider, symbol, price, variant, onBig, onClose }: Props) {
+export default function SoloFactory({ provider, symbol, price, volume = null, variant, onBig, onClose }: Props) {
   const visible = useVisible();
   // 폰에서 미니는 접힌 한 줄로 시작한다 — 펼치면 차트의 절반을 덮는다(390px 화면에서 실제로 그랬다).
   const [folded, setFolded] = useState(() => variant === "mini" && window.matchMedia("(max-width: 600px)").matches);
   const [pulse, setPulse] = useState<FactoryPulse | null>(null);
   const [quote, setQuote] = useState<FactoryQuote | null>(null);
   const [held, setHeld] = useState<{ shares: number; from: "실제 보유" | "게임" } | null>(null);
+  const [perks, setPerks] = useState<string[]>([]);   // 부품 상점에서 단 것 — 차트 옆 공장에도 그대로 보인다
   const item = { provider, symbol };
 
   // 맥박·시세·보유 — 탭이 안 보이면 묻지 않는다.
@@ -75,6 +85,7 @@ export default function SoloFactory({ provider, symbol, price, variant, onBig, o
       const game = w?.holdings.find((h) => h.provider === provider && h.symbol === symbol);
       setHeld(real ? { shares: real.sharesLeft >= 0 ? real.sharesLeft : real.shares, from: "실제 보유" }
         : game ? { shares: game.shares, from: "게임" } : null);
+      if (w) setPerks((w.perks ?? []).filter((x) => x.owned).map((x) => x.id));
     };
     pull();
     const id = window.setInterval(pull, HOLD_MS);
@@ -105,21 +116,84 @@ export default function SoloFactory({ provider, symbol, price, variant, onBig, o
     return () => window.clearInterval(id);
   }, [visible]);
 
-  // 체결 반응 — 차트의 실시간 값이 바뀔 때마다 ▲/▼ 하나. 숫자가 아니라 "뭔가 일어났다" 는 느낌만.
-  const [pops, setPops] = useState<Array<{ id: number; up: boolean; x: number }>>([]);
-  const lastPrice = useRef<number | null>(null);
+  // 체결 반응 — 값이 바뀔 때마다 ▲/▼ 하나. 숫자가 아니라 "뭔가 일어났다" 는 느낌만.
+  const [pops, setPops] = useState<Array<{ id: number; up: boolean; x: number; big?: boolean }>>([]);
   const lastPop = useRef(0);
+  const addPop = (up: boolean, big = false) => {
+    const now = Date.now();
+    if (!big && now - lastPop.current < POP_GAP_MS) return;
+    lastPop.current = now;
+    const pop = { id: now + Math.random(), up, big, x: big ? 50 : 30 + Math.random() * 80 };
+    setPops((old) => [...old.slice(-5), pop]);
+    window.setTimeout(() => setPops((old) => old.filter((p) => p.id !== pop.id)), big ? 1800 : 1200);
+  };
+
+  // 지난 장 다시 보기 — 분마다 그때의 공장. 도는 동안은 실시간 대신 그 분이 그림을 맡는다.
+  const [replay, setReplay] = useState<{ data: FactoryReplay; i: number; speed: number; playing: boolean } | null>(null);
+  const [replayNote, setReplayNote] = useState<string | null>(null);
+  const startReplay = async () => {
+    setReplayNote("지난 1분봉을 받는 중…");
+    try {
+      const data = await factory.replay(provider, symbol);
+      if (!data.frames.length) { setReplayNote("다시 틀 봉이 없다."); return; }
+      setReplayNote(null);
+      setReplay({ data, i: 0, speed: 4, playing: true });
+    } catch { setReplayNote("1분봉을 못 받았다 — 잠시 뒤 다시."); }
+  };
+  useEffect(() => { setReplay(null); setReplayNote(null); }, [provider, symbol]);
+  useEffect(() => {
+    if (variant === "full" && pendingReplay) { pendingReplay = false; void startReplay(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const playing = replay?.playing ?? false;
+  const speed = replay?.speed ?? 1;
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => setReplay((r) => {
+      if (!r) return r;
+      const i = r.i + 1;
+      if (i >= r.data.frames.length) return { ...r, playing: false };
+      return { ...r, i };
+    }), REPLAY_STEP_MS / speed);
+    return () => window.clearInterval(id);
+  }, [playing, speed]);
+  const frame = replay ? replay.data.frames[replay.i] : null;
+  const prevFrame = replay && replay.i > 0 ? replay.data.frames[replay.i - 1] : null;
+  useEffect(() => {
+    if (!frame || !prevFrame || frame.price === prevFrame.price) return;
+    addPop(frame.price > prevFrame.price, (frame.rvol ?? 0) >= 4);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frame?.at]);
+
+  const lastPrice = useRef<number | null>(null);
   useEffect(() => {
     const prev = lastPrice.current;
     lastPrice.current = price;
-    if (price === null || prev === null || price === prev) return;
-    const now = Date.now();
-    if (now - lastPop.current < POP_GAP_MS) return;
-    lastPop.current = now;
-    const pop = { id: now, up: price > prev, x: 30 + Math.random() * 80 };
-    setPops((old) => [...old.slice(-5), pop]);
-    window.setTimeout(() => setPops((old) => old.filter((p) => p.id !== pop.id)), 1200);
+    if (replay || price === null || prev === null || price === prev) return;
+    addPop(price > prev);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [price]);
+
+  // 대량 체결 — 진행 중인 봉의 거래량이 한 번에 평소보다 크게 늘면 무대가 흔들리고 "대량 체결!".
+  // 새 봉이 시작되면(거래량이 줄면) 기준만 다시 잡는다.
+  const lastVol = useRef<number | null>(null);
+  const usualStep = useRef<{ avg: number; n: number }>({ avg: 0, n: 0 });
+  // 흔들림은 속성으로만 켜고 끈다 — `key` 로 다시 그리면 캔버스가 새로 생겨 그리기 고리가 끊긴다.
+  const [shaking, setShaking] = useState(false);
+  const setBurst = (_: number) => { setShaking(true); window.setTimeout(() => setShaking(false), 650); };
+  useEffect(() => {
+    const prev = lastVol.current;
+    lastVol.current = volume;
+    if (replay || volume === null || prev === null || volume <= prev) return;
+    const step = volume - prev, u = usualStep.current;
+    if (u.n >= 10 && u.avg > 0 && step >= BIG_TRADE * u.avg) {
+      addPop(true, true);
+      setBurst(Date.now());
+    }
+    u.avg = u.n === 0 ? step : u.avg * 0.9 + step * 0.1;
+    u.n += 1;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volume]);
 
   const changePct = quote?.price != null && quote.prevClose ? (quote.price / quote.prevClose - 1) * 100 : null;
   const market = quote?.market ?? null;
@@ -129,10 +203,11 @@ export default function SoloFactory({ provider, symbol, price, variant, onBig, o
     lines: [{
       seed: seedOf(`${provider}:${symbol}`), changePct, spark: quote?.spark ?? [], shares: held?.shares ?? 0,
       alert: changePct !== null && changePct <= -5,
-      live: pulse && !pulse.error ? { open: pulse.open, workers: pulse.workers, flow: pulse.flow, alarm: pulse.alarm,
-                                      change15: pulse.change15 } : undefined,
+      live: frame ? { open: true, workers: frame.workers, flow: frame.flow, alarm: frame.alarm, change15: frame.change15 }
+        : pulse && !pulse.error ? { open: pulse.open, workers: pulse.workers, flow: pulse.flow, alarm: pulse.alarm,
+                                    change15: pulse.change15 } : undefined,
     }],
-    grade: 1, decor: [], cashRatio: {}, currencies: [], spare: false,
+    grade: 1, decor: perks, cashRatio: {}, currencies: [], spare: false,
   };
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
@@ -170,18 +245,27 @@ export default function SoloFactory({ provider, symbol, price, variant, onBig, o
   });
   const qty = held ? qtyWords({ shares: held.shares, market }) : "보유 없음";
   const words = pulse ? liveWords(pulse) : ["1분봉을 받는 중…"];
+  // 다시 보기 버튼 이름 — 무엇을 다시 트는지 미리 밝힌다.
+  const replayWord = market === "crypto" ? "최근 6시간 다시 보기" : pulse?.open ? "오늘 장 처음부터 다시 보기" : "지난 장 다시 보기";
+  const clock = (ms: number) => {
+    const d = new Date(ms);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
   const summary = pulse?.error ? "1분봉 없음" : !pulse ? "…" : !pulse.open ? "휴무"
     : `작업자 ${pulse.workers}명 · ${pulse.flow === "in" ? "입고" : pulse.flow === "out" ? "출고" : "보통"}`;
 
   return (
     <div className={`factory solo solo-${variant}`} ref={box}>
       {variant === "mini" && (
-        <div className="solo-head">
+        <div className="solo-head" data-alarm={pulse?.alarm ? "true" : "false"}>
           <span className="name">{label}</span>
           <span className="dim">{summary}</span>
           {parts !== null && <a className="parts" href="#factory" title="내 공장 부품 — 들고 있는 동안 라인이 만든다">⚙ {Math.floor(parts)}</a>}
           <button onClick={() => setFolded((v) => !v)} aria-expanded={!folded} title={folded ? "공장 펼치기" : "한 줄로 접기"}>
             {folded ? "▴" : "▾"}</button>
+          {onBig && pulse && !pulse.open && (
+            <button onClick={() => { pendingReplay = true; onBig(); }} title="지난 장을 큰 공장에서 다시 보기" aria-label="지난 장 다시 보기">▶</button>
+          )}
           {onBig && <button onClick={onBig} title="공장 화면으로 크게">크게</button>}
           {onClose && <button onClick={onClose} aria-label="미니 공장 닫기">×</button>}
         </div>
@@ -192,30 +276,49 @@ export default function SoloFactory({ provider, symbol, price, variant, onBig, o
           <button onClick={() => setAwayNote(null)} aria-label="알림 닫기">×</button>
         </div>
       )}
-      <div className="stage" hidden={folded} data-scale={Math.min(scale, 4)} style={{ width: SOLO.W * scale, height: SOLO.H * scale }}>
+      <div className="stage" hidden={folded} data-burst={shaking ? "true" : "false"} data-scale={Math.min(scale, 4)} style={{ width: SOLO.W * scale, height: SOLO.H * scale }}>
         <canvas ref={canvas} width={SOLO.W} height={SOLO.H} role="img"
                 aria-label={`${label} 공장 — ${qty}. ${words.join(" ")}`} />
         <div className="lab line" data-zoom={2} style={pos(PLATE.dx + 3, PLATE.dy, PLATE.w - 7, PLATE.h - 1)}>
           <span className="head">
             <span className="name">{label}</span>
-            <span className="dim">오늘 <i className={changePct === null ? undefined : changePct >= 0 ? "up" : "down"}>
-              {changePct === null ? "—" : `${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%`}</i></span>
+            {frame ? <span className="dim replay-clock">다시 보기 {clock(frame.at)}</span> : <span className="dim">오늘 <i className={changePct === null ? undefined : changePct >= 0 ? "up" : "down"}>
+              {changePct === null ? "—" : `${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%`}</i></span>}
           </span>
           <span><b className="qty">{held ? qty : "구경 중"}</b>{held ? ` · ${held.from}` : " · 보유 없음"}</span>
         </div>
-        {pulse && !pulse.open && (
+        {pulse && !pulse.open && !frame && (
           <span className="lab shut" data-zoom={2} style={pos(8, 25, 128)}>
             휴무 · {closedWords(pulse.nextOpen).replace("장이 닫혀 있다 · ", "")}
           </span>
         )}
         {pops.map((p) => (
-          <span key={p.id} className="pop" data-up={p.up} style={pos(p.x, 22)}>{p.up ? "▲" : "▼"}</span>
+          <span key={p.id} className="pop" data-up={p.up} data-big={p.big ? "true" : "false"} style={pos(p.x, 22)}>
+            {p.big ? "대량 체결!" : p.up ? "▲" : "▼"}</span>
         ))}
       </div>
+      {variant === "full" && replay && frame && (
+        <div className="replay-bar" role="group" aria-label="다시 보기">
+          <span className="replay-clock">{replay.data.session === "recent" ? "최근 6시간" : "지난 장"} · {clock(frame.at)}</span>
+          <span className="replay-track"><span style={{ width: `${((replay.i + 1) / replay.data.frames.length) * 100}%` }} /></span>
+          <button onClick={() => setReplay((r) => r && (r.i >= r.data.frames.length - 1
+            ? { ...r, i: 0, playing: true } : { ...r, playing: !r.playing }))}>
+            {replay.playing ? "멈춤" : replay.i >= replay.data.frames.length - 1 ? "처음부터" : "재생"}</button>
+          {SPEEDS.map((k) => (
+            <button key={k} data-active={replay.speed === k} onClick={() => setReplay((r) => r && { ...r, speed: k })}>{k}×</button>
+          ))}
+          <button onClick={() => setReplay(null)}>지금으로</button>
+        </div>
+      )}
       {variant === "full" && (
         <div className="solo-words card">
-          <h3>{label} — 지금 공장</h3>
-          {words.map((t) => <p key={t}>{t}</p>)}
+          <h3>{label} — {frame ? `다시 보기 ${clock(frame.at)}` : "지금 공장"}</h3>
+          {frame ? (
+            <p>작업자 {frame.workers}명 · {frame.flow === "in" ? "입고(사려는 쪽이 급했다)" : frame.flow === "out" ? "출고(팔려는 쪽이 급했다)" : "사고파는 힘이 비슷했다"}
+              {frame.change15 !== null && ` · 그 15분 ${frame.change15 >= 0 ? "+" : ""}${frame.change15.toFixed(2)}%`}{frame.alarm && " · 경광등"} (추정)</p>
+          ) : words.map((t) => <p key={t}>{t}</p>)}
+          {!replay && <button className="replay-start" onClick={() => void startReplay()}>▶ {replayWord}</button>}
+          {replayNote && <p className="dim">{replayNote}</p>}
           {held && <p className="dim">{qty} ({held.from}) — {crateWords({ shares: held.shares, market })}</p>}
           {!held && <p className="dim">이 종목은 가지고 있지 않다 — 공장을 구경만 한다(창고가 비어 있다).</p>}
           <p className="dim">차트로 들어오는 체결마다 ▲·▼ 가 튄다. 사고파는 쪽은 1분봉으로 짐작한 값이다.</p>

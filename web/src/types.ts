@@ -791,6 +791,17 @@ export interface FactoryPulse {
   error: string | null;
 }
 
+/** 지난 장 다시 보기의 1분 한 칸(`pulse.replay`). 규칙은 살아있는 공장과 같다. */
+export interface ReplayFrame {
+  at: number; price: number; workers: number; flow: "in" | "out" | "even";
+  change15: number | null; alarm: boolean; rvol: number | null;
+}
+export interface FactoryReplay {
+  provider: string; symbol: string; frames: ReplayFrame[]; from: number | null; to: number | null;
+  /** session = 주식의 마지막 정규장 하루, recent = 24시간 시장의 최근 6시간 */
+  session: "session" | "recent" | null;
+}
+
 export interface FactoryQuote {
   provider: string;
   symbol: string;
@@ -864,6 +875,8 @@ export interface GameWallet {
   /** 방치형(`factory/idle.py`): 들고 있는 동안 만든 부품 — 돈이 아니다. 타임머신 판에는 없다. */
   parts?: number;
   store?: { level: number; hours: number; next: { cost: number; hours: number } | null };
+  /** 부품 상점 — 보이는 것만 바뀐다(등급·현금과 무관). */
+  perks?: Array<{ id: string; name: string; cost: number; where: string; owned: boolean }>;
 }
 
 /** 라인 하나가 자리 비운 사이 만든 것(`POST /api/factory/settle`). */

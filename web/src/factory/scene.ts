@@ -308,9 +308,11 @@ function productionLine(ctx: CanvasRenderingContext2D, L: Layout, i: number, lin
     // 북적이면 자리에서 조금씩 오간다
     const sway = live && live.workers >= 3 ? Math.round(Math.sin(t * 1.3 + k * 2.1) * 3) : 0;
     const wx = x + POSTS[k] + sway, wy = y + 25 + bob;
-    const crew = CREW[(i + k) % CREW.length];
+    // 부품 상점 '금빛 안전모' — 옷 색은 그대로 두고 모자만 금색(누가 누군지는 옷으로 갈린다)
+    const crew = decor.has("helmets") ? { ...CREW[(i + k) % CREW.length], y: PAL.gold } : CREW[(i + k) % CREW.length];
     rect(ctx, PAL.shadow, wx + 1, y + 41, 9, 1);
     drawSprite(ctx, lifting ? WORKER_LIFT : WORKER, wx, wy, crew, (i + k) % 2 === 1);
+    if (decor.has("helmets")) rect(ctx, PAL.goldLight, wx + 3, wy + 1, 2, 1);
     if (lifting && k === 0) {
       rect(ctx, PAL.crateDark, wx + 2, wy - 6, 6, 5);
       rect(ctx, PAL.up, wx + 3, wy - 5, 4, 3);
@@ -326,6 +328,23 @@ function productionLine(ctx: CanvasRenderingContext2D, L: Layout, i: number, lin
   const offset = (t * speed) % 6;
   for (let sx = beltX + offset; sx < beltX + beltW; sx += 6) rect(ctx, gold ? PAL.gold : PAL.beltLine, sx, beltY + 1, 1, 4);
   for (const lx of [beltX + 4, beltX + beltW - 6]) rect(ctx, PAL.metalDark, lx, beltY + 7, 2, 6);
+  // 부품 상점 '라인 등불' — 벨트 위 갓등 셋. 장이 닫히면 꺼진다(셔터가 내려간 공장에 불이 켜져 있으면 이상하다).
+  if (decor.has("lamps")) {
+    for (const lx of [beltX + 18, beltX + 44, beltX + 70]) {
+      rect(ctx, PAL.frame, lx + 2, y + 12, 1, 5);
+      rect(ctx, RAMP.metal[2], lx, y + 17, 5, 2);
+      if (!shut) {
+        rect(ctx, Math.floor(t * 0.7 + lx) % 9 ? PAL.goldLight : PAL.gold, lx + 1, y + 19, 3, 1);
+        // 갓에서 벨트까지 퍼지는 빛 — 아래로 갈수록 넓고 옅게(회색 얼룩이 아니라 노란 빛으로 읽히게)
+        for (let ry = y + 20, k = 0; ry < beltY + 6; ry += 2, k++) {
+          ctx.globalAlpha = Math.max(0.06, 0.22 - k * 0.012);
+          const half = 2 + Math.floor(k / 2);
+          rect(ctx, PAL.gold, lx + 2 - half, ry, half * 2 + 1, 2);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
 
   // 상자 — 오르면 초록, 내리면 빨강. 입고면 촘촘히, 출고면 빠르게.
   if (line && !shut) {
@@ -353,8 +372,8 @@ function productionLine(ctx: CanvasRenderingContext2D, L: Layout, i: number, lin
   // 끝의 창고 — 가진 수량만큼 상자(`crates`). 차는 그 앞을 오간다: 입고 트럭이 원료를 내리고, 출고 택배가 떠난다.
   if (line) rack(ctx, x, y, line.shares);
   if (line && !shut) {
-    if (flow === "in") truck(ctx, x, y, t);
-    if (flow === "out") van(ctx, x, y, t, speed);
+    if (flow === "in") truck(ctx, x, y, t, decor.has("paint"));
+    if (flow === "out") van(ctx, x, y, t, speed, decor.has("paint"));
   }
 
   // 셔터 — 장이 닫혔다. 벨트·작업자 자리를 덮는다(글자 "휴무 · 다음 개장" 은 DOM).
@@ -413,7 +432,7 @@ function vacantLot(ctx: CanvasRenderingContext2D, L: Layout, i: number, t: numbe
 }
 
 /** 입고 트럭: 들어와서 원료를 내리고 떠난다(반복). 서 있는 동안만 선반 앞을 가린다. */
-function truck(ctx: CanvasRenderingContext2D, x: number, y: number, t: number) {
+function truck(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, paint = false) {
   const f = (t % 5) / 5;
   // 0~0.2 들어옴 · 0.2~0.7 내림 · 0.7~0.9 나감 · 나머지는 없음
   if (f >= 0.9) return;
@@ -422,9 +441,10 @@ function truck(ctx: CanvasRenderingContext2D, x: number, y: number, t: number) {
   if (tx > x + 138) return;
   const clipW = (w: number, at: number) => Math.max(0, Math.min(w, x + 144 - at));
   rect(ctx, PAL.frame, tx - 1, ty, clipW(19, tx - 1), 10);
-  rect(ctx, RAMP.green[1], tx, ty + 1, clipW(10, tx), 7);       // 짐칸
-  rect(ctx, RAMP.green[2], tx, ty + 1, clipW(10, tx), 1);
-  if (tx + 11 < x + 144) rect(ctx, RAMP.green[2], tx + 11, ty + 3, clipW(6, tx + 11), 5);   // 운전석
+  const [body, top] = paint ? [RAMP.sky[1], PAL.gold] : [RAMP.green[1], RAMP.green[2]];   // 부품 상점 '도색'
+  rect(ctx, body, tx, ty + 1, clipW(10, tx), 7);       // 짐칸
+  rect(ctx, top, tx, ty + 1, clipW(10, tx), 1);
+  if (tx + 11 < x + 144) rect(ctx, paint ? RAMP.sky[2] : RAMP.green[2], tx + 11, ty + 3, clipW(6, tx + 11), 5);   // 운전석
   for (const wx of [tx + 2, tx + 12]) if (wx + 3 <= x + 144) rect(ctx, PAL.frame, wx, ty + 10, 3, 2);
   if (dx === 0) {                                               // 내리는 상자 — 짐칸에서 선반으로
     const g = ((t % 5) / 5 - 0.2) / 0.5;
@@ -433,7 +453,7 @@ function truck(ctx: CanvasRenderingContext2D, x: number, y: number, t: number) {
 }
 
 /** 출고 택배차: 짐을 싣고 오른쪽으로 떠났다가 다시 온다. 빠를수록 자주. */
-function van(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, speed: number) {
+function van(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, speed: number, paint = false) {
   const cycle = Math.max(1.2, 4 - speed / 12);
   const f = (t % cycle) / cycle;
   const dx = f < 0.5 ? 0 : Math.round((f - 0.5) * 2 * 30);   // 반은 서 있고 반은 떠난다
@@ -442,7 +462,7 @@ function van(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, spe
   const w = Math.min(18, x + 144 - vx);
   rect(ctx, PAL.frame, vx - 1, vy, w + 1, 11);
   rect(ctx, PAL.white, vx, vy + 1, w - 1, 8);
-  rect(ctx, RAMP.red[2], vx, vy + 5, w - 1, 2);            // 택배 띠
+  rect(ctx, paint ? PAL.gold : RAMP.red[2], vx, vy + 5, w - 1, 2);            // 택배 띠(도색하면 금띠)
   if (w > 12) rect(ctx, PAL.glass, vx + 13, vy + 2, 3, 3);
   for (const wx of [vx + 2, vx + 12]) if (wx + 3 <= x + 144) rect(ctx, PAL.frame, wx, vy + 10, 3, 2);
   if (dx > 0) rect(ctx, PAL.flat, vx - 4 - (Math.floor(t * 8) % 3), vy + 8, 2, 1);   // 매연

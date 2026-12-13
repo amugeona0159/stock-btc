@@ -130,3 +130,26 @@ def test_pulse_api_skips_minutes_when_market_is_shut(monkeypatch, tmp_path):
     row = TestClient(app).get("/api/factory/pulse", params={"items": "toss_kr:005930"}).json()["pulse"][0]
     assert row["open"] is False and row["workers"] == 0 and row["nextOpen"]
     assert calls["1m"] == 0, "닫힌 장은 새 1분봉이 없다 — 받지 않는다"
+
+
+def test_replay_frames_are_the_pulse_of_each_minute():
+    """다시 보기의 분마다 값 = 그 분까지만 잘라 잰 pulse — 미래를 안 본다."""
+    df = bars(n=200, recent_vol=400.0)
+    r = pulse.replay(df, "crypto")
+    assert r["session"] == "recent" and len(r["frames"]) == 200
+    last = r["frames"][-1]
+    assert last["workers"] == pulse.pulse(df, True)["workers"]
+    mid = r["frames"][150]
+    assert mid["workers"] == pulse.pulse(df.iloc[:151], True)["workers"]
+
+
+def test_replay_of_stocks_keeps_only_the_regular_session():
+    """토스는 장외 봉도 준다 — 셔터가 내려가 있던 때라 다시 틀지 않는다. 마지막 정규장 하루만."""
+    start = int(pd.Timestamp("2026-12-11 08:00", tz="Asia/Seoul").timestamp() * 1000)   # 금요일 08:00(장 전)
+    df = bars(n=600)
+    df["ts"] = start + np.arange(600) * 60_000                                      # 08:00 ~ 17:59
+    r = pulse.replay(df, "kr")
+    first = pd.Timestamp(r["frames"][0]["at"], unit="ms", tz="UTC").tz_convert("Asia/Seoul")
+    last = pd.Timestamp(r["frames"][-1]["at"], unit="ms", tz="UTC").tz_convert("Asia/Seoul")
+    assert (first.hour, first.minute) == (9, 0) and (last.hour, last.minute) == (15, 29)
+    assert len(r["frames"]) == 390

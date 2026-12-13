@@ -405,11 +405,11 @@ export default function App() {
             events={showEvents ? events : []}
           />
           {screen === "factory" && (
-            <SoloFactory provider={provider} symbol={symbol} price={last?.close ?? null} variant="full" />
+            <SoloFactory provider={provider} symbol={symbol} price={last?.close ?? null} volume={last?.volume ?? null} variant="full" />
           )}
           {screen === "chart" && mini && (
             <div className="mini-dock">
-              <SoloFactory provider={provider} symbol={symbol} price={last?.close ?? null} variant="mini"
+              <SoloFactory provider={provider} symbol={symbol} price={last?.close ?? null} volume={last?.volume ?? null} variant="mini"
                            onBig={() => setScreen("factory")} onClose={() => setMini(false)} />
             </div>
           )}

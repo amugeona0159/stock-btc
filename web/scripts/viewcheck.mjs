@@ -85,6 +85,20 @@ try {
     const words = await page.locator(".solo-words").innerText();
     return [shown && /⚙ \+\d/.test(t) && /⚙ \d/.test(words), shown ? t.replace("\n", " ").slice(0, 50) : "자리 비운 사이 알림 없음"];
   });
+  // V8 — 지난 장 다시 보기: 시계가 1분봉씩 앞으로 가고, 명판이 '다시 보기'로 바뀌고, '지금으로'로 돌아온다
+  await check("V8", async () => {
+    await page.locator(".replay-start").click();
+    const clock = page.locator(".replay-bar .replay-clock");
+    await clock.waitFor({ timeout: 20000 });
+    const t1 = await clock.innerText();
+    await page.waitForTimeout(1500);
+    const t2 = await clock.innerText();
+    const head = await page.locator(".solo-words h3").innerText();
+    await page.locator(".replay-bar button", { hasText: "16×" }).click();
+    await page.locator(".replay-bar button", { hasText: "지금으로" }).click();
+    const back = await page.locator(".replay-bar").count() === 0 && (await page.locator(".solo-words h3").innerText()).includes("지금 공장");
+    return [t1 !== t2 && head.includes("다시 보기") && back, `시계 ${t1} → ${t2} · 제목 "${head}" · 지금으로 ${back}`];
+  });
   await check("V3", async () => {
     await page.locator(".view-toggle button", { hasText: "미니" }).click();
     const mini = page.locator(".mini-dock .solo-mini");

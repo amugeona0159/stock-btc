@@ -324,3 +324,33 @@
 .factory.solo .solo-away a { color: var(--ink); }
 .factory.solo .solo-away button { margin-left: auto; padding: 0 6px; font: 11px Galmuri11, sans-serif; }
 .factory.solo .stage[hidden] { display: none; }
+/* 지난 장 다시 보기 · 대량 체결 · 경광등(미니 머리) */
+.factory.solo .replay-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; width: min(100%, 624px);
+  padding: 6px 8px; background: var(--ink); color: var(--paper-3); font: 11px Galmuri11, sans-serif; }
+.factory.solo .replay-bar button { font: 11px Galmuri11, sans-serif; padding: 2px 8px; }
+.factory.solo .replay-bar button[data-active="true"] { background: var(--gold); color: var(--ink); }
+.factory.solo .replay-track { flex: 1; min-width: 80px; height: 6px; background: var(--ink-2); position: relative; }
+.factory.solo .replay-track > span { position: absolute; inset: 0 auto 0 0; background: var(--gold); }
+.factory.solo .replay-clock { color: var(--gold); }
+.factory.solo .replay-start { margin: 6px 0; }
+.factory.solo .pop[data-big="true"] { font: 22px Galmuri11, sans-serif; color: var(--gold); animation-duration: 1.8s; white-space: nowrap; }
+.factory.solo .stage[data-burst="true"] { animation: shake 0.3s steps(3) 2; }
+@keyframes shake { 33% { transform: translateX(-2px); } 66% { transform: translateX(2px); } }
+.factory.solo-mini .solo-head[data-alarm="true"] { animation: alarm-blink 1s steps(2) infinite; }
+@keyframes alarm-blink { 50% { background: var(--down-ink); } }
+@media (prefers-reduced-motion: reduce) {
+  .factory.solo .stage[data-burst="true"], .factory.solo-mini .solo-head[data-alarm="true"] { animation: none; }
+  .factory.solo-mini .solo-head[data-alarm="true"] { background: var(--down-ink); }
+}
+
+/* Vercel 웹 화면 가이드라인 점검(docs/RESEARCH-TOOLS.md) — 숫자 칸은 자릿수 폭을 고정해 값이 바뀔 때 글자가 흔들리지 않게,
+   폰에서 버튼을 빠르게 두 번 눌러도 화면이 확대되지 않게. */
+.factory :is(.coin, .parts, .replay-clock, .qty) { font-variant-numeric: tabular-nums; }
+.factory button { touch-action: manipulation; }
+
+/* 부품 상점 */
+.factory .perk-shop .perk { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.factory .perk-shop .perk i { font-style: normal; font-size: 11px; margin-left: 4px; }
+.factory .perk-shop .perk[data-owned="true"] > span:first-child { color: var(--ink); font-weight: bold; }
+.factory .perk-shop .perk[data-owned="true"] > span:first-child::before { content: "✓ "; color: #2f6a45; }
+.factory .perk-shop button { font-variant-numeric: tabular-nums; min-width: 64px; }

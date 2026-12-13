@@ -152,3 +152,31 @@ def test_settle_report_says_what_was_dropped(api):
     assert line["dropped"] == (9 - idle.STORE_HOURS[0]) * 60
     assert body["capHours"] == idle.STORE_HOURS[0]
     assert line["minutes"] == idle.STORE_HOURS[0] * 60
+
+
+def test_perks_spend_parts_and_touch_nothing_else():
+    w = game.Wallet(parts=game.PERKS[0]["cost"] - 1)
+    with pytest.raises(game.TradeError):
+        game.buy_perk(w, "helmets")
+    w.parts += 1
+    cash, grade_input = dict(w.cash), game.decor_value(w)
+    game.buy_perk(w, "helmets")
+    assert w.parts == pytest.approx(0) and w.perks == ["helmets"]
+    # 보이는 것만 바뀐다 — 현금·꾸미기 가치(등급 입력)·장부가 그대로
+    assert w.cash == cash and game.decor_value(w) == grade_input and w.log == []
+    with pytest.raises(game.TradeError):
+        game.buy_perk(w, "helmets")                     # 두 번은 못 산다
+    with pytest.raises(game.TradeError):
+        game.buy_perk(w, "nope")
+
+
+def test_perk_endpoint_keeps_the_purchase(api):
+    client, _, _ = api
+    w = game.load()
+    w.parts = 1000
+    game.save(w)
+    body = client.post("/api/factory/perk", json={"id": "lamps"}).json()["wallet"]
+    assert next(p for p in body["perks"] if p["id"] == "lamps")["owned"]
+    assert body["parts"] == pytest.approx(1000 - 200)
+    assert game.load().perks == ["lamps"]
+    assert client.post("/api/factory/perk", json={"id": "lamps"}).status_code == 400

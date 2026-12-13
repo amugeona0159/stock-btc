@@ -379,7 +379,7 @@ export default function FactoryApp() {
                                         alarm: l.live.alarm, change15: l.live.change15 } : undefined,
     })),
     grade,
-    decor: mode === "time" ? [] : wallet?.decor ?? [],
+    decor: mode === "time" ? [] : [...(wallet?.decor ?? []), ...(wallet?.perks ?? []).filter((p) => p.owned).map((p) => p.id)],
     cashRatio: Object.fromEntries(boards.map((b) => [b.cur,
       b.cash === null || b.total <= 0 ? null : b.cash / b.total])),
     currencies: shownCur,
@@ -788,6 +788,38 @@ function Store({ wallet, onWallet, onToast }: { wallet: GameWallet; onWallet: (w
   );
 }
 
+/** 부품 상점 — 공장 모습만 바뀐다. 등급·현금·체결에는 아무 영향이 없다고 카드가 먼저 말한다. */
+function PerkShop({ wallet, onWallet, onToast }: { wallet: GameWallet; onWallet: (w: GameWallet) => void; onToast: (t: string) => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  if (!wallet.perks?.length) return null;
+  const parts = wallet.parts ?? 0;
+  return (
+    <div className="card perk-shop">
+      <h3>부품 상점</h3>
+      <p className="dim">모습만 바뀐다 — 등급·현금·매매와는 상관없다.</p>
+      {wallet.perks.map((p) => (
+        <div key={p.id} className="row perk" data-owned={p.owned}>
+          <span>{p.name} <i className="dim">{p.where}</i></span>
+          {p.owned ? <span className="dim">달았다</span> : (
+            <button disabled={busy !== null || parts < p.cost} onClick={async () => {
+              setBusy(p.id);
+              try {
+                const r = await factory.perk(p.id);
+                onWallet(r.wallet);
+                onToast(`${p.name}!`);
+                setNote(null);
+              } catch (e) { setNote(String((e as Error).message ?? e)); }
+              setBusy(null);
+            }}>⚙ {p.cost}</button>
+          )}
+        </div>
+      ))}
+      {note && <div className="note">{note}</div>}
+    </div>
+  );
+}
+
 function Welcome({ hours, rows, onClose }: {
   hours: number; rows: Array<{ cur: Currency; from: number; to: number }>; onClose: () => void;
 }) {
@@ -1106,6 +1138,7 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, tab, selected
       {!tm && (
         <div className="pane" hidden={tab !== "grow"}>
           <Store wallet={wallet} onWallet={onWallet} onToast={onToast} />
+          <PerkShop wallet={wallet} onWallet={onWallet} onToast={onToast} />
           <Builds wallet={wallet} onWallet={onWallet} onToast={onToast} />
           <Shop wallet={wallet} onWallet={onWallet} onToast={onToast} />
         </div>
