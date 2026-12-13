@@ -645,6 +645,29 @@ function TimePanel({ time, onTime, boards }: {
           {day} 로 출발
         </button>
         {note && <div className="note">{note}</div>}
+        {time.history.length > 0 && (
+          <div className="scorecard">
+            <div className="row"><b>지난 여행</b><span className="dim">끝낼 때마다 한 줄 · 지우지 않는다</span></div>
+            {time.history.map((trip, i) => (
+              <div key={i} className="trip">
+                <div className="row">
+                  <span>{trip.origin} → {trip.clock} <span className="dim">({trip.days}일 · 매매 {trip.trades}번)</span></span>
+                  <button disabled={busy} onClick={() => setDay(trip.origin)} title="같은 날에서 다시 해 본다">다시</button>
+                </div>
+                {Object.entries(trip.byCurrency).map(([cur, c]) => (
+                  <div key={cur} className="row dim">
+                    <span>
+                      {CUR_WORD[cur as Currency] ?? cur} {pct(c.growth)}
+                      {c.benchmark !== null && c.name && (
+                        <> · <i className={tone(c.growth - c.benchmark)}>{beatWords(c.growth, c.benchmark, c.name)}</i></>
+                      )}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
@@ -692,6 +715,13 @@ function TimePanel({ time, onTime, boards }: {
   );
 }
 
+/** 시장 지수와 견준 말. 성적표와 지난 여행이 같은 문장을 쓴다(`say.ts` 와 같은 이유 — 두 곳이 다른 말을 하지 않게). */
+function beatWords(mine: number, mark: number, name: string): string {
+  const diff = mine - mark;
+  if (Math.abs(diff) < 0.1) return "시장과 거의 같다";
+  return diff > 0 ? `${name}보다 ${diff.toFixed(1)}%p 앞섰다` : `${name}보다 ${(-diff).toFixed(1)}%p 뒤졌다`;
+}
+
 /** 성적표 — 내 판과 "지수만 들고 있었으면" 을 통화마다 나란히. 문장이 먼저, 숫자는 괄호 안.
  *  **매매 횟수로 점수를 주지 않는다** — 많이 사고판다고 잘한 게 아니다(docs/ANALYSIS.md). */
 function Scorecard({ time, boards }: {
@@ -705,9 +735,7 @@ function Scorecard({ time, boards }: {
       <div className="row"><b>성적표</b><span className="dim">지수만 들고 있었으면과 비교</span></div>
       {rows.map((r) => {
         const diff = r.growth! - r.mark!.growth!;
-        const words = Math.abs(diff) < 0.1 ? "시장과 거의 같다"
-          : diff > 0 ? `${r.mark!.name}보다 ${diff.toFixed(1)}%p 앞섰다`
-          : `${r.mark!.name}보다 ${(-diff).toFixed(1)}%p 뒤졌다`;
+        const words = beatWords(r.growth!, r.mark!.growth!, r.mark!.name);
         return (
           <div key={r.cur} className="row">
             <span>{CUR_WORD[r.cur]} · <i className={tone(diff)}>{words}</i></span>

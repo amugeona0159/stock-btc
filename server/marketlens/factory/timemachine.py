@@ -187,3 +187,44 @@ def benchmark_growth(frame: pd.DataFrame, origin: str, clock: str) -> float | No
     if seen.empty:
         return None
     return (float(seen["close"].iloc[-1]) / float(seen["open"].iloc[0]) - 1) * 100
+
+
+# ── 지난 여행 기록 ────────────────────────────────────────────────────────────
+# 끝낼 때 한 줄. **지우지 않는다** — 알림 기록과 같은 이유로, 맞았는지(여기서는 시장을 이겼는지)를
+# 나중에 셀 수 있는 유일한 자료다. 게임 '처음부터' 도 이 파일을 건드리지 않는다.
+def log_path():
+    return alerts.FOLDER / "timemachine-log.jsonl"
+
+
+def summary(session: Session, standing: dict, benchmark: dict) -> dict | None:
+    """한 번의 여행을 한 줄로. 한 번도 체결되지 않은 여행은 남기지 않는다 — 시계만 돌린 판은
+    '시장을 이겼다/졌다' 가 아니라 아무것도 안 한 것이다."""
+    trades = [e for e in session.wallet.log if e.get("side") in ("buy", "sell")]
+    if not trades:
+        return None
+    used = sorted({e["currency"] for e in trades})
+    return {
+        "origin": session.origin, "clock": session.clock,
+        "days": (date.fromisoformat(session.clock) - date.fromisoformat(session.origin)).days,
+        "ended": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"),
+        # 매매 횟수는 남기되 **점수에 쓰지 않는다**(많이 사고팔았다고 잘한 게 아니다).
+        "trades": len(trades),
+        "byCurrency": {cur: {"growth": standing["byCurrency"][cur]["growth"],
+                             "benchmark": benchmark.get(cur, {}).get("growth"),
+                             "name": benchmark.get(cur, {}).get("name")} for cur in used},
+    }
+
+
+def record(line: dict) -> None:
+    file = log_path()
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with file.open("a", encoding="utf-8") as out:
+        out.write(json.dumps(line, ensure_ascii=False) + "\n")
+
+
+def history(limit: int = 20) -> list[dict]:
+    file = log_path()
+    if not file.exists():
+        return []
+    rows = [json.loads(x) for x in file.read_text(encoding="utf-8").splitlines() if x.strip()]
+    return rows[::-1][:limit]

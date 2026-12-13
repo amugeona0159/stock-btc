@@ -201,7 +201,7 @@ async def _frames(pairs: list[tuple[str, str]], origin: str) -> dict:
 async def _tm_view(session: tm.Session | None) -> dict:
     lo, hi = tm.bounds()
     if session is None:
-        return {"active": False, "minClock": lo, "maxClock": hi}
+        return {"active": False, "minClock": lo, "maxClock": hi, "history": tm.history()}
     pairs = [(h.provider, h.symbol) for h in session.wallet.holdings]
     marks = [(b["provider"], b["symbol"]) for b in tm.BENCHMARKS.values()]
     frames = await _frames(list(dict.fromkeys(pairs + marks)), session.origin)
@@ -307,5 +307,12 @@ async def tm_step(body: StepBody) -> dict:
 
 @router.post("/tm/stop")
 async def tm_stop() -> dict:
+    """끝내기. 그 판의 성적을 기록에 한 줄 남기고 나서 지운다(기록 자체는 안 지운다)."""
+    session = tm.load()
+    if session is not None:
+        view = await _tm_view(session)
+        line = tm.summary(session, view["standing"], view["benchmark"])
+        if line:
+            tm.record(line)
     tm.stop()
     return await _tm_view(None)

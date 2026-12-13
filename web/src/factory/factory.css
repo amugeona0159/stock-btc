@@ -125,3 +125,7 @@
 /* 타임머신 성적표 — 장부 안의 한 칸. 줄이 길어 두 칸을 위아래로 쌓는다. */
 .factory .scorecard { border-top: 2px dashed var(--ink-2); margin-top: 8px; padding-top: 6px; }
 .factory .scorecard .row { flex-wrap: wrap; gap: 2px 8px; }
+
+/* 지난 여행 한 줄 — 여행 사이에 옅은 줄 */
+.factory .trip { padding: 4px 0; border-bottom: 1px solid var(--ink-2); }
+.factory .trip:last-child { border-bottom: 0; }

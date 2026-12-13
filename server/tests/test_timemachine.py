@@ -147,3 +147,27 @@ def test_benchmark_never_reads_past_the_clock():
     shaken.loc[tm.days_of(shaken) > "2024-01-20", ["open", "close"]] *= 3
     assert tm.benchmark_growth(frame, "2024-01-10", "2024-01-20") == \
         tm.benchmark_growth(shaken, "2024-01-10", "2024-01-20")
+
+
+def test_stopping_records_the_trip_and_the_record_survives(monkeypatch):
+    frame = bars("2024-01-01", 31)
+    monkeypatch.setattr(factory_api, "get_provider", lambda key: FakeProvider(frame))
+    client = TestClient(app)
+    # 시계만 돌린 판은 남기지 않는다
+    client.post("/api/factory/tm/start", json={"date": "2024-01-05"})
+    client.post("/api/factory/tm/step", json={"days": 3})
+    assert client.post("/api/factory/tm/stop").json()["history"] == []
+
+    client.post("/api/factory/tm/start", json={"date": "2024-01-10"})
+    client.post("/api/factory/tm/order", json={"provider": "yahoo", "symbol": "AAPL", "side": "buy", "shares": 2})
+    client.post("/api/factory/tm/step", json={"days": 10})
+    trip = client.post("/api/factory/tm/stop").json()["history"][0]
+    assert trip["origin"] == "2024-01-10" and trip["clock"] == "2024-01-20" and trip["days"] == 10
+    assert trip["trades"] == 1 and list(trip["byCurrency"]) == ["USD"]
+    usd = trip["byCurrency"]["USD"]
+    assert usd["name"] == "S&P 500" and usd["benchmark"] == pytest.approx((119 / 109.5 - 1) * 100)
+
+    # 게임 '처음부터' 는 여행 기록을 안 건드린다
+    client.post("/api/factory/reset")
+    assert len(client.get("/api/factory/tm").json()["history"]) == 1
+
