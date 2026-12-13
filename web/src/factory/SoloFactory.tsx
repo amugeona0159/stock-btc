@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { factory, positions as ledger } from "../api";
 import type { FactoryPulse, FactoryQuote, FactoryReplay } from "../types";
 import { closedWords, crateWords, liveWords, qtyWords, queueReplay, takeReplay, useVisible } from "./FactoryApp";
+import { Journal } from "./Journal";
 import { PLATE, SOLO, cell, drawScene, sceneTime, seedOf, type SceneState } from "./scene";
 
 const PULSE_MS = 30_000;
@@ -331,6 +332,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
           <a href="#factory">내 공장 전체 보기 →</a>
         </div>
       )}
+      {variant === "full" && <Journal provider={provider} symbol={symbol} />}
     </div>
   );
 }

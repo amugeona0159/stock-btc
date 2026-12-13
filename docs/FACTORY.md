@@ -313,6 +313,16 @@ web/src/factory/factory.css
 - 확인: `npm run viewcheck`(V8 다시 보기 · V9 그때 보기 · V10 움직임 줄이기) · `npm run idlecheck`(I7 부품 상점) · `pytest test_pulse.py test_idle.py`.
   도색 그림: `screenshots/factory-paint.png`(맥박을 출고/입고로 고정해 찍음).
 
+## 11단계 — 공장 일지
+
+차트 옆 큰 공장 아래 카드. 그날 공장이 한 일을 한 장으로 — 몇 시간 가동, 작업자 평균, 제일 붐빈 때, 입고/출고/비슷 분(추정),
+경광등 켜진 횟수, 그동안 변화. 30분 칸 막대로 시간대별 붐빔(3명 이상 금색). ◀ ▶ 로 지난 장을 넘긴다.
+- **새로 재지 않는다**(`factory/journal.py`): `pulse.replay` 의 분마다 프레임을 모으기만 한다 — 다시 보기와 같은 숫자.
+  `GET /api/factory/journal` 은 다시 보기 캐시를 그대로 쓴다.
+- **끝난 정규장만 남긴다**(`alerts/factory-journal.jsonl`, 지우지 않음, 같은 날 한 번). 장 중이면 "지금까지" 로만 보이고,
+  코인은 장이 없어 남기지 않고 최근 6시간만.
+- 보상이 아니다 — 점수·부품·등급과 무관, 문장은 일어난 일만. 확인: `npm run viewcheck`(V11) · `pytest test_journal.py`.
+
 ## 지킬 것
 
 ### 디자인 (근거: `docs/ANALYSIS.md` 3장)

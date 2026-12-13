@@ -290,6 +290,9 @@ export const factory = {
   build: (id: string) =>
     post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(
       "/api/factory/build", { id }),
+  journal: (provider: string, symbol: string) =>
+    get<import("./types").FactoryJournal>(
+      `/api/factory/journal?provider=${encodeURIComponent(provider)}&symbol=${encodeURIComponent(symbol)}`),
   replay: (provider: string, symbol: string) =>
     get<import("./types").FactoryReplay>(
       `/api/factory/replay?provider=${encodeURIComponent(provider)}&symbol=${encodeURIComponent(symbol)}`),

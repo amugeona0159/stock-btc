@@ -225,6 +225,27 @@ async def factory_replay(provider: str, symbol: str) -> dict:
     return body
 
 
+@router.get("/journal")
+async def factory_journal(provider: str, symbol: str) -> dict:
+    """공장 일지 — 마지막 장(코인은 최근 6시간) 한 장 + 남겨 둔 지난 장들. 다시 보기와 같은 프레임을 모은다."""
+    from ..core.timeframe import SESSION_START
+    from ..factory import journal
+
+    market = _market(provider)
+    zone = SESSION_START[market][0] if market in SESSION_START else None
+    rep = await factory_replay(provider, symbol)
+    page = journal.summarize(rep, zone)
+    done = False
+    if page and page["day"]:
+        # 끝난 장만 남긴다 — 오늘 장이 아직 열려 있으면 '지금까지' 로만 보여 준다.
+        today = pd.Timestamp(_now_ms(), unit="ms", tz="UTC").tz_convert(zone).date().isoformat()
+        done = page["day"] != today or not market_open(market or "", _now_ms())
+        if done:
+            journal.keep(provider, symbol, page)
+    return {"provider": provider, "symbol": symbol, "latest": page, "done": done,
+            "past": journal.past(provider, symbol)}
+
+
 # ── 방치형 정산(`factory/idle.py`) ──────────────────────────────────────────
 IDLE_TTL = 60.0               # 같은 종목 5분봉은 1분에 한 번만 받는다
 IDLE_MAX_BARS = 700           # 이틀(576봉) + 평소를 잴 앞 구간

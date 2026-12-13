@@ -816,7 +816,7 @@
 - **방치형 부품**(`factory/idle.py`, 설계 `docs/PLAN-IDLE.md`)에 가격·평단·손익·매매 횟수를 넣지 말 것 — "더 크게·더 자주 걸어라" 가 된다.
   부품은 돈이 아니라 `.coin` 이 아닌 `.parts` 칸이다. 부품으로 사는 것(`game.PERKS`)은 **모습만** 바꾼다. 고치면 `npm run idlecheck`.
 - **차트 화면의 [차트][공장][미니]**(`SoloFactory`)는 차트를 숨길 뿐 끄지 않는다 — 언마운트하면 실시간 연결·확대가 날아간다.
-  정산 결과 같은 "한 번뿐인" 응답은 컴포넌트가 내려가도 잃지 않게 한다(`announceAway`). 고치면 `npm run viewcheck`.
+  공장 일지(`factory/journal.py`)는 다시 보기 프레임을 모으기만 한다 — 규칙을 따로 만들지 말 것. 정산 결과 같은 "한 번뿐인" 응답은 컴포넌트가 내려가도 잃지 않게 한다(`announceAway`). 고치면 `npm run viewcheck`.
 - **탭이 안 보이면 묻지 않는다**(`useVisible`). 새 주기 요청을 만들면 거기에도 건다 — `webcheck` W7 이 숨긴 동안 요청 0 을 잰다.
   서버 오류 글을 화면에 그대로 내지 않는다(끊김 띠 `.offline` 하나).
 - 라인은 **가진 만큼만** 그린다(빈 라인에 작업자를 세우지 말 것). 수량은 `scene.crates` 한 곳 — 그림과 문장이 같은 단위를 말한다.
@@ -951,7 +951,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 549개
+.venv/Scripts/python -m pytest server/tests -q      # 631개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지
@@ -962,7 +962,7 @@ cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인�
 cd web; npm run gamecheck  # 투자 공장 평가표 19개 × 데스크톱·폰 (docs/FACTORY-SCORECARD.md)
 cd web; npm run livecheck  # 살아있는 공장 L1~L9
 cd web; npm run idlecheck  # 방치형 I1~I7 (I7 부품 상점)
-cd web; npm run viewcheck  # 차트 옆 공장 V1~V10 (V8 다시 보기 · V9 그때 보기 · V10 움직임 줄이기)
+cd web; npm run viewcheck  # 차트 옆 공장 V1~V11 (V8 다시 보기 · V9 그때 보기 · V10 움직임 줄이기 · V11 공장 일지)
 cd web; npm run webcheck   # 웹 완성 W2~W8 (W1 = BROWSER=firefox|webkit npm run gamecheck)
 ```
 

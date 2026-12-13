@@ -72,6 +72,17 @@ try {
     const words = await page.locator(".solo-words").innerText();
     return [t.includes(chartName) && /작업자|셔터|1분봉/.test(words), `차트 "${chartName}" · 공장 명판 "${t}"`];
   });
+  // V11 — 공장 일지: 시간대별 막대 + 일어난 일 문장(코인은 최근 6시간). 명령형 없음
+  await check("V11", async () => {
+    const j = page.locator(".solo-full .journal");
+    await j.locator(".journal-bars").waitFor({ timeout: 30000 });
+    const bars = await j.locator(".journal-bars > span").count();
+    const head = await j.locator("h3").innerText();
+    const text = await j.locator("p").first().innerText();
+    const bossy = /(사세요|파세요|하세요|해라|하라)/.test(text);
+    return [bars >= 6 && /가동/.test(text) && /추정/.test(text) && !bossy && /최근 6시간|장/.test(head),
+      `${head} · 막대 ${bars}칸 · "${text.slice(0, 40)}…"`];
+  });
   await check("V4", async () => {
     // 차트로 들어오는 체결마다 ▲/▼ — 비트코인은 몇 초면 값이 바뀐다
     let seen = 0;

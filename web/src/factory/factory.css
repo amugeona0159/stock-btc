@@ -355,3 +355,17 @@
 .factory .perk-shop .perk[data-owned="true"] > span:first-child::before { content: "✓ "; color: #2f6a45; }
 .factory .perk-shop button { font-variant-numeric: tabular-nums; min-width: 64px; }
 .factory .away-line .away-watch { font: 11px Galmuri11, sans-serif; padding: 0 6px; margin-left: 4px; }
+
+/* 공장 일지 */
+.factory.solo .journal { width: min(100%, 624px); }
+.factory .journal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.factory .journal-nav { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.factory .journal-nav button { font: 11px Galmuri11, sans-serif; padding: 1px 8px; }
+.factory .journal-bars { display: flex; align-items: flex-end; gap: 3px; height: 64px; margin: 6px 0 18px; }
+.factory .journal-bars > span { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; min-width: 0; }
+.factory .journal-bars i { display: block; background: var(--wood-2); border-top: 2px solid var(--ink); }
+.factory .journal-bars i[data-busy="true"] { background: var(--gold); }
+.factory .journal-bars b { position: absolute; top: 100%; left: 0; font: 9px Galmuri11, sans-serif; color: var(--ink-2); font-weight: normal; white-space: nowrap; }
+.factory .journal-bars > span:nth-child(even) b { visibility: hidden; }
+.factory .journal p { color: var(--ink); line-height: 1.6; }
+.factory .journal p.dim { color: var(--ink-2); }

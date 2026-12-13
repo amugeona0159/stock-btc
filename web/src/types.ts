@@ -796,6 +796,14 @@ export interface ReplayFrame {
   at: number; price: number; workers: number; flow: "in" | "out" | "even";
   change15: number | null; alarm: boolean; rvol: number | null;
 }
+/** 공장 일지 한 장(`factory/journal.py`) — 다시 보기 프레임을 모은 것. 보상이 아니다. */
+export interface JournalPage {
+  day: string | null; session: "session" | "recent" | null; from: number; to: number; minutes: number;
+  avgWorkers: number; busiest: { at: number; workers: number };
+  inMinutes: number; outMinutes: number; evenMinutes: number; alarms: number; change: number | null;
+  buckets: Array<{ at: number; workers: number }>;
+}
+export interface FactoryJournal { latest: JournalPage | null; done: boolean; past: JournalPage[] }
 export interface FactoryReplay {
   provider: string; symbol: string; frames: ReplayFrame[]; from: number | null; to: number | null;
   /** session = 주식의 마지막 정규장 하루, recent = 24시간 시장의 최근 6시간 */
