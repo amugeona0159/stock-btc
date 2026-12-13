@@ -336,7 +336,10 @@
 - 도구 조사(`docs/RESEARCH-TOOLS.md`): 클로드 스킬 쇼츠에서 출발해 가이드 다섯 편을 읽고, Vercel 화면 가이드라인으로
   공장 화면을 점검해 세 군데 고쳤어요(아이콘 버튼 이름 · 숫자 폭 고정 · 폰 두 번 누름 확대).
 
-그림: `screenshots/replay-kr.png` · `factory-perks.png` · `factory-perks-scene.png`.
+- **그때 보기**: "자리 비운 사이" 보고서의 "제일 붐빈 때" 옆 ▶ 를 누르면, 그 종목의 그 시각 조금 앞부터 다시 틀어 줘요.
+- **움직임 줄이기**: 기기에서 '동작 줄이기'를 켜 두면 공장이 천천히, 한 칸씩 움직여요(멈추지는 않아요 — 작업자 수가 곧 정보라서).
+
+그림: `screenshots/replay-kr.png` · `factory-perks.png` · `factory-perks-scene.png`. · `factory-paint.png`.
 
 ## 다음에 해 볼 만한 것
 

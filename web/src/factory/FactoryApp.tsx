@@ -8,7 +8,7 @@ import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
 import { MAP_SIZE, drawMap, moveOf, spotsOf, weatherOf, type MapRegion } from "./map";
-import { LANDSCAPE, MAX_LINES, landscapeLayout, PLATE, capacity, cell, crates, drawScene, portraitLayout, seedOf, slots, type Layout, type SceneState } from "./scene";
+import { LANDSCAPE, MAX_LINES, landscapeLayout, PLATE, capacity, cell, crates, drawScene, portraitLayout, sceneTime, seedOf, slots, type Layout, type SceneState } from "./scene";
 import "./factory.css";
 
 type Mode = "real" | "game" | "time";
@@ -417,7 +417,7 @@ export default function FactoryApp() {
     let frame = 0;
     const start = performance.now();
     const tick = () => {
-      const t = (performance.now() - start) / 1000;
+      const t = sceneTime((performance.now() - start) / 1000);
       if (viewRef.current === "map") drawMap(ctx, mapRef.current, t, layoutRef.current.portrait);
       else drawScene(ctx, sceneRef.current, t);
       frame = requestAnimationFrame(tick);
@@ -721,6 +721,22 @@ export default function FactoryApp() {
 
 /** 자리 비운 사이 — 통화마다 한 줄. **통화를 더하지 않는다.** 문장이 먼저, 숫자는 괄호 안. */
 /** 자리 비운 사이 공장이 만든 것 — 실제 5분봉에서 센 것. **손익은 여기 안 쓴다**(그건 위 Welcome 과 라인 탭). */
+/** 다시 보기 예약 — 미니의 ▶ 나 보고서의 "그때 보기" 가 걸고, 큰 공장이 그 종목을 열 때 꺼낸다.
+ *  종목이 없으면 아무 종목이나(미니는 이미 그 종목 위에 있다). 한 번 꺼내면 사라진다. */
+let pendingReplay: { provider?: string; symbol?: string; at?: number } | null = null;
+export function queueReplay(p: { provider?: string; symbol?: string; at?: number }) { pendingReplay = p; }
+export function takeReplay(provider: string, symbol: string): { at?: number } | null {
+  const p = pendingReplay;
+  if (!p || (p.provider && (p.provider !== provider || p.symbol !== symbol))) return null;
+  pendingReplay = null;
+  return p;
+}
+function watchThen(l: SettleLine) {
+  queueReplay({ provider: l.provider, symbol: l.symbol, at: l.busiest!.at });
+  localStorage.setItem("chart.screen", "factory");
+  window.location.hash = `#chart?provider=${encodeURIComponent(l.provider)}&symbol=${encodeURIComponent(l.symbol)}`;
+}
+
 function AwayReport({ report, onClose, onGrow }: { report: SettleReport; onClose: () => void; onGrow: () => void }) {
   const lines = report.lines.filter((l) => !l.error && (l.to ?? 0) > (l.from ?? 0));
   const longest = Math.max(0, ...lines.map((l) => (l.to! - l.from!) / 60_000));
@@ -729,7 +745,10 @@ function AwayReport({ report, onClose, onGrow }: { report: SettleReport; onClose
     <div className="card welcome away" role="status">
       <h3>자리 비운 사이 공장이 만든 것 ({span(longest)})</h3>
       <p><b>⚙ +{Math.floor(report.gained).toLocaleString("ko-KR")}</b> <span className="dim">부품</span></p>
-      {lines.map((l) => <p key={`${l.provider}:${l.symbol}`} className="away-line">{awayWords(l)}</p>)}
+      {lines.map((l) => (
+        <p key={`${l.provider}:${l.symbol}`} className="away-line">{awayWords(l)}
+          {l.busiest && <> <button className="away-watch" onClick={() => watchThen(l)}>▶ 그때 보기</button></>}</p>
+      ))}
       {dropped > 0 && (
         <p className="note-ish">창고가 {report.capHours}시간에서 찼다 — 넘친 {span(dropped)}은 못 담았다.{" "}
           <button className="link" onClick={onGrow}>창고 넓히기</button></p>

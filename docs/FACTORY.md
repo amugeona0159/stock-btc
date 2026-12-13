@@ -306,7 +306,12 @@ web/src/factory/factory.css
 - **부품 상점**(`POST /api/factory/perk`, `game.PERKS`): 금빛 안전모 ⚙60 · 라인 등불 ⚙200 · 트럭 도색 ⚙500.
   **모습만 바뀐다** — 현금·등급(`decor_value`)·장부에 안 닿고, 차트 옆 공장에도 같이 보인다.
   창고 넓히기와 함께 정산과 **같은 잠금** 안에서 지갑을 고친다(동시에 돌면 한쪽 저장이 다른 쪽을 덮는다).
-- 확인: `npm run viewcheck`(V8 다시 보기) · `npm run idlecheck`(I7 부품 상점) · `pytest test_pulse.py test_idle.py`.
+- **그때 보기**: 자리 비운 사이 보고서의 "제일 붐빈 때" 옆 ▶ → 차트 옆 공장이 그 종목을 그 시각 10분 앞부터 튼다.
+  받은 1분봉 구간 밖이면 처음부터 틀고 **그렇다고 말한다**. 예약(`queueReplay`/`takeReplay`)은 종목이 맞을 때만 꺼낸다 —
+  차트가 해시의 종목으로 바뀌기 전에 꺼내면 엉뚱한 종목을 튼다.
+- **움직임 줄이기**: 그림 시계(`scene.sceneTime`)가 4분의 1 속도로 0.5초마다 한 칸. 끄지 않는다 — 작업자·입고/출고가 곧 정보다.
+- 확인: `npm run viewcheck`(V8 다시 보기 · V9 그때 보기 · V10 움직임 줄이기) · `npm run idlecheck`(I7 부품 상점) · `pytest test_pulse.py test_idle.py`.
+  도색 그림: `screenshots/factory-paint.png`(맥박을 출고/입고로 고정해 찍음).
 
 ## 지킬 것
 

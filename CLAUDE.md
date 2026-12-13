@@ -962,7 +962,7 @@ cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인�
 cd web; npm run gamecheck  # 투자 공장 평가표 19개 × 데스크톱·폰 (docs/FACTORY-SCORECARD.md)
 cd web; npm run livecheck  # 살아있는 공장 L1~L9
 cd web; npm run idlecheck  # 방치형 I1~I7 (I7 부품 상점)
-cd web; npm run viewcheck  # 차트 옆 공장 V1~V8 (V8 지난 장 다시 보기)
+cd web; npm run viewcheck  # 차트 옆 공장 V1~V10 (V8 다시 보기 · V9 그때 보기 · V10 움직임 줄이기)
 cd web; npm run webcheck   # 웹 완성 W2~W8 (W1 = BROWSER=firefox|webkit npm run gamecheck)
 ```
 

@@ -602,3 +602,10 @@ export function drawScene(ctx: CanvasRenderingContext2D, state: SceneState, t: n
   slots(state.currencies.length, L).forEach((s, i) =>
     vault(ctx, s.vault, state.cashRatio[state.currencies[i]] ?? null));
 }
+
+/** 그림 시계. '움직임 줄이기'면 4분의 1 속도로, 0.5초마다 한 칸씩만 간다 — 끄지 않는 이유는
+ *  작업자 수·입고/출고가 곧 장의 상태라서다(멈추면 정보가 사라진다). 설정을 바꾸면 바로 따른다. */
+const REDUCE = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+export function sceneTime(seconds: number): number {
+  return REDUCE?.matches ? Math.floor(seconds * 2) / 8 : seconds;
+}

@@ -7,8 +7,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { factory, positions as ledger } from "../api";
 import type { FactoryPulse, FactoryQuote, FactoryReplay } from "../types";
-import { closedWords, crateWords, liveWords, qtyWords, useVisible } from "./FactoryApp";
-import { PLATE, SOLO, cell, drawScene, seedOf, type SceneState } from "./scene";
+import { closedWords, crateWords, liveWords, qtyWords, queueReplay, takeReplay, useVisible } from "./FactoryApp";
+import { PLATE, SOLO, cell, drawScene, sceneTime, seedOf, type SceneState } from "./scene";
 
 const PULSE_MS = 30_000;
 const QUOTE_MS = 20_000;
@@ -20,7 +20,6 @@ const POP_GAP_MS = 250;
  *  (정산은 서버에서 이미 끝나서, 여기서 잃으면 다시 못 본다. 평가표 V5 가 잡았다.) */
 let pendingAway: string | null = null;
 /** 미니의 「▶」 → 큰 공장으로 가서 바로 다시 보기. 컴포넌트가 바뀌므로 모듈에 잠깐 들고 간다. */
-let pendingReplay = false;
 /** 다시 보기 속도 — 1배는 1분을 0.25초에(정규장 390분 ≈ 100초). */
 const REPLAY_STEP_MS = 250;
 const SPEEDS = [1, 4, 16];
@@ -131,20 +130,26 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
   // 지난 장 다시 보기 — 분마다 그때의 공장. 도는 동안은 실시간 대신 그 분이 그림을 맡는다.
   const [replay, setReplay] = useState<{ data: FactoryReplay; i: number; speed: number; playing: boolean } | null>(null);
   const [replayNote, setReplayNote] = useState<string | null>(null);
-  const startReplay = async () => {
+  const startReplay = async (at?: number) => {
     setReplayNote("지난 1분봉을 받는 중…");
     try {
       const data = await factory.replay(provider, symbol);
-      if (!data.frames.length) { setReplayNote("다시 틀 봉이 없다."); return; }
-      setReplayNote(null);
-      setReplay({ data, i: 0, speed: 4, playing: true });
+      const f = data.frames;
+      if (!f.length) { setReplayNote("다시 틀 봉이 없다."); return; }
+      // 보고서의 "제일 붐빈 때" 에서 왔으면 그 10분 앞부터. 받은 구간 밖이면 처음부터 틀고 그렇다고 말한다.
+      const k = at === undefined ? 0 : f.findIndex((x) => x.at >= at);
+      const inside = at === undefined || (k >= 0 && at >= f[0].at);
+      setReplayNote(inside ? null : `${clock(at!)} 은 다시 볼 수 있는 구간(${clock(f[0].at)}~${clock(f[f.length - 1].at)}) 밖이라 처음부터 튼다.`);
+      setReplay({ data, i: inside ? Math.max(0, k - 10) : 0, speed: 4, playing: true });
     } catch { setReplayNote("1분봉을 못 받았다 — 잠시 뒤 다시."); }
   };
-  useEffect(() => { setReplay(null); setReplayNote(null); }, [provider, symbol]);
   useEffect(() => {
-    if (variant === "full" && pendingReplay) { pendingReplay = false; void startReplay(); }
+    setReplay(null); setReplayNote(null);
+    // 예약은 그 종목이 맞을 때만 꺼낸다 — 차트가 해시의 종목으로 바뀌기 전에 꺼내면 엉뚱한 종목을 튼다.
+    const want = variant === "full" ? takeReplay(provider, symbol) : null;
+    if (want) void startReplay(want.at);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [provider, symbol]);
   const playing = replay?.playing ?? false;
   const speed = replay?.speed ?? 1;
   useEffect(() => {
@@ -231,7 +236,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
     let raf = 0;
     const start = performance.now();
     const loop = (now: number) => {
-      drawScene(ctx, sceneRef.current, (now - start) / 1000);
+      drawScene(ctx, sceneRef.current, sceneTime((now - start) / 1000));
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -264,7 +269,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
           <button onClick={() => setFolded((v) => !v)} aria-expanded={!folded} title={folded ? "공장 펼치기" : "한 줄로 접기"}>
             {folded ? "▴" : "▾"}</button>
           {onBig && pulse && !pulse.open && (
-            <button onClick={() => { pendingReplay = true; onBig(); }} title="지난 장을 큰 공장에서 다시 보기" aria-label="지난 장 다시 보기">▶</button>
+            <button onClick={() => { queueReplay({ provider, symbol }); onBig(); }} title="지난 장을 큰 공장에서 다시 보기" aria-label="지난 장 다시 보기">▶</button>
           )}
           {onBig && <button onClick={onBig} title="공장 화면으로 크게">크게</button>}
           {onClose && <button onClick={onClose} aria-label="미니 공장 닫기">×</button>}

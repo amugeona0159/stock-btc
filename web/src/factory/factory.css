@@ -354,3 +354,4 @@
 .factory .perk-shop .perk[data-owned="true"] > span:first-child { color: var(--ink); font-weight: bold; }
 .factory .perk-shop .perk[data-owned="true"] > span:first-child::before { content: "✓ "; color: #2f6a45; }
 .factory .perk-shop button { font-variant-numeric: tabular-nums; min-width: 64px; }
+.factory .away-line .away-watch { font: 11px Galmuri11, sans-serif; padding: 0 6px; margin-left: 4px; }

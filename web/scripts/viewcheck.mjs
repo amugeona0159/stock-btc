@@ -137,6 +137,59 @@ try {
     await ctx.close();
     return [p1 !== p2, `공장 화면 동안 현재가 ${p1} → ${p2}`];
   });
+  // V9 — 공장 화면 "자리 비운 사이" 보고서의 ▶ 그때 보기 → 차트 옆 공장이 그 종목을 그 시각 근처부터 다시 튼다
+  await check("V9", async () => {
+    const w = JSON.parse(fs.readFileSync(FILE, "utf8"));
+    w.holdings.forEach((h) => { h.settled = Date.now() - 2 * 3600_000; });
+    fs.writeFileSync(FILE, JSON.stringify(w));
+    const ctx = await browser.newContext({ viewport: { width: 1600, height: 950 } });
+    const page = await ctx.newPage();
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("factory.guided", "1"); localStorage.setItem("factory.mode", "game");
+      localStorage.setItem("factory.view", "factory"); localStorage.setItem("chart.screen", "chart");
+    });
+    await page.goto(PAGE + "#factory", { waitUntil: "domcontentloaded", timeout: 120000 });
+    const btn = page.locator(".away-watch").first();
+    await btn.waitFor({ timeout: 40000 });
+    const line = await page.locator(".away-line").first().innerText();
+    const busy = line.match(/제일 붐빈 때 (\d\d):(\d\d)/);
+    await btn.click();
+    const clock = page.locator(".replay-bar .replay-clock");
+    await clock.waitFor({ timeout: 30000 });
+    const t = await clock.innerText();
+    // 차트 화면은 해시를 읽고 지운다(App 의 딥링크) — 주소 대신 '큰 공장의 명판이 그 종목' 으로 본다
+    const name = line.split(" — ")[0].trim();
+    await page.waitForFunction((n) => document.querySelector(".solo-full .lab.line .name")?.textContent?.includes(n), name, { timeout: 15000 }).catch(() => {});
+    const plate = await page.locator(".solo-full .lab.line .name").innerText();
+    const out = await page.locator(".solo-words p", { hasText: "구간(" }).count();
+    await ctx.close();
+    const [, h, m] = t.match(/(\d\d):(\d\d)$/) ?? [];
+    const gap = busy && h ? (+h * 60 + +m) - (+busy[1] * 60 + +busy[2]) : NaN;
+    return [plate.includes(name) && out === 0 && gap >= -11 && gap <= 20,
+      `보고서 "${name} ${busy?.[0]}" → 명판 "${plate}" · 다시 보기 ${t} (차이 ${gap}분) · 범위 밖 안내 ${out}`];
+  });
+  // V10 — '움직임 줄이기' 면 그림이 0.5초에 한 칸, 보통이면 매 프레임 움직인다(끄지는 않는다)
+  await check("V10", async () => {
+    const frames = async (reducedMotion) => {
+      const ctx = await browser.newContext({ viewport: { width: 1600, height: 950 }, reducedMotion });
+      const page = await ctx.newPage();
+      await page.addInitScript(() => { localStorage.setItem("chart.screen", "factory"); localStorage.setItem("chart.mini", "0"); });
+      await page.goto(PAGE, { waitUntil: "domcontentloaded", timeout: 120000 });
+      await page.locator(".solo-full canvas").waitFor({ timeout: 30000 });
+      await page.waitForTimeout(3000);
+      const seen = new Set();
+      for (let k = 0; k < 5; k++) {
+        seen.add(await page.evaluate(() => document.querySelector(".solo-full canvas").toDataURL().slice(-200)));
+        await page.waitForTimeout(90);
+      }
+      await ctx.close();
+      return seen.size;
+    };
+    const slow = await frames("reduce"), normal = await frames("no-preference");
+    return [slow <= 2 && normal >= 4, `0.4초 동안 다른 그림 수 — 움직임 줄이기 ${slow} · 보통 ${normal}`];
+  });
 } finally {
   await browser.close();
   restore();
