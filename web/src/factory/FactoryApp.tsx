@@ -8,7 +8,7 @@ import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
 import { MAP_SIZE, drawMap, moveOf, spotsOf, weatherOf, type MapRegion } from "./map";
-import { LANDSCAPE, MAX_LINES, PLATE, capacity, cell, drawScene, portraitLayout, seedOf, slots, type Layout, type SceneState } from "./scene";
+import { LANDSCAPE, MAX_LINES, landscapeLayout, PLATE, capacity, cell, crates, drawScene, portraitLayout, seedOf, slots, type Layout, type SceneState } from "./scene";
 import "./factory.css";
 
 type Mode = "real" | "game" | "time";
@@ -77,6 +77,10 @@ function labelOf(q: FactoryQuote | null, symbol: string, name?: string | null) {
 }
 
 /** 화면 좌표(논리 좌표, 배치 `L`)를 백분율로. 그림과 글자가 같은 좌표계를 쓴다. */
+/** 칸 안 좌표(칸 배율 1 기준) → 화면 위치. 2배 칸이면 자리·크기가 같이 두 배가 된다. */
+function inCell(L: Layout, c: { x: number; y: number; k: number }, dx: number, dy: number, w?: number, h?: number) {
+  return at(L, c.x + dx * c.k, c.y + dy * c.k, w && w * c.k, h && h * c.k);
+}
 function at(L: Layout, x: number, y: number, w?: number, h?: number) {
   const { W, H } = L;
   return {
@@ -252,7 +256,7 @@ export default function FactoryApp() {
   // 지도도 세로 폰에서는 세로 한 장(섬을 위아래로 쌓는다). 글자 좌표는 W·H 만 쓴다.
   const L: Layout = view === "map"
     ? (portrait ? { ...LANDSCAPE, ...MAP_SIZE.portrait, portrait: true } : LANDSCAPE)
-    : portrait ? portraitLayout(shown.length) : LANDSCAPE;
+    : portrait ? portraitLayout(shown.length, play !== null) : landscapeLayout(shown.length + (play ? 1 : 0));
 
   const mapRegions: MapRegion[] = regions.map((r) => {
     const mine = lines.filter((l) => r.market && l.market === r.market);
@@ -305,6 +309,7 @@ export default function FactoryApp() {
     layout: L,
     lines: shown.map((l) => ({
       seed: seedOf(key(l)),
+      shares: l.shares,
       changePct: l.changePct,
       spark: l.quote?.spark ?? [],
       alert: l.ledgerAlert || (l.changePct !== null && l.changePct <= -5),
@@ -316,6 +321,7 @@ export default function FactoryApp() {
     cashRatio: Object.fromEntries(boards.map((b) => [b.cur,
       b.cash === null || b.total <= 0 ? null : b.cash / b.total])),
     currencies: shownCur,
+    spare: play !== null,
   };
   const sceneRef = useRef(scene);
   const layoutRef = useRef(L);
@@ -524,8 +530,8 @@ export default function FactoryApp() {
           {view === "factory" && shown.map((l, i) => {
             const c = cell(i, L);
             return (
-              <button key={key(l)} className="lab line" data-selected={selected === key(l)}
-                      style={at(L, c.x + PLATE.dx + 3, c.y + PLATE.dy, PLATE.w - 7, PLATE.h - 1)}
+              <button key={key(l)} className="lab line" data-selected={selected === key(l)} data-zoom={c.k}
+                      style={inCell(L, c, PLATE.dx + 3, PLATE.dy, PLATE.w - 7, PLATE.h - 1)}
                       onClick={(e) => { e.stopPropagation(); pickLine(l, e.currentTarget); }} title="이 라인 열기">
                 {/* 두 줄만. 세 줄이면 아래 기계와 작업자를 가린다. */}
                 <span className="head">
@@ -533,6 +539,7 @@ export default function FactoryApp() {
                   <span className="dim">{today} <i className={tone(l.changePct)}>{pct(l.changePct)}</i></span>
                 </span>
                 <span>
+                  <b className="qty">{qtyWords(l)}</b>{" · "}
                   {l.value === null ? (l.quote?.error ? "시세 없음" : "…") : money(l.value, l.currency, true)}{" "}
                   <i className={tone(l.pnlPct)}>{pct(l.pnlPct)}</i>
                 </span>
@@ -544,30 +551,26 @@ export default function FactoryApp() {
             const fresh = latestOf(l) > (seen[key(l)] ?? 0);
             return [
               ev.length > 0 && (
-                <button key={`bang-${key(l)}`} className="lab bang" data-fresh={fresh}
-                        style={at(L, c.x + 117, c.y + 2, 12, 15)}
+                <button key={`bang-${key(l)}`} className="lab bang" data-fresh={fresh} data-zoom={c.k}
+                        style={inCell(L, c, 117, 2, 12, 15)}
                         aria-label={`${l.label} 소식 ${ev.length}건`} title={`소식 ${ev.length}건`}
                         onClick={(e) => { e.stopPropagation(); pickLine(l, e.currentTarget); }}>!</button>
               ),
               l.live && !l.live.open && (
-                <span key={`shut-${key(l)}`} className="lab shut" style={at(L, c.x + 8, c.y + 25, 128)}>
+                <span key={`shut-${key(l)}`} className="lab shut" data-zoom={c.k} style={inCell(L, c, 8, 25, 128)}>
                   휴무 · {closedWords(l.live.nextOpen).replace("장이 닫혀 있다 · ", "")}
                 </span>
               ),
             ];
           })}
-          {view === "factory" && Array.from({ length: capacity(L) - shown.length }, (_, j) => {
-            const c = cell(shown.length + j, L);
-            const style = at(L, c.x + PLATE.dx + 3, c.y + PLATE.dy + 4, PLATE.w - 6);
-            // 첫 빈 라인은 「사기」 탭으로 가는 문이다(게임 판일 때만 — 실제 보유는 여기서 안 산다).
-            return j === 0 && play ? (
-              <button key="empty-0" className="lab line empty" style={style} onClick={() => goTab("buy")}>
-                빈 라인 — 눌러서 종목 사기
-              </button>
-            ) : (
-              <span key={`empty-${j}`} className="lab empty" style={style}>빈 라인</span>
+          {/* 빈 칸은 그리지 않는다 — 가진 만큼만 돈다. 게임 판이면 다음 칸 하나가 "공사 예정 부지"(사기로 가는 문). */}
+          {view === "factory" && play && shown.length < capacity(L) && (() => {
+            const c = cell(shown.length, L);
+            return (
+              <button key="empty-0" className="lab line empty" data-zoom={c.k} style={inCell(L, c, 8, 26, 128)}
+                      onClick={() => goTab("buy")}>+ 새 라인 — 눌러서 종목 사기</button>
             );
-          })}
+          })()}
           {view === "factory" && stored > 0 && <span className="lab dim" style={at(L, 230, 255)}>창고 {stored}종목</span>}
 
           {view === "factory" && shownBoards.map((b, i) => (
@@ -730,6 +733,7 @@ function RealPanel({ lines, selected, onSelect, onChart }: {
               <span>{l.label}</span>
               <i className={tone(l.pnlPct)}>{pct(l.pnlPct)}</i>
             </button>
+            {open && <Stock l={l} />}
             {open && <LiveInfo l={l} />}
             {open && <div className="acts"><button onClick={() => onChart(l)}>차트로</button></div>}
           </div>
@@ -921,9 +925,10 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, tab, selected
                 <i className={tone(l.pnlPct)}>{pct(l.pnlPct)}</i>
               </button>
               <div className="row dim">
-                <span>{Math.round(l.shares * 1e4) / 1e4}주 · 평단 {formatPrice(l.cost, pricePrecision(l.quote?.spark ?? [l.cost]))}</span>
+                <span>{qtyWords(l)} · 평단 {formatPrice(l.cost, pricePrecision(l.quote?.spark ?? [l.cost]))}</span>
                 {l.value !== null && <span>{money(l.value, l.currency, true)}</span>}
               </div>
+              {open && <Stock l={l} />}
               {open && <LiveInfo l={l} />}
               {open && (
                 <div className="acts">
@@ -986,6 +991,24 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, tab, selected
 const WEEKDAYS = "일월화수목금토";
 
 /** 장이 닫혔을 때 한 줄. 시각은 이 PC 의 시간대로 적는다. */
+/** 수량 — 주식은 "주", 코인은 "개". 소수는 넷째 자리까지. */
+function qtyWords(l: { shares: number; market: string | null }): string {
+  const n = Math.round(l.shares * 1e4) / 1e4;
+  return `${n.toLocaleString("ko-KR", { maximumFractionDigits: 4 })}${l.market === "crypto" ? "개" : "주"}`;
+}
+/** 창고 상자 읽는 법 — 그림(`scene.crates`)과 같은 함수로 센다. */
+export function crateWords(l: { shares: number; market: string | null }): string {
+  const { unit, full, part } = crates(l.shares);
+  const u = `${unit.toLocaleString("ko-KR")}${l.market === "crypto" ? "개" : "주"}`;
+  const bits: string[] = [];
+  if (full > 0) bits.push(`꽉 찬 상자 ${full}개`);
+  if (part > 0) bits.push(`${part < 0.01 ? "1%도 안 찬" : `${Math.round(part * 100)}% 찬`} 상자 1개`);
+  return `창고에 ${bits.join(" + ") || "상자 없음"} (상자 하나 = ${u})`;
+}
+function Stock({ l }: { l: Line }) {
+  return <p className="stock"><b>{qtyWords(l)}</b> 보유 — {crateWords(l)}</p>;
+}
+
 /** 라인의 '지금' 을 문장으로. **명령하지 않는다** — 일어난 일만 적는다(사라/팔라 없음). */
 export function liveWords(p: FactoryPulse): string[] {
   if (p.error) return ["1분봉을 못 받았다 — 공장은 지난 그림 그대로다."];

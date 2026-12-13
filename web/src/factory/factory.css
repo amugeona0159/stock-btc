@@ -173,7 +173,7 @@
 
 /* 무대 위 고른 명판 · 첫 빈 라인 문 */
 .lab.line[data-selected="true"] .name { color: var(--gold); }
-.stage .lab.line.empty { color: var(--wood-3); }
+.stage .lab.line.empty { color: var(--ink); }
 .stage .lab.line.empty:hover { color: var(--gold); }
 
 /* 폰 — 헤더와 무대 버튼이 화면의 절반을 먹고 있었다(헤더 세 줄 + 지역 두 줄).
@@ -275,3 +275,9 @@
 .factory .live .small { font-size: 11px; }
 .factory .events { list-style: none; margin: 6px 0; padding: 0; }
 .factory .events li { display: flex; flex-direction: column; padding: 4px 0; border-top: 1px dashed var(--wood-3); }
+/* 수량 — 명판 둘째 줄 맨 앞. 라인 펼침의 창고 설명. */
+.lab.line .qty { font-weight: normal; color: var(--gold); }
+.factory .stock { margin: 4px 0; }
+/* 2배 칸(라인 하나·둘) — 글자도 한 단계 크게. 갈무리 정수배(11 → 14). */
+.stage[data-scale="2"] .lab[data-zoom="2"] { font: 14px Galmuri14, sans-serif; line-height: 22px; }
+.lab.bang[data-zoom="2"] { font-size: 14px; }

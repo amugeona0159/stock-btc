@@ -34,7 +34,7 @@ const check = async (id, fn) => {
 
 const browser = await chromium.launch();
 /** `shape(pulse, i)` 로 i 번째 라인의 맥박을 바꿔 준다. */
-const open = async (shape, { fresh = true } = {}) => {
+const open = async (shape, { fresh = true, lines = 8 } = {}) => {
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 950 } });
   const page = await ctx.newPage();
   const errors = [];
@@ -53,7 +53,7 @@ const open = async (shape, { fresh = true } = {}) => {
   });
   await page.goto(PAGE, { waitUntil: "domcontentloaded", timeout: 120000 });
   await page.waitForSelector(".stage canvas", { timeout: 60000 });
-  await page.waitForFunction(() => document.querySelectorAll(".lab.line:not(.empty)").length >= 8, null, { timeout: 30000 });
+  await page.waitForFunction((n) => document.querySelectorAll(".lab.line:not(.empty)").length >= n, lines, { timeout: 30000 });
   await page.waitForTimeout(2500);
   return { ctx, page, errors };
 };
@@ -67,6 +67,30 @@ const liveOf = async (page, which) => {
 
 try {
   await post("/api/factory/tm/stop").catch(() => {});
+  // L8·L9 — 하나 가지면 라인 하나(크게), 수량은 명판 숫자 + 창고 상자
+  await post("/api/factory/reset");
+  await post("/api/factory/trade", { provider: "upbit", symbol: "KRW-XRP", side: "buy", shares: 37 });
+  {
+    const { ctx, page } = await open(null, { lines: 1 });
+    await check("L8", async () => {
+      const plates = await page.locator(".stage .lab.line:not(.empty):not(.region)").count();
+      const doors = await page.locator(".stage .lab.line.empty").count();
+      const idle = await page.locator(".stage span.lab.empty").count();
+      const big = await page.locator(".stage .lab.line[data-zoom='2']:not(.empty)").count();
+      return [plates === 1 && doors === 1 && idle === 0 && big === 1,
+        `라인 ${plates} · 새 라인 문 ${doors} · 놀고 있는 빈 라인 ${idle} · 2배 칸 ${big}`];
+    });
+    await check("L9", async () => {
+      const plate = await page.locator(".stage .lab.line:not(.empty) .qty").innerText();
+      await page.locator(".stage .lab.line:not(.empty)").first().click();
+      await page.waitForTimeout(300);
+      const say = await page.locator(".holding[data-open=true] .stock").innerText();
+      const ok = plate.includes("37개") && /꽉 찬 상자 3개/.test(say) && /70% 찬 상자 1개/.test(say) && /상자 하나 = 10개/.test(say);
+      return [ok, `명판 "${plate}" · "${say}"`];
+    });
+    await ctx.close();
+  }
+
   await post("/api/factory/reset");
   for (const s of COINS) await post("/api/factory/trade", { provider: "upbit", symbol: s, side: "buy", shares: 0.001 });
 
@@ -95,6 +119,7 @@ try {
       if (x.symbol === "KRW-XRP") Object.assign(x, { flow: "out", buyShare: 0.33, alarm: true, change15: -1.2 });
     });
     await check("L2", async () => {
+      await page.waitForSelector(".lab.shut", { timeout: 30000 }).catch(() => {});
       const shut = await page.locator(".lab.shut").allInnerTexts();
       const t = await liveOf(page, "비트코인");
       return [shut.length === 1 && /휴무/.test(shut[0]) && /다음 개장/.test(shut[0]) && /셔터/.test(t),

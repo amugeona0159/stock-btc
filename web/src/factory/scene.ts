@@ -14,19 +14,26 @@ export interface Layout {
   /** 라인 칸 수(열 × 행). 세로는 라인 수 + 빈 칸 하나만큼만 그린다. */
   cols: number; rows: number;
   boardH: number;
+  /** 라인 확대 배율. 라인이 하나·둘뿐이면 2배로 크게 — 빈 바닥이 공장을 덮지 않게. 정수배라 픽셀이 안 번진다. */
+  zoom: 1 | 2;
 }
 export const LANDSCAPE: Layout = {
   W: 480, H: 270, portrait: false,
   hall: { x: 6, y: 34, w: 300, h: 230 }, office: { x: 312, y: 34, w: 162, h: 116 },
-  vaults: { x: 314, y: 158, w: 160, h: 104 }, cols: 2, rows: 4, boardH: 42,
+  vaults: { x: 314, y: 158, w: 160, h: 104 }, cols: 2, rows: 4, boardH: 42, zoom: 1,
 };
+/** 가로 배치. 칸이 둘 이하(라인 + 빈 부지)면 2배 칸 두 줄, 아니면 2열 × 4행. */
+export function landscapeLayout(cellsNeeded: number): Layout {
+  return cellsNeeded <= 2 ? { ...LANDSCAPE, cols: 1, rows: 2, zoom: 2 } : LANDSCAPE;
+}
 /** 세로: 벽·창 → 사무실(판) → 금고 → 라인(한 줄에 하나). 위에서부터 "얼마 있나 → 무엇이 도나" 순서로 읽힌다. */
-export function portraitLayout(lines: number): Layout {
-  const rows = Math.max(2, Math.min(MAX_LINES, lines + 1));
+export function portraitLayout(lines: number, spare = true): Layout {
+  // 가진 만큼만(하나면 한 칸). 게임 판이면 옆에 빈 부지 하나 — 사기로 가는 문.
+  const rows = Math.max(1, Math.min(MAX_LINES, lines + (spare ? 1 : 0)));
   const office = { x: 6, y: 36, w: 168, h: 84 };
   const vaults = { x: 6, y: office.y + office.h + 8, w: 168, h: 50 };
   const hall = { x: 6, y: vaults.y + vaults.h + 10, w: 168, h: rows * 56 + 6 };
-  return { W: 180, H: hall.y + hall.h + 6, portrait: true, hall, office, vaults, cols: 1, rows, boardH: 36 };
+  return { W: 180, H: hall.y + hall.h + 6, portrait: true, hall, office, vaults, cols: 1, rows, boardH: 36, zoom: 1 };
 }
 export const capacity = (L: Layout) => L.cols * L.rows;
 
@@ -42,11 +49,12 @@ export function slots(n: number, L: Layout = LANDSCAPE) {
   }));
 }
 export function cell(i: number, L: Layout = LANDSCAPE) {
+  if (L.zoom === 2) return { x: L.hall.x + 6, y: L.hall.y + 3 + i * 112, w: 288, h: 108, k: 2 };
   const col = i % L.cols;
   const row = Math.floor(i / L.cols);
   // 세로는 한 열 — 칸(144)을 홀 가운데에 둔다.
   const x0 = L.cols === 1 ? L.hall.x + Math.floor((L.hall.w - 144) / 2) : L.hall.x + 4;
-  return { x: x0 + col * 148, y: L.hall.y + 4 + row * 56, w: 144, h: 54 };
+  return { x: x0 + col * 148, y: L.hall.y + 4 + row * 56, w: 144, h: 54, k: 1 };
 }
 
 export interface SceneLine {
@@ -55,6 +63,8 @@ export interface SceneLine {
   changePct: number | null;
   spark: number[];
   alert: boolean;
+  /** 가진 수량(주·개). 창고 상자로 그린다 — `crates()`. */
+  shares: number;
   /** 살아있는 공장(목표 4) — 서버가 1분봉에서 잰 '지금'. 없으면(타임머신·아직 못 받음) 예전 그림. */
   live?: LiveLine;
 }
@@ -78,7 +88,24 @@ export interface SceneState {
   cashRatio: Record<string, number | null>;
   /** 판·금고에 그릴 통화(순서대로). */
   currencies: string[];
+  /** 라인 뒤에 빈 부지 하나를 그릴까(게임 판 — 사기로 가는 문). 실제 보유는 여기서 안 사므로 없다. */
+  spare: boolean;
 }
+
+/** 주 수 → 창고 상자. **크기가 아니라 개수로** 센다(아이소타입). 상자 하나의 단위는 1·10·100…주 중
+ *  아홉 상자를 넘지 않는 가장 작은 것 — 그래서 상자 수가 곧 맨 앞자리 숫자다(37주 = 10주 상자 3개 + 70%).
+ *  1 보다 작게는 안 내린다: 0.001 BTC 는 "상자 하나의 0.1%" 라야 '1개도 안 된다' 가 보인다.
+ *  화면 문장(`FactoryApp`)도 이 함수를 쓴다 — 그림과 글이 다른 단위를 말하면 안 된다. */
+export function crates(shares: number): { unit: number; full: number; part: number } {
+  if (!(shares > 0)) return { unit: 1, full: 0, part: 0 };
+  let unit = 1;
+  while (shares / unit > 9) unit *= 10;
+  const n = shares / unit;
+  const full = Math.floor(n + 1e-9);
+  return { unit, full, part: Math.max(0, n - full) };
+}
+/** 단위마다 상자 띠 색 — 1주는 맨 나무, 10주부터 색 띠. */
+const UNIT_BAND = ["", RAMP.sky[2], RAMP.green[2], RAMP.gold[2], RAMP.red[2], RAMP.bloom[1]];
 
 
 /** 문자열 → 고정 난수. 같은 종목은 언제 열어도 같은 공장이어야 한다(진짜 장소처럼). */
@@ -221,10 +248,15 @@ function sparkline(ctx: CanvasRenderingContext2D, spark: number[], x: number, y:
 }
 
 /** 작업자 자리(벨트 위 x). 앞에서부터 채운다 — 한 명이면 늘 같은 자리라 예전 그림과 같다. */
-const POSTS = [78, 58, 98, 40, 112];
+const POSTS = [72, 54, 90, 38, 106];
 
 function productionLine(ctx: CanvasRenderingContext2D, L: Layout, i: number, line: SceneLine | null, decor: Set<string>, t: number) {
-  const { x, y } = cell(i, L);
+  // 칸 안 좌표(0,0 기준)로 그리고 칸 배율만큼 키운다 — 큰 칸도 같은 그림이다.
+  const c = cell(i, L);
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.scale(c.k, c.k);
+  const x = 0, y = 0;
   const live = line?.live;
   const shut = !!live && !live.open;
   const change = live?.change15 ?? line?.changePct ?? 0;
@@ -233,7 +265,7 @@ function productionLine(ctx: CanvasRenderingContext2D, L: Layout, i: number, lin
   const speed = !line || shut ? 0
     : live ? 3 + live.workers * 5 + Math.min(Math.abs(change), 5) * 3
     : 8 + Math.min(Math.abs(line.changePct ?? 0), 10) * 7;
-  const beltX = x + 28, beltY = y + 38, beltW = 108;
+  const beltX = x + 28, beltY = y + 38, beltW = 91;   // 끝(x+121~)은 창고 선반
   const flow = live?.open ? live.flow : "even";
 
   // 기계 — 종목마다 세 가지 중 하나(고정 난수). 여덟 라인이 복사본처럼 보이지 않게.
@@ -311,37 +343,86 @@ function productionLine(ctx: CanvasRenderingContext2D, L: Layout, i: number, lin
     rect(ctx, PAL.y, rx + 2, y + 21, 2, 1);
   }
 
-  // 끝의 하역장 — 입고면 상자가 높이 쌓이고 트럭이 원료를 내린다, 출고면 택배차가 떠난다.
-  rect(ctx, PAL.woodLight, x + 137, y + 44, 7, 2);
+  // 끝의 창고 — 가진 수량만큼 상자(`crates`). 차는 그 앞을 오간다: 입고 트럭이 원료를 내리고, 출고 택배가 떠난다.
+  if (line) rack(ctx, x, y, line.shares);
   if (line && !shut) {
-    const stack = flow === "in" ? 4 : flow === "out" ? 1 : 1 + (seed >> 3) % 3;
-    for (let k = 0; k < stack; k++) {
-      rect(ctx, PAL.frame, x + 137, y + 37 - k * 6, 7, 6);
-      rect(ctx, PAL.crate, x + 138, y + 38 - k * 6, 5, 4);
-      rect(ctx, PAL.crateLight, x + 138, y + 38 - k * 6, 5, 1);
-    }
     if (flow === "in") truck(ctx, x, y, t);
     if (flow === "out") van(ctx, x, y, t, speed);
   }
 
   // 셔터 — 장이 닫혔다. 벨트·작업자 자리를 덮는다(글자 "휴무 · 다음 개장" 은 DOM).
   if (shut) shutter(ctx, x, y);
+  ctx.restore();
 }
 
-/** 입고 트럭: 하역장 앞에 서서 원료 상자를 하나씩 내린다. */
+/** 창고 선반 — 세 칸 × 세 단, 아래에서부터 채운다. 남는 몫은 덜 찬 상자. */
+function rack(ctx: CanvasRenderingContext2D, x: number, y: number, shares: number) {
+  const { unit, full, part } = crates(shares);
+  const band = UNIT_BAND[Math.min(UNIT_BAND.length - 1, Math.round(Math.log10(unit)))];
+  const rx = x + 121;
+  // 높은 선반 — 아래로 트럭·택배가 드나든다(차가 상자를 가리지 않게).
+  rect(ctx, PAL.metalDark, rx, y + 17, 1, 32);              // 기둥
+  rect(ctx, PAL.metalDark, rx + 21, y + 17, 1, 32);
+  rect(ctx, PAL.metal, rx, y + 17, 22, 1);                  // 지붕
+  const shelves = [y + 38, y + 31, y + 24];
+  for (const sy of shelves) rect(ctx, PAL.metal, rx, sy, 22, 1);
+  const n = full + (part > 0 ? 1 : 0);
+  for (let k = 0; k < n; k++) {
+    const cx = rx + 1 + (k % 3) * 7, cy = shelves[Math.floor(k / 3)] - 6;
+    if (cy === undefined || Number.isNaN(cy)) break;
+    const isPart = k === full;
+    rect(ctx, PAL.frame, cx, cy, 6, 6);
+    if (isPart) {
+      // 덜 찬 상자: 빈 상자 안을 몫만큼 아래에서 채운다(0 보다 크면 최소 1칸 — 0.1% 도 '조금은 있다').
+      rect(ctx, PAL.crateDark, cx + 1, cy + 1, 4, 4);
+      const h = Math.max(1, Math.round(part * 4));
+      rect(ctx, PAL.crate, cx + 1, cy + 5 - h, 4, h);
+    } else {
+      rect(ctx, PAL.crate, cx + 1, cy + 1, 4, 4);
+      rect(ctx, PAL.crateLight, cx + 1, cy + 1, 4, 1);
+      if (band) rect(ctx, band, cx + 1, cy + 3, 4, 1);
+    }
+  }
+}
+
+/** 빈 부지 — 라인을 더 들일 자리. 분필 점선 테두리와 고깔 하나. 글은 DOM. */
+function vacantLot(ctx: CanvasRenderingContext2D, L: Layout, i: number, t: number) {
+  // 칸 안 좌표(0,0 기준)로 그리고 칸 배율만큼 키운다 — 큰 칸도 같은 그림이다.
+  const c = cell(i, L);
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.scale(c.k, c.k);
+  const x = 0, y = 0;
+  const dash = Math.floor(t * 2) % 2;
+  for (let dx = 4 + dash * 2; dx < 140; dx += 4) { rect(ctx, PAL.floorDark, x + dx, y + 20, 2, 1); rect(ctx, PAL.floorDark, x + dx, y + 50, 2, 1); }
+  for (let dy = 20; dy < 51; dy += 4) { rect(ctx, PAL.floorDark, x + 4, y + dy, 1, 2); rect(ctx, PAL.floorDark, x + 139, y + dy, 1, 2); }
+  for (const cx of [x + 14, x + 126]) {                       // 고깔
+    rect(ctx, RAMP.red[2], cx + 2, y + 38, 3, 3);
+    rect(ctx, PAL.white, cx + 1, y + 41, 5, 1);
+    rect(ctx, RAMP.red[2], cx, y + 42, 7, 3);
+    rect(ctx, PAL.frame, cx - 1, y + 45, 9, 1);
+  }
+  ctx.restore();
+}
+
+/** 입고 트럭: 들어와서 원료를 내리고 떠난다(반복). 서 있는 동안만 선반 앞을 가린다. */
 function truck(ctx: CanvasRenderingContext2D, x: number, y: number, t: number) {
-  const tx = x + 118, ty = y + 30;
-  rect(ctx, PAL.shadow, tx + 1, ty + 12, 18, 2);
-  rect(ctx, PAL.frame, tx - 1, ty + 1, 13, 10);
-  rect(ctx, RAMP.green[1], tx, ty + 2, 11, 8);          // 짐칸
-  rect(ctx, RAMP.green[2], tx, ty + 2, 11, 1);
-  rect(ctx, PAL.frame, tx + 11, ty + 4, 7, 7);
-  rect(ctx, RAMP.green[2], tx + 12, ty + 5, 5, 5);      // 운전석
-  rect(ctx, PAL.glass, tx + 14, ty + 6, 3, 2);
-  for (const wx of [tx + 2, tx + 13]) rect(ctx, PAL.frame, wx, ty + 11, 3, 2);
-  // 내리는 상자 — 짐칸에서 쌓인 곳으로 옮겨 간다
-  const f = (t * 0.8) % 1;
-  rect(ctx, PAL.crateDark, tx + 3 + Math.round(f * 14), ty - 2 - Math.round(Math.sin(f * Math.PI) * 4), 4, 3);
+  const f = (t % 5) / 5;
+  // 0~0.2 들어옴 · 0.2~0.7 내림 · 0.7~0.9 나감 · 나머지는 없음
+  if (f >= 0.9) return;
+  const dx = f < 0.2 ? Math.round((0.2 - f) / 0.2 * 26) : f > 0.7 ? Math.round((f - 0.7) / 0.2 * 26) : 0;
+  const tx = x + 120 + dx, ty = y + 39;
+  if (tx > x + 138) return;
+  const clipW = (w: number, at: number) => Math.max(0, Math.min(w, x + 144 - at));
+  rect(ctx, PAL.frame, tx - 1, ty, clipW(19, tx - 1), 10);
+  rect(ctx, RAMP.green[1], tx, ty + 1, clipW(10, tx), 7);       // 짐칸
+  rect(ctx, RAMP.green[2], tx, ty + 1, clipW(10, tx), 1);
+  if (tx + 11 < x + 144) rect(ctx, RAMP.green[2], tx + 11, ty + 3, clipW(6, tx + 11), 5);   // 운전석
+  for (const wx of [tx + 2, tx + 12]) if (wx + 3 <= x + 144) rect(ctx, PAL.frame, wx, ty + 10, 3, 2);
+  if (dx === 0) {                                               // 내리는 상자 — 짐칸에서 선반으로
+    const g = ((t % 5) / 5 - 0.2) / 0.5;
+    rect(ctx, PAL.crateDark, tx + 3 + Math.round(g * 8), ty - 3 - Math.round(Math.sin(g * Math.PI) * 5), 4, 3);
+  }
 }
 
 /** 출고 택배차: 짐을 싣고 오른쪽으로 떠났다가 다시 온다. 빠를수록 자주. */
@@ -349,7 +430,7 @@ function van(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, spe
   const cycle = Math.max(1.2, 4 - speed / 12);
   const f = (t % cycle) / cycle;
   const dx = f < 0.5 ? 0 : Math.round((f - 0.5) * 2 * 30);   // 반은 서 있고 반은 떠난다
-  const vx = x + 120 + dx, vy = y + 31;
+  const vx = x + 120 + dx, vy = y + 40;
   if (vx > x + 140) return;                                  // 칸 밖으로 나가면 안 그린다(옆 라인을 침범하지 않게)
   const w = Math.min(18, x + 144 - vx);
   rect(ctx, PAL.frame, vx - 1, vy, w + 1, 11);
@@ -485,7 +566,9 @@ export function drawScene(ctx: CanvasRenderingContext2D, state: SceneState, t: n
   const L = state.layout;
   const decor = new Set(state.decor);
   backdrop(ctx, L, state.grade, decor, t);
-  for (let i = 0; i < capacity(L); i++) productionLine(ctx, L, i, state.lines[i] ?? null, decor, t);
+  // 가진 라인만 돈다. 빈 칸은 맨바닥 — 게임 판이면 바로 다음 칸 하나만 "공사 예정 부지".
+  state.lines.forEach((line, i) => productionLine(ctx, L, i, line, decor, t));
+  if (state.spare && state.lines.length < capacity(L)) vacantLot(ctx, L, state.lines.length, t);
   if (decor.has("cat")) cat(ctx, L.hall, t);
   office(ctx, L, decor, t, state.currencies.length);
   slots(state.currencies.length, L).forEach((s, i) =>

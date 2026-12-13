@@ -812,7 +812,8 @@
 - **타임머신은 `timemachine.cut()` 을 지난 시세만 내보낸다.** 주문은 다음 봉 시가에 체결한다.
   게임 지갑·장부·등급과 파일이 따로다(`alerts/timemachine.json`).
 - **살아있는 공장**(`factory/pulse.py`)은 닫힌 1분봉만 본다. 사는/파는 쪽은 **추정**이라 화면이 늘 밝힌다.
-  문장은 일어난 일만 — 명령형 금지. 고치면 `npm run livecheck`(L1~L7).
+  문장은 일어난 일만 — 명령형 금지. 고치면 `npm run livecheck`(L1~L9).
+- 라인은 **가진 만큼만** 그린다(빈 라인에 작업자를 세우지 말 것). 수량은 `scene.crates` 한 곳 — 그림과 문장이 같은 단위를 말한다.
 
 ## 배포하지 않는다 — 이 PC 한 대로 돈다
 
@@ -947,7 +948,7 @@ cd web; npx tsc -b
 cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
 cd web; npm run gamecheck  # 투자 공장 평가표 19개 × 데스크톱·폰 (docs/FACTORY-SCORECARD.md)
-cd web; npm run livecheck  # 살아있는 공장 L1~L7
+cd web; npm run livecheck  # 살아있는 공장 L1~L9
 ```
 
 `npm run shot` 은 실제로 질문을 던져 답이 뜰 때까지 기다린다. `chart-predict.png` 에서
