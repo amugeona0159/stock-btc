@@ -265,6 +265,19 @@ export default function App() {
     [providers, timeframe],
   );
 
+  // 공장 화면에서 라인을 눌러 들어오면 `#chart?provider=…&symbol=…` 이다.
+  // 공장 라인의 변동은 일봉 기준이라 일봉으로 연다. 같은 길(`selectSymbol`)을 탄다.
+  useEffect(() => {
+    if (!providers.length) return;
+    const params = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+    const p = params.get("provider");
+    const s = params.get("symbol");
+    if (!p || !s) return;
+    selectSymbol(p, s, "1d");
+    window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [providers.length]);
+
   const switchProvider = (key: string) => {
     const info = providers.find((p) => p.key === key);
     selectSymbol(key, info?.defaultSymbols[0] ?? "");
@@ -341,6 +354,9 @@ export default function App() {
         )}
 
         <div className="spacer" />
+
+        {/* 게임형 화면(`docs/FACTORY.md`). 같은 앱, 다른 주소. */}
+        <a className="factory-link" href="#factory">공장</a>
 
         <button data-active={showEvents} onClick={() => setShowEvents((v) => !v)}>
           사건 {events.length ? `(${events.length})` : ""}

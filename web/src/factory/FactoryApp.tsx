@@ -1,0 +1,403 @@
+/** 투자 공장 — 들고 있는 종목을 생산 라인으로 그린다. 설계는 `docs/FACTORY.md`. */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { api, factory, positions as ledger } from "../api";
+import { formatPrice, pricePrecision } from "../price";
+import type { FactoryQuote, GameWallet, Position } from "../types";
+import { H, MAX_LINES, OFFICE, VAULTS, W, cell, drawScene, type SceneState } from "./scene";
+import "./factory.css";
+
+type Mode = "real" | "game";
+type Currency = "KRW" | "USD";
+const CURRENCIES: Currency[] = ["KRW", "USD"];
+const REFRESH_MS = 20_000;
+
+interface Item {
+  provider: string;
+  symbol: string;
+  shares: number;
+  cost: number;
+  currency: Currency;
+  ledgerAlert: boolean;
+}
+
+interface Line extends Item {
+  quote: FactoryQuote | null;
+  label: string;
+  value: number | null;
+  changePct: number | null;
+  pnlPct: number | null;
+}
+
+const key = (i: { provider: string; symbol: string }) => `${i.provider}:${i.symbol}`;
+const pct = (v: number | null) => (v === null ? "—" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
+const tone = (v: number | null) => (v === null ? undefined : v >= 0 ? "up" : "down");
+
+/** 원화는 만·억으로 줄인다. 판 위의 숫자는 자릿수부터 읽히는 게 중요하다. */
+function money(v: number, cur: Currency, compact = false): string {
+  if (cur === "USD") return `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (compact && Math.abs(v) >= 1e8) return `${(v / 1e8).toFixed(2)}억원`;
+  if (compact && Math.abs(v) >= 1e4) return `${(v / 1e4).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}만원`;
+  return `₩${Math.round(v).toLocaleString("ko-KR")}`;
+}
+
+function labelOf(q: FactoryQuote | null, symbol: string) {
+  return q?.name ?? q?.ticker ?? symbol;
+}
+
+/** 화면 좌표(논리 480×270)를 백분율로. 그림과 글자가 같은 좌표계를 쓴다. */
+function at(x: number, y: number, w?: number) {
+  return { left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: w ? `${(w / W) * 100}%` : undefined };
+}
+
+export default function FactoryApp() {
+  const [mode, setMode] = useState<Mode>(() => (localStorage.getItem("factory.mode") as Mode) || "game");
+  const [wallet, setWallet] = useState<GameWallet | null>(null);
+  const [real, setReal] = useState<Position[]>([]);
+  const [quotes, setQuotes] = useState<Record<string, FactoryQuote>>({});
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => localStorage.setItem("factory.mode", mode), [mode]);
+
+  const reload = useCallback(async () => {
+    try {
+      const [w, p] = await Promise.all([factory.wallet(), ledger.list()]);
+      setWallet(w);
+      setReal(p.positions.filter((x) => x.status === "open"));
+      setError(null);
+    } catch (e) {
+      setError(String((e as Error).message ?? e));
+    }
+  }, []);
+  useEffect(() => { reload(); }, [reload]);
+
+  const items: Item[] = useMemo(() => {
+    if (mode === "game") {
+      return (wallet?.holdings ?? []).map((h) => ({
+        provider: h.provider, symbol: h.symbol, shares: h.shares, cost: h.avg, currency: h.currency, ledgerAlert: false,
+      }));
+    }
+    return real.map((p) => ({
+      provider: p.provider, symbol: p.symbol,
+      // 남은 주수가 안 적혔으면(음수) 산 주수 그대로다 — `positions/store.py` 의 약속.
+      shares: p.sharesLeft >= 0 ? p.sharesLeft : p.shares,
+      cost: p.entry, currency: p.currency, ledgerAlert: p.stopHitAt !== null,
+    })).filter((i) => i.shares > 0);
+  }, [mode, wallet, real]);
+
+  const itemKeys = items.map(key).join(",");
+  useEffect(() => {
+    if (!items.length) return;
+    let alive = true;
+    const pull = () => factory.quotes(items).then((r) => {
+      if (!alive) return;
+      setQuotes((old) => ({ ...old, ...Object.fromEntries(r.quotes.map((q) => [key(q), q])) }));
+    }).catch(() => undefined);
+    pull();
+    const id = window.setInterval(pull, REFRESH_MS);
+    return () => { alive = false; window.clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemKeys]);
+
+  const lines: Line[] = useMemo(() => items.map((i) => {
+    const q = quotes[key(i)] ?? null;
+    const price = q?.price ?? null;
+    return {
+      ...i, quote: q, label: labelOf(q, i.symbol),
+      value: price === null ? null : price * i.shares,
+      changePct: price !== null && q?.prevClose ? (price / q.prevClose - 1) * 100 : null,
+      pnlPct: price !== null && i.cost ? (price / i.cost - 1) * 100 : null,
+    };
+  }).sort((a, b) => (b.value ?? 0) - (a.value ?? 0)), [items, quotes]);
+
+  const shown = lines.slice(0, MAX_LINES);
+  const stored = lines.length - shown.length;
+
+  // 통화별 판. **통화를 더하지 않는다** — 원화 판과 달러 판이 따로다.
+  const boards = useMemo(() => CURRENCIES.map((cur) => {
+    const mine = lines.filter((l) => l.currency === cur);
+    const held = mine.reduce((s, l) => s + (l.value ?? l.cost * l.shares), 0);
+    const cost = mine.reduce((s, l) => s + l.cost * l.shares, 0);
+    const cash = mode === "game" ? (wallet?.cash[cur] ?? 0) : null;
+    const start = mode === "game" ? (wallet?.startCash[cur] ?? 0) : cost;
+    const total = held + (cash ?? 0);
+    const growth = start ? (total / start - 1) * 100 : null;
+    return { cur, held, cash, total, growth, count: mine.length, start };
+  }), [lines, mode, wallet]);
+
+  // 공장 등급: 시작 대비 성장 5%마다 한 단계. 비율이라 통화를 섞지 않고 평균 낸다.
+  const active = boards.filter((b) => b.start > 0 && b.growth !== null);
+  const growth = active.length ? active.reduce((s, b) => s + (b.growth ?? 0), 0) / active.length : 0;
+  const grade = Math.max(1, Math.min(10, 1 + Math.floor(growth / 5)));
+
+  const scene: SceneState = {
+    lines: shown.map((l) => ({
+      changePct: l.changePct,
+      spark: l.quote?.spark ?? [],
+      alert: l.ledgerAlert || (l.changePct !== null && l.changePct <= -5),
+    })),
+    grade,
+    cashRatio: Object.fromEntries(boards.map((b) => [b.cur,
+      b.cash === null || b.total <= 0 ? null : b.cash / b.total])),
+  };
+  const sceneRef = useRef(scene);
+  sceneRef.current = scene;
+
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = canvas.current?.getContext("2d");
+    if (!ctx) return;
+    let frame = 0;
+    const start = performance.now();
+    const tick = () => {
+      drawScene(ctx, sceneRef.current, (performance.now() - start) / 1000);
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const openChart = (l: Line) => {
+    window.location.hash = `chart?provider=${encodeURIComponent(l.provider)}&symbol=${encodeURIComponent(l.symbol)}`;
+  };
+
+  return (
+    <div className="factory">
+      <header className="factory-top">
+        <a href="#">← 차트</a>
+        <b>투자 공장</b>
+        <span className="grade">Lv.{grade}</span>
+        <div className="seg">
+          <button data-active={mode === "real"} onClick={() => setMode("real")}>실제 보유</button>
+          <button data-active={mode === "game"} onClick={() => setMode("game")}>게임</button>
+        </div>
+        {error && <span className="down">{error}</span>}
+      </header>
+
+      <div className="factory-body">
+        {/* 폰에서는 장면을 줄이지 않고 가로로 민다 — 줄이면 이름표를 못 읽는다. */}
+        <div className="stage-scroll">
+        <div className="stage">
+          <canvas ref={canvas} width={W} height={H} />
+
+          {shown.map((l, i) => {
+            const c = cell(i);
+            return (
+              <button key={key(l)} className="lab line" style={at(c.x + 2, c.y + 1, 110)}
+                      onClick={() => openChart(l)} title="차트로 열기">
+                {/* 두 줄만. 세 줄이면 아래 기계와 작업자를 가린다. */}
+                <span className="head">
+                  <span className="name">{l.label}</span>
+                  <span className="dim">오늘 <i className={tone(l.changePct)}>{pct(l.changePct)}</i></span>
+                </span>
+                <span>
+                  {l.value === null ? (l.quote?.error ? "시세 없음" : "…") : money(l.value, l.currency, true)}{" "}
+                  <i className={tone(l.pnlPct)}>{pct(l.pnlPct)}</i>
+                </span>
+              </button>
+            );
+          })}
+          {Array.from({ length: MAX_LINES - shown.length }, (_, j) => {
+            const c = cell(shown.length + j);
+            return (
+              <span key={`empty-${j}`} className="lab empty" style={at(c.x + 2, c.y + 4, 90)}>
+                {j === 0 ? (mode === "game" ? "빈 라인 — 오른쪽에서 사면 돈다" : "빈 라인") : "빈 라인"}
+              </span>
+            );
+          })}
+          {stored > 0 && <span className="lab dim" style={at(230, 255)}>창고 {stored}종목</span>}
+
+          {boards.map((b, i) => (
+            <div key={b.cur} className="lab board" style={at(OFFICE.x + 6 + i * 79, OFFICE.y + 7, 71)}>
+              <span className="dim">{b.cur === "KRW" ? "국내·코인 (원)" : "미국 (달러)"}</span>
+              <b>{money(b.total, b.cur, true)}</b>
+              <i className={tone(b.growth)}>{b.count || b.cash ? pct(b.growth) : "—"}</i>
+            </div>
+          ))}
+
+          {VAULTS.map((v) => {
+            const b = boards.find((x) => x.cur === v.currency)!;
+            return (
+              <span key={v.currency} className="lab vault" style={at(v.x + 3, v.y + 2, v.w - 6)}>
+                {b.cash === null ? "현금은 장부 밖" : `현금 ${money(b.cash, b.cur, true)}`}
+              </span>
+            );
+          })}
+        </div>
+        </div>
+
+        <aside className="factory-side">
+          {mode === "game" && wallet
+            ? <GamePanel wallet={wallet} lines={lines} onWallet={setWallet} />
+            : <RealPanel lines={lines} />}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function RealPanel({ lines }: { lines: Line[] }) {
+  return (
+    <div className="card">
+      <h3>실제 보유</h3>
+      <p className="dim">
+        차트 화면 <b>보유</b> 탭의 장부를 그대로 그린다. 여기서는 사고팔지 않는다 —
+        장부는 실제 잔고와 같아야 하기 때문이다.
+      </p>
+      {lines.length === 0 && <p>장부가 비어 있다. 차트 화면 보유 탭에서 산 것을 적으면 라인이 생긴다.</p>}
+      {lines.map((l) => (
+        <div key={key(l)} className="row">
+          <span>{l.label}</span>
+          <i className={tone(l.pnlPct)}>{pct(l.pnlPct)}</i>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface Pick { provider: string; symbol: string; label: string }
+
+function GamePanel({ wallet, lines, onWallet }: {
+  wallet: GameWallet; lines: Line[]; onWallet: (w: GameWallet) => void;
+}) {
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<Pick[]>([]);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [quote, setQuote] = useState<FactoryQuote | null>(null);
+  const [shares, setShares] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  useEffect(() => {
+    if (q.trim().length < 1) { setFound([]); return; }
+    const id = window.setTimeout(() => {
+      api.search(q.trim()).then((r) => {
+        const rows = r.groups
+          .filter((g) => wallet.tradable.includes(g.provider))
+          .flatMap((g) => g.items.slice(0, 4).map((it) => ({
+            provider: g.provider, symbol: it.symbol, label: `${it.label} · ${g.name}`,
+          })));
+        setFound(rows.slice(0, 8));
+      }).catch(() => setFound([]));
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [q, wallet.tradable]);
+
+  useEffect(() => {
+    setQuote(null);
+    if (!pick) return;
+    factory.quotes([pick]).then((r) => setQuote(r.quotes[0] ?? null)).catch(() => undefined);
+  }, [pick]);
+
+  const cur = (quote?.currency ?? "KRW") as Currency;
+  const cash = wallet.cash[cur] ?? 0;
+  const price = quote?.price ?? null;
+  const precision = pricePrecision(quote?.spark ?? []);
+
+  const trade = async (target: Pick, side: "buy" | "sell", n: number) => {
+    if (!(n > 0)) return;
+    setBusy(true);
+    setNote(null);
+    try {
+      const r = await factory.trade({ provider: target.provider, symbol: target.symbol, side, shares: n });
+      onWallet(r.wallet);
+      const t = r.trade;
+      setNote(`${side === "buy" ? "샀다" : "팔았다"} · ${target.label.split(" · ")[0]} ${t.shares} @ ${formatPrice(t.price, pricePrecision([t.price]))}`
+        + (t.gain !== null ? ` · 손익 ${money(t.gain, t.currency)}` : ""));
+      setShares("");
+    } catch (e) {
+      setNote(String((e as Error).message ?? e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const fraction = (f: number) => {
+    if (!price) return;
+    // 수수료 몫을 남긴다 — 딱 맞춰 사면 수수료 때문에 거절된다.
+    const n = (cash * f) / (price * (1 + wallet.fee));
+    setShares(String(Math.floor(n * 1e4) / 1e4));
+  };
+
+  return (
+    <>
+      <div className="card">
+        <h3>사기</h3>
+        <input placeholder="종목 찾기 — 삼성, 비트코인, AAPL" value={q} onChange={(e) => setQ(e.target.value)} />
+        {found.length > 0 && (
+          <div className="found">
+            {found.map((f) => (
+              <button key={key(f)} onClick={() => { setPick(f); setQ(""); setFound([]); }}>{f.label}</button>
+            ))}
+          </div>
+        )}
+        {pick && (
+          <div className="ticket">
+            <div className="row"><b>{pick.label}</b></div>
+            <div className="row">
+              <span className="dim">지금</span>
+              <span>{price === null ? (quote?.error ? "시세 없음" : "…") : formatPrice(price, precision)}</span>
+            </div>
+            <div className="row"><span className="dim">쓸 수 있는 현금</span><span>{money(cash, cur)}</span></div>
+            <div className="seg">
+              {[0.1, 0.25, 0.5, 1].map((f) => (
+                <button key={f} onClick={() => fraction(f)} disabled={!price}>{f === 1 ? "전부" : `${f * 100}%`}</button>
+              ))}
+            </div>
+            <input placeholder="수량" inputMode="decimal" value={shares} onChange={(e) => setShares(e.target.value)} />
+            {price !== null && Number(shares) > 0 && (
+              <div className="dim">약 {money(Number(shares) * price, cur)} (수수료 {(wallet.fee * 100).toFixed(2)}% 별도)</div>
+            )}
+            <button className="primary" disabled={busy || !price || !(Number(shares) > 0)}
+                    onClick={() => trade(pick, "buy", Number(shares))}>사기</button>
+            <div className="dim">체결가는 누르는 순간의 시세다 — 위에 보이는 값과 조금 다를 수 있다.</div>
+          </div>
+        )}
+        {note && <div className="note">{note}</div>}
+      </div>
+
+      <div className="card">
+        <h3>내 라인</h3>
+        {lines.length === 0 && <p className="dim">아직 산 게 없다. 원화 {money(wallet.cash.KRW ?? 0, "KRW", true)} · 달러 {money(wallet.cash.USD ?? 0, "USD")} 로 시작한다.</p>}
+        {lines.map((l) => (
+          <div key={key(l)} className="holding">
+            <div className="row">
+              <span>{l.label}</span>
+              <i className={tone(l.pnlPct)}>{pct(l.pnlPct)}</i>
+            </div>
+            <div className="row dim">
+              <span>{Math.round(l.shares * 1e4) / 1e4}주 · 평단 {formatPrice(l.cost, pricePrecision(l.quote?.spark ?? [l.cost]))}</span>
+              <span>
+                <button disabled={busy} onClick={() => trade({ ...l }, "sell", l.shares / 2)}>절반</button>
+                <button disabled={busy} onClick={() => trade({ ...l }, "sell", l.shares)}>전부 팔기</button>
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {wallet.log.length > 0 && (
+        <div className="card">
+          <h3>최근 체결</h3>
+          {wallet.log.slice(0, 6).map((t, i) => (
+            <div key={i} className="row dim">
+              <span>{t.side === "buy" ? "산" : "판"} {t.symbol} {Math.round(t.shares * 1e4) / 1e4}</span>
+              {t.gain !== null ? <i className={tone(t.gain)}>{money(t.gain, t.currency)}</i> : <span>{money(t.price * t.shares, t.currency)}</span>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="card">
+        <button className={confirmReset ? "danger" : ""} onClick={async () => {
+          if (!confirmReset) { setConfirmReset(true); return; }
+          onWallet(await factory.reset());
+          setConfirmReset(false);
+        }} onBlur={() => setConfirmReset(false)}>
+          {confirmReset ? "한 번 더 누르면 처음부터" : "게임 처음부터"}
+        </button>
+      </div>
+    </>
+  );
+}

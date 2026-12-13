@@ -767,3 +767,41 @@ export interface PositionAdvice {
   } | null;
   note: string | null;
 }
+
+/** 공장 라인 하나의 시세. 못 받았으면 `error` 만 있다 — 라인을 지우지 않는다. */
+export interface FactoryQuote {
+  provider: string;
+  symbol: string;
+  currency: "KRW" | "USD";
+  name: string | null;
+  ticker: string;
+  price?: number;
+  prevClose?: number;
+  spark?: number[];
+  error?: string;
+}
+
+export interface GameTrade {
+  at: string;
+  side: "buy" | "sell";
+  provider: string;
+  symbol: string;
+  shares: number;
+  price: number;
+  fee: number;
+  currency: "KRW" | "USD";
+  gain: number | null;
+}
+
+export interface GameWallet {
+  cash: Record<string, number>;
+  startCash: Record<string, number>;
+  fee: number;
+  tradable: string[];
+  started: string;
+  holdings: Array<{
+    provider: string; symbol: string; currency: "KRW" | "USD";
+    name: string | null; ticker: string; shares: number; avg: number;
+  }>;
+  log: GameTrade[];
+}

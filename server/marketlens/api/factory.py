@@ -1,0 +1,103 @@
+"""공장 화면 — 라인마다 필요한 시세와 게임 지갑. 설계는 `docs/FACTORY.md`."""
+from __future__ import annotations
+
+import asyncio
+import logging
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
+
+from ..factory import game
+from ..positions import quotes
+from ..positions.store import currency_of
+from ..providers import get as get_provider
+from ..screen import names
+
+log = logging.getLogger("marketlens.factory")
+router = APIRouter(prefix="/api/factory", tags=["factory"])
+
+SPARK = 30
+TIMEOUT = 12.0
+MAX_ITEMS = 24
+
+
+async def _quote(provider_key: str, symbol: str) -> dict:
+    provider = get_provider(provider_key)
+    frame = await asyncio.wait_for(provider.history(symbol, "1d", SPARK + 1), TIMEOUT)
+    if frame is None or len(frame) < 2:
+        raise ValueError("일봉이 모자란다")
+    closes = [float(v) for v in frame["close"].tolist()]
+    return {"price": closes[-1], "prevClose": closes[-2], "spark": closes[-SPARK:]}
+
+
+def _named(provider: str, symbol: str) -> dict:
+    return {"provider": provider, "symbol": symbol, "currency": currency_of(provider),
+            "name": names.of(symbol), "ticker": names.ticker(symbol)}
+
+
+@router.get("/quotes")
+async def factory_quotes(items: str = Query("", description="provider:symbol,…")) -> dict:
+    """종목마다 지금 값·전일 종가·최근 30일. **못 받은 것은 `error` 로 남긴다** —
+    빠지면 라인이 조용히 사라져 '그 종목을 판 것'으로 읽힌다."""
+    pairs = [tuple(part.split(":", 1)) for part in items.split(",") if ":" in part]
+    pairs = list(dict.fromkeys(pairs))[:MAX_ITEMS]
+    got = await asyncio.gather(*[_quote(p, s) for p, s in pairs], return_exceptions=True)
+    out = []
+    for (provider, symbol), value in zip(pairs, got):
+        row = _named(provider, symbol)
+        if isinstance(value, BaseException):
+            log.warning("공장 시세 실패 %s:%s — %s", provider, symbol, str(value)[:60])
+            row["error"] = str(value)[:80] or type(value).__name__
+        else:
+            row.update(value)
+        out.append(row)
+    return {"quotes": out}
+
+
+def _view(wallet: game.Wallet) -> dict:
+    return {
+        "cash": wallet.cash,
+        "startCash": game.START_CASH,
+        "fee": game.FEE,
+        "tradable": list(game.TRADABLE),
+        "started": wallet.started,
+        "holdings": [{**_named(h.provider, h.symbol), "shares": h.shares, "avg": h.avg}
+                     for h in wallet.holdings],
+        "log": wallet.log,
+    }
+
+
+@router.get("/wallet")
+async def wallet_view() -> dict:
+    return _view(game.load())
+
+
+class TradeBody(BaseModel):
+    provider: str
+    symbol: str
+    side: str
+    shares: float = Field(gt=0)
+
+
+@router.post("/trade")
+async def trade(body: TradeBody) -> dict:
+    """체결가는 **여기서** 받는다. 화면이 보낸 값으로 체결하지 않는다."""
+    if body.provider not in game.TRADABLE:
+        raise HTTPException(400, f"게임에서는 {body.provider} 시장을 쓰지 않는다")
+    prices = await quotes.last_prices([(body.provider, body.symbol)])
+    price = prices.get((body.provider, body.symbol))
+    wallet = game.load()
+    try:
+        entry = game.trade(wallet, body.provider, body.symbol, body.side, body.shares,
+                           price or 0.0)
+    except game.TradeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    game.save(wallet)
+    return {"trade": entry, "wallet": _view(wallet)}
+
+
+@router.post("/reset")
+async def reset() -> dict:
+    wallet = game.Wallet()
+    game.save(wallet)
+    return _view(wallet)

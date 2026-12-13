@@ -796,6 +796,13 @@
 - 고쳤으면 `.venv/Scripts/python -m pytest server/tests/test_positions.py -q` 와
   `cd web; $env:SHOT_ONLY="hold"; npm run shot` → `screenshots/chart-hold.png`.
 
+## 투자 공장 — 게임 화면
+
+`#factory`. 설계·진행·지킬 것은 **`docs/FACTORY.md`** 가 기준이다. 여기는 요약만.
+- **게임 체결은 실제 장부(`positions.json`)에 절대 섞지 않는다.** 파일이 따로다(`alerts/game.json`).
+- **게임 체결가는 서버가 시세로 정한다.** 화면이 값을 보내는 칸을 만들지 말 것.
+- 통화는 더하지 않는다 — 판·금고·성적이 원화와 달러로 따로다.
+
 ## 배포하지 않는다 — 이 PC 한 대로 돈다
 
 한동안 Fly.io 배포가 준비돼 있었다(`fly.toml`·`Dockerfile`·`deploy.yml`). **지웠다.**

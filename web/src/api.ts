@@ -265,3 +265,16 @@ export const screen = {
   status: () => get<{ available: boolean; updated: string | null;
                       providers: Record<string, number[]> }>("/api/screen/status"),
 };
+
+/** 공장 화면(`docs/FACTORY.md`). 게임 체결가는 서버가 정한다 — 값을 보내지 않는다. */
+export const factory = {
+  quotes: (items: Array<{ provider: string; symbol: string }>) =>
+    get<{ quotes: import("./types").FactoryQuote[] }>(
+      `/api/factory/quotes?items=${encodeURIComponent(
+        items.map((i) => `${i.provider}:${i.symbol}`).join(","))}`),
+  wallet: () => get<import("./types").GameWallet>("/api/factory/wallet"),
+  trade: (body: { provider: string; symbol: string; side: "buy" | "sell"; shares: number }) =>
+    post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(
+      "/api/factory/trade", body),
+  reset: () => post<import("./types").GameWallet>("/api/factory/reset", {}),
+};

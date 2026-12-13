@@ -517,3 +517,9 @@ button:disabled { opacity: 0.4; cursor: default; }
   .topbar > .price b { font-size: 14px; }
   .topbar button, .topbar select { padding: 4px 6px; }
 }
+
+/* 공장 화면으로 가는 길(`docs/FACTORY.md`). 버튼과 같은 모양의 링크. */
+.factory-link {
+  padding: 4px 10px; border: 1px solid #ffcf3f; border-radius: 6px;
+  color: #ffcf3f; text-decoration: none; font-size: 13px; white-space: nowrap;
+}
