@@ -19,6 +19,7 @@ import type {
   Projection,
   SeriesOutput,
 } from "../types";
+import { formatPrice, pricePrecision } from "../price";
 
 /** 지표 스펙은 색을 이름으로 넘긴다. 그 이름이 실제 색이 되는 곳은 여기 하나다. */
 function token(name: string): string {
@@ -216,6 +217,16 @@ export function ChartStack({
   // --- 캔들 ---
   useEffect(() => {
     if (!priceRef.current || !volumeRef.current) return;
+    // 가격축 자리수는 헤더 현재가와 같은 규칙(`price.ts`). 기본값은 소수 2자리 고정에
+    // 천 단위 구분이 없어 `58000.00` 으로 읽히고, 원화 주식에도 `.00` 이 붙는다.
+    const precision = pricePrecision(candles.map((c) => c.close));
+    priceRef.current.applyOptions({
+      priceFormat: {
+        type: "custom",
+        minMove: 10 ** -precision,
+        formatter: (value: number) => formatPrice(value, precision),
+      },
+    });
     priceRef.current.setData(
       candles.map((c) => ({
         time: c.time as Time,

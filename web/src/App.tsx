@@ -20,6 +20,7 @@ import { RECOMMEND_TIMEFRAME, ScreenPanel } from "./components/ScreenPanel";
 import { SymbolPicker } from "./components/SymbolPicker";
 import type { SymbolPlan } from "./say";
 import { useLive } from "./useLive";
+import { formatPrice, pricePrecision } from "./price";
 import type {
   AskResult,
   EventMark,
@@ -271,6 +272,7 @@ export default function App() {
 
   const named = symbolNames[symbol];
   const last = live.candles.at(-1);
+  const precision = useMemo(() => pricePrecision(live.candles.map((c) => c.close)), [live.candles]);
   const previous = live.candles.at(-2);
   const rawChange = last && previous ? (last.close / previous.close - 1) * 100 : null;
   // -0.00% 처럼 보이지 않게. 부호만 있고 값이 없는 표시는 읽는 사람을 헷갈리게 한다.
@@ -325,7 +327,7 @@ export default function App() {
         {last && (
           <span className="price" style={{ marginLeft: 4 }}>
             <b style={{ fontSize: 16 }}>
-              {last.close.toLocaleString("ko-KR", { maximumFractionDigits: 6 })}
+              {formatPrice(last.close, precision)}
             </b>
             {change !== null && (
               <span
