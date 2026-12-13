@@ -92,7 +92,7 @@ function at(L: Layout, x: number, y: number, w?: number, h?: number) {
 }
 
 /** 탭이 보이는가. 안 보이면 묻지 않는다 — 아무도 안 보는 그림을 위해 서버·거래소를 두드리지 않는다(W7). */
-function useVisible(): boolean {
+export function useVisible(): boolean {
   const [v, setV] = useState(() => document.visibilityState !== "hidden");
   useEffect(() => {
     const on = () => setV(document.visibilityState !== "hidden");
@@ -204,7 +204,6 @@ export default function FactoryApp() {
 
   // 방치형 정산 — 게임 판일 때 열자마자, 그리고 1분마다. 처음 정산이 30분 넘는 시간을 덮으면 보고서를 띄운다.
   const [away, setAway] = useState<SettleReport | null>(null);
-  const settledOnce = useRef(false);
   useEffect(() => {
     if (mode !== "game" || !visible) return;
     // 응답은 버리지 않는다 — 정산은 서버에서 이미 끝났다. 버리면 그 보고서는 영영 못 본다
@@ -213,8 +212,8 @@ export default function FactoryApp() {
       setWallet(r.wallet);
       const span = Math.max(0, ...r.lines.map((l) => (l.to ?? 0) - (l.from ?? 0)));
       const dropped = r.lines.some((l) => (l.dropped ?? 0) > 0);
-      if (!settledOnce.current && (span >= 30 * 60_000 || dropped) && r.lines.some((l) => !l.error)) setAway(r);
-      settledOnce.current = true;
+      // "첫 응답" 으로 가르지 않는다 — 동시에 간 두 정산 중 빈 쪽이 먼저 오면 진짜 보고서를 버린다(차트 쪽 V5 에서 잡음).
+      if ((span >= 30 * 60_000 || dropped) && r.lines.some((l) => !l.error)) setAway(r);
     }).catch(() => undefined);
     run();
     const id = window.setInterval(run, 60_000);
@@ -1168,7 +1167,7 @@ function LedgerSum({ log }: { log: GameWallet["log"] }) {
 }
 
 /** 수량 — 주식은 "주", 코인은 "개". 소수는 넷째 자리까지. */
-function qtyWords(l: { shares: number; market: string | null }): string {
+export function qtyWords(l: { shares: number; market: string | null }): string {
   const n = Math.round(l.shares * 1e4) / 1e4;
   return `${n.toLocaleString("ko-KR", { maximumFractionDigits: 4 })}${l.market === "crypto" ? "개" : "주"}`;
 }
@@ -1227,7 +1226,7 @@ function stamp(ms: number): string {
   return Date.now() - ms < 20 * 3600_000 ? `${hh}:${mm}` : `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
 }
 
-function closedWords(nextOpen: number | null | undefined): string {
+export function closedWords(nextOpen: number | null | undefined): string {
   if (!nextOpen) return "장이 닫혀 있다";
   const d = new Date(nextOpen);
   const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");

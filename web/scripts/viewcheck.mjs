@@ -1,0 +1,133 @@
+/** 목표 6 "차트 옆 공장" 평가표(V1~V7, `docs/FACTORY-SCORECARD.md`).
+ *  차트 화면 툴바의 [차트][공장][미니] 전환 — 차트를 켜 둔 채 지금 그 종목을 공장으로 본다.
+ *
+ *      cd web; npm run viewcheck      # uvicorn(8000) 과 vite(5173) 가 떠 있어야 한다
+ */
+import fs from "node:fs";
+import { chromium } from "playwright";
+
+const PAGE = "http://localhost:5173/";
+const API = "http://localhost:8000";
+const FILE = new URL("../../alerts/game.json", import.meta.url);
+const backup = fs.existsSync(FILE) ? fs.readFileSync(FILE) : null;
+const restore = () => (backup === null ? fs.existsSync(FILE) && fs.rmSync(FILE) : fs.writeFileSync(FILE, backup));
+const post = (path, body) => fetch(API + path, {
+  method: "POST", headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined,
+}).then((r) => r.json());
+
+const rows = [];
+const check = async (id, fn) => {
+  let ok = false, detail = "";
+  try { [ok, detail] = await fn(); } catch (e) { detail = String(e.message ?? e).split("\n")[0]; }
+  rows.push({ id, ok, detail });
+};
+const browser = await chromium.launch();
+const open = async ({ w = 1600, h = 950, screen = "chart", mini = "0" } = {}) => {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 600, hasTouch: w < 600 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(([s, m]) => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("chart.screen", s); localStorage.setItem("chart.mini", m);
+  }, [screen, mini]);
+  await page.goto(PAGE, { waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.waitForSelector(".topbar b", { timeout: 60000 });
+  return { ctx, page, errors };
+};
+const chartWidth = (page) => page.evaluate(() => {
+  const c = document.querySelector(".charts canvas");
+  return c ? c.getBoundingClientRect().width : 0;
+});
+
+try {
+  // 게임 지갑: 코인 하나를 두 시간 전부터 들고 있던 것으로 — 차트만 켜 둔 날에도 정산되는지(V5)
+  await post("/api/factory/reset");
+  await post("/api/factory/trade", { provider: "upbit", symbol: "KRW-BTC", side: "buy", shares: 0.01 });
+  const w = JSON.parse(fs.readFileSync(FILE, "utf8"));
+  w.holdings.forEach((h) => { h.settled = Date.now() - 2 * 3600_000; });
+  fs.writeFileSync(FILE, JSON.stringify(w));
+
+  const { ctx, page, errors } = await open();
+  await page.waitForTimeout(2500);
+  await check("V1", async () => {
+    const n = await page.locator(".view-toggle button").count();
+    const before = await chartWidth(page);
+    await page.locator(".view-toggle button", { hasText: "공장" }).click();
+    await page.locator(".solo-full canvas[role=img]").waitFor({ timeout: 10000 });
+    const hidden = await page.locator(".charts").isHidden();
+    await page.locator(".view-toggle button", { hasText: "차트" }).click();
+    await page.waitForTimeout(800);
+    const after = await chartWidth(page);
+    return [n === 3 && hidden && before > 300 && Math.abs(after - before) < 2,
+      `버튼 ${n} · 공장일 때 차트 숨김 ${hidden} · 차트 폭 ${Math.round(before)} → ${Math.round(after)}`];
+  });
+  await check("V2", async () => {
+    const chartName = (await page.locator(".topbar > button").first().innerText()).split(" ")[0];
+    await page.locator(".view-toggle button", { hasText: "공장" }).click();
+    const plate = page.locator(".solo-full .lab.line .name");
+    await page.waitForFunction((n) => document.querySelector(".solo-full .lab.line .name")?.textContent?.includes(n), chartName, { timeout: 15000 });
+    const t = await plate.innerText();
+    const words = await page.locator(".solo-words").innerText();
+    return [t.includes(chartName) && /작업자|셔터|1분봉/.test(words), `차트 "${chartName}" · 공장 명판 "${t}"`];
+  });
+  await check("V4", async () => {
+    // 차트로 들어오는 체결마다 ▲/▼ — 비트코인은 몇 초면 값이 바뀐다
+    let seen = 0;
+    for (let k = 0; k < 40 && !seen; k++) { seen = await page.locator(".solo .pop").count(); await page.waitForTimeout(500); }
+    return [seen > 0, `체결 반응 ${seen ? "있음" : "20초 동안 없음"}`];
+  });
+  await check("V5", async () => {
+    const note = page.locator(".solo-away");
+    const shown = await note.waitFor({ timeout: 40000 }).then(() => true, () => false);
+    const t = shown ? await note.innerText() : "";
+    const words = await page.locator(".solo-words").innerText();
+    return [shown && /⚙ \+\d/.test(t) && /⚙ \d/.test(words), shown ? t.replace("\n", " ").slice(0, 50) : "자리 비운 사이 알림 없음"];
+  });
+  await check("V3", async () => {
+    await page.locator(".view-toggle button", { hasText: "미니" }).click();
+    const mini = page.locator(".mini-dock .solo-mini");
+    await mini.waitFor({ timeout: 10000 });
+    const box = await mini.boundingBox();
+    const chartOk = (await chartWidth(page)) > 300;
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForSelector(".topbar b", { timeout: 60000 });
+    const kept = await page.locator(".mini-dock .solo-mini").waitFor({ timeout: 10000 }).then(() => true, () => false);
+    await page.locator(".solo-mini button[aria-label='미니 공장 닫기']").click();
+    const closed = await page.locator(".mini-dock").count() === 0;
+    return [chartOk && kept && closed && box.width <= 340, `차트와 같이 보임 ${chartOk} · 새로고침 뒤 유지 ${kept} · 닫힘 ${closed} · 폭 ${Math.round(box.width)}`];
+  });
+  await check("오류", async () => [errors.length === 0, errors.slice(0, 2).join(" | ") || "없음"]);
+  await ctx.close();
+
+  // V6 — 폰: 미니를 켜도 가로 넘침 0, 미니가 화면 안
+  await check("V6", async () => {
+    const { ctx, page } = await open({ w: 390, h: 664, mini: "1" });
+    await page.locator(".mini-dock .solo-mini").waitFor({ timeout: 15000 });
+    await page.waitForTimeout(1500);
+    const r = await page.evaluate(() => {
+      const m = document.querySelector(".mini-dock .solo-mini").getBoundingClientRect();
+      return { over: document.documentElement.scrollWidth - window.innerWidth, left: m.left, right: m.right, vw: window.innerWidth };
+    });
+    await ctx.close();
+    return [r.over <= 0 && r.left >= 0 && r.right <= r.vw, `넘침 ${r.over}px · 미니 ${Math.round(r.left)}~${Math.round(r.right)} / ${r.vw}`];
+  });
+  // V7 — 공장으로 바꿔 둔 채 새로고침해도 공장, 차트는 살아서 값이 들어온다
+  await check("V7", async () => {
+    const { ctx, page } = await open({ screen: "factory" });
+    await page.locator(".solo-full").waitFor({ timeout: 15000 });
+    const p1 = await page.locator(".topbar .price b").innerText();
+    let p2 = p1;
+    for (let k = 0; k < 40 && p2 === p1; k++) { await page.waitForTimeout(500); p2 = await page.locator(".topbar .price b").innerText(); }
+    await ctx.close();
+    return [p1 !== p2, `공장 화면 동안 현재가 ${p1} → ${p2}`];
+  });
+} finally {
+  await browser.close();
+  restore();
+}
+const pass = rows.filter((r) => r.ok).length;
+console.log(`\n■ 목표 6 차트 옆 공장 — ${pass}/${rows.length}`);
+for (const r of rows.sort((a, b) => a.id.localeCompare(b.id))) console.log(`  ${r.ok ? "✓" : "✗"} ${r.id}  ${r.detail}`);
+process.exit(pass < rows.length ? 1 : 0);

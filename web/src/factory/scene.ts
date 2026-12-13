@@ -22,6 +22,12 @@ export const LANDSCAPE: Layout = {
   hall: { x: 6, y: 34, w: 300, h: 230 }, office: { x: 312, y: 34, w: 162, h: 116 },
   vaults: { x: 314, y: 158, w: 160, h: 104 }, cols: 2, rows: 4, boardH: 42, zoom: 1,
 };
+/** 한 종목 공장(차트 화면의 「공장」·「미니」). 사무실·금고 없이 2배 라인 하나만 — 차트가 보던 그 종목. */
+const NONE = { x: 0, y: 0, w: 0, h: 0 };
+export const SOLO: Layout = {
+  W: 312, H: 150, portrait: false,
+  hall: { x: 6, y: 34, w: 300, h: 112 }, office: NONE, vaults: NONE, cols: 1, rows: 1, boardH: 0, zoom: 2,
+};
 /** 가로 배치. 칸이 둘 이하(라인 + 빈 부지)면 2배 칸 두 줄, 아니면 2열 × 4행. */
 export function landscapeLayout(cellsNeeded: number): Layout {
   return cellsNeeded <= 2 ? { ...LANDSCAPE, cols: 1, rows: 2, zoom: 2 } : LANDSCAPE;
@@ -571,6 +577,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, state: SceneState, t: n
   state.lines.forEach((line, i) => productionLine(ctx, L, i, line, decor, t));
   if (state.spare && state.lines.length < capacity(L)) vacantLot(ctx, L, state.lines.length, t);
   if (decor.has("cat")) cat(ctx, L.hall, t);
+  if (!state.currencies.length) return;           // 한 종목 공장(SOLO)은 사무실·금고가 없다
   office(ctx, L, decor, t, state.currencies.length);
   slots(state.currencies.length, L).forEach((s, i) =>
     vault(ctx, s.vault, state.cashRatio[state.currencies[i]] ?? null));

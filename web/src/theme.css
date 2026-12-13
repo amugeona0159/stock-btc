@@ -525,3 +525,14 @@ button:disabled { opacity: 0.4; cursor: default; }
   padding: 4px 10px; border: 1px solid var(--warn); border-radius: 6px;
   color: var(--warn); text-decoration: none; font-size: 13px; white-space: nowrap;
 }
+
+/* 보는 방식 전환 — 차트 / 이 종목 공장 / 미니 공장(`factory/SoloFactory.tsx`). 차트는 숨길 뿐 끄지 않는다. */
+.view-toggle { display: flex; gap: 0; white-space: nowrap; }
+.view-toggle button { border-radius: 0; margin-left: -1px; }
+.view-toggle button:first-child { border-radius: 6px 0 0 6px; }
+.view-toggle button:last-child { border-radius: 0 6px 6px 0; }
+.view-toggle button[data-active="true"] { color: var(--warn); border-color: var(--warn); position: relative; }
+.chart-swap { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
+.chart-swap > .charts { flex: 1; }
+.chart-swap[data-view="factory"] > .charts { display: none; }
+.mini-dock { position: absolute; right: 12px; bottom: 12px; z-index: 20; }

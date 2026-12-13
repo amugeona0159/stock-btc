@@ -20,6 +20,7 @@ import { RECOMMEND_TIMEFRAME, ScreenPanel } from "./components/ScreenPanel";
 import { SymbolPicker } from "./components/SymbolPicker";
 import type { SymbolPlan } from "./say";
 import { useLive } from "./useLive";
+import SoloFactory from "./factory/SoloFactory";
 import { formatPrice, pricePrecision } from "./price";
 import type {
   AskResult,
@@ -77,6 +78,13 @@ export default function App() {
   const [provider, setProvider] = useState("binance");
   const [symbol, setSymbol] = useState("BTCUSDT");
   const [timeframe, setTimeframe] = useState("1h");
+  // 차트 칸을 무엇으로 볼까 — 차트 / 이 종목 공장. 미니는 차트 위 구석에 띄우는 작은 공장(켜 둔 채 방치).
+  // 차트는 바꿔도 **끄지 않는다**(숨길 뿐) — 돌아올 때 실시간 연결·확대 상태가 그대로다.
+  const [screen, setScreen] = useState<"chart" | "factory">(() =>
+    localStorage.getItem("chart.screen") === "factory" ? "factory" : "chart");
+  const [mini, setMini] = useState(() => localStorage.getItem("chart.mini") === "1");
+  useEffect(() => { localStorage.setItem("chart.screen", screen); }, [screen]);
+  useEffect(() => { localStorage.setItem("chart.mini", mini ? "1" : "0"); }, [mini]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("screen");
 
@@ -355,8 +363,14 @@ export default function App() {
 
         <div className="spacer" />
 
-        {/* 게임형 화면(`docs/FACTORY.md`). 같은 앱, 다른 주소. */}
-        <a className="factory-link" href="#factory">공장</a>
+        {/* 보는 방식 전환(증권 앱 툴바의 토글처럼). 공장 = 지금 이 종목의 공장, 미니 = 차트 위 작은 공장.
+            내 공장 전체(`#factory`)는 공장 화면 안에서 간다. */}
+        <div className="view-toggle" role="group" aria-label="보는 방식">
+          <button data-active={screen === "chart"} onClick={() => setScreen("chart")} title="차트로 보기">▤ 차트</button>
+          <button data-active={screen === "factory"} onClick={() => setScreen("factory")} title="이 종목을 공장으로 보기">⚙ 공장</button>
+          <button data-active={mini && screen === "chart"} onClick={() => { setScreen("chart"); setMini((v) => !(v && screen === "chart")); }}
+                  title="차트 위에 작은 공장 띄우기">▣ 미니</button>
+        </div>
 
         <button data-active={showEvents} onClick={() => setShowEvents((v) => !v)}>
           사건 {events.length ? `(${events.length})` : ""}
@@ -381,14 +395,25 @@ export default function App() {
           서버에 연결하지 못했다: {bootError}
         </div>
       ) : (
-        <ChartStack
-          candles={live.candles}
-          indicators={live.indicators}
-          projection={ask?.projection ?? null}
-          learned={learned}
-          eventPath={ask?.eventPath ?? null}
-          events={showEvents ? events : []}
-        />
+        <div className="chart-swap" data-view={screen}>
+          <ChartStack
+            candles={live.candles}
+            indicators={live.indicators}
+            projection={ask?.projection ?? null}
+            learned={learned}
+            eventPath={ask?.eventPath ?? null}
+            events={showEvents ? events : []}
+          />
+          {screen === "factory" && (
+            <SoloFactory provider={provider} symbol={symbol} price={last?.close ?? null} variant="full" />
+          )}
+          {screen === "chart" && mini && (
+            <div className="mini-dock">
+              <SoloFactory provider={provider} symbol={symbol} price={last?.close ?? null} variant="mini"
+                           onBig={() => setScreen("factory")} onClose={() => setMini(false)} />
+            </div>
+          )}
+        </div>
       )}
 
       <aside className="side">

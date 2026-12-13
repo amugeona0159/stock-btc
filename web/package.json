@@ -13,7 +13,8 @@
     "gamecheck": "node scripts/gamecheck.mjs",
     "webcheck": "node scripts/webcheck.mjs",
     "livecheck": "node scripts/livecheck.mjs",
-    "idlecheck": "node scripts/idlecheck.mjs"
+    "idlecheck": "node scripts/idlecheck.mjs",
+    "viewcheck": "node scripts/viewcheck.mjs"
   },
   "dependencies": {
     "galmuri": "^2.40.3",

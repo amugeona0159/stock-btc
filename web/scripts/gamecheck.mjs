@@ -180,7 +180,9 @@ try {
       await page.waitForFunction(() => !document.querySelector(".ticket .seg button")?.disabled, null, { timeout: 20000 });
       await page.locator(".ticket .seg button", { hasText: "10%" }).click();
       await page.locator(".ticket button.primary").click();
-      toast = await page.locator(".stage .toast").first().waitFor({ timeout: 1500 }).then(() => true, () => false);
+      // 무대 반응은 **체결이 확정된 뒤**에만 뜬다(그 전에 띄우면 안 된 체결을 축하한다). 서버가 등급을 다시 재느라
+      // 1.5초를 넘길 때가 있어(라운드마다 한 번씩 F10 이 흔들렸다) 5초까지 기다린다.
+      toast = await page.locator(".stage .toast").first().waitFor({ timeout: 5000 }).then(() => true, () => false);
       await page.locator(".note", { hasText: "샀다" }).first().waitFor({ timeout: 15000 });
       await page.waitForFunction((sel) => /라인 1/.test(document.querySelector(sel)?.textContent ?? ""), TABS, { timeout: 15000 });
       const after = await coins();

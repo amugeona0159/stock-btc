@@ -297,3 +297,30 @@
 .hud .parts { color: var(--paper-3); }
 .factory .away .away-line { margin: 3px 0; }
 .factory button.link { background: none; box-shadow: none; padding: 0; text-decoration: underline; color: inherit; }
+
+/* 차트 화면 안의 한 종목 공장 — `.factory` 의 색 변수만 빌리고 화면 크기는 칸에 맞춘다. */
+.factory.solo { min-height: 0; background: #241318; color: var(--chalk); align-items: center; }
+.factory.solo-full { flex: 1; overflow: auto; padding: 12px; gap: 12px; }
+.factory.solo .stage { position: relative; flex: none; }
+.factory.solo .stage canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.factory.solo .solo-words { width: min(100%, 624px); color: var(--ink); }
+.factory.solo .solo-words p { margin: 4px 0; }
+.factory.solo .solo-words a { color: var(--ink-2); }
+.factory.solo-mini { padding: 4px; gap: 4px; background: var(--ink);
+  box-shadow: 0 -2px 0 var(--wood), 0 2px 0 var(--wood), -2px 0 0 var(--wood), 2px 0 0 var(--wood); }
+.factory.solo-mini .solo-head { display: flex; align-items: center; gap: 6px; width: 100%; font: 11px Galmuri11, sans-serif; }
+.factory.solo-mini .solo-head .name { color: var(--gold); }
+.factory.solo-mini .solo-head .dim { color: var(--paper-2); margin-right: auto; }
+.factory.solo-mini .solo-head button { font: 11px Galmuri11, sans-serif; padding: 1px 6px; }
+.factory.solo .pop { position: absolute; font: 14px Galmuri14, sans-serif; pointer-events: none;
+  animation: pop-up 1.2s steps(6) forwards; text-shadow: 1px 1px 0 var(--ink); }
+.factory.solo .pop[data-up="true"] { color: var(--up-lit); }
+.factory.solo .pop[data-up="false"] { color: var(--down-lit); }
+@keyframes pop-up { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .factory.solo .pop { animation: none; opacity: 0.8; } }
+.factory.solo-mini .solo-head .parts { color: var(--gold); text-decoration: none; }
+.factory.solo .solo-away { display: flex; gap: 6px; align-items: center; padding: 3px 8px; background: var(--gold); color: var(--ink);
+  font: 11px Galmuri11, sans-serif; }
+.factory.solo .solo-away a { color: var(--ink); }
+.factory.solo .solo-away button { margin-left: auto; padding: 0 6px; font: 11px Galmuri11, sans-serif; }
+.factory.solo .stage[hidden] { display: none; }
