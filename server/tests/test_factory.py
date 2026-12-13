@@ -15,6 +15,14 @@ from marketlens.positions import store as positions
 def _isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(alerts, "FOLDER", tmp_path)
     factory_api._recent.clear()
+    # 벽시계를 장중으로 고정한다(2026-12-14 월 23:40 KST = 뉴욕 09:40) — 안 걸면 돌리는 시각에 따라
+    # 미국 종목 체결 테스트가 "장이 닫혀 있다" 로 빨개진다.
+    monkeypatch.setattr(factory_api, "_now_ms", lambda: _ms("2026-12-14 23:40+09:00"))
+
+
+def _ms(text: str) -> int:
+    import pandas as pd
+    return int(pd.Timestamp(text).timestamp() * 1000)
 
 
 def test_buy_then_sell_moves_cash_and_average():
@@ -212,4 +220,29 @@ def test_build_api_checks_the_grade_on_the_server(monkeypatch):
     monkeypatch.setattr(factory_api.quotes, "last_prices", no_prices)
     res = TestClient(app).post("/api/factory/build", json={"id": "seoul-1", "grade": 9})
     assert res.status_code == 400 and "Lv.2" in res.json()["detail"]
+
+
+def test_stocks_do_not_fill_while_the_market_is_closed(monkeypatch):
+    """마감 뒤 소식을 보고 어제 종가에 사는 길을 막는다. 코인은 24시간이라 그대로."""
+    async def fake_prices(pairs):
+        return {pair: 100.0 for pair in pairs}
+
+    monkeypatch.setattr(factory_api.quotes, "last_prices", fake_prices)
+    monkeypatch.setattr(factory_api, "_now_ms", lambda: _ms("2026-12-14 16:00+09:00"))   # 월요일 오후 4시
+    client = TestClient(app)
+    res = client.post("/api/factory/trade", json={"provider": "toss_kr", "symbol": "005930", "side": "buy", "shares": 1})
+    assert res.status_code == 400 and "12/15 (화) 09:00 KST" in res.json()["detail"]
+    res = client.post("/api/factory/trade", json={"provider": "yahoo", "symbol": "AAPL", "side": "buy", "shares": 1})
+    assert res.status_code == 400 and "12/14 (월) 23:30 KST" in res.json()["detail"]
+    res = client.post("/api/factory/trade", json={"provider": "upbit", "symbol": "KRW-BTC", "side": "buy", "shares": 0.001})
+    assert res.status_code == 200
+
+
+def test_weekends_are_closed_and_skip_to_monday():
+    from marketlens.core.timeframe import market_open, next_open_ms
+    sat = _ms("2026-12-12 10:00+09:00")
+    assert not market_open("kr", sat) and not market_open("jp", sat) and market_open("crypto", sat)
+    assert next_open_ms("kr", sat) == _ms("2026-12-14 09:00+09:00")
+    # 서머타임은 tz 가 처리한다 — 7월 뉴욕 09:30 은 KST 22:30
+    assert next_open_ms("us", _ms("2026-07-14 20:00+09:00")) == _ms("2026-07-14 22:30+09:00")
 

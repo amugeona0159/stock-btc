@@ -251,3 +251,8 @@ def test_size_endpoint_uses_the_atr_stop(monkeypatch):
     assert body["stop"] == pytest.approx(97_000)          # 1.5 × 2%
     assert body["shares"] == pytest.approx(100_000 / 3_000)
     assert body["currency"] == "KRW"
+    assert body["whole"] is False                         # 코인은 소수로 산다
+    res = TestClient(app).get("/api/positions/size",
+                              params={"provider": "toss_kr", "symbol": "005930",
+                                      "capital": 10_000_000, "price": 100_000})
+    assert res.json()["whole"] is True                    # 주식은 1주 단위

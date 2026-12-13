@@ -12,6 +12,7 @@ from ..positions import advice, manage, plan, quotes, record
 from ..positions.store import CLOSED, OPEN, Position, all_positions, currency_of
 from ..positions.store import get as get_position
 from ..positions.store import remove as remove_position
+from ..providers import get as get_provider
 from ..screen import names
 from . import recommend as recommend_layer
 
@@ -191,5 +192,7 @@ async def size(provider: str, symbol: str, capital: float, price: float | None =
     sized = plan.risk_size(capital, price, stopped["stop"])
     if not sized:
         raise HTTPException(400, "계좌 크기를 0보다 크게")
+    # 주식은 1주 단위로 산다 — 화면이 문장과 버튼을 정수 주로 맞춘다. 코인만 소수.
+    whole = get_provider(provider).info.market != "crypto"
     return {"price": price, "atrPct": atr, "capital": capital,
-            "currency": currency_of(provider), **sized}
+            "currency": currency_of(provider), "whole": whole, **sized}

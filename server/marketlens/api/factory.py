@@ -5,9 +5,12 @@ import asyncio
 import logging
 import time
 
+import pandas as pd
+
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from ..core.timeframe import market_open, next_open_ms
 from ..factory import game
 from ..factory import timemachine as tm
 from ..positions import quotes
@@ -39,6 +42,17 @@ def _market(provider: str) -> str | None:
         return None
 
 
+def _now_ms() -> int:
+    """테스트가 바꿔 끼울 수 있게 한 곳에서."""
+    return int(time.time() * 1000)
+
+
+def _session_state(provider: str) -> dict:
+    """그 시장 정규장이 지금 열려 있나 + 닫혔으면 다음 개장(ms). 코인은 늘 열려 있다."""
+    market, now = _market(provider), _now_ms()
+    return {"marketOpen": market_open(market or "", now), "nextOpen": next_open_ms(market or "", now)}
+
+
 def _named(provider: str, symbol: str) -> dict:
     return {"provider": provider, "symbol": symbol, "currency": currency_of(provider),
             "market": _market(provider),
@@ -54,7 +68,7 @@ async def factory_quotes(items: str = Query("", description="provider:symbol,…
     got = await asyncio.gather(*[_quote(p, s) for p, s in pairs], return_exceptions=True)
     out = []
     for (provider, symbol), value in zip(pairs, got):
-        row = _named(provider, symbol)
+        row = {**_named(provider, symbol), **_session_state(provider)}
         if isinstance(value, BaseException):
             log.warning("공장 시세 실패 %s:%s — %s", provider, symbol, str(value)[:60])
             row["error"] = str(value)[:80] or type(value).__name__
@@ -120,6 +134,15 @@ async def trade(body: TradeBody) -> dict:
     """체결가는 **여기서** 받는다. 화면이 보낸 값으로 체결하지 않는다."""
     if body.provider not in game.TRADABLE:
         raise HTTPException(400, f"게임에서는 {body.provider} 시장을 쓰지 않는다")
+    # **장이 닫혀 있으면 체결하지 않는다.** 마감 뒤 나온 소식을 보고 어제 종가에 사서 다음 날 갭으로
+    # 이기는 길이 열린다 — 이미 본 값에 사는 것이다(타임머신이 다음 시가에 체결하는 것과 같은 이유).
+    state = _session_state(body.provider)
+    if not state["marketOpen"]:
+        when = ""
+        if state["nextOpen"]:
+            local = pd.Timestamp(state["nextOpen"], unit="ms", tz="UTC").tz_convert("Asia/Seoul")
+            when = f" — 다음 개장 {local.month}/{local.day} ({'월화수목금토일'[local.weekday()]}) {local:%H:%M} KST"
+        raise HTTPException(400, f"장이 닫혀 있다{when}")
     prices = await quotes.last_prices([(body.provider, body.symbol)])
     price = prices.get((body.provider, body.symbol))
     wallet = game.load()

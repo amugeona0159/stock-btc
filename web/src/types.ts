@@ -780,6 +780,10 @@ export interface FactoryQuote {
   prevClose?: number;
   spark?: number[];
   error?: string;
+  /** 정규장이 지금 열려 있나(코인은 늘 true). 닫혀 있으면 게임 체결이 거절된다. */
+  marketOpen?: boolean;
+  /** 닫혀 있으면 다음 개장(ms). */
+  nextOpen?: number | null;
 }
 
 export interface GameTrade {
@@ -866,6 +870,8 @@ export interface RiskSize {
   atrPct: number;
   capital: number;
   currency: "KRW" | "USD" | "JPY";
+  /** 1주 단위로 사는 시장인가(주식). 코인만 false. */
+  whole?: boolean;
   shares: number;
   risk: number;
   loss: number;

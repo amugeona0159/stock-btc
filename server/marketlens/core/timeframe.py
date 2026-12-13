@@ -52,6 +52,13 @@ SESSION_END = {
     # 30분 늦게 닫는 건 무해하지만, 지금 날짜를 30분 일찍 닫으면 미확정 봉을 확정으로 쓴다.
     "jp": ("Asia/Tokyo", 15, 30),
 }
+# 정규장 시작. 게임 체결이 "장이 열려 있나" 를 묻는다(`market_open`). 마감 표와 **같은 자리**에 둔다 —
+# 두 곳에 나눠 적으면 한쪽만 고쳐진다. 휴장일 표는 없다: 휴일에는 열린 것으로 보인다(아래 함수 참고).
+SESSION_START = {
+    "kr": ("Asia/Seoul", 9, 0),
+    "us": ("America/New_York", 9, 30),
+    "jp": ("Asia/Tokyo", 9, 0),          # 점심 휴장(11:30~12:30)은 보지 않는다
+}
 # 마감 뒤 이만큼은 기다린다. 종가·거래량이 확정돼 들어오기까지 몇 분 걸리고,
 # 그 사이 값을 확정봉으로 쓰면 마지막 봉만 조용히 틀린다.
 SETTLE_MS = 30 * 60_000
@@ -93,3 +100,39 @@ def bar_closed(ts_ms: int, timeframe: str, now_ms: int, market: str = "") -> boo
         return False
     ended = session_end_ms(ts_ms, market)
     return ended is not None and now_ms >= ended + SETTLE_MS
+
+
+def market_open(market: str, now_ms: int) -> bool:
+    """지금 정규장이 열려 있나. 표에 없는 시장(암호화폐)은 늘 열려 있다.
+
+    **주말은 닫힘, 휴장일은 모른다** — 휴일에는 열린 것으로 답한다. 표를 손으로 적으면 해마다
+    틀리고(FOMC 일정을 코드에 박지 말라는 것과 같은 이유), 휴일에는 시세가 안 움직여 열려 있다고
+    답해도 얻을 게 거의 없다."""
+    if market not in SESSION_START or market not in SESSION_END:
+        return True
+    import pandas as pd
+
+    zone, h0, m0 = SESSION_START[market]
+    _, h1, m1 = SESSION_END[market]
+    local = pd.Timestamp(now_ms, unit="ms", tz="UTC").tz_convert(zone)
+    if local.weekday() >= 5:
+        return False
+    minutes = local.hour * 60 + local.minute
+    return h0 * 60 + m0 <= minutes < h1 * 60 + m1
+
+
+def next_open_ms(market: str, now_ms: int) -> int | None:
+    """다음 정규장 시작(ms). 열려 있거나 표에 없으면 None. 주말은 건너뛴다(휴장일은 모른다)."""
+    if market_open(market, now_ms) or market not in SESSION_START:
+        return None
+    import pandas as pd
+
+    zone, h0, m0 = SESSION_START[market]
+    local = pd.Timestamp(now_ms, unit="ms", tz="UTC").tz_convert(zone)
+    day = local.normalize()
+    for k in range(8):
+        start = (day + pd.Timedelta(days=k)).tz_localize(None).tz_localize(zone) \
+            + pd.Timedelta(hours=h0, minutes=m0)
+        if start > local and start.weekday() < 5:
+            return int(start.tz_convert("UTC").timestamp() * 1000)
+    return None

@@ -446,6 +446,8 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
   }, [pick, clock]);
 
   const cur = (quote?.currency ?? "KRW") as Currency;
+  // 지금 게임만 장 시간을 본다. 타임머신은 원래 다음 날 시가에 체결한다.
+  const closed = !tm && quote?.marketOpen === false;
   // 타임머신은 기다리는 사기 주문 몫을 묶어 둔다 — 안 빼면 현금보다 많이 주문하게 된다.
   const held = tm ? ((wallet as TimeWallet).reserved?.[cur] ?? 0) : 0;
   const cash = Math.max(0, (wallet.cash[cur] ?? 0) - held);
@@ -492,6 +494,7 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
     const whole = Math.floor(n);
     return quote?.market !== "crypto" && whole >= 1 ? whole : Math.floor(n * 1e4) / 1e4;
   };
+  const shut = (l: Line) => !tm && l.quote?.marketOpen === false;
   const half = (l: Line) => (l.market === "crypto" ? l.shares / 2 : Math.floor(l.shares / 2));
   const fraction = (f: number) => {
     if (!price) return;
@@ -539,7 +542,8 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
             {price !== null && Number(shares) > 0 && (
               <div className="dim">약 {money(Number(shares) * price, cur)} (수수료 {(wallet.fee * 100).toFixed(2)}% 별도)</div>
             )}
-            <button className="primary" disabled={busy || !price || !(Number(shares) > 0)}
+            {closed && <div className="note">{closedWords(quote?.nextOpen)} — 마감 뒤 소식을 보고 지난 종가에 사는 길을 막는다.</div>}
+            <button className="primary" disabled={busy || closed || !price || !(Number(shares) > 0)}
                     onClick={() => trade(pick, "buy", Number(shares))}>{tm ? "사기 주문" : "사기"}</button>
             <div className="dim">{tm
               ? "본 종가에 사면 답을 보고 사는 셈이라, 다음 날 시가에 체결한다. 현금은 그때 다시 잰다."
@@ -562,8 +566,10 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
               <span>{Math.round(l.shares * 1e4) / 1e4}주 · 평단 {formatPrice(l.cost, pricePrecision(l.quote?.spark ?? [l.cost]))}</span>
               <span>
                 {/* 주식은 정수 주로(5주 → 2주). 1주뿐이면 절반이 없다. */}
-                <button disabled={busy || half(l) <= 0} onClick={() => trade({ ...l }, "sell", half(l))}>절반</button>
-                <button disabled={busy} onClick={() => trade({ ...l }, "sell", l.shares)}>전부 팔기</button>
+                <button disabled={busy || shut(l) || half(l) <= 0} title={shut(l) ? closedWords(l.quote?.nextOpen) : undefined}
+                        onClick={() => trade({ ...l }, "sell", half(l))}>절반</button>
+                <button disabled={busy || shut(l)} title={shut(l) ? closedWords(l.quote?.nextOpen) : undefined}
+                        onClick={() => trade({ ...l }, "sell", l.shares)}>전부 팔기</button>
               </span>
             </div>
           </div>
@@ -600,6 +606,14 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, view = "facto
 }
 
 const WEEKDAYS = "일월화수목금토";
+
+/** 장이 닫혔을 때 한 줄. 시각은 이 PC 의 시간대로 적는다. */
+function closedWords(nextOpen: number | null | undefined): string {
+  if (!nextOpen) return "장이 닫혀 있다";
+  const d = new Date(nextOpen);
+  const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+  return `장이 닫혀 있다 · 다음 개장 ${d.getMonth() + 1}/${d.getDate()} (${WEEKDAYS[d.getDay()]}) ${hh}:${mm}`;
+}
 function weekday(day: string): string {
   return `(${WEEKDAYS[new Date(`${day}T00:00:00`).getDay()]})`;
 }
