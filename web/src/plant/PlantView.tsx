@@ -235,7 +235,9 @@ export default function PlantView() {
 
   const mk = (m: Market) => account?.markets?.[m];
   const inc = account?.income;
-  const partial = (cur: string) => (inc?.partial.includes(cur) ? " (어림)" : "");
+  // 보이는 통화가 다 어림이면 머리줄에 한 번만 적는다(값마다 되풀이하면 숫자가 안 읽힌다).
+  const allPartial = () => curs.length > 0 && curs.every((c) => inc?.partial.includes(c));
+  const partial = (cur: string) => (inc?.partial.includes(cur) && !allPartial() ? " (어림)" : "");
   const curs = (["KRW", "USD"] as const).filter((c) => items.some((i) => i.currency === c) || (divs[c] ?? 0) !== 0 || (inc?.realized[c] ?? 0) !== 0);
 
   // ── 말 거는 자리 → 대화. 일어난 일만, 명령형 없이. ──
@@ -335,7 +337,7 @@ export default function PlantView() {
         {plan && (
           <div className="plant-labels" style={{ transform: `translate(${-cam.x * z}px, ${-cam.y * z}px)`, fontSize: 4.6 * z }}>
             <div className="plant-banner" data-market={site} title={tvMain?.proxy ? `미국 지수는 토스에 없어 지수 ETF(${tvRows.map((r) => r.proxy).join("·")})로 본다` : undefined}
-              style={at(plan.tv.x - 2, plan.tv.y + plan.tv.h + 1, plan.tv.w + 4, 10)}>
+              style={at(plan.tv.x - 3, plan.tv.y + plan.tv.h + 1, plan.tv.w + 6, 13)}>
               {tvRows.length ? tvRows.map((r, k) => (
                 <span key={r.key} data-main={k === 0}>
                   {r.name} <b>{r.last != null ? r.last.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : "—"}</b>{" "}
@@ -350,8 +352,9 @@ export default function PlantView() {
                 <div key={l.i} className="plant-card" data-line={l.i} data-open={state.lines[l.i]?.open ?? false} data-hat={hatOf(l.i)}
                   title={`${it.name} · ${money(it.value, it.currency)} · ${qty(it.quantity)} · 산 값 대비 ${rate(it.pnlRate)} · 오늘 ${rate(it.dailyRate)}`}
                   style={at(l.card.x, l.card.y, l.card.w, CARD.h)}>
-                  <div><b>{it.name}</b><em className={tone(it.pnlRate)}>{rate1(it.pnlRate)}</em></div>
-                  <div><span>{short(it.value, it.currency)} · {qty(it.quantity, true)}</span><em className={tone(it.dailyRate)}>오늘 {rate1(it.dailyRate)}</em></div>
+                  <i className="pc-badge" aria-hidden="true">{it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1)}</i>
+                  <div className="pc-l"><b>{it.name}</b><span>{qty(it.quantity, true)}</span></div>
+                  <div className="pc-r"><strong>{short(it.value, it.currency)}</strong><em className={tone(it.pnlRate)}>{rate1(it.pnlRate)}</em></div>
                   {(f?.vi || f?.limit?.near || f?.warnings?.length) ? <i className="plant-flag" aria-label="알림">!</i> : null}
                   {(() => {
                     const a = account?.activity?.[it.symbol];
@@ -369,30 +372,37 @@ export default function PlantView() {
               const s = mk(m), b = plan.boards[k];
               return (
                 <div key={m} className="plant-board" data-market={m} style={at(b.x + 4, b.y + 4, b.w - 8, b.h - 9)}>
-                  <b>{MARKET_NAME[m]} 총 수익률</b>
-                  {s ? (<>
+                  <header><b>{MARKET_NAME[m]} 총 수익률</b><small>{all.filter((i) => i.market === m).length}종목</small></header>
+                  {s ? (<div className="pb-body">
                     <strong className={tone(s.pnlRate)}>{rate(s.pnlRate)}</strong>
-                    <span>{money(s.pnl, s.currency, true)} · 평가 {money(s.value, s.currency)}</span>
-                    <span>오늘 <i className={tone(s.daily)}>{money(s.daily, s.currency, true)}</i> · {all.filter((i) => i.market === m).length}종목</span>
-                  </>) : <span>가진 종목 없음</span>}
+                    <dl>
+                      <dt>손익</dt><dd className={tone(s.pnl)}>{money(s.pnl, s.currency, true)}</dd>
+                      <dt>평가</dt><dd>{money(s.value, s.currency)}</dd>
+                      <dt>오늘</dt><dd className={tone(s.daily)}>{money(s.daily, s.currency, true)}</dd>
+                    </dl>
+                  </div>) : <span className="pb-none">가진 종목 없음</span>}
                 </div>
               );
             })}
             <div className="plant-slate" style={at(plan.slate.x, plan.slate.y, plan.slate.w, plan.slate.h)}>
-              {inc ? (<>
-                <div><span>{inc.month}월 배당</span><b>{curs.map((c) => money(inc.monthDividends[c] ?? 0, c)).join(" · ")}</b></div>
-                <div data-wide title={curs.map((c) => `${money((divs[c] ?? 0) + (inc.realized[c] ?? 0), c, true)}${partial(c)}`).join(" · ")}><span>{inc.year} 실현수익 (배당+매매차익)</span>
-                  <b>
-                    {curs.map((c) => `${money((divs[c] ?? 0) + (inc.realized[c] ?? 0), c, true)}${partial(c)}`).join(" · ")}</b></div>
-              </>) : <div><span>{account?.incomeLoading ? "거래내역을 읽는 중" : account?.available ? "거래내역을 못 읽었다" : "—"}</span></div>}
+              <div><span><i data-dot="gold" />{inc ? `${inc.month}월 배당` : "이달 배당"}</span>
+                <b>{inc ? curs.map((c) => money(inc.monthDividends[c] ?? 0, c)).join(" · ") : account?.incomeLoading ? "거래내역 읽는 중…" : "—"}</b></div>
+              <div data-wide title={inc ? curs.map((c) => `${money((divs[c] ?? 0) + (inc.realized[c] ?? 0), c, true)}${partial(c)}`).join(" · ") : undefined}>
+                <span><i data-dot="red" />{inc?.year ?? ""} 실현수익 (배당+매매차익{allPartial() ? ", 어림" : ""})</span>
+                <b>{inc ? curs.map((c) => `${money((divs[c] ?? 0) + (inc.realized[c] ?? 0), c, true)}${partial(c)}`).join(" · ")
+                  : account?.incomeLoading ? "거래내역 읽는 중…" : account?.available ? "거래내역을 못 읽었다" : "—"}</b></div>
             </div>
-            <div className="plant-vault" style={at(plan.cases[0].x - 4, plan.cases[0].y - 10, plan.cases[0].w + 8)}>
-              <b>{inc?.year ?? ""} 배당</b> <span>{inc ? curs.map((c) => money(divs[c] ?? 0, c)).join(" · ") : "—"}</span>
-            </div>
-            <div className="plant-vault" style={at(plan.cases[1].x - 4, plan.cases[1].y - 10, plan.cases[1].w + 8)} title="토스가 원화로 환산해 낸 전체 수익률 — 노란 선까지가 산 값">
-              <b>내 금고</b> <span className={tone(account?.all?.pnlRate)}>{rate(account?.all?.pnlRate)}</span>{" "}
-              <small>오늘 <i className={tone(account?.all?.dailyRate)}>{rate1(account?.all?.dailyRate)}</i></small>
-            </div>
+            {/* 진열장 이름표 — 유리장 위 틀에 걸린 탭, 안쪽 눈금 글자 */}
+            {/* 참고 그림처럼 숫자는 유리장 위 탭에, 눈금은 유리 안 오른쪽 딱지에. */}
+            <div className="plant-tab" style={at(plan.cases[0].x + 6, plan.cases[0].y - 2, plan.cases[0].w - 12)}>{inc?.year ?? ""} 배당</div>
+            <div className="plant-glass" style={at(plan.cases[0].x + 6, plan.cases[0].y + 9, plan.cases[0].w - 12)}>
+              <span>{inc ? curs.map((c) => money(divs[c] ?? 0, c)).join(" · ") : "—"}</span></div>
+            <div className="plant-tab" data-tone="green"
+              title={`토스가 원화로 환산해 낸 전체 수익률 — 노란 선까지가 산 값 · 오늘 ${rate1(account?.all?.dailyRate)}`}
+              style={at(plan.cases[1].x + 6, plan.cases[1].y - 2, plan.cases[1].w - 12)}>
+              내 금고 <b className={tone(account?.all?.pnlRate)}>{rate(account?.all?.pnlRate)}</b></div>
+            <div className="plant-glass" style={at(plan.cases[1].x + 6, plan.cases[1].y + 9, plan.cases[1].w - 12)}><span>2배</span></div>
+            <div className="plant-glass" data-mid style={at(plan.cases[1].x + 6, plan.cases[1].y + 30, plan.cases[1].w - 12)}><span>산 값</span></div>
           </div>
         )}
         {talk && talkView && <Talk view={talkView} talkKey={talk} place={placeOf(talk)} onClose={() => setTalk(null)} />}

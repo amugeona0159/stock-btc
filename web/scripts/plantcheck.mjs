@@ -115,7 +115,7 @@ async function tapWorld(page, x, y) {
     const us = await page.$eval('.plant-board[data-market="us"]', (e) => e.textContent);
     const slate = await page.$eval(".plant-slate", (e) => e.textContent);
     return [kr.includes("−6.46%") && kr.includes("₩") && us.includes("+17.74%") && us.includes("$") && t.includes("−1.23%")
-      && slate.includes("₩361") && slate.includes("+₩122,500") && slate.includes("(어림)"), `${kr} | ${us} | ${slate}`];
+      && slate.includes("₩361") && slate.includes("+₩122,500") && slate.includes("어림"), `${kr} | ${us} | ${slate}`];
   });
   await page.waitForTimeout(2500);
   const s2 = await snap();

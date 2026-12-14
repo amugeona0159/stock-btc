@@ -14,51 +14,65 @@
 .plant .up { color: #ff6b57; } .plant .down { color: #6fa3ff; } .plant .flat { color: #c2c2c2; }
 .plant em { font-style: normal; }
 
-/* 명판 — 기계 위 짙은 판(참고 그림의 이름표): 둥근 모서리, 먹색 외곽선, 아래 그늘, 왼쪽에 라인 색 띠(모자 색과 같다). */
-.plant-card { overflow: visible; background: #24283a; border: 1px solid #15131b; border-radius: 0.5em; color: #f6f6f6;
-  box-shadow: 0 0.25em 0 rgba(51, 48, 46, 0.45), inset 0 1px 0 #3a4160; border-left: 0.45em solid var(--hat, #e0b23a);
-  padding: 0 0.4em; display: flex; flex-direction: column; justify-content: center; white-space: nowrap; line-height: 1.3; font-size: 0.92em; letter-spacing: -0.02em; }
+/* 명판 — 참고 그림의 이름표 말투: 짙은 둥근 판, 왼쪽 동그란 배지(라인 색), 이름·수량 | 세로 구분선 | 평가액·수익률.
+   글자는 굵게(Galmuri11 Bold), 숫자는 오른쪽 맞춤. */
+.plant-card { --hat: #e0b23a; overflow: visible; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 0.35em;
+  background: #1f2233; border: 1px solid #0f0d14; border-radius: 0.55em; color: #f6f6f6; padding: 0 0.45em 0 0.3em; white-space: nowrap;
+  box-shadow: 0 0.3em 0 rgba(51, 48, 46, 0.5), inset 0 1px 0 #3a4160; font-size: 0.92em; line-height: 1.22; letter-spacing: -0.02em; }
 .plant-card[data-hat="green"] { --hat: #4ba86d; } .plant-card[data-hat="white"] { --hat: #dee2e9; } .plant-card[data-hat="orange"] { --hat: #da732c; }
-.plant-card > div { display: flex; justify-content: space-between; gap: 0.35em; min-width: 0; }
-.plant-card b { font-weight: normal; overflow: hidden; text-overflow: ellipsis; }
-.plant-card span { color: #a6a9ae; overflow: hidden; text-overflow: ellipsis; }
-.plant-card em { flex: none; }
-.plant-card[data-open="false"] { filter: brightness(0.82); }
+.pc-badge { width: 1.75em; height: 1.75em; border-radius: 50%; background: var(--hat); color: #1f2233; display: grid; place-items: center;
+  font-style: normal; font-weight: bold; font-size: 0.95em; box-shadow: inset 0 -0.18em 0 rgba(0, 0, 0, 0.25), 0 0 0 1px #0f0d14; }
+.pc-l, .pc-r { display: flex; flex-direction: column; min-width: 0; }
+.pc-l b { font-weight: bold; overflow: hidden; text-overflow: ellipsis; }
+.pc-l span { color: #8d93a8; font-size: 0.88em; overflow: hidden; text-overflow: ellipsis; }
+.pc-r { align-items: flex-end; border-left: 1px solid #3a4160; padding-left: 0.4em; }
+.pc-r strong { font-weight: bold; }
+.pc-r em { font-style: normal; font-size: 0.88em; }
+.plant-card[data-open="false"] { filter: brightness(0.85); }
 .plant-flag { position: absolute; left: -0.7em; top: -0.6em; line-height: 1.1; font-style: normal; background: #e0b23a; color: #33302e;
   padding: 0 0.3em; border: 1px solid #33302e; border-radius: 0.3em; }
 
 /* 전광판 글 — 지수 둘(위가 선을 그린 것) + 어느 시장·단계인지. 화면 안 아래 띠. */
-.plant-banner { color: #dee2e9; white-space: nowrap; font-size: 0.9em; line-height: 1.08; display: grid; grid-template-columns: 1fr auto;
-  align-content: center; column-gap: 0.4em; padding: 0 0.3em; }
+.plant-banner { color: #c2c2c2; white-space: nowrap; font-size: 0.95em; line-height: 1.15; display: grid; grid-template-columns: 1fr auto;
+  align-content: center; column-gap: 0.4em; padding: 0 0.4em; }
 .plant-banner > span { overflow: hidden; text-overflow: ellipsis; }
 .plant-banner > span[data-main="true"] { color: #f6f6f6; }
-.plant-banner b { font-weight: normal; color: #fff4c9; }
+.plant-banner b { font-weight: bold; color: #fff4c9; }
 .plant-banner i { font-style: normal; }
-.plant-banner small { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 0.85em; color: #33302e; background: #e0b23a;
-  border-radius: 0.3em; padding: 0 0.3em; }
+.plant-banner small { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 0.85em; color: #1f2233; background: #e0b23a;
+  border-radius: 0.35em; padding: 0.1em 0.4em; font-weight: bold; }
 
-/* 칠판 글 — 분필 색. */
-.plant-board { color: #f6f6f6; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.2; }
-.plant-board b { font-weight: normal; color: #fff4c9; }
-.plant-board strong { font-weight: normal; font-size: 1.7em; line-height: 1.05; }
-.plant-board span { font-size: 0.85em; color: #dee2e9; white-space: nowrap; }
-.plant-board span i { font-style: normal; }
+/* 칠판 — 표처럼: 위 머리줄(제목 | 종목 수), 왼쪽 큰 수익률, 오른쪽 손익·평가·오늘 세 줄. 분필 색. */
+.plant-board { color: #f6f6f6; display: flex; flex-direction: column; padding: 0.1em 0.35em; line-height: 1.2; }
+.plant-board header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dashed rgba(222, 226, 233, 0.35);
+  padding-bottom: 0.1em; margin-bottom: 0.15em; }
+.plant-board header b { font-weight: bold; color: #fff4c9; font-size: 0.95em; }
+.plant-board header small { color: #a8c7b2; font-size: 0.8em; }
+.pb-body { flex: 1; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 0.4em; }
+.plant-board strong { font-weight: bold; font-size: 1.45em; line-height: 1; letter-spacing: -0.03em; }
+.plant-board dl { margin: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 0.3em; font-size: 0.78em; line-height: 1.3; }
+.plant-board dt { color: #a8c7b2; } .plant-board dd { margin: 0; text-align: right; white-space: nowrap; }
+.pb-none { color: #a8c7b2; font-size: 0.85em; margin: auto; }
 
-/* 배당·실현 글판 — 크림 칸막이에 붙은 짙은 판 둘(참고 그림의 정보 띠). */
-.plant-slate { display: flex; gap: 0.6em; }
-.plant-slate > div { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; background: #24283a;
-  border: 1px solid #15131b; border-radius: 0.4em; box-shadow: 0 0.25em 0 rgba(51, 48, 46, 0.35), inset 0 0 0 1px #307e4d; padding: 0 0.6em; }
-.plant-slate > div[data-wide] { flex: 1.7; }
-.plant-slate span { color: #a6a9ae; font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.plant-slate b { font-weight: normal; color: #f6f6f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 배당·실현 글판 — 크림 칸막이 가운데 작은 짙은 판 둘(참고 그림의 정보 띠): 머리줄 앞 작은 점, 값은 굵게. */
+.plant-slate { display: flex; gap: 0.7em; justify-content: center; align-items: center; }
+.plant-slate > div { flex: 0 1 34%; min-width: 0; display: flex; flex-direction: column; justify-content: center; background: #1f2233;
+  border: 1px solid #0f0d14; border-radius: 0.45em; box-shadow: 0 0.3em 0 rgba(51, 48, 46, 0.35), inset 0 1px 0 #3a4160; padding: 0.15em 0.6em; }
+.plant-slate > div[data-wide] { flex-basis: 58%; }
+.plant-slate span { color: #a6a9ae; font-size: 0.8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 0.35em; }
+.plant-slate i[data-dot] { width: 0.5em; height: 0.5em; background: #e0b23a; flex: none; }
+.plant-slate i[data-dot="red"] { background: #e05c3c; }
+.plant-slate b { font-weight: bold; color: #f6f6f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.98em; }
 
-/* 진열장 이름표 — 유리장 위 짧은 띠. */
-.plant-vault { color: #f6f6f6; background: #24283a; border: 1px solid #15131b; border-radius: 0.4em; padding: 0 0.5em; line-height: 1.5;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-.plant-vault b { font-weight: normal; color: #e0b23a; }
-.plant-vault span { color: #dee2e9; }
-.plant-vault span.up { color: #ff6b57; } .plant-vault span.down { color: #6fa3ff; }
-.plant-vault small { color: #a6a9ae; font-size: 0.85em; } .plant-vault small i { font-style: normal; }
+/* 진열장 이름표 — 유리장 위 틀에 걸린 탭, 유리 안 위쪽 글, 오른쪽 눈금 글. */
+.plant-tab { text-align: center; font-size: 0.85em; line-height: 1.45; font-weight: bold; color: #fff4c9; background: #1f2233;
+  border: 1px solid #0f0d14; border-radius: 0.4em; box-shadow: inset 0 0 0 1px #8f673f; white-space: nowrap; }
+.plant-tab[data-tone="green"] { box-shadow: inset 0 0 0 1px #4ba86d; }
+.plant-tab b { font-weight: bold; }
+.plant-glass { display: flex; justify-content: flex-end; pointer-events: none; transform: translateY(-50%); }
+.plant-glass > span { font-size: 0.72em; line-height: 1.3; color: #f6f6f6; background: #1f2233; border: 1px solid #5d6680;
+  border-radius: 0.3em; padding: 0 0.3em; white-space: nowrap; }
+.plant-glass[data-mid] > span { color: #fff4c9; border-color: #e0b23a; }
 
 .plant-tag { position: absolute; right: -1px; top: -1.05em; font-style: normal; font-size: 0.8em; line-height: 1.2; padding: 0 0.35em;
   border: 1px solid #33302e; border-radius: 0.3em; white-space: nowrap; }

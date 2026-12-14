@@ -92,7 +92,7 @@ export function planOf(n: number): Plan {
     W, H, lines, trunks, floorBelt: H - 20,
     boards: [{ x: OFFICE_X + 3, y: 50, w: 84, h: 36 }, { x: OFFICE_X + 89, y: 50, w: 84, h: 36 }],
     banner: { x: 150, y: 4, w: 120, h: 36 },
-    tv: { x: 156, y: 8, w: 108, h: 12 },
+    tv: { x: 156, y: 7, w: 108, h: 10 },
     clock: { x: 106, y: 11 },
     phone: { x: OFFICE_X + 62 + 26, y: officeFloor + 14 - 6 },
     windows: [{ x: 24, y: 12 }, { x: 64, y: 12 }, { x: 302, y: 12 }, { x: 342, y: 12 }],

@@ -60,7 +60,7 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
       { pic: S("p_phone", "phone", 4), real: "어느 라인이든 VI·경광등", plant: "사장 책상 전화가 따르릉 울린다(비상 연락)" },
       { pic: S("p_coin", "coin", 4), real: "보는 사이 배당이 들어옴", plant: "동전이 배당 진열장으로 떨어진다 — 들어온 돈일 뿐, 축하는 없다" },
       { pic: S("p_gold", "bar", 4), real: "이달 배당 · 올해 실현수익", plant: "가운데 글판 둘과 배당 진열장 — 창고를 누르면 금고지기가 자세히" },
-      { pic: S("p_cash", "stack", 4), real: "계좌 전체 가치(토스 전체 수익률)", plant: "내 금고 진열장의 지폐 묶음 — 노란 선(12묶음)까지가 산 값" },
+      { pic: S("p_cash", "stack", 4), real: "계좌 전체 가치(토스 전체 수익률)", plant: "내 금고 진열장의 지폐 줄 — 노란 선(4줄)까지가 산 값, 맨 위(8줄)가 2배. 수익률 숫자는 진열장 위 탭" },
     ] },
   ];
   return (

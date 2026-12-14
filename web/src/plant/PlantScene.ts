@@ -67,8 +67,8 @@ const SLOTS = PILE.cols * PILE.rows;
 const HATS = [["yellow", 0xe0b23a], ["green", 0x4ba86d], ["white", 0xf6f6f6], ["orange", 0xda732c]] as const;
 /** 라인 i 의 모자 이름(대화창 얼굴·명판 띠가 같은 색을 쓴다). */
 export const hatOf = (i: number) => HATS[((i % HATS.length) + HATS.length) % HATS.length][0];
-/** 내 금고 진열장: 지폐 묶음 6열 × 4단, 원금 = 12묶음(2단). */
-const CASH = { cols: 6, rows: 4, principal: 12 };
+/** 내 금고 진열장: 지폐 묶음 6열 × 8단(유리 높이 전부), 원금 = 4단(노란 선이 가운데 — 맨 위가 두 배). */
+const CASH = { cols: 6, rows: 8, principal: 24 };
 
 /** 지금 가치 ÷ 산 값 → 더미 칸 수(0~12). 원금 = 6칸. 가치가 조금이라도 남아 있으면 한 칸은 남긴다. */
 export function pileOf(worth: number | null | undefined, principal: number = PILE.principal, slots: number = SLOTS): number {
@@ -114,6 +114,7 @@ export class PlantScene extends Phaser.Scene {
   private shade?: Phaser.GameObjects.Rectangle;
   private gold: Phaser.GameObjects.Image[] = [];
   private cash: Phaser.GameObjects.Image[] = [];
+  private cashFill?: Phaser.GameObjects.Graphics;
   private staff: Array<{ who: Phaser.GameObjects.Image; screen: Phaser.GameObjects.Image }> = [];
   private fx?: Phaser.GameObjects.Graphics;
   private tvG?: Phaser.GameObjects.Graphics;
@@ -215,10 +216,19 @@ export class PlantScene extends Phaser.Scene {
       this.bellSeen = s.bell;
     }
     this.drawTv();
+    // 내 금고 — 한 단씩 채운다(남은 가치가 조금이라도 있으면 한 단). 묶음 뒤 초록 물 = 채운 높이.
     const n = pileOf(s.total, CASH.principal, CASH.cols * CASH.rows);
-    this.cash.forEach((c, k) => c.setVisible(k < n));
+    const rows = n === 0 ? 0 : Math.max(1, Math.round(n / CASH.cols));
+    this.cash.forEach((c, k) => c.setVisible(Math.floor(k / CASH.cols) < rows));
+    const cc = this.plan.cases[1], fg = this.cashFill!;
+    fg.clear();
+    if (rows) {
+      fg.fillStyle(0x307e4d, 0.6).fillRect(cc.x + 5, cc.y + 50 - rows * 5 - 1, 54, rows * 5 + 1);
+      fg.fillStyle(0x57b57a, 1).fillRect(cc.x + 5, cc.y + 50 - rows * 5 - 1, 54, 1);
+    }
     const desk = s.dark ? "off" : s.weather === "sun" ? "up" : s.weather === "rain" ? "down" : "flat";
-    for (const st of this.staff) { st.who.setVisible(!s.dark); st.screen.setFrame(frame("p_monitor", desk)); }
+    // 장이 다 닫히면 직원은 퇴근, 사장(가운데)은 남는다 — 빈 방이 아니라 '닫힌 공장'.
+    this.staff.forEach((st, k) => { st.who.setVisible(!s.dark || this.plan.desks[k]?.who === "boss"); st.screen.setFrame(frame("p_monitor", desk)); });
   }
 
   private applyLine(o: LineObjs, l: LineState) {
@@ -355,16 +365,17 @@ export class PlantScene extends Phaser.Scene {
         this.gold.push(img("p_gold", "bar", gc.x + 6 + side * 27 + c * 9, gc.y + 45 - r * 5, 3).setVisible(false));
       }
     }
+    this.cashFill = this.add.graphics().setDepth(3);
     for (let k = 0; k < CASH.cols * CASH.rows; k++) {
       const c = k % CASH.cols, r = Math.floor(k / CASH.cols);
-      this.cash.push(img("p_cash", "stack", cc.x + 6 + c * 9, cc.y + 45 - r * 5, 3).setVisible(false));
+      this.cash.push(img("p_cash", "stack", cc.x + 6 + c * 9, cc.y + 45 - r * 5, 4).setVisible(false));
     }
-    const pl = this.add.graphics().setDepth(4);   // 내 금고 원금선(2단)
+    const pl = this.add.graphics().setDepth(5);   // 내 금고 원금선(4단 = 가운데)
     const ly = cc.y + 50 - (CASH.principal / CASH.cols) * 5;
     pl.fillStyle(0x33302e, 1).fillRect(cc.x + 4, ly, 56, 1);
     pl.fillStyle(GOLD, 1).fillRect(cc.x + 4, ly - 1, 56, 1);
     img("p_boxes", "pile", OFFICE_X + 26, B - 23, 4);   // 아래 벨트 끝 — 나간 상자가 쌓이는 곳
-    img("p_cart", "cart", R - 24, gc.y + 30, 4);
+    img("p_cart", "cart", OFFICE_X + 58, B - 16, 4);
     img("p_bin", "bin", OFFICE_X + 160, P.vault.y + 6, 4);
     img("p_plant", "pot", R - 14, P.vault.y + 4, 4);
     // 세로 벨트 둘 → 아래 벨트 → 창고
@@ -388,6 +399,11 @@ export class PlantScene extends Phaser.Scene {
     const machine = img("p_machine", "on", box.mx, box.my, 3);
     const belts: Phaser.GameObjects.Sprite[] = [];
     for (let x = box.bx; x < box.bx + BELT_W; x += 16) belts.push(this.add.sprite(x, box.by, "p_belt", 0).setOrigin(0, 0).setDepth(3));
+    // 벨트 끝 마감(둥근 회색 캡) — 잘린 막대처럼 안 보이게
+    const cap = this.add.graphics().setDepth(4);
+    const ex = box.bx + BELT_W;
+    cap.fillStyle(0x33302e, 1).fillRect(ex, box.by, 2, 5);
+    cap.fillStyle(0xa6a9ae, 1).fillRect(ex, box.by + 1, 1, 3);
     const screen = this.add.graphics().setDepth(4);
     const beacon = this.add.sprite(box.mx + MACHINE.w - 9, box.my - 7, "beacon", 0).setOrigin(0, 0).setDepth(5).setVisible(false);
     beacon.play("p-beacon");
