@@ -684,6 +684,17 @@ async def factory_market() -> dict:
     return await news.market()
 
 
+@router.get("/sectors")
+async def factory_sectors(items: str = Query("", description="provider:symbol,… (토스 종목만)")) -> dict:
+    """내 종목의 업종(23단계) — 토스 섹터 나무를 좁혀 찾고 하루 묵힌다(`factory/sectors.py`). 다 찾기 전엔 있는 만큼."""
+    from ..factory import sectors
+    from ..providers import toss
+    pairs = [tuple(x.split(":", 1)) for x in items.split(",") if ":" in x]
+    if not toss.client.configured or not pairs:
+        return {"ready": True, "sectors": {}}
+    return await sectors.of([(p, s) for p, s in pairs])
+
+
 @router.get("/stock")
 async def factory_stock(provider: str, symbol: str) -> dict:
     """라인 하나를 눌렀을 때(22단계) — 팔 수 있는 수량(내 계좌) + 국내 종목이면 하루 단위 동향(`factory/news.py`)."""

@@ -215,6 +215,12 @@
 .pc-chips i[data-chip="sell"] { background: #3f6aa8; color: #f6f6f6; }
 .pc-chips i[data-chip="watch"] { background: #fdbe53; color: #33302e; }
 .pc-chips i[data-chip="rank"] { background: #c0cbdc; color: #262b44; }
+/* 업종 명찰(23단계) — 명판 아래 왼쪽에 매단 철판 꼬리표: 흰 업종 이름 + 오늘 업종 등락(한국식 색). 작업자 자리(기계 오른쪽) 앞에서 끊는다. */
+.pc-sector { position: absolute; top: calc(100% + 0.1em); left: 2.9em; max-width: 8.2em; display: flex; gap: 0.25em; align-items: baseline;
+  font-size: 0.7em; line-height: 1.2; padding: 0 0.3em; background: #3e4e6e; color: #ebf3f6; border: 1px solid #262b44; border-top: none;
+  border-radius: 0 0 0.3em 0.3em; white-space: nowrap; pointer-events: auto; }
+.pc-sector em { font-style: normal; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pc-sector b { font-weight: bold; flex: none; } .pc-sector b.up { color: #ff8a73; } .pc-sector b.down { color: #8fb4ff; } .pc-sector b.flat { color: #c0cbdc; }
 /* 입고 대기 카드 — 점선 테(아직 안 들어왔다) */
 .plant-incoming { background: rgba(31, 34, 51, 0.82); border: 1px dashed #e0b23a; box-shadow: none; }
 .plant-incoming .pc-badge { background: #e0b23a; }
@@ -228,5 +234,6 @@
 .plant-banner .pb-dots i { width: 0.35em; height: 0.35em; background: #5a6988; }
 .plant-banner .pb-dots i[data-on="true"] { background: #fdbe53; }
 .plant-banner > span > span { white-space: nowrap; }
+.pc-sector.lg-inline { position: static; display: inline-flex; font-size: 14px; max-width: none; }
 .pc-chips.lg-inline { position: static; display: inline-flex; font-size: 16px; }
 .plant-key-group[data-group="주문·현금"] h3 { border-left-color: #e05c3c; }

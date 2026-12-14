@@ -1,0 +1,37 @@
+"""23단계 — 내 종목의 업종: 섹터 나무를 대분류 → 중분류로 좁혀 찾는다."""
+import asyncio
+
+from marketlens.factory import sectors
+
+ROWS = [
+    {"sectorId": "20", "name": "소재", "depth": 0, "parentSectorId": None},
+    {"sectorId": "10", "name": "IT", "depth": 0, "parentSectorId": None},
+    {"sectorId": "100", "name": "반도체", "depth": 1, "parentSectorId": "10"},
+    {"sectorId": "101", "name": "통신", "depth": 1, "parentSectorId": "10"},
+    {"sectorId": "1000", "name": "메모리", "depth": 2, "parentSectorId": "100"},
+]
+MEMBERS = {"10": ["005930", "017670", "000660"], "100": ["005930", "000660"], "101": ["017670"], "20": ["006360"]}
+
+
+def test_tree_orders_by_number():
+    tops, kids = sectors.tree(ROWS)
+    assert [t["sectorId"] for t in tops] == ["10", "20"]
+    assert [k["sectorId"] for k in kids["10"]] == ["100", "101"]
+
+
+def test_find_narrows_top_then_mid(monkeypatch):
+    calls = []
+
+    async def fake(sid, country):
+        calls.append(sid)
+        return [{"symbol": s} for s in MEMBERS.get(sid, [])]
+    monkeypatch.setattr(sectors.toss, "sector_stocks", fake)
+    tops, kids = sectors.tree(ROWS)
+    got = asyncio.run(sectors._find(["005930", "017670", "006360", "QQQ"], "KR", tops, kids))
+    assert got == {"005930": {"id": "100", "name": "반도체"}, "017670": {"id": "101", "name": "통신"}, "006360": {"id": "20", "name": "소재"}}
+    assert "QQQ" not in got                  # ETF 는 섹터에 없다
+    assert calls == ["10", "100", "101", "20"]   # 내 종목이 없는 대분류의 중분류는 안 부른다
+
+
+def test_changes_of():
+    assert sectors.changes_of([{"sectorId": "100", "changeRate": "0.031"}, {"sectorId": "x"}]) == {"100": 0.031}

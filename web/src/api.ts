@@ -304,6 +304,10 @@ export const factory = {
   account: <T>() => get<T>("/api/factory/account"),
   /** 시장 소식(22단계, `factory/news.py`) — 거래대금 순위·업종 등락·시장 투자자별 매매대금·환율. */
   market: <T>() => get<T>("/api/factory/market"),
+  /** 내 종목의 업종(23단계, `factory/sectors.py`) — 토스 섹터를 좁혀 찾고 하루 묵힌다. 다 찾기 전엔 있는 만큼. */
+  sectors: (pairs: Array<{ provider: string; symbol: string }>) =>
+    get<{ ready: boolean; sectors: Record<string, { name: string; change: number | null }> }>(
+      `/api/factory/sectors?items=${encodeURIComponent(pairs.map((p) => `${p.provider}:${p.symbol}`).join(","))}`),
   /** 라인 하나(22단계) — 팔 수 있는 수량 + 국내 종목 하루 단위 동향. 라인을 눌렀을 때만. */
   stock: <T>(provider: string, symbol: string) =>
     get<T>(`/api/factory/stock?provider=${encodeURIComponent(provider)}&symbol=${encodeURIComponent(symbol)}`),

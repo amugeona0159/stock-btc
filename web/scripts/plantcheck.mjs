@@ -66,6 +66,8 @@ const NEWS = { ranks: { kr: { "005930": 3 }, us: {} },
   // 23단계 오늘 시장 게시판 — 국장 급등·급락 + 외국인 순매수(미장은 비어 있다)
   movers: { kr: { at: "2026-12-14T10:15:00+09:00", up: [{ symbol: "290270", name: "휴네시온", change: 0.3 }], down: [{ symbol: "322510", name: "제이엘케이", change: -0.1494 }] } },
   foreign: { at: "2026-12-14T10:15:00+09:00", top: [{ symbol: "000660", name: "SK하이닉스", amount: 242805869500 }] } };
+// 23단계 내 종목의 업종(`factory/sectors.py` 모양) — 삼성전자 = 반도체(오늘 +3.1%), 애플(ETF 아님)도 업종 있음, 나머지는 아직 없다.
+const SECTORS = { ready: true, sectors: { "005930": { name: "반도체", change: 0.031 }, AAPL: { name: "하드웨어", change: -0.004 } } };
 const STOCK = { sellable: 27, trends: { flows: { day: { date: "2026-12-13", foreigner: -120000, institution: 50000, individual: 70000 }, today: null },
   short: { date: "2026-12-13", rate: 0.0123 }, program: { date: "2026-12-14", net: 30000 }, credit: { date: "2026-12-12", rate: 0.0028 },
   lending: { date: "2026-12-13", balance: 1000000 } } };
@@ -100,7 +102,7 @@ async function open({ account = accountOf(), floor = floorOf("regular", allLanes
     const body = url.includes("/factory/account") ? account : url.includes("/factory/pulse") ? pulseOf(isOpen)
       : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
       : url.includes("/factory/outside") ? outside : url.includes("/factory/market") ? (news ?? NEWS0)
-      : url.includes("/factory/stock") ? STOCK : {};
+      : url.includes("/factory/stock") ? STOCK : url.includes("/factory/sectors") ? SECTORS : {};
     return route.fulfill({ json: body });
   });
   await page.goto(BASE);
@@ -338,6 +340,10 @@ async function tapWorld(page, x, y) {
   const incoming = await page.$eval(".plant-incoming", (e) => e.textContent).catch(() => "");
   await page.screenshot({ path: shot("papers") });
   const notes = await page.$$eval(".pn-note", (els) => els.map((e) => [e.dataset.kind, e.textContent, getComputedStyle(e.querySelector("em")).color]));
+  const secChips = await page.$$eval(".pc-sector", (els) => els.map((e) => [e.textContent, e.querySelector("b")?.className]));
+  await check("P34", "업종 명찰 — 토스 업종 이름 + 오늘 업종 등락(한국식 색), 업종을 모르는 종목엔 없다", async () =>
+    [secChips.length === 2 && secChips.some(([t, c]) => t.includes("반도체") && t.includes("+3.1%") && c === "up")
+      && secChips.some(([t, c]) => t.includes("하드웨어") && c === "down"), JSON.stringify(secChips)]);
   await check("P33", "오늘 시장 게시판 — 쪽지 셋(급등 빨강·급락 파랑·외국인 순매수), 이름과 숫자", async () =>
     [notes.length === 3 && notes[0][0] === "up" && notes[0][1].includes("휴네시온") && notes[0][1].includes("+30.0%") && notes[0][2] === "rgb(208, 52, 44)"
       && notes[1][0] === "down" && notes[1][1].includes("−14.9%") && notes[1][2] === "rgb(47, 98, 200)" && notes[2][1].includes("SK하이닉스"),

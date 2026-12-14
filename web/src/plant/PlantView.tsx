@@ -205,6 +205,10 @@ export default function PlantView() {
     : factory.phase<{ phases: FloorView["phases"] }>(["kr", "us"]).then((p) => ({ lanes: [], phases: p.phases }))), 3_000, [sig]);
   const [pulse] = usePoll<{ pulse: FactoryPulse[] }>(pairs.length ? () => factory.pulse(pairs) : null, 30_000, [sig]);
   const [news] = usePoll<MarketNews>(() => factory.market<MarketNews>(), 60_000, []);
+  // 업종 — 창고 탭과 상관없이 가진 종목 전부로 한 번에(하루 묵힘). 30초마다 다시 물어 다 찾은 것을 받는다.
+  const allPairs = all.filter((i) => i.provider === "toss_kr" || i.provider === "toss_us").map((i) => ({ provider: i.provider, symbol: i.symbol }));
+  const allSig = allPairs.map((p) => `${p.provider}:${p.symbol}`).join(",");
+  const [sectorView] = usePoll(allPairs.length ? () => factory.sectors(allPairs) : null, 30_000, [allSig]);
   const [outside] = usePoll<FactoryOutside>(() => factory.outside(pairs, ["kr", "us"], TV_INDEXES.flat()), 60_000, [sig]);
 
   const lineOf = (it: AccountItem) => floor?.lanes.find((x) => x.provider === it.provider && x.symbol === it.symbol && !x.error);
@@ -551,6 +555,13 @@ export default function PlantView() {
                       {cs.length > 0 && <i data-chip="watch" title="조건주문 — 선반 위 감시 센서">감시 {cs.length}</i>}
                       {rk && <i data-chip="rank" title={`${MARKET_NAME[it.market]} 전체 거래대금 순위(실시간)`}>거래대금 {rk}위</i>}
                     </span>;
+                  })()}
+                  {(() => {
+                    // 업종 명찰 — 명판 아래 왼쪽에 매단다(기계 지붕과 작업자 머리 사이 틈). 위 딱지 줄은 주문·순위로 이미 찬다.
+                    const sec = sectorView?.sectors?.[it.symbol];
+                    return sec ? (
+                      <span className="pc-sector" title={`토스 업종 '${sec.name}' — 오늘 업종 전체 등락${sec.change == null ? "은 아직 없다" : ` ${rate1(sec.change)}`}. 이 종목이 업종과 같이 움직이는지 견줘 본다`}>
+                        <em>{sec.name}</em>{sec.change != null && <b className={tone(sec.change)}>{rate1(sec.change)}</b>}</span>) : null;
                   })()}
                   {(() => {
                     const a = account?.activity?.[it.symbol];

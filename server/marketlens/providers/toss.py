@@ -393,6 +393,18 @@ async def sector_rankings(kind: str, country: str, duration: str = "1d") -> list
     return (body.get("result") or {}).get("rankings") or []
 
 
+async def sectors() -> list[dict]:
+    """토스 섹터 분류 전체 [{sectorId, name, depth(0 대·1 중·2 소), parentSectorId}] — 하루 한 번이면 된다(명세 권장)."""
+    body = await client.get("/api/v1/sectors", {})
+    return (body.get("result") or {}).get("sectors") or []
+
+
+async def sector_stocks(sector_id: str, country: str) -> list[dict]:
+    """섹터(하위 포함)에 속한 보통주 [{symbol, name, …}] — 시가총액 순. ETF 는 없다."""
+    body = await client.get(f"/api/v1/sectors/{sector_id}/stocks", {"marketCountry": country})
+    return (body.get("result") or {}).get("stocks") or []
+
+
 async def indicator_investors(symbol: str, interval: str = "1d", count: int = 2) -> list[dict]:
     """코스피·코스닥 투자자별 매매대금(원) — 개인·외국인·기관·기타법인 매수·매도. 당일 줄은 장중 잠정."""
     body = await client.get(f"/api/v1/market-indicators/{symbol}/investor-trading", {"interval": interval, "count": count})
