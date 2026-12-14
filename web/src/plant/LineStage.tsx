@@ -27,6 +27,7 @@ export function LineStage({ state, zoom, label, children }: {
     const el = document.createElement("div");
     host.current!.appendChild(el);
     const scene = new PlantScene();
+    scene.props = false;
     sceneRef.current = scene;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const game = new Phaser.Game({

@@ -299,7 +299,7 @@
  },
  "p_belt": {
   "frameWidth": 16,
-  "frameHeight": 6,
+  "frameHeight": 8,
   "frames": [
    "b0",
    "b1",
@@ -465,6 +465,13 @@
   "frameHeight": 22,
   "frames": [
    "chart"
+  ]
+ },
+ "p_rack": {
+  "frameWidth": 28,
+  "frameHeight": 28,
+  "frames": [
+   "rack"
   ]
  },
  "p_seated": {

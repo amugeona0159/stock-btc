@@ -34,8 +34,9 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
   const groups: Array<{ title: string; rows: Row[] }> = [
     { title: "내 돈", rows: [
       { pic: S("p_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국장 먼저). 한 창고에 ${max}라인 — 넘으면 1창고·2창고 탭으로 나눈다` },
+      { pic: <span className="lg-bay" />, real: "아직 안 가진 자리", plant: "바닥의 노란 점선 구획 — 새 종목을 사면 여기에 라인이 들어선다" },
       { pic: <span className="lg-pile">{S("p_crate", "box")}{S("p_crate", "box")}<i className="lg-line" />{S("p_crate", "up")}</span>,
-        real: "지금 가치", plant: "라인 끝 창고 더미의 높이 — 노란 원금선(6상자)까지가 산 값" },
+        real: "지금 가치", plant: "라인 끝 창고 선반에 쌓인 상자 높이 — 노란 원금선(6상자)까지가 산 값, 선반 꼭대기(12상자)가 2배" },
       { pic: S("p_crate", "up"), real: "번 몫(산 값 위)", plant: "원금선 위 빨간 띠 상자 — 한 상자 = 산 값의 1/6" },
       { pic: S("p_crate", "ghost"), real: "잃은 몫(산 값 아래)", plant: "원금선 아래 비어 있는 자리(파란 점선)" },
       { pic: <i className="plant-tag lg-inline" data-tag="in">+3주 들임</i>, real: "최근 30일에 더 사거나 판 것", plant: "명판의 납품(들임)·출하(내보냄) 딱지" },

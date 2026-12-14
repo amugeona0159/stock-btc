@@ -11,7 +11,7 @@
 import Phaser from "phaser";
 
 import { ATLAS } from "./atlas.gen";
-import { BAND, BELT_W, FRAME, MACHINE, OFFICE_X, PILE, PILLAR_X, TOP, TRUNK_W, type LineBox, type Plan, planOf } from "./layout";
+import { BAND, BELT_W, COL_W, FRAME, HALL_X, MACHINE, OFFICE_X, PILE, PILLAR_X, ROW_H, TOP, TRUNK_W, type LineBox, type Plan, planOf } from "./layout";
 
 export type Weather = "sun" | "cloud" | "rain" | null;
 export type Phase = "pre" | "open_auction" | "regular" | "close_auction" | "after" | "day" | "closed" | "holiday";
@@ -133,6 +133,8 @@ export class PlantScene extends Phaser.Scene {
   /** 검사용 — 지금까지 더미로 들어간·나간 상자 수. */
   private moved = { in: 0, out: 0 };
 
+  /** 빈 라인 자리 구획선 — 라인 하나만 잘라 보는 곳(LineStage)은 끈다(잘린 칸 아래에 걸린다). */
+  props = true;
   constructor() { super("plant"); }
 
   preload() {
@@ -388,6 +390,21 @@ export class PlantScene extends Phaser.Scene {
     }
     for (let x = P.lines[0].mx; x < OFFICE_X + 24; x += 16) this.moving.push(this.add.sprite(x, P.floorBelt, "p_belt", 0).setOrigin(0, 0).setDepth(3));
     for (const box of P.lines.slice(0, n)) this.lines.push(this.buildLine(box, img));
+    // 라인이 없는 자리 — 바닥에 노란 구획선(모서리 꺾쇠 + 점선): 새 종목을 사면 라인이 들어설 자리. 움직이지 않는다.
+    const rows = Math.max(1, Math.ceil(n / 2)), cap = Math.floor((P.H - 32 - TOP) / ROW_H);
+    const bay = this.add.graphics().setDepth(1);
+    for (let col = 0; col < (this.props ? 2 : 0); col++) {
+      for (let r = col === 0 ? rows : Math.max(0, n - rows); r < cap; r++) {
+        const x = HALL_X + col * COL_W - 2, y = TOP + r * ROW_H + 14, w = COL_W - 16, h = 28;
+        bay.fillStyle(0xe0b23a, 0.55);
+        for (let d = 6; d < w - 6; d += 5) bay.fillRect(x + d, y, 3, 1).fillRect(x + d, y + h - 1, 3, 1);
+        for (let d = 6; d < h - 6; d += 5) bay.fillRect(x, y + d, 1, 3).fillRect(x + w - 1, y + d, 1, 3);
+        bay.fillStyle(0xe0b23a, 1);
+        for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w - 1, y, -1, 1], [x, y + h - 1, 1, -1], [x + w - 1, y + h - 1, -1, -1]]) {
+          bay.fillRect(sx > 0 ? cx : cx - 3, cy, 4, 1).fillRect(cx, sy > 0 ? cy : cy - 3, 1, 4);
+        }
+      }
+    }
     this.shade = this.add.rectangle(FRAME, BAND, PILLAR_X - FRAME, B - BAND, 0x15131b, 0).setOrigin(0, 0).setDepth(20);
     this.fx = this.add.graphics().setDepth(30);
     this.built = n;
@@ -399,17 +416,14 @@ export class PlantScene extends Phaser.Scene {
     const machine = img("p_machine", "on", box.mx, box.my, 3);
     const belts: Phaser.GameObjects.Sprite[] = [];
     for (let x = box.bx; x < box.bx + BELT_W; x += 16) belts.push(this.add.sprite(x, box.by, "p_belt", 0).setOrigin(0, 0).setDepth(3));
-    // 벨트 끝 마감(둥근 회색 캡) — 잘린 막대처럼 안 보이게
-    const cap = this.add.graphics().setDepth(4);
-    const ex = box.bx + BELT_W;
-    cap.fillStyle(0x33302e, 1).fillRect(ex, box.by, 2, 5);
-    cap.fillStyle(0xa6a9ae, 1).fillRect(ex, box.by + 1, 1, 3);
+    // 창고 선반 — 벨트가 왼쪽 기둥에 닿아 끝난다(상자가 선반으로 들어가는 모습)
+    img("p_rack", "rack", box.pile.x - 2, box.pile.y - 26, 3);
     const screen = this.add.graphics().setDepth(4);
     const beacon = this.add.sprite(box.mx + MACHINE.w - 9, box.my - 7, "beacon", 0).setOrigin(0, 0).setDepth(5).setVisible(false);
     beacon.play("p-beacon");
     const tape = this.add.graphics().setDepth(5).setVisible(false);
     const tx0 = box.mx - 2, tx1 = box.pile.x + PILE.cols * PILE.w + 2;
-    for (let x = tx0; x < tx1; x += 3) tape.fillStyle(((x - tx0) / 3) % 2 ? 0x33302e : 0xe0b23a, 1).fillRect(x, box.by + 7, 3, 2);
+    for (let x = tx0; x < tx1; x += 3) tape.fillStyle(((x - tx0) / 3) % 2 ? 0x33302e : 0xe0b23a, 1).fillRect(x, box.by + 9, 3, 2);
     // 벨트 끝(더미 앞) 정체 — 상·하한가 근처
     const endX = box.bx + BELT_W - 9;
     const jam = [0, 1, 2].map((k) => img("p_gift", "flat_m", endX - k * 9, box.by - 7, 5).setVisible(false));
@@ -425,8 +439,6 @@ export class PlantScene extends Phaser.Scene {
     principal.fillStyle(0x33302e, 1).fillRect(box.pile.x - 2, ly, pw + 4, 1);
     principal.fillStyle(GOLD, 1).fillRect(box.pile.x - 2, ly - 1, pw + 4, 1);
     principal.fillStyle(0x33302e, 1).fillRect(box.pile.x - 2, ly - 2, 1, 4).fillRect(box.pile.x + pw + 1, ly - 2, 1, 4);
-    // 더미 바닥 그림자
-    principal.fillStyle(0xc97a3a, 1).fillRect(box.pile.x, box.pile.y, pw, 1);
     const flash = this.add.rectangle(0, 0, PILE.w + 2, PILE.h + 2, UP, 0.8).setOrigin(0, 0).setDepth(6).setVisible(false);
     // 배당 동전 — 기계 발치
     const coins = [0, 1, 2, 3].map((k) => img("p_coin", "coin", box.mx + 1 + k * 5, box.my + MACHINE.h - 3 - (k % 2), 5).setVisible(false));

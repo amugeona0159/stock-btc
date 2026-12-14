@@ -24,15 +24,15 @@ def art(rows, sub=None):
 # ── 바닥·벽 ──────────────────────────────────────────────
 
 def tile(kind):
-    """주황 타일 16×16 — 두 톤(위·왼쪽 밝은 테), 오른쪽·아래 줄눈. b 는 한 칸 더 밝은 점 둘(같은 무늬가 줄지어 보이지 않게)."""
+    """주황 타일 16×16 — 두 톤(위·왼쪽 밝은 테), 오른쪽·아래 줄눈. 점을 찍지 않는다(줄지어 얼룩으로 보였다).
+    b 는 밝은 테가 한 칸 더 두꺼운 타일 — 같은 판이 끝없이 되풀이되지 않게 아주 조금만 다르다."""
     g = Grid(16, 16)
     g.rect(0, 0, 16, 16, "H")
     g.rect(0, 0, 15, 1, "h"); g.rect(0, 0, 1, 15, "h")
-    g.rect(15, 0, 1, 16, "q"); g.rect(0, 15, 16, 1, "q")
     if kind == "b":
-        g.dot(5, 6, "h"); g.dot(10, 11, "h")
+        g.rect(1, 1, 3, 1, "h"); g.rect(1, 1, 1, 3, "h")
+    g.rect(15, 0, 1, 16, "q"); g.rect(0, 15, 16, 1, "q")
     return g
-
 
 def wood_floor(kind):
     """사무실 나무 바닥 16×8 — 널 한 장(위 밝은 줄, 아래 줄눈), 이음매는 줄마다 엇갈린다."""
@@ -56,44 +56,60 @@ def cream(kind):
 # ── 라인 ─────────────────────────────────────────────────
 
 def machine(state):
-    """라인 기계 24×18 — 회색 함체, 위에 라인 색 띠(장면이 칠한다, 여기선 비워 둔 자리 = 흰색), 왼쪽 아래 화면(장면이 선을 그린다),
-    오른쪽에 등 둘(위 = 가동, 아래 = 오늘 방향). state: on · up · down · off · alarm."""
+    """라인 기계(포장기) 24×18 — 밝은 금속 함체(왼쪽 위 빛·오른쪽 아래 그늘·깎은 모서리), 위에 라인 색 띠(장면이 칠한다),
+    왼쪽 화면(장면이 선을 그린다 — 꺼지면 짙은 회색 유리에 빛 한 줄), 오른쪽 위 둥근 등 둘(왼쪽 = 가동, 오른쪽 = 오늘 방향),
+    오른쪽 아래 배출구(고무 커튼) — 벨트가 여기서 나간다, 체결 상자가 이 기계에서 나오는 모습. state: on · up · down · off · alarm."""
     g = Grid(24, 18)
-    g.rect(1, 16, 22, 2, "q")                                  # 바닥 그림자
+    g.rect(1, 16, 22, 1, "q"); g.rect(2, 17, 20, 1, "q")          # 바닥 그림자
+    g.rect(2, 15, 3, 2, "k"); g.rect(19, 15, 3, 2, "k")           # 발
     g.box(0, 0, 24, 16, "G", "k")
+    g.dot(0, 0, "."); g.dot(23, 0, "."); g.dot(0, 15, "."); g.dot(23, 15, ".")
     g.rect(1, 1, 22, 3, "W")                                   # 색 띠 자리(장면이 덮는다)
-    g.rect(1, 4, 22, 1, "d")
-    g.rect(1, 5, 1, 10, "l"); g.rect(22, 5, 1, 10, "g"); g.rect(1, 14, 22, 1, "g")
-    g.box(3, 6, 12, 8, "n" if state != "off" else "K", "k")      # 화면
-    g.rect(4, 7, 10, 1, "K" if state != "off" else "d")
+    g.rect(1, 4, 22, 1, "k")
+    g.rect(1, 5, 22, 1, "l"); g.rect(1, 5, 1, 9, "l")           # 빛
+    g.rect(22, 5, 1, 10, "g"); g.rect(2, 14, 21, 1, "g")         # 그늘
+    off = state == "off"
+    g.box(3, 6, 12, 8, "d" if off else "n", "k")                 # 화면
+    if off:
+        g.dot(11, 7, "g"); g.dot(12, 7, "G"); g.dot(10, 8, "g"); g.dot(11, 8, "g"); g.dot(9, 9, "g")
+    else:
+        g.rect(4, 7, 10, 1, "K")
+        g.dot(13, 12, "s")
     run = {"on": "E", "up": "E", "down": "E", "alarm": "R", "off": "d"}[state]
     day = {"on": "g", "up": "R", "down": "U", "alarm": "R", "off": "d"}[state]
-    g.box(17, 6, 4, 4, run, "k"); g.box(17, 10, 4, 4, day, "k")
-    if state != "off":
-        g.dot(18, 7, "j" if run == "E" else "Y")
-        if day in ("R", "U"):
-            g.dot(18, 11, "Y" if day == "R" else "S")
+    # 둥근 등 4×4(가운데 2×2 가 색, 켜지면 왼쪽 위 한 칸이 반짝)
+    lit = {"E": "j", "R": "Y", "U": "S", "g": "G", "d": "d"}
+    for lx, col in ((15, run), (19, day)):
+        g.rect(lx + 1, 5, 2, 1, "k"); g.rect(lx + 1, 8, 2, 1, "k"); g.rect(lx, 6, 1, 2, "k"); g.rect(lx + 3, 6, 1, 2, "k")
+        g.rect(lx + 1, 6, 2, 2, col)
+        if state != "off":
+            g.dot(lx + 1, 6, lit[col])
+    g.box(16, 9, 7, 6, "K", "k")                                 # 배출구
+    for x in (17, 19, 21):
+        g.rect(x, 10, 1, 4, "d")
+    g.rect(17, 10, 5, 1, "k")
     return g
-
 
 def belt(frame):
-    """얇은 벨트 16×6, 4프레임 — 위 외곽선, 검은 띠에 마디가 오른쪽으로 흐른다, 아래 그림자."""
-    g = Grid(16, 6)
-    g.rect(0, 0, 16, 1, "k"); g.rect(0, 1, 16, 3, "K"); g.rect(0, 4, 16, 1, "k"); g.rect(0, 5, 16, 1, "q")
+    """벨트 16×8, 4프레임 — 위 레일(빛), 짙은 띠에 롤러 마디가 오른쪽으로 흐른다, 아래 레일, 바닥 그림자 두 줄."""
+    g = Grid(16, 8)
+    g.rect(0, 0, 16, 1, "k"); g.rect(0, 1, 16, 1, "G")
+    g.rect(0, 2, 16, 2, "K")
     for x in range((frame * 2) % 4, 16, 4):
-        g.rect(x, 1, 1, 3, "d")
-    g.rect(0, 1, 16, 1, "d")
+        g.rect(x, 2, 1, 2, "d")
+    g.rect(0, 4, 16, 1, "g"); g.rect(0, 5, 16, 1, "k")
+    g.rect(0, 6, 16, 1, "q")
     return g
-
 
 def trunk(frame):
-    """세로 벨트 8×16, 4프레임 — 아래로 흐른다."""
+    """세로 벨트 8×16, 4프레임 — 왼쪽 레일 빛, 짙은 띠에 마디가 아래로 흐른다, 오른쪽 레일 그늘."""
     g = Grid(8, 16)
-    g.rect(0, 0, 1, 16, "k"); g.rect(7, 0, 1, 16, "k"); g.rect(1, 0, 6, 16, "K"); g.rect(1, 0, 1, 16, "d")
+    g.rect(0, 0, 1, 16, "k"); g.rect(1, 0, 1, 16, "l")
+    g.rect(2, 0, 4, 16, "K")
     for y in range((frame * 2) % 4, 16, 4):
-        g.rect(2, y, 5, 1, "d")
+        g.rect(2, y, 4, 1, "d")
+    g.rect(6, 0, 1, 16, "g"); g.rect(7, 0, 1, 16, "k")
     return g
-
 
 def gift(kind, size):
     """벨트 위 상자(체결 하나) — 리본 색이 방향: up 빨강 · down 파랑 · flat 갈색. 크기 s 5·m 6·l 8."""
@@ -126,6 +142,22 @@ def crate(kind):
         g.dot(3, 1, "Y")
     return g
 
+
+def rack():
+    """창고 더미 선반 28×28 — 상자(8×6) 3열 × 4단이 안에 들어간다. 양옆 가는 기둥(볼트 점), 위 가로대, 아래 받침과 그림자.
+    안은 비워 둔다(빈 자리 = 잃은 몫 점선이 바닥 위에 보이게)."""
+    g = Grid(28, 28)
+    g.rect(0, 0, 28, 1, "k"); g.rect(1, 1, 26, 1, "g")
+    g.rect(0, 0, 1, 27, "k"); g.rect(27, 0, 1, 27, "k")
+    g.rect(1, 1, 1, 25, "G")
+    g.rect(26, 1, 1, 25, "g")
+    for y in range(5, 25, 6):
+        g.dot(1, y, "d")
+    for y in (7, 13, 19):                                         # 층마다 보(상자가 놓이면 가려진다)
+        g.rect(1, y, 26, 1, "G"); g.rect(1, y + 1, 26, 1, "k")
+    g.rect(0, 26, 28, 1, "k")
+    g.rect(1, 27, 27, 1, "q")
+    return g
 
 # ── 사람(머리 큰 꼬마) ───────────────────────────────────
 
@@ -476,9 +508,10 @@ if __name__ == "__main__":
     write("p_wood", (16, 8), [(k, wood_floor(k)) for k in ("a", "b")], H)
     write("p_cream", (16, 16), [(k, cream(k)) for k in ("plain", "low")], H)
     write("p_machine", (24, 18), [(k, machine(k)) for k in ("on", "up", "down", "off", "alarm")], H)
-    write("p_belt", (16, 6), [(f"b{k}", belt(k)) for k in range(4)], H)
+    write("p_belt", (16, 8), [(f"b{k}", belt(k)) for k in range(4)], H)
     write("p_trunk", (8, 16), [(f"t{k}", trunk(k)) for k in range(4)], H)
     write("p_gift", (8, 8), [(f"{k}_{s}", gift(k, s)) for k in ("up", "down", "flat") for s in ("s", "m", "l")], H)
+    write("p_rack", (28, 28), [("rack", rack())], H)
     write("p_crate", (8, 6), [(k, crate(k)) for k in ("box", "up", "down", "ghost")], H)
     write("p_worker", (12, 16), [(f"{h}_{p}", worker(h, p)) for h in HATS for p in ("idle", "blink", "carry")], H)
     write("p_seated", (12, 11), [(k, seated(k)) for k in ("a", "b", "c", "boss")], H)
