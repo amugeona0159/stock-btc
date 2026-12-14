@@ -28,7 +28,7 @@ export const OFFICE_MIN = 174;
 /** 창(그림 p_window) 크기. */
 export const WIN = { w: 34, h: 26 };
 /** 넓은 배치의 최소 크기 — 라인 한 열 + 사무실. 이보다 좁으면 세운다. */
-export const LAND_MIN = { w: FRAME * 2 + 8 + COL_W - 2 + 8 + OFFICE_MIN, h: 256 };
+export const LAND_MIN = { w: FRAME * 2 + 8 + COL_W - 2 + 8 + OFFICE_MIN, h: 212 };   // 낮으면 책상 줄을 뺀다(landscape flat)
 /** 세운 배치의 최소 크기 — 라인 한 열·한 줄 + 아래 사무실. */
 export const PORT_MIN = { w: FRAME * 2 + 84 * 2 + 4, h: TOP + ROW_H + 26 + 8 + 144 + FRAME };
 /** 옛 고정 크기(차트 옆 한 라인 자르기·검사 기본값). */
@@ -182,17 +182,28 @@ function landscape(n: number, Wd: number, Hd: number): Plan {
   const hallX = FRAME + 8;
   const pillarX = hallX + cols * COL_W - 2;
   const OX = pillarX + 8, OW = R - OX;
-  const { rows, rowH } = rowsOf(Hd - 32 - TOP);
+  // 줄 수: 보통은 48(바닥 벨트 위 32). 한 줄 더 들어가면 44 로 조인다 — 마지막 줄 선반 바닥(+38)이 바닥 벨트(Hd-20) 2px 위.
+  //   큰 창에서 배율을 한 단계 더 키울 수 있게 한다(1920×1080 · 8종목: 3배 5줄 중 3줄만 씀 → 4배 4줄 꽉). 2026-12-15 "단순하지만 가장 세세하게".
+  const loose = rowsOf(Hd - 32 - TOP);
+  const tight = rowsOf(Hd - 16 - TOP, TIGHT.rowH);
+  const { rows, rowH } = tight.rows > loose.rows ? tight : loose;
   const { lines, bays, trunks } = hallLines(n, hallX, TOP, cols, rows, rowH);
-  const officeFloor = 96;
-  const vault = { x: OX, y: 180, w: OW, h: B - 180 };
+  // 사무실 높이 세 단계 — 창이 낮아도 배율(그림 크기)을 한 단계 더 키울 수 있게(2026-12-15 "단순하지만 가장 세세하게").
+  //   넉넉(B ≥ 274): 칠판 → 책상 줄 → 글판 → 창고.  조금 낮음(B ≥ 250): 글판·창고·소품을 14px 올려 아래 짐 더미(B-23)가 진열장을 안 가린다.
+  //   낮음: 폰처럼 책상 줄을 뺀다(칠판 → 글판 → 창고, 전화는 금고 옆). 짐 더미 위끝(B-23)이 진열장 바닥(vault.y+8+56) 아래.
+  const flat = B < 250;
+  const officeFloor = flat ? 91 : 96;
+  const lift = !flat && B - 180 < 12 + 26 + 56 ? 14 : 0;
+  const vy = flat ? officeFloor + 26 : 180 - lift;
+  const vault = { x: OX, y: vy, w: OW, h: B - vy };
   // 칠판 둘·진열장 둘은 사무실 폭에 고르게, 책상 셋은 오른쪽 정수기 자리(30)를 남기고 고르게.
   const even = (k: number, w: number, of: number) => { const g = Math.floor((OW - of * w) / (of + 1)); return OX + g + k * (w + g); };
   const step = Math.floor((OW - 6 - 30 - 36) / 2);
-  const desks = (["a", "boss", "c"] as const).map((who, k) => ({ x: OX + 6 + k * step, y: officeFloor + 14, who }));
-  const caseY = 192 + Math.max(0, Math.floor((vault.h - 12 - 26 - 56) / 2));
-  const vx = spread(OX, OW, [64, 64, 36]);
+  const desks = flat ? [] : (["a", "boss", "c"] as const).map((who, k) => ({ x: OX + 6 + k * step, y: officeFloor + 14, who }));
+  const caseY = flat ? vault.y + 8 : lift ? vault.y + 4 : 192 + Math.max(0, Math.floor((vault.h - 12 - 26 - 56) / 2));
+  const vx = flat ? spread(OX, OW - 12, [64, 64, 36]) : spread(OX, OW, [64, 64, 36]);
   const { banner, tv, clock, windows } = band(Wd);
+  const slateY = flat ? officeFloor + 2 : 155 - lift;
   return {
     W: Wd, H: Hd, portrait: false, cols, rows, cap: cols * rows,
     hall: { x: FRAME, y: BAND, w: pillarX - FRAME, h: B - BAND },
@@ -200,17 +211,17 @@ function landscape(n: number, Wd: number, Hd: number): Plan {
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: Hd - 20, beltX0: hallX, beltX1: OX + 24,
     boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: 50, w: 84, h: 36 })),
     banner, tv, clock, windows,
-    phone: { x: desks[1].x + 5, y: officeFloor + 14 - 6 },   // 사장 책상 왼쪽(모니터 자리)
-    office: { x: OX, y: BAND, w: OW, h: 106 },
+    phone: flat ? { x: R - 13, y: vault.y + 2 } : { x: desks[1].x + 5, y: officeFloor + 14 - 6 },   // 사장 책상 왼쪽(모니터 자리) · 낮으면 금고 옆
+    office: { x: OX, y: BAND, w: OW, h: flat ? slateY - 3 - BAND : 106 },
     officeFloor, desks,
-    slate: { x: OX + 4, y: 155, w: OW - 8, h: 22 },
+    slate: { x: OX + 4, y: slateY, w: OW - 8, h: 22 },
     vault,
     cases: vx.slice(0, 2).map((x) => ({ x, y: caseY, w: 64, h: 56 })),
     safe: { x: vx[2], y: caseY + 14, w: 36, h: 42 },
     dump: { x: OX + 26, y: B - 23 },
-    decor: [
-      { sheet: "p_plant", x: R - 14, y: officeFloor + 26 }, { sheet: "p_cabinet", x: OX + 4, y: officeFloor + 38 },
-      { sheet: "p_cooler", x: R - 30, y: officeFloor + 30 }, { sheet: "p_plant", x: R - 14, y: vault.y + 4 },
+    decor: flat ? [{ sheet: "p_bin", x: R - 12, y: B - 14 }] : [
+      { sheet: "p_plant", x: R - 14, y: officeFloor + 26 - lift }, { sheet: "p_cabinet", x: OX + 4, y: officeFloor + 38 - lift },
+      { sheet: "p_cooler", x: R - 30, y: officeFloor + 30 - lift }, { sheet: "p_plant", x: R - 14, y: vault.y + 4 },
       { sheet: "p_bin", x: R - 12, y: B - 14 },
     ],
   };
