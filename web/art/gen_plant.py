@@ -21,18 +21,48 @@ def art(rows, sub=None):
     return g
 
 
+# ── Kenney Tiny Factory(CC0) — 생산동 그림체의 바탕 ─────────────
+# 원본 `kenney/tiny-factory.png`(16×16 칸, 12열). 칸을 팔레트 글자 격자로 옮겨 우리 줄기(build_sprites)로 굽는다 — 그림 줄기는 하나.
+# 팔레트에 없는 색이 나오면 멈춘다(색이 조용히 늘지 않게).
+from pathlib import Path as _Path
+_KEN = None
+
+
+def _palette_rev():
+    rev = {}
+    for line in (_Path(__file__).parent / "palette.txt").read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        ch, col = line.split()[:2]
+        if col.startswith("#"):
+            rev.setdefault(col.lower(), ch)
+    return rev
+
+
+def kenney(i, sub=None):
+    """Tiny Factory 칸 i → Grid(16×16). `sub` 로 글자를 바꾼다(모자 색 등)."""
+    global _KEN
+    from PIL import Image
+    if _KEN is None:
+        _KEN = (Image.open(_Path(__file__).parent / "kenney" / "tiny-factory.png").convert("RGBA"), _palette_rev())
+    im, rev = _KEN
+    x0, y0 = (i % 12) * 16, (i // 12) * 16
+    g = Grid(16, 16)
+    for y in range(16):
+        for x in range(16):
+            r, gg, b, a = im.getpixel((x0 + x, y0 + y))
+            if a == 0:
+                continue
+            ch = rev["#%02x%02x%02x" % (r, gg, b)]
+            g.dot(x, y, (sub or {}).get(ch, ch))
+    return g
+
+
 # ── 바닥·벽 ──────────────────────────────────────────────
 
 def tile(kind):
-    """주황 타일 16×16 — 두 톤(위·왼쪽 밝은 테), 오른쪽·아래 줄눈. 점을 찍지 않는다(줄지어 얼룩으로 보였다).
-    b 는 밝은 테가 한 칸 더 두꺼운 타일 — 같은 판이 끝없이 되풀이되지 않게 아주 조금만 다르다."""
-    g = Grid(16, 16)
-    g.rect(0, 0, 16, 16, "H")
-    g.rect(0, 0, 15, 1, "h"); g.rect(0, 0, 1, 15, "h")
-    if kind == "b":
-        g.rect(1, 1, 3, 1, "h"); g.rect(1, 1, 1, 3, "h")
-    g.rect(15, 0, 1, 16, "q"); g.rect(0, 15, 16, 1, "q")
-    return g
+    """생산동 바닥 — Kenney 철판(모서리 리벳 넷, 줄눈 없음). 예전 줄눈 타일은 줄지어 바둑판처럼 시끄러웠다."""
+    return kenney(0)
 
 def wood_floor(kind):
     """사무실 나무 바닥 16×8 — 널 한 장(위 밝은 줄, 아래 줄눈), 이음매는 줄마다 엇갈린다."""
@@ -55,108 +85,109 @@ def cream(kind):
 
 # ── 라인 ─────────────────────────────────────────────────
 
+def lamp(g, x, y, col, lit):
+    """둥근 등 4×4 — 외곽선 고리, 가운데 2×2 색, 켜지면 왼쪽 위 한 칸 반짝."""
+    for (dx, dy) in ((1, 0), (2, 0), (0, 1), (3, 1), (0, 2), (3, 2), (1, 3), (2, 3)):
+        g.dot(x + dx, y + dy, "A")
+    g.rect(x + 1, y + 1, 2, 2, col)
+    if lit:
+        g.dot(x + 1, y + 1, lit)
+
+
 def machine(state):
-    """라인 기계(포장기) 24×18 — 밝은 금속 함체(왼쪽 위 빛·오른쪽 아래 그늘·깎은 모서리), 위에 라인 색 띠(장면이 칠한다),
-    왼쪽 화면(장면이 선을 그린다 — 꺼지면 짙은 회색 유리에 빛 한 줄), 오른쪽 위 둥근 등 둘(왼쪽 = 가동, 오른쪽 = 오늘 방향),
-    오른쪽 아래 배출구(고무 커튼) — 벨트가 여기서 나간다, 체결 상자가 이 기계에서 나오는 모습. state: on · up · down · off · alarm."""
-    g = Grid(24, 18)
-    g.rect(1, 16, 22, 1, "q"); g.rect(2, 17, 20, 1, "q")          # 바닥 그림자
-    g.rect(2, 15, 3, 2, "k"); g.rect(19, 15, 3, 2, "k")           # 발
-    g.box(0, 0, 24, 16, "G", "k")
-    g.dot(0, 0, "."); g.dot(23, 0, "."); g.dot(0, 15, "."); g.dot(23, 15, ".")
-    g.rect(1, 1, 22, 3, "W")                                   # 색 띠 자리(장면이 덮는다)
-    g.rect(1, 4, 22, 1, "k")
-    g.rect(1, 5, 22, 1, "l"); g.rect(1, 5, 1, 9, "l")           # 빛
-    g.rect(22, 5, 1, 10, "g"); g.rect(2, 14, 21, 1, "g")         # 그늘
+    """라인 기계(포장기) 28×18 — Kenney 그림체(2px 자두 외곽선·푸른 철판). 위 3줄은 라인 색 띠(장면이 칠한다),
+    왼쪽 화면(장면이 최근 체결가 선을 그린다 — 꺼지면 짙은 유리에 빛 한 줄), 오른쪽 위 둥근 등 둘(왼쪽 = 가동, 오른쪽 = 오늘 방향),
+    오른쪽 아래 배출구(고무 커튼, 오른쪽이 열려 벨트로 이어진다). state: on · up · down · off · alarm."""
+    g = Grid(28, 18)
+    g.rect(0, 0, 28, 18, "A")
+    for (x, y) in ((0, 0), (27, 0), (0, 17), (27, 17)):
+        g.dot(x, y, ".")
+    g.rect(2, 2, 24, 3, "W")                                   # 색 띠 자리(장면이 덮는다)
+    g.rect(2, 5, 24, 1, "D")
+    g.rect(2, 6, 24, 10, "B")
+    g.rect(2, 6, 24, 1, "L"); g.rect(2, 6, 1, 10, "L")         # 빛
+    g.rect(25, 7, 1, 9, "D"); g.rect(3, 15, 23, 1, "D")         # 그늘
     off = state == "off"
-    g.box(3, 6, 12, 8, "d" if off else "n", "k")                 # 화면
+    g.rect(3, 7, 12, 8, "A")                                   # 화면
+    g.rect(4, 8, 10, 6, "N" if off else "J")
     if off:
-        g.dot(11, 7, "g"); g.dot(12, 7, "G"); g.dot(10, 8, "g"); g.dot(11, 8, "g"); g.dot(9, 9, "g")
-    else:
-        g.rect(4, 7, 10, 1, "K")
-        g.dot(13, 12, "s")
-    run = {"on": "E", "up": "E", "down": "E", "alarm": "R", "off": "d"}[state]
-    day = {"on": "g", "up": "R", "down": "U", "alarm": "R", "off": "d"}[state]
-    # 둥근 등 4×4(가운데 2×2 가 색, 켜지면 왼쪽 위 한 칸이 반짝)
-    lit = {"E": "j", "R": "Y", "U": "S", "g": "G", "d": "d"}
-    for lx, col in ((15, run), (19, day)):
-        g.rect(lx + 1, 5, 2, 1, "k"); g.rect(lx + 1, 8, 2, 1, "k"); g.rect(lx, 6, 1, 2, "k"); g.rect(lx + 3, 6, 1, 2, "k")
-        g.rect(lx + 1, 6, 2, 2, col)
-        if state != "off":
-            g.dot(lx + 1, 6, lit[col])
-    g.box(16, 9, 7, 6, "K", "k")                                 # 배출구
-    for x in (17, 19, 21):
-        g.rect(x, 10, 1, 4, "d")
-    g.rect(17, 10, 5, 1, "k")
+        for (x, y) in ((11, 9), (12, 9), (10, 10), (11, 10), (9, 11)):
+            g.dot(x, y, "z")
+    run = {"on": "E", "up": "E", "down": "E", "alarm": "R", "off": "N"}[state]
+    day = {"on": "L", "up": "R", "down": "U", "alarm": "R", "off": "N"}[state]
+    hi = {"E": "j", "R": "Y", "U": "S", "L": "2", "N": None}
+    lamp(g, 16, 7, run, None if off else hi[run])
+    lamp(g, 21, 7, day, None if off else hi[day])
+    g.rect(15, 11, 13, 5, "A")                                 # 배출구
+    g.rect(16, 12, 12, 4, "N")
+    for x in (17, 19, 21, 23):
+        g.rect(x, 12, 1, 3, "z")
     return g
 
 def belt(frame):
-    """벨트 16×8, 4프레임 — 위 레일(빛), 짙은 띠에 롤러 마디가 오른쪽으로 흐른다, 아래 레일, 바닥 그림자 두 줄."""
-    g = Grid(16, 8)
-    g.rect(0, 0, 16, 1, "k"); g.rect(0, 1, 16, 1, "G")
-    g.rect(0, 2, 16, 2, "K")
-    for x in range((frame * 2) % 4, 16, 4):
-        g.rect(x, 2, 1, 2, "d")
-    g.rect(0, 4, 16, 1, "g"); g.rect(0, 5, 16, 1, "k")
-    g.rect(0, 6, 16, 1, "q")
+    """벨트 16×9, 4프레임 — Kenney 컨베이어를 얇게: 위 2px 외곽선, 밝은 레일, 철판 띠에 갈매기(>)가 오른쪽으로 흐른다, 그늘, 아래 외곽선."""
+    g = Grid(16, 9)
+    g.rect(0, 0, 16, 2, "A"); g.rect(0, 2, 16, 1, "L")
+    g.rect(0, 3, 16, 4, "B")
+    for x0 in range(frame * 2 - 8, 16, 8):
+        for (dx, dy) in ((0, 0), (1, 0), (1, 1), (2, 1), (1, 2), (2, 2), (0, 3), (1, 3)):
+            g.dot(x0 + dx, 3 + dy, "L")
+    g.rect(0, 7, 16, 1, "D"); g.rect(0, 8, 16, 1, "A")
     return g
 
 def trunk(frame):
-    """세로 벨트 8×16, 4프레임 — 왼쪽 레일 빛, 짙은 띠에 마디가 아래로 흐른다, 오른쪽 레일 그늘."""
-    g = Grid(8, 16)
-    g.rect(0, 0, 1, 16, "k"); g.rect(1, 0, 1, 16, "l")
-    g.rect(2, 0, 4, 16, "K")
-    for y in range((frame * 2) % 4, 16, 4):
-        g.rect(2, y, 4, 1, "d")
-    g.rect(6, 0, 1, 16, "g"); g.rect(7, 0, 1, 16, "k")
+    """세로 벨트 10×16, 4프레임 — 같은 그림체, 갈매기(v)가 아래로 흐른다."""
+    g = Grid(10, 16)
+    g.rect(0, 0, 2, 16, "A"); g.rect(2, 0, 1, 16, "L")
+    g.rect(3, 0, 4, 16, "B")
+    for y0 in range(frame * 2 - 8, 16, 8):
+        for (dx, dy) in ((0, 0), (3, 0), (0, 1), (1, 1), (2, 1), (3, 1), (1, 2), (2, 2)):
+            g.dot(3 + dx, y0 + dy, "L")
+    g.rect(7, 0, 1, 16, "D"); g.rect(8, 0, 2, 16, "A")
     return g
 
 def gift(kind, size):
-    """벨트 위 상자(체결 하나) — 리본 색이 방향: up 빨강 · down 파랑 · flat 갈색. 크기 s 5·m 6·l 8."""
+    """벨트 위 상자(체결 하나) — Kenney 상자 색, 가운데 띠 색이 방향: up 빨강 · down 파랑 · flat 테이프. 크기 s 5·m 6·l 8."""
     n = {"s": 5, "m": 6, "l": 8}[size]
     g = Grid(8, 8)
     y0 = 8 - n
-    g.box(0, y0, n, n, "c", "k")
-    g.rect(1, y0 + 1, n - 2, 1, "C")
-    rib = {"up": "R", "down": "U", "flat": "t"}[kind]
-    mid = n // 2
-    g.rect(mid, y0 + 1, 1, n - 2, rib); g.rect(1, y0 + mid, n - 2, 1, rib)
+    g.box(0, y0, n, n, "T", "A")
+    g.rect(1, y0 + 1, n - 2, max(1, (n - 2) // 2), "V")
+    rib = {"up": "R", "down": "U", "flat": "Z"}[kind]
+    mid = (n - 1) // 2
+    g.rect(mid, y0 + 1, 1 if n < 8 else 2, n - 2, rib)
     return g
 
-
 def crate(kind):
-    """창고 더미 상자 8×6 — box 원금 안 · up 번 몫(빨간 띠) · down 빠져나감(파란 띠) · ghost 잃은 몫(파란 점선 빈 자리)."""
+    """창고 선반 상자 8×6 — box 원금 안 · up 번 몫(빨간 띠) · down 빠져나감(파란 띠) · ghost 잃은 몫(파란 점선 빈 자리)."""
     g = Grid(8, 6)
     if kind == "ghost":
-        # 빈 자리 — 속은 비우고(바닥 타일이 비친다) 파란 점선 테두리만. 채워진 상자로 읽히면 안 된다.
+        # 빈 자리 — 속은 비우고(바닥이 비친다) 파란 점선 테두리만. 채워진 상자로 읽히면 안 된다.
         for x in range(0, 8, 2):
             g.dot(x, 0, "u"); g.dot(x + 1, 5, "u")
         for y in range(0, 6, 2):
             g.dot(0, y + 1, "u"); g.dot(7, y, "u")
         return g
-    g.box(0, 0, 8, 6, "c", "k")
-    g.rect(1, 1, 6, 1, "C")
-    band = {"box": "t", "up": "R", "down": "U"}[kind]
+    g.box(0, 0, 8, 6, "T", "A")
+    g.rect(1, 1, 6, 2, "V")
+    band = {"box": "Z", "up": "R", "down": "U"}[kind]
     g.rect(3, 1, 2, 4, band)
     if kind == "up":
         g.dot(3, 1, "Y")
     return g
 
-
 def rack():
-    """창고 더미 선반 28×28 — 상자(8×6) 3열 × 4단이 안에 들어간다. 양옆 가는 기둥(볼트 점), 위 가로대, 아래 받침과 그림자.
-    안은 비워 둔다(빈 자리 = 잃은 몫 점선이 바닥 위에 보이게)."""
+    """창고 선반 28×28 — 상자(8×6) 3열 × 4단이 안에 들어간다(안쪽 x2..25, y2..25). Kenney 그림체: 2px 기둥(볼트 점), 위 가로대,
+    층마다 보(상자가 놓이면 가려진다), 아래 받침. 안은 비워 둔다(빈 자리 = 잃은 몫 점선이 바닥 위에 보이게)."""
     g = Grid(28, 28)
-    g.rect(0, 0, 28, 1, "k"); g.rect(1, 1, 26, 1, "g")
-    g.rect(0, 0, 1, 27, "k"); g.rect(27, 0, 1, 27, "k")
-    g.rect(1, 1, 1, 25, "G")
-    g.rect(26, 1, 1, 25, "g")
-    for y in range(5, 25, 6):
-        g.dot(1, y, "d")
-    for y in (7, 13, 19):                                         # 층마다 보(상자가 놓이면 가려진다)
-        g.rect(1, y, 26, 1, "G"); g.rect(1, y + 1, 26, 1, "k")
-    g.rect(0, 26, 28, 1, "k")
-    g.rect(1, 27, 27, 1, "q")
+    g.rect(0, 0, 28, 2, "A"); g.rect(2, 1, 24, 1, "L")
+    g.rect(0, 0, 2, 28, "A"); g.rect(26, 0, 2, 28, "A")
+    g.rect(1, 1, 1, 26, "B"); g.rect(26, 1, 1, 26, "D")
+    for y in range(4, 26, 5):
+        g.dot(1, y, "N"); g.dot(26, y, "N")
+    for y in (7, 13, 19):
+        g.rect(2, y, 24, 1, "L"); g.rect(2, y + 1, 24, 1, "D")
+    g.rect(0, 26, 28, 2, "A"); g.rect(2, 26, 24, 1, "D")
     return g
 
 # ── 사람(머리 큰 꼬마) ───────────────────────────────────
@@ -192,10 +223,24 @@ WORKER_CARRY = WORKER[:10] + [
 HATS = {"yellow": ("y", "o"), "green": ("j", "e"), "white": ("W", "G"), "orange": ("O", "r")}
 
 
+# 생산동 작업자 = Kenney 안전모 작업자(칸 120). 모자 색만 라인마다 바꾼다(이름표일 뿐 — 빨강·파랑은 오름·내림이라 안 쓴다).
+KHATS = {"orange": {}, "yellow": {"P": "Q", "Q": "Y"}, "green": {"P": "e", "Q": "E"}, "white": {"P": "L", "Q": "W"}}
+
+
 def worker(hat, pose):
-    rows = {"idle": WORKER, "blink": WORKER_BLINK, "carry": WORKER_CARRY}[pose]
-    main, dark = HATS[hat]
-    return art(rows, {"X": main, "x": dark})
+    """16×16 — idle · blink(눈 감음) · carry(상자를 가슴 앞에 든다: 체결 상자가 나올 때)."""
+    g = kenney(120, KHATS[hat])
+    if pose == "blink":
+        for x in range(16):
+            if g.px[7][x] == "J":
+                g.px[7][x] = "I"
+            if g.px[8][x] == "J":
+                g.px[8][x] = "I"
+        g.rect(6, 8, 1, 1, "A"); g.rect(10, 8, 1, 1, "A")
+    if pose == "carry":
+        g.box(4, 10, 8, 5, "T", "A"); g.rect(5, 11, 6, 1, "V"); g.rect(7, 11, 2, 3, "Z")
+        g.dot(3, 12, "i"); g.dot(12, 12, "i")
+    return g
 
 
 # 책상 뒤 사람(머리·어깨만 12×11) — 직원 셋(머리 색·옷), 사장(흰 안전모 + 넥타이).
@@ -228,10 +273,20 @@ BOSS = [
 
 
 def seated(kind):
+    """책상 뒤 사람 16×12 — Kenney 작업자(칸 120)의 머리·어깨만. 직원은 안전모를 머리카락 색으로, 옷 색을 바꾼다.
+    사장은 흰 안전모 그대로 + 넥타이(노랑 — 빨강·파랑은 오름·내림이라 안 쓴다)."""
+    hair, dark, shirt, shade = {"a": ("b", "1", "W", "2"), "b": ("A", "A", "U", "u"), "c": ("t", "b", "E", "e"),
+                                "boss": ("W", "L", "N", "J")}[kind]
+    k = kenney(120, {"Q": hair, "P": dark, "L": shirt, "B": shade})
+    g = Grid(16, 12)
+    for y in range(12):
+        for x in range(16):
+            ch = k.px[y][x]
+            if ch != ".":
+                g.dot(x, y, ch)
     if kind == "boss":
-        return art(BOSS)
-    hair, shirt = {"a": ("b", "W"), "b": ("k", "U"), "c": ("t", "E")}[kind]
-    return art(SEATED, {"H": hair, "S": shirt})
+        g.dot(7, 10, "Q"); g.dot(8, 10, "Q"); g.dot(7, 11, "y"); g.dot(8, 11, "y")
+    return g
 
 
 # ── 사무실·창고 소품 ─────────────────────────────────────
@@ -473,7 +528,7 @@ def cabinet():
 
 
 def cooler():
-    """정수기 12×24 — 위 파란 물통(빛 한 줄), 흰 몸통, 회색 꼭지 둘(빨강·파랑은 오름·내림 뜻이 있어 안 쓴다)."""
+    """정수기 12×24 — 위 파란 물통(빛 한 줄), 흰 몸통, 가운데 꼭지 하나와 아래 물받이(꼭지 둘은 눈처럼 읽혔다; 빨강·파랑은 오름·내림이라 안 쓴다)."""
     return art([
         "...kkkkkk...",
         "..kSSSSwSk..",
@@ -483,13 +538,13 @@ def cooler():
         "...kkkkkk...",
         ".kkkkkkkkkk.",
         ".kWWWWWWWlk.",
-        ".kWkkWWkkWk.",
-        ".kWdkWWkdWk.",
         ".kWWWWWWWlk.",
+        ".kWWkkkkWlk.",
+        ".kWWkddkWlk.",
+        ".kWWWkkWWlk.",
         ".kWWWWWWWlk.",
-        ".kWWWWWWWlk.",
-        ".kWWWWWWWlk.",
-        ".kWWWWWWWlk.",
+        ".kWkkkkkkWk.",
+        ".kWkggggkWk.",
         ".kWWWWWWWlk.",
         ".kWWWWWWWlk.",
         ".kllllllllk.",
@@ -502,35 +557,46 @@ def cooler():
     ])
 
 
+# 우리 그림(사무실·창고 소품)을 생산동(Kenney) 그림체 색으로 — 외곽선 먹 → 자두 먹, 중성 회색 → 푸른 철판.
+KCOL = {"k": "A", "K": "N", "d": "D", "g": "z", "G": "B", "l": "L", "w": "2"}
+
+
+def kc(g):
+    for row in g.px:
+        for x, ch in enumerate(row):
+            row[x] = KCOL.get(ch, ch)
+    return g
+
+
 if __name__ == "__main__":
     H = "# gen_plant.py 가 만든다 — 손으로 고치지 말 것."
     write("p_tile", (16, 16), [(k, tile(k)) for k in ("a", "b")], H)
     write("p_wood", (16, 8), [(k, wood_floor(k)) for k in ("a", "b")], H)
     write("p_cream", (16, 16), [(k, cream(k)) for k in ("plain", "low")], H)
-    write("p_machine", (24, 18), [(k, machine(k)) for k in ("on", "up", "down", "off", "alarm")], H)
-    write("p_belt", (16, 8), [(f"b{k}", belt(k)) for k in range(4)], H)
-    write("p_trunk", (8, 16), [(f"t{k}", trunk(k)) for k in range(4)], H)
+    write("p_machine", (28, 18), [(k, machine(k)) for k in ("on", "up", "down", "off", "alarm")], H)
+    write("p_belt", (16, 9), [(f"b{k}", belt(k)) for k in range(4)], H)
+    write("p_trunk", (10, 16), [(f"t{k}", trunk(k)) for k in range(4)], H)
     write("p_gift", (8, 8), [(f"{k}_{s}", gift(k, s)) for k in ("up", "down", "flat") for s in ("s", "m", "l")], H)
     write("p_rack", (28, 28), [("rack", rack())], H)
     write("p_crate", (8, 6), [(k, crate(k)) for k in ("box", "up", "down", "ghost")], H)
-    write("p_worker", (12, 16), [(f"{h}_{p}", worker(h, p)) for h in HATS for p in ("idle", "blink", "carry")], H)
-    write("p_seated", (12, 11), [(k, seated(k)) for k in ("a", "b", "c", "boss")], H)
-    write("p_desk", (36, 14), [("desk", desk())], H)
-    write("p_monitor", (14, 11), [(k, monitor(k)) for k in ("up", "down", "flat", "off")], H)
-    write("p_plant", (12, 16), [("pot", plant())], H)
-    write("p_poster", (18, 22), [("chart", poster())], H)
-    write("p_board", (84, 38), [("board", board())], H)
-    write("p_case", (64, 56), [(k, case(k)) for k in ("gold", "cash")], H)
-    write("p_cash", (8, 5), [("stack", cash())], H)
-    write("p_gold", (8, 5), [("bar", gold())], H)
-    write("p_coin", (6, 5), [("coin", coin())], H)
-    write("p_boxes", (26, 22), [("pile", boxes())], H)
-    write("p_cart", (18, 14), [("cart", cart())], H)
-    write("p_bin", (9, 11), [("bin", bin_())], H)
-    write("p_window", (32, 22), [(k, window(k)) for k in ("frame", "glass")], H)
-    write("p_clock", (24, 24), [("face", clock())], H)
-    write("p_banner", (120, 36), [("sign", banner())], H)
-    write("p_cabinet", (14, 22), [("cab", cabinet())], H)
-    write("p_cooler", (12, 24), [("cool", cooler())], H)
-    write("p_phone", (10, 7), [("phone", phone())], H)
+    write("p_worker", (16, 16), [(f"{h}_{p}", worker(h, p)) for h in KHATS for p in ("idle", "blink", "carry")], H)
+    write("p_seated", (16, 12), [(k, seated(k)) for k in ("a", "b", "c", "boss")], H)
+    write("p_desk", (36, 14), [("desk", kc(desk()))], H)
+    write("p_monitor", (14, 11), [(k, kc(monitor(k))) for k in ("up", "down", "flat", "off")], H)
+    write("p_plant", (12, 16), [("pot", kc(plant()))], H)
+    write("p_poster", (18, 22), [("chart", kc(poster()))], H)
+    write("p_board", (84, 38), [("board", kc(board()))], H)
+    write("p_case", (64, 56), [(k, kc(case(k))) for k in ("gold", "cash")], H)
+    write("p_cash", (8, 5), [("stack", kc(cash()))], H)
+    write("p_gold", (8, 5), [("bar", kc(gold()))], H)
+    write("p_coin", (6, 5), [("coin", kc(coin()))], H)
+    write("p_boxes", (26, 22), [("pile", kc(boxes()))], H)
+    write("p_cart", (18, 14), [("cart", kc(cart()))], H)
+    write("p_bin", (9, 11), [("bin", kc(bin_()))], H)
+    write("p_window", (32, 22), [(k, kc(window(k))) for k in ("frame", "glass")], H)
+    write("p_clock", (24, 24), [("face", kc(clock()))], H)
+    write("p_banner", (120, 36), [("sign", kc(banner()))], H)
+    write("p_cabinet", (16, 16), [("cab", kenney(72))], H)   # Kenney 철제 서랍장
+    write("p_cooler", (12, 24), [("cool", kc(cooler()))], H)
+    write("p_phone", (10, 7), [("phone", kc(phone()))], H)
     print("ok")

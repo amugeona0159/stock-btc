@@ -83,6 +83,25 @@
 6. **"지난번 본 뒤로"** — 보상 없이 바뀐 것만.
 7. 매매 축하·재촉 없음. 움직임은 조용하게, 경고만 크게.
 
+## 6. 무료 에셋 비교 (2026-12-14, 사용자: "pinterest 나 다른 곳에서 찾고 무료 에셋 비교해 가면서, 따와도 된다")
+
+공개 저장소라 **재배포가 되는 라이선스(CC0)만** 그림 파일로 들인다. 돈 쓰지 않기.
+
+| 후보 | 라이선스 | 시점·크기 | 판단 |
+|---|---|---|---|
+| **Kenney Tiny Factory** (130칸, 2026-09) | CC0 | 위에서 본 16×16 — 컨베이어·기계·안전모 작업자·상자·선반·배관·안전 줄무늬 | **채택.** 참고 그림과 가장 가까운 말투(주황 바닥·푸른 철판·2px 외곽선). OpenGameArt 거울에서 받음 |
+| rubberduck "factory tileset" (OpenGameArt) | CC0 | 16×16, Kenney 와 어울리게 그림 | 보류 — 겹치는 칸이 많다(사이트가 자동 접속을 막아 미리보기 못 봄) |
+| RGS_Dev CC0 Top Down Template | CC0 | 일반 지형 견본 | 공장 칸이 없다 |
+| BELTWORKS 16×16 Factory & Conveyor (무료 데모) | 밝혀지지 않음 | 컨베이어 이음매가 좋다 | 라이선스가 불분명해 안 씀 |
+| reodesuxz Factory & Industrial (16×16) | 무료·상업 허용 | **옆에서 본** 플랫포머 | 시점이 다르다 |
+| CraftPix Industrial Zone | CraftPix 라이선스 | 32×32 플랫포머 | 재배포 조건 때문에 안 씀 |
+| Modern Factory & Warehouse 등 itch 유료 팩 | 유료 | — | 돈 안 쓰기 |
+| Pixelcoon Factory/Tycoon UI Kit | 유료 | 공장·방치형 UI 조각 | 참고만(명판·칠판 말투) |
+| Pinterest "Idle Game UI"·"Pixel Art Factory Layout" | — | 참고 그림 | 구도·UI 말투 참고만. 그림을 가져오지 않는다(저작권 불명) |
+
+- 쓰는 법: 뜻이 없는 것(바닥·사람·서랍장)은 칸을 그대로, 뜻이 실린 것(기계 화면·등·선반·상자 띠)은 같은 색·외곽선으로 우리가 그린다(`docs/WORLD.md`).
+- 출처 표기: `web/public/sprites/CREDITS.md`.
+
 ## 출처
 
 - [CNBC — Fidelity StockCity](https://www.cnbc.com/2014/11/18/coming-soon-a-virtual-world-for-your-real-stock-portfolio.html)
@@ -95,4 +114,5 @@
 - [Robinhood $7.5M "gamification" 합의](https://www.velaw.com/insights/game-over-robinhood-pays-7-5-million-to-resolve-gamification-securities-violations/) · [Tierney, Gamification and securities regulation](https://am.aals.org/wp-content/uploads/sites/4/2022/02/Tierney-Securities-Regulation.pdf)
 - [Why Korean Stock Charts Use Red Instead of Green](https://rebeccas-korean-note.ghost.io/why-korean-stock-charts-use-red-instead-of-green/)
 - [토스 Simplicity 21](https://toss.im/tossfeed/article/toss-simplicity21) · [Nicky Case, Explorable Explanations design patterns](https://blog.ncase.me/explorable-explanations-4-more-design-patterns/)
+- [Kenney Tiny Factory](https://kenney.nl/assets/tiny-factory) · [OpenGameArt 거울](https://opengameart.org/content/tiny-factory) · [rubberduck factory tileset](https://opengameart.org/content/factory-tileset) · [RGS_Dev CC0 template](https://rgsdev.itch.io/free-cc0-top-down-tileset-template-pixel-art) · [itch Factory+Pixel Art 태그](https://itch.io/game-assets/tag-factory/tag-pixel-art) · [Pixelcoon](https://pixelcoon.itch.io/) · [Pinterest Idle Game UI](https://www.pinterest.com/ideas/idle-game-ui/902373545358/)
 - [Game UI/UX Designer SKILL.md](https://www.thepromptindex.com/skill/1352-game-ui-ux) · [Sunstrike — What Is Game UI](https://sunstrikestudios.com/en/blog/what-is-game-ui/) · [Zap Code — UI & UX through idle games](https://www.zapcode.dev/learn/clicker-idle-games-with-ui-ux-design)

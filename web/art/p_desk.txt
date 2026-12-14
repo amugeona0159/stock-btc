@@ -1,17 +1,17 @@
 # gen_plant.py 가 만든다 — 손으로 고치지 말 것.
 @size 36x14
 == desk
-kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
-kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
-kcccccccccccccccccccccccccccccccccck
-kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
-..kcccccccccccccccccccccccccccccck..
-..kttttttttttttttttttttttttttttttk..
-..ktttttttttttbbbbbbbbtttttttttttk..
-..kttttttttttttttttttttttttttttttk..
-..kttttttttttttttttttttttttttttttk..
-..kttttttttttttttttttttttttttttttk..
-..kttttttttttttttttttttttttttttttk..
-..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+ACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCA
+AccccccccccccccccccccccccccccccccccA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+..AccccccccccccccccccccccccccccccA..
+..AttttttttttttttttttttttttttttttA..
+..AtttttttttttbbbbbbbbtttttttttttA..
+..AttttttttttttttttttttttttttttttA..
+..AttttttttttttttttttttttttttttttA..
+..AttttttttttttttttttttttttttttttA..
+..AttttttttttttttttttttttttttttttA..
+..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA..
 .qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.
 .qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.

@@ -1,4 +1,4 @@
-/** 앱 화면(`#app`, `docs/FACTORY.md` 19단계) 검사 A1~A8. 폰(아이폰 12, 390×664)에서 잰다.
+/** 앱 화면(`#app`, `docs/FACTORY.md` 19단계) 검사 A1~A9. 폰(아이폰 12, 390×664)에서 잰다.
  *
  *  사고팔기를 하므로 게임 지갑을, 종목 화면에 공장이 붙어 견학 도감이 쌓이므로 도감을 백업했다가 되돌린다.
  *
@@ -61,6 +61,8 @@ try {
   await page.screenshot({ path: new URL("app-search.png", SHOTS).pathname.slice(1) });
 
   await page.click(".mapp-row[data-symbol='005930']");
+  await page.waitForTimeout(300);
+  const stockUrl = page.url();
   await check("A4", "종목 — 값과 일봉 선, 기간을 바꾸면 점이 는다", async () => {
     await page.waitForSelector(".mapp-chart[data-points]", { timeout: 20000 });
     const a = Number(await page.getAttribute(".mapp-chart", "data-points"));
@@ -101,6 +103,31 @@ try {
     const text = await page.textContent("body");
     const hit = text.match(RAW);
     return [!hit, hit ? hit[0] : "없음"];
+  });
+  // A9 — 정규장은 닫혔어도 장 밖(애프터·프리·NXT)에 실제 체결이 나면: 종목 공장 라인이 돌고 "휴무" 글은 안 뜬다
+  //      (글과 그림이 같은 근거 — 체결 현황 `floor.active`). 체결이 없으면 그대로 "휴무". 맥박(닫힘)·체결 현황을 끼워 둘 다 본다.
+  await check("A9", "장 밖 체결이 있으면 휴무라 쓰지 않고, 없으면 휴무", async () => {
+    const shutWith = async (active) => {
+      const c2 = await browser.newContext({ ...devices["iPhone 12"], viewport: { width: 390, height: 664 } });
+      const p2 = await c2.newPage();
+      await p2.route("**/api/factory/pulse**", async (r) => {
+        try {
+          const res = await r.fetch(); const body = await res.json();
+          body.pulse = body.pulse.map((x) => ({ ...x, open: false, error: undefined, nextOpen: Date.now() + 3600_000 }));
+          await r.fulfill({ response: res, json: body });
+        } catch {}
+      });
+      await p2.route("**/api/factory/floor**", (r) => r.fulfill({ json: { lanes: [{ active, phase: active ? "after" : "closed", auction: false,
+        ticks: active ? [{ at: Date.now() - 5000, price: 100, size: 1, side: "up" }] : [] }] } }));
+      await p2.goto(stockUrl);
+      await p2.locator(".solo .solo-plate").first().waitFor({ timeout: 40000 });
+      await p2.waitForTimeout(5000);
+      const shut = await p2.locator(".solo .lab.shut").count();
+      await c2.close();
+      return shut;
+    };
+    const busy = await shutWith(true), idle = await shutWith(false);
+    return [busy === 0 && idle >= 1, `장 밖 체결 있음 → 휴무 글 ${busy}개 · 체결 없음 → ${idle}개`];
   });
 } catch (e) {
   rows.push({ id: "—", name: "검사 흐름이 멈춤", ok: false, detail: String(e.message ?? e).split("\n")[0] });

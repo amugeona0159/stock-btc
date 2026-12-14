@@ -37,3 +37,22 @@ q  #c97a3a       타일 줄눈·그늘
 m  #f4e6c8       크림 벽
 M  #dcc7a0       크림 벽 그늘
 v  #24473a       칠판 짙은 초록
+# Kenney Tiny Factory(CC0, kenney/tiny-factory.png) 의 색 — 생산동을 그 그림체 한 벌로 맞춘다(사용자: "무료 에셋 비교해 가며, 따와도 된다").
+# 생산동에서 우리가 새로 그리는 것(기계·벨트·선반·상자)도 이 색과 2px 외곽선을 쓴다.
+A  #3f2631       Kenney 외곽선(자두 먹)
+B  #8b9bb4       Kenney 철판
+L  #c0cbdc       Kenney 철판 밝음
+D  #5a6988       Kenney 철판 그늘
+N  #3e4e6e       Kenney 철판 짙음
+J  #262b44       Kenney 눈·화면 짙음
+z  #677794       Kenney 철판 중간 그늘
+P  #e38628       Kenney 주황(안전모)
+Q  #fdbe53       Kenney 노랑
+T  #bd6c4a       Kenney 상자 그늘
+V  #eaa56c       Kenney 바닥·상자
+a  #da9256       Kenney 바닥 리벳
+Z  #fdd6b4       Kenney 상자 테이프 밝음
+I  #e19a65       Kenney 피부 그늘
+i  #f7c282       Kenney 피부
+1  #763b36       Kenney 상자 바닥 그늘
+2  #ebf3f6       Kenney 흰빛

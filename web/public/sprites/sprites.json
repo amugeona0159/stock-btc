@@ -299,7 +299,7 @@
  },
  "p_belt": {
   "frameWidth": 16,
-  "frameHeight": 8,
+  "frameHeight": 9,
   "frames": [
    "b0",
    "b1",
@@ -329,8 +329,8 @@
   ]
  },
  "p_cabinet": {
-  "frameWidth": 14,
-  "frameHeight": 22,
+  "frameWidth": 16,
+  "frameHeight": 16,
   "frames": [
    "cab"
   ]
@@ -426,7 +426,7 @@
   ]
  },
  "p_machine": {
-  "frameWidth": 24,
+  "frameWidth": 28,
   "frameHeight": 18,
   "frames": [
    "on",
@@ -475,8 +475,8 @@
   ]
  },
  "p_seated": {
-  "frameWidth": 12,
-  "frameHeight": 11,
+  "frameWidth": 16,
+  "frameHeight": 12,
   "frames": [
    "a",
    "b",
@@ -493,7 +493,7 @@
   ]
  },
  "p_trunk": {
-  "frameWidth": 8,
+  "frameWidth": 10,
   "frameHeight": 16,
   "frames": [
    "t0",
@@ -519,9 +519,12 @@
   ]
  },
  "p_worker": {
-  "frameWidth": 12,
+  "frameWidth": 16,
   "frameHeight": 16,
   "frames": [
+   "orange_idle",
+   "orange_blink",
+   "orange_carry",
    "yellow_idle",
    "yellow_blink",
    "yellow_carry",
@@ -530,10 +533,7 @@
    "green_carry",
    "white_idle",
    "white_blink",
-   "white_carry",
-   "orange_idle",
-   "orange_blink",
-   "orange_carry"
+   "white_carry"
   ]
  },
  "pallet": {

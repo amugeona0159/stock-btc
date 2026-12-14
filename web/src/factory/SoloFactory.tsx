@@ -281,7 +281,9 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
     const d = new Date(ms);
     return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   };
-  const summary = pulse?.error ? "1분봉 없음" : !pulse ? "…" : !pulse.open ? "휴무"
+  // 정규장이 닫혀도 장 밖(애프터·프리·NXT)에 실제 체결이 나면 라인이 돈다 — 글도 그림과 같은 근거(floor.active)를 본다.
+  const offHours = !frame && !!f?.active && !!pulse && !pulse.open;
+  const summary = pulse?.error ? "1분봉 없음" : !pulse ? "…" : offHours ? "장 밖 체결 중" : !pulse.open ? "휴무"
     : `작업자 ${pulse.workers}명 · ${pulse.flow === "in" ? "입고" : pulse.flow === "out" ? "출고" : "보통"}`;
 
   return (
@@ -316,7 +318,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
           </span>
           <span><b className="qty">{held ? qty : "구경 중"}</b>{held ? ` · ${held.from}` : " · 보유 없음"}</span>
         </div>
-        {pulse && !pulse.open && !frame && (
+        {pulse && !pulse.open && !frame && !lineOpen && !f?.auction && (
           <span className="lab shut" data-zoom={2} style={pos(4, 34, 92)}>
             휴무 · {closedWords(pulse.nextOpen, pulse.holiday).replace("장이 닫혀 있다 · ", "")}
           </span>

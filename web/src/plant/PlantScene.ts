@@ -11,7 +11,7 @@
 import Phaser from "phaser";
 
 import { ATLAS } from "./atlas.gen";
-import { BAND, BELT_W, COL_W, FRAME, HALL_X, MACHINE, OFFICE_X, PILE, PILLAR_X, ROW_H, TOP, TRUNK_W, type LineBox, type Plan, planOf } from "./layout";
+import { BAND, BELT_H, BELT_W, COL_W, FRAME, HALL_X, MACHINE, OFFICE_X, PILE, PILLAR_X, ROW_H, TOP, TRUNK_W, type LineBox, type Plan, planOf } from "./layout";
 
 export type Weather = "sun" | "cloud" | "rain" | null;
 export type Phase = "pre" | "open_auction" | "regular" | "close_auction" | "after" | "day" | "closed" | "holiday";
@@ -115,7 +115,7 @@ export class PlantScene extends Phaser.Scene {
   private gold: Phaser.GameObjects.Image[] = [];
   private cash: Phaser.GameObjects.Image[] = [];
   private cashFill?: Phaser.GameObjects.Graphics;
-  private staff: Array<{ who: Phaser.GameObjects.Image; screen: Phaser.GameObjects.Image }> = [];
+  private staff: Array<{ who: Phaser.GameObjects.Image; screen: Phaser.GameObjects.Image | null }> = [];
   private fx?: Phaser.GameObjects.Graphics;
   private tvG?: Phaser.GameObjects.Graphics;
   private clockImg?: Phaser.GameObjects.Image;
@@ -230,7 +230,7 @@ export class PlantScene extends Phaser.Scene {
     }
     const desk = s.dark ? "off" : s.weather === "sun" ? "up" : s.weather === "rain" ? "down" : "flat";
     // 장이 다 닫히면 직원은 퇴근, 사장(가운데)은 남는다 — 빈 방이 아니라 '닫힌 공장'.
-    this.staff.forEach((st, k) => { st.who.setVisible(!s.dark || this.plan.desks[k]?.who === "boss"); st.screen.setFrame(frame("p_monitor", desk)); });
+    this.staff.forEach((st, k) => { st.who.setVisible(!s.dark || this.plan.desks[k]?.who === "boss"); st.screen?.setFrame(frame("p_monitor", desk)); });
   }
 
   private applyLine(o: LineObjs, l: LineState) {
@@ -278,14 +278,14 @@ export class PlantScene extends Phaser.Scene {
     const g = o.screen;
     g.clear();
     // 라인 색 띠(기계 위) — 꺼지면 어둡게
-    g.fillStyle(o.stripe, 1).fillRect(o.box.mx + 1, o.box.my + 1, MACHINE.w - 2, 3);
-    if (!(l.open || l.auction)) g.fillStyle(0x33302e, 0.4).fillRect(o.box.mx + 1, o.box.my + 1, MACHINE.w - 2, 3);
+    g.fillStyle(o.stripe, 1).fillRect(o.box.mx + 2, o.box.my + 2, MACHINE.w - 4, 3);
+    if (!(l.open || l.auction)) g.fillStyle(0x3f2631, 0.4).fillRect(o.box.mx + 2, o.box.my + 2, MACHINE.w - 4, 3);
     // 화면은 10칸 폭 — 점이 그보다 많으면 고르게 솎는다(안 솎으면 세로 줄이 몰려 얼룩이 된다).
     const raw = l.trace ?? [];
     const v = raw.length > 10 ? Array.from({ length: 10 }, (_, k) => raw[Math.round((k / 9) * (raw.length - 1))]) : raw;
     if (v.length < 2) return;
     const lo = Math.min(...v), hi = Math.max(...v);
-    const x0 = o.box.mx + 4, y0 = o.box.my + 8, w = 9, h = 4;
+    const x0 = o.box.mx + 4, y0 = o.box.my + 9, w = 9, h = 3;
     g.lineStyle(1, v[v.length - 1] >= v[0] ? UP : DOWN, l.open ? 1 : 0.35);
     g.beginPath();
     v.forEach((p, k) => {
@@ -317,24 +317,24 @@ export class PlantScene extends Phaser.Scene {
     g.fillStyle(0xf4e6c8, 1).fillRect(OFFICE_X, BAND, R - OFFICE_X, P.officeFloor - BAND);           // 사무실 벽
     g.fillStyle(0x8f673f, 1).fillRect(OFFICE_X, P.officeFloor - 4, R - OFFICE_X, 4);                // 걸레받이
     g.fillStyle(0xb48355, 1).fillRect(OFFICE_X, P.officeFloor - 4, R - OFFICE_X, 1);
-    g.fillStyle(0x33302e, 1).fillRect(OFFICE_X, P.officeFloor - 1, R - OFFICE_X, 1);
+    g.fillStyle(0x3f2631, 1).fillRect(OFFICE_X, P.officeFloor - 1, R - OFFICE_X, 1);
     const sl = P.slate;                                                                                // 글판 띠(크림 칸막이)
     g.fillStyle(0xdcc7a0, 1).fillRect(OFFICE_X, sl.y - 3, R - OFFICE_X, P.vault.y - sl.y + 3);
-    g.fillStyle(0x33302e, 1).fillRect(OFFICE_X, sl.y - 3, R - OFFICE_X, 1).fillRect(OFFICE_X, P.vault.y - 1, R - OFFICE_X, 1);
+    g.fillStyle(0x3f2631, 1).fillRect(OFFICE_X, sl.y - 3, R - OFFICE_X, 1).fillRect(OFFICE_X, P.vault.y - 1, R - OFFICE_X, 1);
     g.fillStyle(0xf4e6c8, 1).fillRect(OFFICE_X, sl.y - 2, R - OFFICE_X, 1);
     // 처마(위 벽과 안쪽 사이 나무 보)
     g.fillStyle(0x8f673f, 1).fillRect(FRAME, BAND - 4, P.W - 2 * FRAME, 4);
     g.fillStyle(0xc8a480, 1).fillRect(FRAME, BAND - 4, P.W - 2 * FRAME, 1);
-    g.fillStyle(0x33302e, 1).fillRect(FRAME, BAND, P.W - 2 * FRAME, 1);
+    g.fillStyle(0x3f2631, 1).fillRect(FRAME, BAND, P.W - 2 * FRAME, 1);
     // 가운데 기둥
-    g.fillStyle(0x33302e, 1).fillRect(PILLAR_X, BAND, OFFICE_X - PILLAR_X, B - BAND);
+    g.fillStyle(0x3f2631, 1).fillRect(PILLAR_X, BAND, OFFICE_X - PILLAR_X, B - BAND);
     g.fillStyle(0x8f673f, 1).fillRect(PILLAR_X + 1, BAND, OFFICE_X - PILLAR_X - 2, B - BAND);
     g.fillStyle(0xc8a480, 1).fillRect(PILLAR_X + 1, BAND, 1, B - BAND);
     for (let y = BAND + 12; y < B; y += 16) g.fillStyle(0x725839, 1).fillRect(PILLAR_X + 1, y, OFFICE_X - PILLAR_X - 2, 1);
     // 바깥 나무 틀
     g.fillStyle(0x8f673f, 1).fillRect(0, 0, P.W, FRAME).fillRect(0, B, P.W, FRAME).fillRect(0, 0, FRAME, P.H).fillRect(R, 0, FRAME, P.H);
     g.fillStyle(0xc8a480, 1).fillRect(0, 1, P.W, 1);
-    g.fillStyle(0x33302e, 1).fillRect(FRAME - 1, FRAME - 1, R - FRAME + 2, 1).fillRect(FRAME - 1, B, R - FRAME + 2, 1)
+    g.fillStyle(0x3f2631, 1).fillRect(FRAME - 1, FRAME - 1, R - FRAME + 2, 1).fillRect(FRAME - 1, B, R - FRAME + 2, 1)
       .fillRect(FRAME - 1, FRAME - 1, 1, B - FRAME + 2).fillRect(R, FRAME - 1, 1, B - FRAME + 2);
     // 하늘(창 유리 자리) → 창틀·전광판·시계
     this.sky = this.add.graphics().setDepth(0);
@@ -349,13 +349,14 @@ export class PlantScene extends Phaser.Scene {
     this.phone = img("p_phone", "phone", P.phone.x, P.phone.y, 5);
     this.rings = this.add.graphics().setDepth(6);
     for (const d of P.desks) {
-      const who = img("p_seated", d.who, d.x + 18, d.y - 10, 2);
-      const screen = img("p_monitor", "flat", d.x + 3, d.y - 10, 3);
+      // 직원: 모니터(왼쪽) + 사람. 사장: 모니터 대신 전화(layout.phone) — VI·경보 때 사장 바로 옆에서 울린다.
+      const who = img("p_seated", d.who, d.x + 17, d.y - 11, 2);
+      const screen = d.who === "boss" ? null : img("p_monitor", "flat", d.x + 2, d.y - 10, 3);
       img("p_desk", "desk", d.x, d.y, 4);
       this.staff.push({ who, screen });
     }
     img("p_plant", "pot", R - 14, P.officeFloor + 26, 4);
-    img("p_cabinet", "cab", OFFICE_X + 4, P.officeFloor + 32, 4);
+    img("p_cabinet", "cab", OFFICE_X + 4, P.officeFloor + 38, 4);
     img("p_cooler", "cool", R - 30, P.officeFloor + 30, 4);
     // 창고: 진열장 둘 + 짐
     const [gc, cc] = P.cases;
@@ -374,7 +375,7 @@ export class PlantScene extends Phaser.Scene {
     }
     const pl = this.add.graphics().setDepth(5);   // 내 금고 원금선(4단 = 가운데)
     const ly = cc.y + 50 - (CASH.principal / CASH.cols) * 5;
-    pl.fillStyle(0x33302e, 1).fillRect(cc.x + 4, ly, 56, 1);
+    pl.fillStyle(0x3f2631, 1).fillRect(cc.x + 4, ly, 56, 1);
     pl.fillStyle(GOLD, 1).fillRect(cc.x + 4, ly - 1, 56, 1);
     img("p_boxes", "pile", OFFICE_X + 26, B - 23, 4);   // 아래 벨트 끝 — 나간 상자가 쌓이는 곳
     img("p_cart", "cart", OFFICE_X + 58, B - 16, 4);
@@ -415,7 +416,11 @@ export class PlantScene extends Phaser.Scene {
     const [hat, stripe] = HATS[box.i % HATS.length];
     const machine = img("p_machine", "on", box.mx, box.my, 3);
     const belts: Phaser.GameObjects.Sprite[] = [];
-    for (let x = box.bx; x < box.bx + BELT_W; x += 16) belts.push(this.add.sprite(x, box.by, "p_belt", 0).setOrigin(0, 0).setDepth(3));
+    for (let x = box.bx; x < box.bx + BELT_W; x += 16) {
+      const b = this.add.sprite(x, box.by, "p_belt", 0).setOrigin(0, 0).setDepth(3);
+      if (x + 16 > box.bx + BELT_W) b.setCrop(0, 0, box.bx + BELT_W - x, BELT_H);   // 선반 기둥에서 끝난다
+      belts.push(b);
+    }
     // 창고 선반 — 벨트가 왼쪽 기둥에 닿아 끝난다(상자가 선반으로 들어가는 모습)
     img("p_rack", "rack", box.pile.x - 2, box.pile.y - 26, 3);
     const screen = this.add.graphics().setDepth(4);
@@ -423,10 +428,10 @@ export class PlantScene extends Phaser.Scene {
     beacon.play("p-beacon");
     const tape = this.add.graphics().setDepth(5).setVisible(false);
     const tx0 = box.mx - 2, tx1 = box.pile.x + PILE.cols * PILE.w + 2;
-    for (let x = tx0; x < tx1; x += 3) tape.fillStyle(((x - tx0) / 3) % 2 ? 0x33302e : 0xe0b23a, 1).fillRect(x, box.by + 9, 3, 2);
+    for (let x = tx0; x < tx1; x += 3) tape.fillStyle(((x - tx0) / 3) % 2 ? 0x3f2631 : 0xe0b23a, 1).fillRect(x, box.by + BELT_H + 2, 3, 2);
     // 벨트 끝(더미 앞) 정체 — 상·하한가 근처
     const endX = box.bx + BELT_W - 9;
-    const jam = [0, 1, 2].map((k) => img("p_gift", "flat_m", endX - k * 9, box.by - 7, 5).setVisible(false));
+    const jam = [0, 1, 2].map((k) => img("p_gift", "flat_m", endX - k * 9, box.by - 2, 5).setVisible(false));
     // 창고 더미 12칸 + 원금선
     const slots: Phaser.GameObjects.Image[] = [];
     for (let k = 0; k < SLOTS; k++) {
@@ -436,16 +441,16 @@ export class PlantScene extends Phaser.Scene {
     const principal = this.add.graphics().setDepth(5);   // 상자 위에 그린다 — 넘쳐도 선이 보이게
     const ly = box.pile.y - 2 * PILE.h;
     const pw = PILE.cols * PILE.w;
-    principal.fillStyle(0x33302e, 1).fillRect(box.pile.x - 2, ly, pw + 4, 1);
+    principal.fillStyle(0x3f2631, 1).fillRect(box.pile.x - 2, ly, pw + 4, 1);
     principal.fillStyle(GOLD, 1).fillRect(box.pile.x - 2, ly - 1, pw + 4, 1);
-    principal.fillStyle(0x33302e, 1).fillRect(box.pile.x - 2, ly - 2, 1, 4).fillRect(box.pile.x + pw + 1, ly - 2, 1, 4);
+    principal.fillStyle(0x3f2631, 1).fillRect(box.pile.x - 2, ly - 2, 1, 4).fillRect(box.pile.x + pw + 1, ly - 2, 1, 4);
     const flash = this.add.rectangle(0, 0, PILE.w + 2, PILE.h + 2, UP, 0.8).setOrigin(0, 0).setDepth(6).setVisible(false);
     // 배당 동전 — 기계 발치
     const coins = [0, 1, 2, 3].map((k) => img("p_coin", "coin", box.mx + 1 + k * 5, box.my + MACHINE.h - 3 - (k % 2), 5).setVisible(false));
     // 작업자 — 벨트 뒤에 선다(다리는 벨트에 가린다)
     const workers = [0, 1, 2].map((k) => {
-      const home = box.bx + 6 + k * 14;
-      const s = img("p_worker", `${hat}_idle`, home, box.wy - 12, 2).setVisible(false);
+      const home = box.bx + 2 + k * 13;
+      const s = img("p_worker", `${hat}_idle`, home, box.wy - 13, 2).setVisible(false);
       return { s, hat, home, blink: 1 + Math.random() * 3, dx: 0 };
     });
     return { box, machine, stripe, belts, screen, beacon, tape, jam, slots, principal, coins, flash, workers, state: null, filled: -1, pending: [], seen: 0, gap: 0, idle: 1 + Math.random() * 2 };
@@ -604,7 +609,7 @@ export class PlantScene extends Phaser.Scene {
       const k = Math.max(0, Math.min(SLOTS - 1, o.filled - 1));
       const sl = o.slots[k];
       const img = this.add.image(sl.x, sl.y, "p_crate", frame("p_crate", "down")).setOrigin(0, 0).setDepth(7);
-      const x = o.box.trunk;
+      const x = o.box.trunk + 1;
       this.tweens.add({ targets: img, x, y: sl.y - 3, duration: 380, ease: "Sine.easeOut",
         onComplete: () => { if (img.active) this.parcels.push({ img, line: o.box.i, leg: "trunk", x, y: sl.y - 3 }); } });
       this.moved.out++;
@@ -617,7 +622,7 @@ export class PlantScene extends Phaser.Scene {
         this.time.delayedCall(450, () => { if (w.s.active) w.s.setFrame(frame("p_worker", `${w.hat}_idle`)); });
       }
       if (t.size === 2) this.thump(o);
-      const x = o.box.bx + 1, y = o.box.by - 7;
+      const x = o.box.bx + 1, y = o.box.by - 2;   // 벨트 철판 위에 얹힌다
       const img = this.add.image(x, y, "p_gift", frame("p_gift", `${t.side}_${GIFT_SIZE[t.size]}`)).setOrigin(0, 0).setDepth(5);
       this.parcels.push({ img, line: o.box.i, leg: "belt", x, y });
     }
@@ -658,8 +663,8 @@ export class PlantScene extends Phaser.Scene {
     };
     g.clear();
     const sec = now.getSeconds();
-    hand((now.getHours() % 12 + now.getMinutes() / 60) / 12, 4.5, 0x33302e, true);
-    hand((now.getMinutes() + sec / 60) / 60, 7.5, 0x33302e);
+    hand((now.getHours() % 12 + now.getMinutes() / 60) / 12, 4.5, 0x3f2631, true);
+    hand((now.getMinutes() + sec / 60) / 60, 7.5, 0x3f2631);
     hand(sec / 60, 8.5, 0xe05c3c);
     g.fillStyle(0xe05c3c, 1).fillRect(Math.round(cx - 1), Math.round(cy - 1), 2, 2);
   }
