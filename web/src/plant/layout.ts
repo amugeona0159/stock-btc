@@ -153,10 +153,14 @@ function spread(x0: number, w: number, widths: number[]): number[] {
 }
 
 /** 줄 수와 줄 간격 — 남는 높이를 줄 사이에 고르게(60까지). */
-function rowsOf(avail: number) {
-  const rows = Math.max(1, Math.floor(avail / ROW_H));
-  return { rows, rowH: Math.max(ROW_H, Math.min(60, Math.floor(avail / rows))) };
+function rowsOf(avail: number, min = ROW_H) {
+  const rows = Math.max(1, Math.floor(avail / min));
+  return { rows, rowH: Math.max(min, Math.min(60, Math.floor(avail / rows))) };
 }
+
+/** 폰이 낮아 라인이 한 줄뿐일 때만 조이는 값 — 한 줄 그림은 명판부터 선반 바닥까지 38px 라 44 면 줄 사이 6px 가 남는다.
+ *  (390×664 아이폰 12 에서 1줄 → 2줄. 2026-12-15) */
+const TIGHT = { rowH: 44, below: 12, caseTop: 8 };
 
 /** 이 크기에서 넓은 배치가 들어가나. */
 export const fitsLandscape = (w: number, h: number) => w >= LAND_MIN.w && h >= LAND_MIN.h;
@@ -218,8 +222,14 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
   const inner = Wd - 2 * FRAME;
   const cols = Math.max(1, Math.floor((inner - 8 - 6) / COL_W));
   const hallX = FRAME + Math.max(8, Math.floor((inner - cols * COL_W) / 2) + 2);
-  const officeY = B - 144, beamY = officeY - 8;
-  const { rows, rowH } = rowsOf(beamY - 26 - TOP);
+  // 사무실 = 칠판 44 + 글판 26 + 진열장(위 여백 + 56 + 6). 바닥 벨트 위 여백 26 — 한 줄만 들어가면 TIGHT 로 다시 잰다.
+  const layoutOf = (t: { rowH: number; below: number; caseTop: number }) => {
+    const officeY = B - (44 + 26 + t.caseTop + 56 + 6), beamY = officeY - 8;
+    return { officeY, beamY, caseTop: t.caseTop, ...rowsOf(beamY - t.below - TOP, t.rowH) };
+  };
+  const loose = layoutOf({ rowH: ROW_H, below: 26, caseTop: 12 });
+  const tight = loose.rows < 2 ? layoutOf(TIGHT) : loose;
+  const { officeY, beamY, caseTop, rows, rowH } = tight.rows > loose.rows ? tight : loose;
   const { lines, bays, trunks } = hallLines(n, hallX, TOP, cols, rows, rowH);
   const officeFloor = officeY + 44;
   const vault = { x: FRAME, y: officeFloor + 26, w: inner, h: B - officeFloor - 26 };
@@ -233,13 +243,13 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: beamY - 14, beltX0: hallX, beltX1: R,
     boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: officeY + 3, w: 84, h: 36 })),
     banner, tv, clock, windows,
-    phone: { x: R - 13, y: vault.y + 6 },
+    phone: { x: R - 13, y: vault.y + caseTop - 6 },
     office: { x: FRAME, y: officeY, w: inner, h: 44 },
     officeFloor, desks: [],
     slate: { x: FRAME + 4, y: officeFloor + 2, w: inner - 8, h: 22 },
     vault,
-    cases: vx.slice(0, 2).map((x) => ({ x, y: vault.y + 12, w: 64, h: 56 })),
-    safe: { x: vx[2], y: vault.y + 26, w: 36, h: 42 },
+    cases: vx.slice(0, 2).map((x) => ({ x, y: vault.y + caseTop, w: 64, h: 56 })),
+    safe: { x: vx[2], y: vault.y + caseTop + 14, w: 36, h: 42 },
     dump: null,
     decor: [],
   };

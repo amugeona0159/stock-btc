@@ -370,8 +370,8 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
       lines: window.__plant.snapshot().lines.length, tabs: document.querySelectorAll(".plant-pages button").length };
   });
   await page.screenshot({ path: shot(`fit-${w}`) });
-  await check(`P32·${w}`, `${w}×${h}: 스크롤 없음·그림이 창 안${w >= 1000 ? "·5종목 한 화면" : ""}`, async () =>
-    [m.sh <= h && m.sw <= w && m.bottom <= h && m.right <= w && (w < 1000 || (m.lines === 5 && m.tabs === 0)), JSON.stringify(m)]);
+  await check(`P32·${w}`, `${w}×${h}: 스크롤 없음·그림이 창 안${w >= 1000 ? "·5종목 한 화면" : "·한 탭에 라인 2줄 이상"}`, async () =>
+    [m.sh <= h && m.sw <= w && m.bottom <= h && m.right <= w && (w < 1000 ? m.lines >= 2 : (m.lines === 5 && m.tabs === 0)), JSON.stringify(m)]);
   await ctx.close();
 }
 // P25·P26 — 장 단계가 바뀌면 시계 종 + 한 줄 알림 / 시계는 지금 시각(초침이 돈다)
