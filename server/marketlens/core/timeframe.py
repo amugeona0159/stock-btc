@@ -105,7 +105,8 @@ def bar_closed(ts_ms: int, timeframe: str, now_ms: int, market: str = "") -> boo
 def market_open(market: str, now_ms: int) -> bool:
     """지금 정규장이 열려 있나. 표에 없는 시장(암호화폐)은 늘 열려 있다.
 
-    **주말은 닫힘, 휴장일은 모른다** — 휴일에는 열린 것으로 답한다. 표를 손으로 적으면 해마다
+    **주말은 닫힘, 휴장일은 모른다** — 휴일에는 열린 것으로 답한다. "지금" 을 물을 때는
+    `factory/sessions.state`(토스 장 운영 정보)를 쓴다 — 이 함수는 지난 봉 거르기용이다. 표를 손으로 적으면 해마다
     틀리고(FOMC 일정을 코드에 박지 말라는 것과 같은 이유), 휴일에는 시세가 안 움직여 열려 있다고
     답해도 얻을 게 거의 없다."""
     if market not in SESSION_START or market not in SESSION_END:

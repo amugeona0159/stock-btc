@@ -339,7 +339,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
         </div>
         {pulse && !pulse.open && !frame && (
           <span className="lab shut" data-zoom={2} style={pos(8, 25, 128)}>
-            휴무 · {closedWords(pulse.nextOpen).replace("장이 닫혀 있다 · ", "")}
+            휴무 · {closedWords(pulse.nextOpen, pulse.holiday).replace("장이 닫혀 있다 · ", "")}
           </span>
         )}
         {pops.map((p) => (

@@ -119,7 +119,7 @@ try {
   // L2·L4·L6 — 셔터, 입고/출고, 문장
   {
     const { ctx, page } = await open((x, i) => {
-      if (x.symbol === "KRW-BTC") Object.assign(x, { open: false, workers: 0, nextOpen: Date.now() + 36e5 * 10 });
+      if (x.symbol === "KRW-BTC") Object.assign(x, { open: false, workers: 0, nextOpen: Date.now() + 36e5 * 10, holiday: true });
       if (x.symbol === "KRW-ETH") Object.assign(x, { flow: "in", buyShare: 0.62 });
       if (x.symbol === "KRW-XRP") Object.assign(x, { flow: "out", buyShare: 0.33, alarm: true, change15: -1.2 });
     });
@@ -129,6 +129,13 @@ try {
       const t = await liveOf(page, "비트코인");
       return [shut.length === 1 && /휴무/.test(shut[0]) && /다음 개장/.test(shut[0]) && /셔터/.test(t),
         `셔터 글 ${shut.length}개 "${shut[0] ?? ""}"`];
+    });
+    // L10 — 평일인데 쉬는 날(토스 장 운영 정보의 holiday)은 셔터 글과 라인 문장이 "오늘은 휴장일" 이라고 말한다
+    await check("L10", async () => {
+      const shut = await page.locator(".lab.shut").allInnerTexts();
+      const t = await liveOf(page, "비트코인");
+      return [/휴장일/.test(shut[0] ?? "") && /오늘은 휴장일/.test(t) && /다음 개장/.test(t),
+        `셔터 "${shut[0] ?? ""}" · 문장 "${t.split("\n").find((x) => /휴장일/.test(x)) ?? ""}"`];
     });
     const texts = [];
     await check("L4", async () => {

@@ -675,7 +675,7 @@ export default function FactoryApp() {
               ),
               l.live && !l.live.open && (
                 <span key={`shut-${key(l)}`} className="lab shut" data-zoom={c.k} style={inCell(L, c, 8, 25, 128)}>
-                  휴무 · {closedWords(l.live.nextOpen).replace("장이 닫혀 있다 · ", "")}
+                  휴무 · {closedWords(l.live.nextOpen, l.live.holiday).replace("장이 닫혀 있다 · ", "")}
                 </span>
               ),
             ];
@@ -1141,7 +1141,7 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, tab, selected
             {price !== null && Number(shares) > 0 && (
               <div className="dim">약 {money(Number(shares) * price, cur)} (수수료 {(wallet.fee * 100).toFixed(2)}% 별도)</div>
             )}
-            {closed && <div className="note">{closedWords(quote?.nextOpen)} — 마감 뒤 소식을 보고 지난 종가에 사는 길을 막는다.</div>}
+            {closed && <div className="note">{closedWords(quote?.nextOpen, quote?.holiday)} — 마감 뒤 소식을 보고 지난 종가에 사는 길을 막는다.</div>}
             <button className="primary" disabled={busy || closed || !price || !(Number(shares) > 0)}
                     onClick={() => trade(pick, "buy", Number(shares))}>{tm ? "사기 주문" : "사기"}</button>
             <div className="dim">{tm
@@ -1178,13 +1178,13 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, tab, selected
                   {!tm && <button onClick={() => onChart(l)}>차트로</button>}
                   <button onClick={() => { setPick({ provider: l.provider, symbol: l.symbol, label: l.label }); onTab("buy"); }}>더 사기</button>
                   {/* 주식은 정수 주로(5주 → 2주). 1주뿐이면 절반이 없다. */}
-                  <button disabled={busy || shut(l) || half(l) <= 0} title={shut(l) ? closedWords(l.quote?.nextOpen) : undefined}
+                  <button disabled={busy || shut(l) || half(l) <= 0} title={shut(l) ? closedWords(l.quote?.nextOpen, l.quote?.holiday) : undefined}
                           onClick={() => trade({ ...l }, "sell", half(l))}>절반 팔기</button>
-                  <button disabled={busy || shut(l)} title={shut(l) ? closedWords(l.quote?.nextOpen) : undefined}
+                  <button disabled={busy || shut(l)} title={shut(l) ? closedWords(l.quote?.nextOpen, l.quote?.holiday) : undefined}
                           onClick={() => trade({ ...l }, "sell", l.shares)}>전부 팔기</button>
                 </div>
               )}
-              {open && shut(l) && <div className="dim">{closedWords(l.quote?.nextOpen)}</div>}
+              {open && shut(l) && <div className="dim">{closedWords(l.quote?.nextOpen, l.quote?.holiday)}</div>}
             </div>
           );
         })}
@@ -1277,7 +1277,7 @@ function Stock({ l }: { l: Line }) {
 /** 라인의 '지금' 을 문장으로. **명령하지 않는다** — 일어난 일만 적는다(사라/팔라 없음). */
 export function liveWords(p: FactoryPulse): string[] {
   if (p.error) return ["1분봉을 못 받았다 — 공장은 지난 그림 그대로다."];
-  if (!p.open) return [`셔터가 내려갔다. ${closedWords(p.nextOpen)}.`];
+  if (!p.open) return [`셔터가 내려갔다. ${closedWords(p.nextOpen, p.holiday)}.`];
   const out: string[] = [];
   out.push(p.rvol === null ? `작업자 ${p.workers}명 — 거래량을 아직 못 쟀다.`
     : `작업자 ${p.workers}명 — 최근 15분 거래량이 평소의 ${p.rvol.toFixed(1)}배.`);
@@ -1316,11 +1316,13 @@ function stamp(ms: number): string {
   return Date.now() - ms < 20 * 3600_000 ? `${hh}:${mm}` : `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
 }
 
-export function closedWords(nextOpen: number | null | undefined): string {
-  if (!nextOpen) return "장이 닫혀 있다";
+/** 닫힌 장 문장. 평일인데 쉬는 날이면(토스 장 운영 정보) "오늘은 휴장일" 을 앞에 — 사람이 '왜 닫혔지' 하는 날이다. */
+export function closedWords(nextOpen: number | null | undefined, holiday?: boolean): string {
+  const head = holiday ? "오늘은 휴장일 · " : "";
+  if (!nextOpen) return `${head}장이 닫혀 있다`;
   const d = new Date(nextOpen);
   const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
-  return `장이 닫혀 있다 · 다음 개장 ${d.getMonth() + 1}/${d.getDate()} (${WEEKDAYS[d.getDay()]}) ${hh}:${mm}`;
+  return `${head}장이 닫혀 있다 · 다음 개장 ${d.getMonth() + 1}/${d.getDate()} (${WEEKDAYS[d.getDay()]}) ${hh}:${mm}`;
 }
 function weekday(day: string): string {
   return `(${WEEKDAYS[new Date(`${day}T00:00:00`).getDay()]})`;

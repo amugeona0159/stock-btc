@@ -10,7 +10,7 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ..core.timeframe import market_open, next_open_ms
+from ..core.timeframe import market_open
 from ..alerts import store as alert_store
 from ..events.detectors import detect as detect_daily
 from ..factory import game
@@ -51,10 +51,13 @@ def _now_ms() -> int:
     return int(time.time() * 1000)
 
 
-def _session_state(provider: str) -> dict:
-    """그 시장 정규장이 지금 열려 있나 + 닫혔으면 다음 개장(ms). 코인은 늘 열려 있다."""
-    market, now = _market(provider), _now_ms()
-    return {"marketOpen": market_open(market or "", now), "nextOpen": next_open_ms(market or "", now)}
+async def _session_state(provider: str) -> dict:
+    """그 시장 정규장이 지금 열려 있나 + 닫혔으면 다음 개장(ms). **토스 장 운영 정보 기준**이라 공휴일·조기 마감도 안다
+    (`factory/sessions.py`). 토스에 못 닿으면 주말만 아는 계산으로 내려가고 `marketSource` 로 밝힌다. 코인은 늘 열려 있다."""
+    from ..factory import sessions
+
+    s = await sessions.state(_market(provider), _now_ms())
+    return {"marketOpen": s["marketOpen"], "nextOpen": s["nextOpen"], "marketSource": s["source"], "holiday": s["holiday"]}
 
 
 def _named(provider: str, symbol: str) -> dict:
@@ -70,9 +73,10 @@ async def factory_quotes(items: str = Query("", description="provider:symbol,…
     pairs = [tuple(part.split(":", 1)) for part in items.split(",") if ":" in part]
     pairs = list(dict.fromkeys(pairs))[:MAX_ITEMS]
     got = await asyncio.gather(*[_quote(p, s) for p, s in pairs], return_exceptions=True)
+    states = {p: await _session_state(p) for p in dict.fromkeys(p for p, _ in pairs)}   # 시장마다 한 번
     out = []
     for (provider, symbol), value in zip(pairs, got):
-        row = {**_named(provider, symbol), **_session_state(provider)}
+        row = {**_named(provider, symbol), **states[provider]}
         if isinstance(value, BaseException):
             log.warning("공장 시세 실패 %s:%s — %s", provider, symbol, str(value)[:60])
             row["error"] = str(value)[:80] or type(value).__name__
@@ -155,13 +159,13 @@ async def trade(body: TradeBody) -> dict:
         raise HTTPException(400, f"게임에서는 {body.provider} 시장을 쓰지 않는다")
     # **장이 닫혀 있으면 체결하지 않는다.** 마감 뒤 나온 소식을 보고 어제 종가에 사서 다음 날 갭으로
     # 이기는 길이 열린다 — 이미 본 값에 사는 것이다(타임머신이 다음 시가에 체결하는 것과 같은 이유).
-    state = _session_state(body.provider)
+    state = await _session_state(body.provider)
     if not state["marketOpen"]:
         when = ""
         if state["nextOpen"]:
             local = pd.Timestamp(state["nextOpen"], unit="ms", tz="UTC").tz_convert("Asia/Seoul")
             when = f" — 다음 개장 {local.month}/{local.day} ({'월화수목금토일'[local.weekday()]}) {local:%H:%M} KST"
-        raise HTTPException(400, f"장이 닫혀 있다{when}")
+        raise HTTPException(400, f"{'오늘은 휴장일이라 ' if state.get('holiday') else ''}장이 닫혀 있다{when}")
     prices = await quotes.last_prices([(body.provider, body.symbol)])
     price = prices.get((body.provider, body.symbol))
     wallet = game.load()
@@ -271,7 +275,7 @@ async def factory_journal(provider: str, symbol: str) -> dict:
     if page and page["day"]:
         # 끝난 장만 남긴다 — 오늘 장이 아직 열려 있으면 '지금까지' 로만 보여 준다.
         today = pd.Timestamp(_now_ms(), unit="ms", tz="UTC").tz_convert(zone).date().isoformat()
-        done = page["day"] != today or not market_open(market or "", _now_ms())
+        done = page["day"] != today or not (await _session_state(provider))["marketOpen"]
         if done:
             journal.keep(provider, symbol, page)
     past = journal.past(provider, symbol)
@@ -561,7 +565,7 @@ async def factory_pulse(items: str = Query("", description="provider:symbol,…"
         hit = _pulse.get((provider, symbol))
         if hit and time.monotonic() - hit[0] < PULSE_TTL:
             return hit[1]
-        state = _session_state(provider)
+        state = await _session_state(provider)
         frame, error = None, None
         if state["marketOpen"]:
             try:
@@ -577,7 +581,7 @@ async def factory_pulse(items: str = Query("", description="provider:symbol,…"
             log.info("일봉 사건 건너뜀 %s:%s — %s", provider, symbol, exc)
         row["events"] += pulse_mod.alert_events(fired, provider, symbol, since_iso)
         row["events"].sort(key=lambda e: -e["at"])
-        row.update(provider=provider, symbol=symbol, nextOpen=state["nextOpen"], error=error)
+        row.update(provider=provider, symbol=symbol, nextOpen=state["nextOpen"], holiday=state["holiday"], error=error)
         _pulse[(provider, symbol)] = (time.monotonic(), row)
         return row
 

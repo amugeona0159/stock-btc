@@ -205,6 +205,8 @@ try {
       await page.addInitScript(() => { localStorage.setItem("chart.screen", "factory"); localStorage.setItem("chart.mini", "0"); });
       await page.goto(PAGE, { waitUntil: "domcontentloaded", timeout: 120000 });
       await page.locator(".solo-full canvas").waitFor({ timeout: 30000 });
+      // 창밖 날씨(토스 지수)가 도착한 뒤에 잰다 — 데이터 도착은 움직임이 아닌데, 측정 창 안에 떨어지면 한 번 더 센다.
+      await page.locator(".outside-words").waitFor({ timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(3000);
       // 화면 안에서 3초 동안 40ms 마다 — 바뀐 횟수를 정확히 센다(밖에서 꺼내 오면 꺼내는 시간만큼 창이 늘어난다)
       const changes = await page.evaluate(async () => {

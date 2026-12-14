@@ -803,7 +803,9 @@
 - **게임 체결가는 서버가 시세로 정한다.** 화면이 값을 보내는 칸을 만들지 말 것.
 - **주식은 장이 열려 있을 때만 체결한다**(`core/timeframe.py: market_open`, 시작 표 `SESSION_START` 는
   마감 표 옆에 한 벌). 닫힌 장에 지난 종가로 사게 두면 마감 뒤 소식을 보고 사는 길이 열린다.
-  휴장일은 모른다(주말만 닫힘) — 표를 손으로 적으면 해마다 틀린다. 테스트는 벽시계를 장중으로 고정한다.
+  **"지금" 열렸나는 토스 장 운영 정보로 답한다**(`factory/sessions.py` — 공휴일·조기 마감·미국 새벽 창까지).
+  `market_open` 은 순수 함수로 남겨 지난 봉 거르기에만 쓴다(휴일엔 봉이 없다). 휴장일 표를 손으로 적지 말 것 — 받아 온다.
+  토스에 못 닿으면 주말만 아는 계산으로 내려가고 `marketSource` 로 밝힌다. 테스트는 달력을 끄고(conftest) 벽시계를 장중으로 고정한다.
 - 통화는 더하지 않는다 — 판·금고·성적이 원화·달러·엔화로 따로다. 등급은 **쓰고 있는** 통화의 평균이다.
 - 화면은 **HUD(모드·등급·지갑) / 무대(보는 곳·지역) / 도크(다음 목표 + 탭)** 셋이다. 무대를 누르면 도크가 답한다.
   다음 목표는 등급·건설에서만 — **매매 횟수를 목표로 만들지 않는다.**
@@ -953,7 +955,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 639개
+.venv/Scripts/python -m pytest server/tests -q      # 643개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지
@@ -962,7 +964,7 @@ cd web; npx tsc -b
 cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
 cd web; npm run gamecheck  # 투자 공장 평가표 19개 × 데스크톱·폰 (docs/FACTORY-SCORECARD.md)
-cd web; npm run livecheck  # 살아있는 공장 L1~L9
+cd web; npm run livecheck  # 살아있는 공장 L1~L10 (L10 휴장일)
 cd web; npm run idlecheck  # 방치형 I1~I7 (I7 부품 상점)
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V13 (V8 다시 보기 · V9 그때 보기 · V10 움직임 줄이기 · V11 일지 · V12 알림 · V13 도감)
 cd web; npm run webcheck   # 웹 완성 W2~W8 (W1 = BROWSER=firefox|webkit npm run gamecheck)

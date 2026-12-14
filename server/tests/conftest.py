@@ -49,3 +49,15 @@ def candles() -> pd.DataFrame:
 @pytest.fixture
 def short_candles() -> pd.DataFrame:
     return make_candles(count=120, timeframe="1d")
+
+
+@pytest.fixture(autouse=True)
+def _offline_market_calendar(monkeypatch):
+    """테스트는 토스 장 운영 정보를 부르지 않는다 — 벽시계를 고정한 테스트가 진짜 오늘 달력으로 판정되면 안 된다.
+    달력 해석은 `test_sessions.py` 가 응답을 끼워 넣어 따로 잰다."""
+    from marketlens.factory import sessions
+
+    async def offline(market, now_ms):
+        return None
+    sessions._cache.clear()
+    monkeypatch.setattr(sessions, "_windows", offline)

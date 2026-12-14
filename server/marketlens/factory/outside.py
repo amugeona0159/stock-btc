@@ -21,9 +21,9 @@ import time
 
 import pandas as pd
 
-from ..core.timeframe import market_open
 from ..providers import get as get_provider
 from ..providers import toss
+from . import sessions
 
 INDEXES: dict[str, dict] = {
     "KOSPI": {"source": "indicator", "symbol": "KOSPI", "name": "코스피", "market": "kr"},
@@ -119,7 +119,8 @@ async def _index_quote(key: str) -> dict:
         today = pd.Timestamp(now_ms, unit="ms", tz="UTC").tz_convert(ZONE[spec["market"]]).date().isoformat()
         # 몇 일 장의 날씨인지 밝힌다 — 닫힌 날 '오늘' 이라고 하면 지난 장을 오늘처럼 읽는다.
         row.update({"change": change, "weather": weather_of(change), "day": bars[-1][0] if bars else None,
-                    "isToday": bool(bars) and bars[-1][0] == today, "open": market_open(spec["market"], now_ms)})
+                    "isToday": bool(bars) and bars[-1][0] == today,
+                    "open": (await sessions.state(spec["market"], now_ms))["marketOpen"]})
     except Exception as exc:                                    # noqa: BLE001
         row.update({"change": None, "weather": None, "error": str(exc)[:80] or type(exc).__name__})
         return row                                              # 실패는 묵히지 않는다 — 다음 요청에 다시

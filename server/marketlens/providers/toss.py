@@ -207,6 +207,11 @@ async def indicator_daily(symbol: str, count: int = 3) -> list[tuple[str, float]
             for c in reversed(page)]                          # 응답은 최신부터 온다
 
 
+async def market_calendar(market: str, date: str) -> dict:
+    """장 운영 정보(전일·당일·익일 3영업일, 시각은 KST). market = KR | US. 해석은 `factory/sessions.py`."""
+    return await client.get(f"/api/v1/market-calendar/{market}", {"date": date})
+
+
 async def stock_markets(symbols: list[str]) -> dict[str, str]:
     """종목 → 상장 시장(KOSPI·KOSDAQ·NASDAQ·NYSE·AMEX…). 종목 기본 정보 API 한 번(200건까지).
     전체 목록(`catalog`)을 기다리지 않아도 돼서 첫 요청부터 맞는다."""

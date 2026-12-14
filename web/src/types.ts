@@ -777,6 +777,8 @@ export interface PulseEvent {
 export interface FactoryPulse {
   provider: string; symbol: string;
   open: boolean; nextOpen: number | null;
+  /** 평일인데 쉬는 날(토스 장 운영 정보). */
+  holiday?: boolean;
   workers: number; level: number;
   /** 최근 15분 거래량 ÷ 평소. 못 쟀으면 null. */
   rvol: number | null;
@@ -852,6 +854,8 @@ export interface FactoryQuote {
   marketOpen?: boolean;
   /** 닫혀 있으면 다음 개장(ms). */
   nextOpen?: number | null;
+  /** 평일인데 쉬는 날 · 장 판정의 출처(toss = 장 운영 정보, weekdays = 주말만 아는 계산). */
+  holiday?: boolean; marketSource?: "toss" | "weekdays" | "always";
 }
 
 export interface GameTrade {
