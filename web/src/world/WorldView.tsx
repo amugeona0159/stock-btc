@@ -10,7 +10,7 @@ import type { FactoryOutside, FactoryPulse, FactoryQuote, GameWallet } from "../
 import { closedWords, outsideWords, qtyWords, useVisible } from "../factory/FactoryApp";
 import { CenterScene, type Phase, type Tick, type WorldState } from "./CenterScene";
 import { LANE_W, T, type Floor } from "./layout";
-import { Board, type BoardView } from "./Board";
+import { Board, carriersOf, type BoardView } from "./Board";
 import { Dock } from "./Dock";
 import "./world.css";
 
@@ -102,7 +102,7 @@ export default function WorldView() {
   const night = (() => { const h = localHour(SITE[site].zone); return h < 7 || h >= 18; })();
   const state: WorldState = useMemo(() => ({
     weather: index?.weather ?? null,
-    night,
+    night, site,
     lanes: held.map((h) => {
       const p = pulse?.pulse.find((x) => x.symbol === h.symbol);
       const f = floorView?.lanes.find((x) => x.symbol === h.symbol && !x.error);
@@ -114,9 +114,10 @@ export default function WorldView() {
         workers: p?.workers || (f?.active ? 2 : 0), flow: p?.flow ?? "even", alarm: !!p?.alarm,
         ticks: f?.ticks, queue: f?.queues ? { in: f.queues.inQueue, out: f.queues.outQueue } : null,
         near: f?.limit?.near ?? null, vi: !!f?.vi, warned: !!f?.warnings?.length,
+        ...(() => { const c = carriersOf(board?.flows.find((x) => x.symbol === h.symbol)); return { carrierIn: c.in, carrierOut: c.out }; })(),
       };
     }),
-  }), [held, pulse, floorView, index, night]);
+  }), [held, pulse, floorView, index, night, board, site]);
   const phase = floorView?.phases[site];
 
   // ── Phaser ──

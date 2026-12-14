@@ -240,7 +240,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
   const world: WorldState = {
     // 창밖은 이 종목이 아니라 시장 전체(15단계).
     weather: outdoor?.weather ?? null,
-    night: !frame && (hour < 7 || hour >= 18),
+    night: !frame && (hour < 7 || hour >= 18), site: market === "us" ? "us" : "kr",
     lanes: [{
       key: `${provider}:${symbol}`, shares: held?.shares ?? 0,
       open: frame ? true : f ? !!f.active : !!pulse?.open && !pulse.error,

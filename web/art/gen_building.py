@@ -210,6 +210,26 @@ def barrier(up):
     return g
 
 
+
+GLYPH = {   # 국내공장 ₩(W 에 가로줄 둘) 9×8, 해외공장 $ 7×9
+    "won": ["#.......#", "#.......#", "#...#...#", "#########", ".#.#.#.#.", "#########", ".#.#.#.#.", "..#...#.."],
+    "usd": ["...#...", ".#####.", "#..#...", "#..#...", ".#####.", "...#..#", "...#..#", ".#####.", "...#..."],
+}
+
+
+def sign(kind):
+    """외벽 간판 32×16 — 남색 판에 흰 기호. 어느 공장인지(국내 ₩ · 해외 $)를 바깥에서 알게."""
+    g = Grid(32, 16)
+    g.rect(0, 0, 32, 16, "k"); g.rect(1, 1, 30, 14, "n"); g.rect(1, 1, 30, 1, "u")
+    for y, row in enumerate(GLYPH[kind]):
+        for x, ch in enumerate(row):
+            if ch == "#":
+                g.dot(4 + x, 3 + y, "W")
+    for x in range(16, 28, 2):                      # 기호 옆 불빛 줄(글자 대신)
+        g.rect(x, 7, 1, 2, "y")
+    return g
+
+
 if __name__ == "__main__":
     write("floor", (16, 16), [(k, floor(k)) for k in ("plain", "r", "b", "rb", "line")], "# 창고 바닥. gen_building.py 가 만든다.")
     write("wall", (16, 32), [(k, wall(k)) for k in ("plain", "panel", "sign")], "# 남쪽 외벽. gen_building.py 가 만든다.")
@@ -222,6 +242,7 @@ if __name__ == "__main__":
     write("pallet", (16, 8), [("wood", pallet())], "# 팔레트. gen_building.py 가 만든다.")
     write("desk_pc", (32, 24), [(m, desk_pc(m)) for m in ("up", "down", "flat", "off")], "# 관제 책상. gen_building.py 가 만든다.")
     write("wallscreen", (48, 20), [(m, wallscreen(m)) for m in ("up", "down", "flat", "off")], "# 벽 큰 화면. gen_building.py 가 만든다.")
+    write("sign", (32, 16), [(k, sign(k)) for k in ("won", "usd")], "# 외벽 간판 ₩·$. gen_building.py 가 만든다.")
     write("booth", (32, 40), [("booth", booth())], "# 경비실. gen_building.py 가 만든다.")
     write("barrier", (48, 16), [("down", barrier(False)), ("up", barrier(True))], "# 정문 차단기. gen_building.py 가 만든다.")
     write("beacon", (8, 8), [(f"b{k}", beacon(k)) for k in range(4)], "# 경광등. gen_building.py 가 만든다.")

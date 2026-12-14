@@ -37,12 +37,18 @@ export interface LaneState {
   vi?: boolean;
   /** 유의사항(투자경고·과열…) — 노란 안전 테이프. */
   warned?: boolean;
+  /** 운송사 = 투자자(사무동 게시판): 전 거래일 가장 많이 사들인 쪽(입고 트럭)·팔아 치운 쪽(출고 트럭). 모르면 기본 색. */
+  carrierIn?: Carrier | null;
+  carrierOut?: Carrier | null;
   /** 빈 자리(아직 산 게 없음) — 랙도 비고 문도 닫혀 있다. */
   vacant?: boolean;
 }
+export type Carrier = "foreigner" | "institution" | "individual";
 export interface WorldState {
   lanes: LaneState[];
   weather: Weather;
+  /** 어느 공장인가 — 외벽 간판(₩·$). */
+  site?: "kr" | "us";
   /** 바깥이 밤인가(그 시장 현지 시각). */
   night: boolean;
 }
@@ -107,6 +113,9 @@ export class CenterScene extends Phaser.Scene {
   private screens: Phaser.GameObjects.Image[] = [];
   private barrier?: Phaser.GameObjects.Image;
   private staff: Phaser.GameObjects.Sprite[] = [];
+  /** 사무동 소등 — 다 닫히면 불을 끈다(밤이면 더 어둡게). */
+  private officeDim?: Phaser.GameObjects.Rectangle;
+  private sign?: Phaser.GameObjects.Image;
   /** 아래 차로를 지나가는 트럭 — 장이 붐빌수록 자주. */
   private passers: Array<{ img: Phaser.GameObjects.Sprite; v: number }> = [];
   private passGap = 2;
@@ -189,11 +198,12 @@ export class CenterScene extends Phaser.Scene {
   /** 검사용 — 레인마다 지금 그린 것(셔터·사람·트럭·경광등). */
   snapshot() {
     return { guard: !!this.guard?.sprite.visible, mine: this.mine.length, passers: this.passers.length,
-             screen: this.screens[0]?.frame.name, staff: this.staff.filter((p) => p.visible).length, barrier: this.barrier?.frame.name, weather: this.world?.weather ?? null, night: !!this.world?.night,
+             screen: this.screens[0]?.frame.name, staff: this.staff.filter((p) => p.visible).length, barrier: this.barrier?.frame.name, sign: this.sign?.frame.name, weather: this.world?.weather ?? null, night: !!this.world?.night,
              lanes: this.lanes.map((l) => ({ open: l.inDoor.frame.name === "2" || l.inDoor.frame.name === 2 as unknown,
-      workers: l.walkers.length, inTruck: l.inTruck.visible, outTruck: l.outTruck.visible, beacon: l.beacon.visible,
+      workers: l.walkers.length, inTruck: l.inTruck.visible, outTruck: l.outTruck.visible,
+      carriers: [l.inTruck.frame.name, l.outTruck.frame.name], beacon: l.beacon.visible,
       boxes: l.stock.length, parcels: l.parcels.length, door: [l.inDoor.frame.name, l.outDoor.frame.name],
-      queueTruck: l.queueTruck.visible, tape: l.tape.visible, belts: [l.inBelt[0].anims.isPlaying, l.outBelt[0].anims.isPlaying],
+      queueTruck: l.queueTruck.visible, night: !!this.world?.night, tape: l.tape.visible, belts: [l.inBelt[0].anims.isPlaying, l.outBelt[0].anims.isPlaying],
       inbound: l.parcels.filter((p) => p.dir < 0).length, outbound: l.parcels.filter((p) => p.dir > 0).length,
       state: l.state })) };
   }
@@ -208,6 +218,8 @@ export class CenterScene extends Phaser.Scene {
     for (const s of this.screens) s.setFrame(frame("desk_pc", mood));
     this.barrier?.setFrame(frame("barrier", quiet ? "down" : "up"));
     for (const p of this.staff) p.setVisible(!quiet);
+    this.sign?.setFrame(state.site === "us" ? 1 : 0);
+    this.officeDim?.setFillStyle(0x0b1026, quiet ? (state.night ? 0.5 : 0.28) : 0);
   }
 
   // ── 고정된 것: 레인 수가 바뀔 때만 ──────────────────────────────────────────
@@ -271,6 +283,8 @@ export class CenterScene extends Phaser.Scene {
     ];
     // 관제 요원 — 의자에 앉아 화면을 본다(뒷모습). 장이 다 닫히면 퇴근.
     this.staff = [1.25, 3.5, 5.75].map((x) => this.add.sprite(x * T + 8, 4.55 * T, "worker", frame("worker", "up0")).setOrigin(0.5, 1).setDepth(3).setVisible(false));
+    this.sign = this.add.image(1.5 * T, ROW.facade * T + 8, "sign", 0).setOrigin(0, 0).setDepth(5);
+    this.officeDim = this.add.rectangle(0, T, F.office.w, (ROW.facade - 1) * T, 0x0b1026, 0).setOrigin(0, 0).setDepth(20);
     this.barrier = this.add.image(F.gate.x, ROW.road * T - 15, "barrier", 0).setOrigin(0, 0).setDepth(5);
     this.passers = [];
     this.passGap = 2;
@@ -333,6 +347,8 @@ export class CenterScene extends Phaser.Scene {
     l.inDoor.setFrame(door(inMove));
     l.outDoor.setFrame(door(outMove));
     // 댄 트럭: 입고 쪽은 사는 쪽이 급하거나 고른 때, 출고 쪽은 파는 쪽이 급하거나 고른 때. 만차면 입고 트럭이 대기.
+    l.inTruck.setFrame(frame("truck_v", s.carrierIn ?? "in"));
+    l.outTruck.setFrame(frame("truck_v", s.carrierOut ?? "out"));
     this.park(l.inTruck, !l.mine.buy && (run || auction) && (s.flow !== "out" || s.near === "upper"), l.box.inBay.y);
     this.park(l.outTruck, !l.mine.sell && (run || auction) && (s.flow !== "in" || s.near === "lower"), l.box.outBay.y);
     // 도로에 줄 선 트럭 — 호가 잔량이 두터운 쪽(2대 이상일 때 한 대를 세운다).
@@ -557,5 +573,20 @@ export class CenterScene extends Phaser.Scene {
       g.fillStyle(0xfff4c9, 0.06).fillRect(0, top, F.W, F.H - top);
     }
     this.nightRect!.setFillStyle(0x0b1026, w.night ? 0.42 : 0);
+    if (w.night) {
+      // 밤: 돌고 있는 레인의 열린 도크 문에서 마당으로 불빛이 샌다. 경비원은 손전등을 비춘다.
+      for (const l of this.lanes) {
+        if (!l.state?.open || l.state.vacant) continue;
+        for (const door of [l.box.inDoor, l.box.outDoor]) {
+          g.fillStyle(0xffd27a, 0.13).fillEllipse(door.x + 16, door.y + 44, 52, 34);
+          g.fillStyle(0xffd27a, 0.1).fillEllipse(door.x + 16, door.y + 40, 30, 18);
+        }
+      }
+      const gd = this.guard?.sprite;
+      if (gd?.visible) {
+        const dir = gd.anims.currentAnim?.key.endsWith("left") ? -1 : 1;
+        g.fillStyle(0xfff4c9, 0.22).fillTriangle(gd.x + dir * 4, gd.y - 6, gd.x + dir * 40, gd.y - 18, gd.x + dir * 40, gd.y + 6);
+      }
+    }
   }
 }

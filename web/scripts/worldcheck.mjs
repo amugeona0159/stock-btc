@@ -104,11 +104,16 @@ try {
     const flow = await page.textContent('.world-board [data-flow="005930"]').catch(() => "");
     await check("R16", "사무동 게시판(국내) — 확정일과 오늘 잠정을 따로, 들여옴·실어 감", async () => [
       /12\/11 확정: 외국인 581만주 실어 감 · 기관 119만주 실어 감 · 개인 670만주 들여옴/.test(flow) && /오늘 13:01 잠정/.test(flow), flow.trim()]);
+    const s3 = await snap();
+    await check("R18", "운송사 = 투자자 — 사들인 쪽(개인)이 입고 트럭, 팔아 치운 쪽(외국인)이 출고 트럭 색", async () => [
+      s3.lanes.every((l) => l.carriers[0] === 5 && l.carriers[1] === 3), s3.lanes.map((l) => l.carriers.join("/")).join(" · ") + " (5=개인·3=외국인)"]);
     await page.screenshot({ path: shot("regular") });
     await page.click('.world-sites button:has-text("해외공장")');
     await page.waitForSelector(".world-board [data-fx]", { timeout: 15000 }).catch(() => {});
     const fx = await page.textContent(".world-board [data-fx]").catch(() => "");
-    await check("R17", "사무동 게시판(해외) — 달러/원", async () => [/1,321원 ▼ 내렸다/.test(fx), fx.trim()]);
+    const signUs = (await snap()).sign;
+    await check("R17", "해외공장 — 사무동 게시판 달러/원 · 외벽 간판 $", async () => [/1,321원 ▼ 내렸다/.test(fx) && signUs === 1 && s.sign === 0,
+      `${fx.trim()} · 간판 국내 ${s.sign} → 해외 ${signUs}`]);
     await page.click('.world-sites button:has-text("국내공장")');
     await ctx.close();
   }
