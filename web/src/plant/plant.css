@@ -216,7 +216,7 @@
 .pc-chips i[data-chip="watch"] { background: #fdbe53; color: #33302e; }
 .pc-chips i[data-chip="rank"] { background: #c0cbdc; color: #262b44; }
 /* 업종 명찰(23단계) — 명판 아래 왼쪽에 매단 철판 꼬리표: 흰 업종 이름 + 오늘 업종 등락(한국식 색). 작업자 자리(기계 오른쪽) 앞에서 끊는다. */
-.pc-sector { position: absolute; top: calc(100% + 0.1em); left: 2.9em; max-width: 8.2em; display: flex; gap: 0.25em; align-items: baseline;
+.pc-sector { position: absolute; top: calc(100% + 0.1em); left: 2.9em; max-width: 8.2em; display: flex; gap: 0.1em; align-items: baseline;
   font-size: 0.7em; line-height: 1.2; padding: 0 0.3em; background: #3e4e6e; color: #ebf3f6; border: 1px solid #262b44; border-top: none;
   border-radius: 0 0 0.3em 0.3em; white-space: nowrap; pointer-events: auto; }
 .pc-sector em { font-style: normal; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

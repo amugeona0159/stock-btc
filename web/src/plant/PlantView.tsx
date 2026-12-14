@@ -558,10 +558,11 @@ export default function PlantView() {
                   })()}
                   {(() => {
                     // 업종 명찰 — 명판 아래 왼쪽에 매단다(기계 지붕과 작업자 머리 사이 틈). 위 딱지 줄은 주문·순위로 이미 찬다.
+                    // 토스 업종 이름이 길다("자동차브랜드") — 이름은 다 보이게, 오늘 업종 등락은 방향 화살표(한국식 색)만, % 는 마우스를 올리면.
                     const sec = sectorView?.sectors?.[it.symbol];
                     return sec ? (
                       <span className="pc-sector" title={`토스 업종 '${sec.name}' — 오늘 업종 전체 등락${sec.change == null ? "은 아직 없다" : ` ${rate1(sec.change)}`}. 이 종목이 업종과 같이 움직이는지 견줘 본다`}>
-                        <em>{sec.name}</em>{sec.change != null && <b className={tone(sec.change)}>{rate1(sec.change)}</b>}</span>) : null;
+                        {sec.change != null && <b className={tone(sec.change)}>{sec.change > 0 ? "▲" : sec.change < 0 ? "▼" : "·"}</b>}<em>{sec.name}</em></span>) : null;
                   })()}
                   {(() => {
                     const a = account?.activity?.[it.symbol];
