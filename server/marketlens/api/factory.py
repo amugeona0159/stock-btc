@@ -674,6 +674,31 @@ async def factory_board(items: str = Query("", description="provider:symbol,… 
     return out
 
 
+@router.get("/market")
+async def factory_market() -> dict:
+    """시장 소식(22단계) — 거래대금 순위·업종 등락·코스피·코스닥 투자자별 매매대금·환율(`factory/news.py`). 전광판과 명판 딱지가 쓴다."""
+    from ..factory import news
+    from ..providers import toss
+    if not toss.client.configured:
+        return {"ranks": {}, "sectors": {}, "investors": {}, "fx": None}
+    return await news.market()
+
+
+@router.get("/stock")
+async def factory_stock(provider: str, symbol: str) -> dict:
+    """라인 하나를 눌렀을 때(22단계) — 팔 수 있는 수량(내 계좌) + 국내 종목이면 하루 단위 동향(`factory/news.py`)."""
+    from ..factory import account, desk, news
+    from ..providers import toss
+    if provider not in ("toss_kr", "toss_us") or not toss.client.configured:
+        return {"sellable": None, "trends": None}
+    try:
+        seq = await account._seq()
+        sell = await desk.sellable(seq, symbol)
+    except Exception:  # noqa: BLE001 — 원문은 내보내지 않는다
+        sell = None
+    return {"sellable": sell, "trends": await news.trends(symbol) if provider == "toss_kr" else None}
+
+
 @router.get("/account")
 async def factory_account() -> dict:
     """내 실제 토스 계좌(읽기만) — 공장의 라인·명판·수익판·배당·금고(`factory/account.py`, 21단계). 계좌번호는 안 준다."""

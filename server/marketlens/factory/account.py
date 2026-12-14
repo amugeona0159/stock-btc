@@ -170,7 +170,7 @@ async def _history(seq: int) -> tuple[list[dict], bool]:
 
 
 async def view(now: dt.datetime | None = None) -> dict:
-    """공장 한 장 — {available, reason?, markets, all, items, income}. 실패는 사람 말 한 줄로."""
+    """공장 한 장 — {available, reason?, markets, all, items, income, orders, conditional, cash, fees}. 실패는 사람 말 한 줄로."""
     if not toss.client.configured:
         return {"available": False, "reason": "토스 키가 없어 계좌를 읽지 못했다."}
     now = now or dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
@@ -180,6 +180,8 @@ async def view(now: dt.datetime | None = None) -> dict:
     except Exception:  # noqa: BLE001 — 원문(계좌·토큰 정보가 섞일 수 있다)은 내보내지 않는다
         return {"available": False, "reason": "지금은 토스 계좌에 닿지 않는다 — 잠시 뒤 다시 읽는다."}
     out = {"available": True, **overview_of(h)}
+    from . import desk                       # 대기 주문·조건주문·현금·수수료(22단계) — 보유와 같이 읽되 실패해도 보유는 낸다
+    papers = asyncio.create_task(desk.view(seq))
     try:
         # 거래내역은 쪽이 많아 처음엔 오래 걸린다 — 보유는 바로 내고, 내역은 뒤에서 끝까지 읽어 묵혀 둔다(shield).
         txs, cut = await asyncio.wait_for(asyncio.shield(_history(seq)), FIRST_WAIT)
@@ -190,4 +192,5 @@ async def view(now: dt.datetime | None = None) -> dict:
         out["incomeLoading"] = True
     except Exception:  # noqa: BLE001
         out["income"] = None
+    out.update(await papers)
     return out

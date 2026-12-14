@@ -455,38 +455,87 @@ def bin_():
 # ── 위 띠: 창·시계·전광판 ────────────────────────────────
 
 def window(kind):
-    """창 32×22 — 짙은 외곽선, 회색 쇠틀(밝은 위·왼쪽), 하늘빛 유리 넷, 사선 빛, 아래 창턱 그림자.
-    frame 은 유리 칸을 비워 둔다 — 장면이 그 아래에 날씨 색(하늘)을 칠한다. glass 는 맑은 날 그림(범례용)."""
-    g = Grid(32, 22)
-    g.rect(1, 20, 30, 2, "M")
-    g.box(0, 0, 32, 20, "G", "k")
-    g.rect(1, 1, 30, 1, "l")
-    for gx, gy in ((3, 3), (17, 3), (3, 11), (17, 11)):
-        g.box(gx, gy, 12, 7, "S", "u")
-        if kind == "frame":
-            g.rect(gx + 1, gy + 1, 10, 5, ".")
-        g.dot(gx + 3, gy + 4, "W"); g.dot(gx + 4, gy + 3, "W"); g.dot(gx + 7, gy + 5, "w"); g.dot(gx + 8, gy + 4, "w")
-    g.rect(1, 18, 30, 1, "d")
+    """공장 창 34×26 — Kenney 철판 창틀(2px 자두 먹 테, 밝은 위·왼쪽, 짙은 아래·오른쪽), 가운데 십자 창살로 유리 넷,
+    유리 위·왼쪽에 틀 그늘 한 줄, 아래 튀어나온 창턱(밝은 윗면) + 벽에 진 그림자.
+    frame 은 유리 칸(4..30 × 4..20)을 비워 둔다 — 장면이 그 아래에 하늘(날씨·밤·먼 건물 윤곽)을 그린다. glass 는 맑은 날 그림(범례용)."""
+    g = Grid(34, 26)
+    g.rect(1, 24, 32, 2, "M")                    # 벽에 진 그림자
+    g.rect(0, 0, 34, 23, "A")
+    g.rect(1, 1, 32, 21, "B")
+    g.rect(1, 1, 32, 1, "L"); g.rect(1, 1, 1, 21, "L")       # 빛은 왼쪽 위
+    g.rect(1, 21, 32, 1, "D"); g.rect(32, 1, 1, 21, "D")
+    g.rect(3, 3, 28, 1, "N"); g.rect(3, 3, 1, 18, "N")      # 유리 위·왼쪽 틀 그늘
+    if kind == "frame":
+        g.rect(4, 4, 27, 17, ".")
+    else:
+        g.rect(4, 4, 27, 17, "S")
+        for k in range(4):
+            g.dot(6 + k, 8 - k, "2"); g.dot(20 + k, 18 - k, "2")
+    g.rect(16, 3, 2, 18, "B"); g.dot(17, 3, "D"); g.rect(17, 4, 1, 17, "D")   # 세로 창살(오른쪽 그늘)
+    g.rect(3, 11, 28, 2, "B"); g.rect(4, 12, 27, 1, "D"); g.rect(16, 11, 1, 1, "L")   # 가로 창살
+    g.rect(3, 21, 28, 1, "A")
+    # 창턱 — 틀보다 한 칸씩 튀어나온 철판
+    g.rect(0, 22, 34, 2, "A"); g.rect(1, 22, 32, 1, "L"); g.rect(1, 23, 32, 1, "z")
     return g
 
 
+CLOCK = {"w": 28, "h": 32, "cx": 13, "cy": 18}
+
+
 def clock():
-    """벽시계 24×24 — 지름 23(가운데 한 칸이 중심 11,11), 먹색 테 + 회색 띠 + 흰 판, 눈금 열둘(3·6·9·12 는 길게),
-    아래에 그림자 한 줄. 바늘·초침은 장면이 지금 시각으로 그린다."""
+    """공장 벽시계 28×32 — 위에 종 둘(장 단계가 바뀌면 울린다 — 장면이 흔든다)과 망치, Kenney 철판 테(2px 자두 먹 외곽,
+    밝은 왼쪽 위·짙은 오른쪽 아래), 크림 판, 눈금 열둘(3·6·9·12 는 굵게), 판 위 빛 한 점, 벽 그림자.
+    판 가운데 = (13, 18). 바늘·초침은 장면이 지금 시각으로 그린다."""
     import math
-    g = Grid(24, 24)
-    c = 11
-    for y in range(24):
-        for x in range(24):
-            r = math.hypot(x - c, y - c)
-            if r <= 11.4:
-                g.dot(x, y, "k" if r > 10.4 else "d" if r > 9.5 else "W")
-            elif math.hypot(x - c, y - c - 1) <= 11.4:
+    W, H, cx, cy = CLOCK["w"], CLOCK["h"], CLOCK["cx"], CLOCK["cy"]
+    g = Grid(W, H)
+    # 벽 그림자(오른쪽 아래로 한 칸)
+    for y in range(H):
+        for x in range(W):
+            if math.hypot(x - cx - 1, y - cy - 1) <= 12.4:
+                g.dot(x, y, "M")
+    # 종 둘(왼쪽 위·오른쪽 위) — 노랑 놋쇠, 자두 먹 테, 위 손잡이
+    for bx in (1, 20):
+        bell = ["..AAA..", ".AQQQA.", "AQYQQQA", "AQQQQTA", "AAAAAAA"]
+        for y, row in enumerate(bell):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    g.dot(bx + x, 2 + y, ch)
+        g.dot(bx + 3, 1, "A")
+        lx, d = bx + 3, (1 if bx < CLOCK["cx"] else -1)        # 종 다리 — 테까지 비스듬히
+        g.dot(lx + d, 7, "A"); g.dot(lx + 2 * d, 8, "A")
+    g.rect(12, 3, 3, 3, "A"); g.dot(13, 2, "A")              # 망치 받침
+    # 테·판
+    for y in range(H):
+        for x in range(W):
+            r = math.hypot(x - cx, y - cy)
+            if r <= 12.4:
+                if r > 11.2:
+                    ch = "A"
+                elif r > 9.6:
+                    # 철판 테 — 빛 방향(왼쪽 위)에 따라
+                    d = (x - cx) + (y - cy)
+                    ch = "L" if d < -5 else "D" if d > 5 else "B"
+                elif r > 8.9:
+                    ch = "A"
+                else:
+                    ch = "m"
+                g.dot(x, y, ch)
+    # 판 그늘(아래 오른쪽 가장자리 한 줄)
+    for y in range(H):
+        for x in range(W):
+            r = math.hypot(x - cx, y - cy)
+            if 7.9 < r <= 8.9 and (x - cx) + (y - cy) > 3:
                 g.dot(x, y, "M")
     for h in range(12):
         a = h / 12 * 2 * math.pi
-        for rr in ((8.6,) if h % 3 else (6.8, 7.8, 8.8)):
-            g.dot(round(c + math.sin(a) * rr), round(c - math.cos(a) * rr), "d" if h % 3 else "k")
+        sx, sy = math.sin(a), -math.cos(a)
+        if h % 3 == 0:
+            for rr in (6.6, 7.6):
+                g.dot(round(cx + sx * rr), round(cy + sy * rr), "A")
+        else:
+            g.dot(round(cx + sx * 7.6), round(cy + sy * 7.6), "z")
+    g.dot(cx - 5, cy - 5, "W"); g.dot(cx - 4, cy - 6, "W")    # 유리 빛
     return g
 
 
@@ -557,6 +606,92 @@ def cooler():
     ])
 
 
+# ── 22단계: 토스 계좌의 나머지(대기 주문·조건주문·주문 가능 현금) ─────────────
+
+def slip(side):
+    """작업 지시서(대기 주문) 7×9 — 클립보드: 자두 먹 테, 위 집게(사는 주문 빨강·파는 주문 파랑 — 토스와 같은 한국식), 흰 종이에 줄 셋."""
+    clip = "R" if side == "buy" else "U"
+    return art([
+        "..AAA..",
+        ".A" + clip * 3 + "A.",
+        "AAAAAAA",
+        "A22222A",
+        "A2zzz2A",
+        "A22222A",
+        "A2zz22A",
+        "A22222A",
+        "AAAAAAA",
+    ])
+
+
+def sensor(state):
+    """감시 센서(조건주문) 9×7 — 선반 위에 얹는 작은 철판 상자, 앞 렌즈, 위 램프(감시 중 노랑·쉬는 중 회색)."""
+    lamp = "Q" if state == "on" else "z"
+    hi = "Y" if state == "on" else "B"
+    return art([
+        "...AAA...",
+        "..A" + lamp + hi + lamp + "A..",
+        ".AAAAAAA.",
+        "ALLBBBBDA",
+        "ALAJJABDA",
+        "ABBBBBDDA",
+        ".AAAAAAA.",
+    ])
+
+
+def safe():
+    """현금 금고(주문 가능 현금) 36×42 — Kenney 철판 몸통(2px 자두 먹 외곽, 밝은 왼쪽 위·짙은 오른쪽 아래), 문틀, 다이얼, 손잡이, 경첩, 발, 벽 그림자.
+    돈이 얼마인지는 그림이 아니라 글(DOM)이 말한다 — 현금으로 무엇을 키우거나 꾸미지 않는다."""
+    g = Grid(36, 42)
+    g.rect(2, 39, 34, 3, "q")                     # 바닥 그림자
+    g.rect(0, 0, 36, 39, "A")
+    g.rect(2, 2, 32, 35, "B")
+    g.rect(2, 2, 32, 2, "L"); g.rect(2, 2, 2, 35, "L")
+    g.rect(2, 35, 32, 2, "D"); g.rect(32, 2, 2, 35, "D")
+    # 문 — 한 칸 안쪽 틀, 문판
+    g.rect(5, 5, 26, 29, "A")
+    g.rect(6, 6, 24, 27, "z")
+    g.rect(6, 6, 24, 1, "B"); g.rect(6, 6, 1, 27, "B")
+    # 경첩(왼쪽)
+    for y in (9, 27):
+        g.rect(4, y, 3, 4, "A"); g.rect(5, y + 1, 1, 2, "N")
+    # 다이얼 — 가운데 왼쪽
+    import math
+    cx, cy = 15, 19
+    for y in range(42):
+        for x in range(36):
+            r = math.hypot(x - cx, y - cy)
+            if r <= 5.4:
+                g.dot(x, y, "A" if r > 4.4 else "L" if (x - cx) + (y - cy) < -2 else "B" if r > 1.4 else "N")
+    for a in range(0, 360, 45):
+        g.dot(round(cx + math.cos(math.radians(a)) * 3.2), round(cy + math.sin(math.radians(a)) * 3.2), "D")
+    g.dot(cx, cy - 4, "Q")                         # 눈금 표시
+    # 손잡이 — 오른쪽 세로 막대(밝은 왼쪽), 노란 꼭지
+    g.rect(24, 13, 4, 13, "A"); g.rect(25, 14, 1, 11, "L"); g.rect(26, 14, 1, 11, "D")
+    g.rect(25, 18, 2, 3, "Q"); g.dot(25, 18, "Y")
+    # 발
+    g.rect(3, 37, 5, 2, "A"); g.rect(28, 37, 5, 2, "A")
+    return g
+
+
+def pallet():
+    """입고 대기 팔레트(안 가진 종목에 걸어 둔 매수 주문) 28×12 — 나무 팔레트 위에 투명 비닐로 싼 상자 셋(점선 = 아직 안 들어온 것)."""
+    g = Grid(28, 12)
+    g.rect(1, 11, 26, 1, "q")
+    g.rect(0, 8, 28, 3, "A")
+    g.rect(1, 8, 26, 1, "c"); g.rect(1, 9, 26, 1, "t")
+    for x in (2, 12, 23):
+        g.rect(x, 9, 3, 1, "b")
+    for k in range(3):
+        x = 1 + k * 9
+        for i in range(0, 8, 2):
+            g.dot(x + i, 1, "u"); g.dot(x + i, 7, "u")
+        for j in range(1, 8, 2):
+            g.dot(x, j, "u"); g.dot(x + 7, j, "u")
+        g.dot(x + 7, 1, "u"); g.dot(x + 7, 7, "u")
+    return g
+
+
 # 우리 그림(사무실·창고 소품)을 생산동(Kenney) 그림체 색으로 — 외곽선 먹 → 자두 먹, 중성 회색 → 푸른 철판.
 KCOL = {"k": "A", "K": "N", "d": "D", "g": "z", "G": "B", "l": "L", "w": "2"}
 
@@ -593,10 +728,14 @@ if __name__ == "__main__":
     write("p_boxes", (26, 22), [("pile", kc(boxes()))], H)
     write("p_cart", (18, 14), [("cart", kc(cart()))], H)
     write("p_bin", (9, 11), [("bin", kc(bin_()))], H)
-    write("p_window", (32, 22), [(k, kc(window(k))) for k in ("frame", "glass")], H)
-    write("p_clock", (24, 24), [("face", kc(clock()))], H)
+    write("p_window", (34, 26), [(k, window(k)) for k in ("frame", "glass")], H)
+    write("p_clock", (CLOCK["w"], CLOCK["h"]), [("face", clock())], H)
     write("p_banner", (120, 36), [("sign", kc(banner()))], H)
     write("p_cabinet", (16, 16), [("cab", kenney(72))], H)   # Kenney 철제 서랍장
     write("p_cooler", (12, 24), [("cool", kc(cooler()))], H)
     write("p_phone", (10, 7), [("phone", kc(phone()))], H)
+    write("p_slip", (7, 9), [(k, slip(k)) for k in ("buy", "sell")], H)
+    write("p_sensor", (9, 7), [(k, sensor(k)) for k in ("on", "off")], H)
+    write("p_safe", (36, 42), [("safe", safe())], H)
+    write("p_pallet", (28, 12), [("wait", pallet())], H)
     print("ok")

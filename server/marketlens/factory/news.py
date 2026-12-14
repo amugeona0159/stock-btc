@@ -1,0 +1,138 @@
+"""시장 소식 — 토스 시세 쪽에서 공장이 아직 안 쓰던 것(docs/FACTORY.md 22단계).
+
+- **종목 동향**(국내만, 라인을 누르면): 투자자별 순매수(`board.flows`) · 공매도 비중 · 프로그램 순매수 · 신용 잔고율 · 대차 잔고.
+  전부 **하루 단위 기록**이고 날짜를 같이 준다 — 장중 값처럼 읽히면 안 된다. 미국 종목은 토스가 안 준다(빈 칸이 아니라 '국내만').
+- **거래대금 순위**(시장 전체, 실시간): 내 종목이 100위 안에 있으면 그 순위. 명판 딱지 — 많이 거래되는 라인.
+- **업종 등락**(오늘 오른 업종 위 다섯) · **코스피·코스닥 투자자별 매매대금**(오늘 잠정 또는 마지막 날) → 전광판이 돌려 보인다.
+
+숫자는 그대로 넘긴다. 점수를 매기거나 "따라 사라" 는 말을 만들지 않는다. 실패는 그 칸만 None.
+묵힘: 순위 60초 · 업종 5분 · 시장 투자자 5분 · 종목 동향 10분(하루 한 번 확정).
+"""
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+
+from ..providers import toss
+from . import board
+from .floor import _cached
+
+RANK_TTL = 60.0
+SECTOR_TTL = 300.0
+INVEST_TTL = 300.0
+TREND_TTL = 600.0
+SECTORS = 5
+
+
+def _f(v: Any) -> float | None:
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+async def _try(coro) -> Any:
+    try:
+        return await coro
+    except Exception:          # noqa: BLE001
+        return None
+
+
+def ranks_of(rows: list[dict]) -> dict[str, int]:
+    """랭킹 → {심볼: 순위}."""
+    return {str(r["symbol"]): int(r["rank"]) for r in rows if r.get("symbol") and isinstance(r.get("rank"), int)}
+
+
+def sectors_of(rows: list[dict], n: int = SECTORS) -> list[dict]:
+    """업종 랭킹 → 위 n 개 [{name, change(소수 비율)}]."""
+    out = []
+    for r in rows:
+        ch = _f(r.get("changeRate"))
+        if r.get("name") and ch is not None:
+            out.append({"name": str(r["name"]), "change": ch})
+        if len(out) >= n:
+            break
+    return out
+
+
+def investors_of(rows: list[dict]) -> dict | None:
+    """시장 투자자별 매매대금(최신부터) → 맨 앞 줄의 순매수 대금(원) {date, at, foreigner, institution, individual}.
+    당일 줄은 장중 잠정 — `at`(마지막 갱신)을 같이 넘겨 화면이 '잠정' 을 밝힌다."""
+    for r in rows:
+        def net(k: str) -> float | None:
+            p = r.get(k)
+            if not isinstance(p, dict):
+                return None
+            b, s = _f(p.get("buyAmount")), _f(p.get("sellAmount"))
+            return None if b is None or s is None else b - s
+        nets = {k: net(k) for k in ("foreigner", "institution", "individual")}
+        if any(v is not None for v in nets.values()):
+            return {"date": r.get("date"), "at": r.get("updatedAt"), **nets}
+    return None
+
+
+async def market() -> dict:
+    """{ranks: {kr: {심볼: 순위}, us: …}, sectors: {kr: [...], us: [...]}, investors: {KOSPI: …, KOSDAQ: …}, fx}."""
+    jobs = {
+        "rank_kr": _cached("rank", "KR", RANK_TTL, lambda: toss.rankings("MARKET_TRADING_AMOUNT", "KR")),
+        "rank_us": _cached("rank", "US", RANK_TTL, lambda: toss.rankings("MARKET_TRADING_AMOUNT", "US")),
+        "sec_kr": _cached("sector", "KR", SECTOR_TTL, lambda: toss.sector_rankings("TOP_GAINERS", "KR")),
+        "sec_us": _cached("sector", "US", SECTOR_TTL, lambda: toss.sector_rankings("TOP_GAINERS", "US")),
+        "inv_kospi": _cached("mkt-invest", "KOSPI", INVEST_TTL, lambda: toss.indicator_investors("KOSPI")),
+        "inv_kosdaq": _cached("mkt-invest", "KOSDAQ", INVEST_TTL, lambda: toss.indicator_investors("KOSDAQ")),
+        "fx": board.fx(),
+    }
+    got = dict(zip(jobs, await asyncio.gather(*(_try(c) for c in jobs.values()))))
+    return {
+        "ranks": {m: ranks_of(got[f"rank_{m}"]) for m in ("kr", "us") if got[f"rank_{m}"] is not None},
+        "sectors": {m: sectors_of(got[f"sec_{m}"]) for m in ("kr", "us") if got[f"sec_{m}"] is not None},
+        "investors": {k: investors_of(got[f"inv_{k.lower()}"]) for k in ("KOSPI", "KOSDAQ") if got[f"inv_{k.lower()}"] is not None},
+        "fx": got["fx"],
+    }
+
+
+def short_of(rows: list[dict]) -> dict | None:
+    for r in rows:
+        rate = _f(r.get("shortSellingVolumeRate"))
+        if rate is not None:
+            return {"date": r.get("date"), "rate": rate, "volume": _f(r.get("shortSellingVolume"))}
+    return None
+
+
+def program_of(rows: list[dict]) -> dict | None:
+    for r in rows:
+        nets = [_f((r.get(k) or {}).get("netBuyVolume")) for k in ("arbitrage", "nonArbitrage")]
+        if any(v is not None for v in nets):
+            return {"date": r.get("date"), "net": sum(v or 0.0 for v in nets)}
+    return None
+
+
+def credit_of(rows: list[dict]) -> dict | None:
+    for r in rows:
+        m = r.get("marginLoan")
+        if isinstance(m, dict) and _f(m.get("balanceRate")) is not None:
+            return {"date": r.get("date"), "rate": _f(m.get("balanceRate")), "balance": _f(m.get("balanceQuantity"))}
+    return None
+
+
+def lending_of(rows: list[dict]) -> dict | None:
+    for r in rows:
+        q = _f(r.get("balanceQuantity"))
+        if q is not None:
+            return {"date": r.get("date"), "balance": q, "amount": _f(r.get("balanceAmount"))}
+    return None
+
+
+async def trends(symbol: str) -> dict:
+    """국내 종목 하나의 하루 단위 동향 — {flows, short, program, credit, lending}. 못 읽은 칸은 None."""
+    flows, short, prog, credit, lend = await asyncio.gather(
+        _try(board.flows(symbol)),
+        _try(_cached("short", symbol, TREND_TTL, lambda: toss.short_selling(symbol))),
+        _try(_cached("program", symbol, TREND_TTL, lambda: toss.program_trades(symbol))),
+        _try(_cached("credit", symbol, TREND_TTL, lambda: toss.credit_trades(symbol))),
+        _try(_cached("lending", symbol, TREND_TTL, lambda: toss.securities_lending(symbol))),
+    )
+    return {"flows": flows, "short": short_of(short) if short is not None else None,
+            "program": program_of(prog) if prog is not None else None,
+            "credit": credit_of(credit) if credit is not None else None,
+            "lending": lending_of(lend) if lend is not None else None}

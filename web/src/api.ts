@@ -302,6 +302,11 @@ export const factory = {
       + `&timeframe=${encodeURIComponent(timeframe)}&limit=${limit}`),
   /** 내 실제 토스 계좌(읽기만, `factory/account.py`) — 보유·시장별 손익·올해 배당·실현손익. 주문은 없다. */
   account: <T>() => get<T>("/api/factory/account"),
+  /** 시장 소식(22단계, `factory/news.py`) — 거래대금 순위·업종 등락·시장 투자자별 매매대금·환율. */
+  market: <T>() => get<T>("/api/factory/market"),
+  /** 라인 하나(22단계) — 팔 수 있는 수량 + 국내 종목 하루 단위 동향. 라인을 눌렀을 때만. */
+  stock: <T>(provider: string, symbol: string) =>
+    get<T>(`/api/factory/stock?provider=${encodeURIComponent(provider)}&symbol=${encodeURIComponent(symbol)}`),
   wallet: () => get<import("./types").GameWallet>("/api/factory/wallet"),
   trade: (body: { provider: string; symbol: string; side: "buy" | "sell"; shares: number }) =>
     post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(

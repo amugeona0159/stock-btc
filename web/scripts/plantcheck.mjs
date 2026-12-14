@@ -1,4 +1,4 @@
-/** 단면 공장(`#factory`, docs/FACTORY.md 21단계) 검사 P1~P27. 대응표는 docs/RESEARCH-PLANT.md 4장.
+/** 단면 공장(`#factory`, docs/FACTORY.md 21단계) 검사 P1~P32. 대응표는 docs/RESEARCH-PLANT.md 4장.
  *
  *  서버 응답(계좌·바닥·맥박·창밖·근무 단계)을 **가짜로 끼워** 장 단계·VI·상하한가·유의·배당을 하나씩 만들고
  *  장면이 그걸 맞게 그리는지 장면 상태(`window.__plant.snapshot()`)와 DOM 글자로 잰다. 실제 계좌는 부르지 않는다.
@@ -57,6 +57,23 @@ const outside = { items: {}, defaults: { kr: "KOSPI", us: "NASDAQ" },
     KOSDAQ: { key: "KOSDAQ", name: "코스닥", symbol: "KOSDAQ", change: -0.4, weather: "cloud", day: "2026-12-14", isToday: true, open: true, source: "toss",
       last: 850.2, closes: [860, 853.6, 850.2] } } };
 const allLanes = (fn = () => ({})) => ITEMS.map((it, i) => lane(it, fn(i)));
+// 22단계 — 시장 소식(`factory/news.py`)과 라인 상세(`/factory/stock`)의 모양 그대로.
+const NEWS0 = { ranks: {}, sectors: {}, investors: {}, fx: null };
+const NEWS = { ranks: { kr: { "005930": 3 }, us: {} },
+  sectors: { kr: [{ name: "반도체", change: 0.031 }, { name: "조선", change: 0.024 }, { name: "2차전지", change: 0.012 }], us: [] },
+  investors: { KOSPI: { date: "2026-12-14", at: "2026-12-14T10:20:00+09:00", foreigner: -1.2e12, institution: 4.2e11, individual: 7.8e11 } },
+  fx: { pair: "USD/KRW", rate: 1330.15, change: "down", at: null } };
+const STOCK = { sellable: 27, trends: { flows: { day: { date: "2026-12-13", foreigner: -120000, institution: 50000, individual: 70000 }, today: null },
+  short: { date: "2026-12-13", rate: 0.0123 }, program: { date: "2026-12-14", net: 30000 }, credit: { date: "2026-12-12", rate: 0.0028 },
+  lending: { date: "2026-12-13", balance: 1000000 } } };
+// 대기 주문·조건주문·현금·수수료(`factory/desk.py` 모양) — 삼성 매수 대기, 애플 매도 대기, 안 가진 카카오 매수 대기, 하이닉스 조건주문.
+const order = (symbol, side, quantity, price, currency = "KRW", name = null) => ({ symbol, name, side, kind: "limit", price, quantity, filled: 0, amount: null,
+  currency, status: "PENDING", at: "2026-12-14T09:10:00+09:00" });
+const PAPERS = {
+  orders: [order("005930", "buy", 3, 99000), order("AAPL", "sell", 1, 240, "USD"), order("035720", "buy", 5, 41000, "KRW", "카카오")],
+  conditional: [{ symbol: "000660", name: "SK하이닉스", market: "kr", type: "SINGLE", status: "WATCHING", quantity: 4, expire: "2027-03-31",
+    legs: [{ kind: "price", side: "sell", trigger: 160000, rate: null, price: null, status: "WATCHING" }] }],
+  cash: { KRW: 1234567, USD: 12.5 }, fees: { kr: 0.00015, us: 0.001 } };
 
 const browser = await ({ firefox, webkit }[process.env.BROWSER] ?? chromium).launch();
 const rows = [];
@@ -68,7 +85,7 @@ const check = async (id, name, fn) => {
 
 /** 한 장면을 연다. 응답을 끼우고 장면이 다 지어질 때까지 기다린다. */
 async function open({ account = accountOf(), floor = floorOf("regular", allLanes()), open: isOpen = true,
-  viewport = { width: 1400, height: 900 }, counter, fail = false, hour = 10 }) {
+  viewport = { width: 1400, height: 900 }, counter, fail = false, hour = 10, news = null }) {
   const ctx = await browser.newContext({ viewport, timezoneId: "Asia/Seoul" });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log("페이지 오류:", String(e.message).slice(0, 300)));
@@ -79,7 +96,8 @@ async function open({ account = accountOf(), floor = floorOf("regular", allLanes
     if (fail) return route.fulfill({ status: 500, body: "Internal Server Error" });
     const body = url.includes("/factory/account") ? account : url.includes("/factory/pulse") ? pulseOf(isOpen)
       : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
-      : url.includes("/factory/outside") ? outside : {};
+      : url.includes("/factory/outside") ? outside : url.includes("/factory/market") ? (news ?? NEWS0)
+      : url.includes("/factory/stock") ? STOCK : {};
     return route.fulfill({ json: body });
   });
   await page.goto(BASE);
@@ -288,20 +306,72 @@ async function tapWorld(page, x, y) {
   await ctx.close();
 }
 
-// P24 — 종목이 8개를 넘으면 공장을 늘리지 않고 1창고·2창고로 나눈다
+// P24 — 한 화면에 다 들어가는 가장 큰 배율을 고르고, 2배로도 안 들어가면 그때 1창고·2창고로 나눈다
 {
   const many = Array.from({ length: 11 }, (_, k) => item(["toss_kr", `9000${String(k).padStart(2, "0")}`, `종목${k + 1}`, "kr", "KRW", 10, 10000 + k * 100, 10000]));
   const lanesMany = many.map((it) => lane([it.provider, it.symbol]));
-  const { ctx, page, snap } = await open({ account: accountOf({ items: many }), floor: floorOf("regular", lanesMany) });
+  const big = await open({ account: accountOf({ items: many }), floor: floorOf("regular", lanesMany) });
+  const bigTabs = await big.page.$$eval(".plant-pages button", (els) => els.length);
+  const bigLines = (await big.snap()).lines.length;
+  await big.ctx.close();
+  const { ctx, page, snap } = await open({ account: accountOf({ items: many }), floor: floorOf("regular", lanesMany), viewport: { width: 1000, height: 600 } });
   const tabs = await page.$$eval(".plant-pages button", (els) => els.map((e) => e.textContent));
   const first = (await snap()).lines.length;
+  const cap = await page.evaluate(() => window.__plant.planOf().cap);
   await page.click(".plant-pages button:nth-child(2)");
   await page.waitForTimeout(1500);
   const second = (await snap()).lines.length;
-  const card = await page.$eval('.plant-card[data-line="0"]', (e) => e.textContent);
   await page.screenshot({ path: shot("store2") });
-  await check("P24", "종목 9개 이상이면 1창고(8라인)·2창고(나머지) 탭 — 공장 크기는 그대로", async () =>
-    [tabs.length === 2 && tabs[0].includes("1창고") && first === 8 && second === 3 && card.includes("종목9"), `${tabs.join(" | ")} · ${first}→${second} · ${card}`]);
+  await check("P24", "11종목 — 1400×900 은 한 화면에 다(탭 없음), 1000×600 은 2배로도 안 들어가 1창고·2창고로 나눈다", async () =>
+    [bigTabs === 0 && bigLines === 11 && tabs.length === 2 && first === cap && second === 11 - cap,
+      `큰 창 탭 ${bigTabs}·라인 ${bigLines} · 작은 창 ${tabs.join(" | ")} · ${first}→${second}(한 창고 ${cap})`]);
+  await ctx.close();
+}
+// P28~P31 — 토스 계좌의 나머지(22단계): 대기 주문 지시서·조건주문 센서·입고 대기·현금 금고·수수료·전광판 넘김·라인 상세
+{
+  const { ctx, page, snap } = await open({ account: accountOf(PAPERS), news: NEWS });
+  const s = await snap();
+  const chips = await page.$$eval(".pc-chips", (els) => els.map((e) => e.textContent).join(" | "));
+  const incoming = await page.$eval(".plant-incoming", (e) => e.textContent).catch(() => "");
+  await page.screenshot({ path: shot("papers") });
+  await check("P28", "대기 주문 = 지시서(삼성 매수 빨강·애플 매도 파랑), 조건주문 = 선반 위 센서(하이닉스), 명판 위 딱지, 안 가진 카카오 = 빈 자리 입고 대기", async () =>
+    [s.lines[0].slips.buy && !s.lines[0].slips.sell && s.lines[3].slips.sell && s.lines[1].sensor === "on" && !s.lines[2].sensor
+      && chips.includes("매수 대기 3주") && chips.includes("거래대금 3위") && chips.includes("감시 1") && s.pallets === 1 && incoming.includes("카카오"),
+      `${JSON.stringify(s.lines.map((l) => [l.slips, l.sensor]))} · ${chips} · 팔레트 ${s.pallets} · ${incoming}`]);
+  const cash = await page.$eval(".plant-cash", (e) => e.textContent);
+  const P = await page.evaluate(() => window.__plant.planOf());
+  await tapWorld(page, P.office.x + 20, P.office.y + 8);
+  const office = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
+  await check("P29", "현금 금고 = 주문 가능 현금(₩·$ 따로), 사무실이 현금·대기 주문·조건주문·수수료율·환율을 말한다", async () =>
+    [cash.includes("₩123.5만") && cash.includes("$12.50") && office.includes("₩1,234,567") && office.includes("수수료율") && office.includes("0.015%")
+      && office.includes("대기 주문 3건") && office.includes("1330.15") === false && office.includes("1,330.15"), `${cash} · ${office.slice(0, 260)}`]);
+  await page.keyboard.press("Escape");
+  const pages = [];
+  for (let k = 0; k < 4; k++) { pages.push(await page.$eval(".plant-banner", (e) => `${e.dataset.page}:${e.textContent}`)); await page.waitForTimeout(6100); }
+  await check("P30", "전광판이 6초마다 넘긴다 — 지수 → 오늘 오른 업종 → 코스피 투자자별 순매수", async () =>
+    [pages.some((x) => x.startsWith("sectors") && x.includes("반도체")) && pages.some((x) => x.startsWith("investors") && x.includes("외국인") && x.includes("−1.20조")),
+      pages.join(" / ").slice(0, 300)]);
+  await page.mouse.click(5, 5);
+  await tapWorld(page, P.lines[0].mx + 10, P.lines[0].my + 10);
+  await page.waitForTimeout(800);
+  const line = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
+  await page.screenshot({ path: shot("papers-talk") });
+  await check("P31", "라인을 누르면 대기 주문·거래대금 순위·팔 수 있는 수량·하루 단위 동향(수급·공매도·프로그램·신용·대차)을 말한다", async () =>
+    [line.includes("대기 주문: 매수 지정가 3주") && line.includes("거래대금 3위") && line.includes("팔 수 있는 수량 27주") && line.includes("외국인 −120,000주")
+      && line.includes("공매도 비중 1.23%") && line.includes("신용 잔고율"), line.slice(0, 400)]);
+  await ctx.close();
+}
+// P32 — 스크롤 없이 한 화면: 여러 창 크기에서 페이지가 창보다 크지 않고, 공장 그림 전체가 창 안
+for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390, 664]]) {
+  const { ctx, page } = await open({ viewport: { width: w, height: h } });
+  const m = await page.evaluate(() => {
+    const r = document.querySelector(".plant-canvas canvas").getBoundingClientRect();
+    return { sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth, bottom: Math.round(r.bottom), right: Math.round(r.right),
+      lines: window.__plant.snapshot().lines.length, tabs: document.querySelectorAll(".plant-pages button").length };
+  });
+  await page.screenshot({ path: shot(`fit-${w}`) });
+  await check(`P32·${w}`, `${w}×${h}: 스크롤 없음·그림이 창 안${w >= 1000 ? "·5종목 한 화면" : ""}`, async () =>
+    [m.sh <= h && m.sw <= w && m.bottom <= h && m.right <= w && (w < 1000 || (m.lines === 5 && m.tabs === 0)), JSON.stringify(m)]);
   await ctx.close();
 }
 // P25·P26 — 장 단계가 바뀌면 시계 종 + 한 줄 알림 / 시계는 지금 시각(초침이 돈다)
@@ -314,7 +384,8 @@ async function tapWorld(page, x, y) {
     const url = route.request().url();
     const body = url.includes("/factory/account") ? accountOf() : url.includes("/factory/pulse") ? pulseOf(phase === "regular")
       : url.includes("/factory/floor") ? floorOf(phase, allLanes(() => ({ phase, active: phase === "regular" })))
-      : url.includes("/factory/phase") ? { phases: floorOf(phase, []).phases } : url.includes("/factory/outside") ? outside : {};
+      : url.includes("/factory/phase") ? { phases: floorOf(phase, []).phases } : url.includes("/factory/outside") ? outside
+      : url.includes("/factory/market") ? NEWS0 : {};
     return route.fulfill({ json: body });
   });
   await page.goto(BASE);
@@ -331,7 +402,7 @@ async function tapWorld(page, x, y) {
   const P = await page.evaluate(() => window.__plant.planOf());
   const clip = await page.evaluate(([x, y]) => {
     const sc = window.__plant, cm = sc.cameras.main, r = sc.game.canvas.getBoundingClientRect();
-    return { x: r.left + (x - cm.worldView.x) * cm.zoom, y: r.top + (y - cm.worldView.y) * cm.zoom, width: 24 * cm.zoom, height: 24 * cm.zoom };
+    return { x: r.left + (x - cm.worldView.x) * cm.zoom, y: r.top + (y - cm.worldView.y) * cm.zoom, width: 28 * cm.zoom, height: 32 * cm.zoom };
   }, [P.clock.x, P.clock.y]);
   await page.waitForTimeout(3200);     // 종이 멈출 때까지
   const a = await page.screenshot({ clip });

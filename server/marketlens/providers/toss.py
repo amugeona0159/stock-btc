@@ -277,6 +277,91 @@ async def exchange_rate(base: str = "USD", quote: str = "KRW") -> dict:
     return body.get("result") or {}
 
 
+# ── 공장이 더 읽는 것(docs/FACTORY.md 22단계 — 사용자: "토스에 있는 기능을 다 들고 와서") — **전부 GET**. 주문 생성·정정·취소는 만들지 않는다. ──
+def _acct(seq: int) -> dict:
+    return {"X-Tossinvest-Account": str(seq)}
+
+
+async def orders(seq: int, status: str = "OPEN") -> list[dict]:
+    """주문 목록. OPEN 은 대기 중 전부(PENDING·PARTIAL_FILLED·취소/정정 대기). 토스 앱에서 낸 지정가·시장가·장마감지정가만 보인다."""
+    body = await client.get("/api/v1/orders", {"status": status}, _acct(seq))
+    return (body.get("result") or {}).get("orders") or []
+
+
+async def conditional_orders(seq: int, status: str = "OPEN") -> list[dict]:
+    """조건주문(감시 중·일시중지·주문 중). 토스 앱에서 건 것도 같이 온다. 100건까지(그 이상은 쪽을 넘겨야 한다)."""
+    body = await client.get("/api/v1/conditional-orders", {"status": status, "limit": 100}, _acct(seq))
+    return (body.get("result") or {}).get("conditionalOrders") or []
+
+
+async def buying_power(seq: int, currency: str) -> float | None:
+    """현금으로 살 수 있는 금액(미수 없이). KRW·USD 따로."""
+    body = await client.get("/api/v1/buying-power", {"currency": currency}, _acct(seq))
+    try:
+        return float((body.get("result") or {}).get("cashBuyingPower"))
+    except (TypeError, ValueError):
+        return None
+
+
+async def commissions(seq: int) -> list[dict]:
+    """시장별 매매 수수료율 [{marketCountry, commissionRate(소수 비율), startDate, endDate}]."""
+    body = await client.get("/api/v1/commissions", {}, _acct(seq))
+    res = body.get("result")
+    return res if isinstance(res, list) else []
+
+
+async def sellable_quantity(seq: int, symbol: str) -> float | None:
+    """그 종목을 지금 팔 수 있는 수량(매도 주문이 걸린 몫은 빠진다)."""
+    body = await client.get("/api/v1/sellable-quantity", {"symbol": symbol}, _acct(seq))
+    try:
+        return float((body.get("result") or {}).get("sellableQuantity"))
+    except (TypeError, ValueError):
+        return None
+
+
+async def _records(path: str, count: int) -> list[dict]:
+    body = await client.get(path, {"count": count})
+    return (body.get("result") or {}).get("records") or []
+
+
+async def short_selling(symbol: str, count: int = 3) -> list[dict]:
+    """공매도 일별(국내만, 최신부터) — 거래량·대금과 그날 전체 대비 비중. 확정치는 그날 저녁."""
+    return await _records(f"/api/v1/stocks/{symbol}/short-selling", count)
+
+
+async def program_trades(symbol: str, count: int = 3) -> list[dict]:
+    """프로그램매매 일별(국내만, KRX만) — 차익·비차익 매수·매도·순매수 수량. 당일 줄은 장중 갱신."""
+    return await _records(f"/api/v1/stocks/{symbol}/program-trades", count)
+
+
+async def credit_trades(symbol: str, count: int = 3) -> list[dict]:
+    """신용거래 일별(국내만, T+1) — 융자(빌려 산 것)·대주(빌려 판 것)의 신규·상환·잔고·잔고율."""
+    return await _records(f"/api/v1/stocks/{symbol}/credit-trades", count)
+
+
+async def securities_lending(symbol: str, count: int = 3) -> list[dict]:
+    """대차거래 일별(국내만) — 기관끼리 주식을 빌려준 잔고. 확정치는 그날 저녁."""
+    return await _records(f"/api/v1/stocks/{symbol}/securities-lending", count)
+
+
+async def rankings(kind: str, country: str, duration: str = "realtime", count: int = 100) -> list[dict]:
+    """주식 랭킹(100위까지) — kind: MARKET_TRADING_AMOUNT·MARKET_TRADING_VOLUME·TOP_GAINERS·TOP_LOSERS·TOSS_SECURITIES_*."""
+    body = await client.get("/api/v1/rankings", {"type": kind, "marketCountry": country, "duration": duration, "count": count})
+    return (body.get("result") or {}).get("rankings") or []
+
+
+async def sector_rankings(kind: str, country: str, duration: str = "1d") -> list[dict]:
+    """섹터 랭킹(대·중분류, 100위까지) — kind: TOP_GAINERS·MARKET_TRADING_AMOUNT. 등락률은 소수 비율."""
+    body = await client.get("/api/v1/sectors/rankings", {"type": kind, "marketCountry": country, "duration": duration})
+    return (body.get("result") or {}).get("rankings") or []
+
+
+async def indicator_investors(symbol: str, interval: str = "1d", count: int = 2) -> list[dict]:
+    """코스피·코스닥 투자자별 매매대금(원) — 개인·외국인·기관·기타법인 매수·매도. 당일 줄은 장중 잠정."""
+    body = await client.get(f"/api/v1/market-indicators/{symbol}/investor-trading", {"interval": interval, "count": count})
+    return (body.get("result") or {}).get("records") or []
+
+
 async def stock_info(symbols: list[str]) -> dict[str, dict]:
     """종목 → {market, name}. 종목 기본 정보 API(`/api/v1/stocks`) 200건씩.
     market 은 상장 시장(KOSPI·KOSDAQ·NASDAQ·NYSE·AMEX…), name 은 토스가 쓰는 한글 이름 그대로."""

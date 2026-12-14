@@ -33,7 +33,7 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
   }, [onClose]);
   const groups: Array<{ title: string; rows: Row[] }> = [
     { title: "내 돈", rows: [
-      { pic: S("p_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국장 먼저). 한 창고에 ${max}라인 — 넘으면 1창고·2창고 탭으로 나눈다` },
+      { pic: S("p_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국장 먼저). 창 크기에 맞춰 한 화면에 다 놓는다 — 2배로도 안 들어갈 때만 창고 탭으로 나눈다(지금 한 창고 ${max}라인)` },
       { pic: <span className="lg-bay" />, real: "아직 안 가진 자리", plant: "바닥의 노란 점선 구획 — 새 종목을 사면 여기에 라인이 들어선다" },
       { pic: <span className="lg-pile">{S("p_crate", "box")}{S("p_crate", "box")}<i className="lg-line" />{S("p_crate", "up")}</span>,
         real: "지금 가치", plant: "라인 끝 창고 선반에 쌓인 상자 높이 — 노란 원금선(6상자)까지가 산 값, 선반 꼭대기(12상자)가 2배" },
@@ -56,12 +56,20 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
     ] },
     { title: "사무실", rows: [
       { pic: S("p_board", "board", 1), real: "시장별 총 수익률", plant: "칠판 둘(국장 ₩ · 미장 $, 더하지 않는다) — 수익률·손익·평가·오늘 변화·종목 수" },
-      { pic: <span className="lg-tv"><i /></span>, real: "지금 도는 시장의 지수", plant: "가운데 전광판 — 국장 시간엔 코스피·코스닥, 미장 시간엔 나스닥100·S&P 500(지수 ETF)의 최근 20일 선과 오늘 등락" },
+      { pic: <span className="lg-tv"><i /></span>, real: "지금 도는 시장의 소식", plant: "가운데 전광판 — 6초마다 넘긴다: 지수(국장 코스피·코스닥, 미장 나스닥100·S&P 500 지수 ETF의 최근 선) → 오늘 오른 업종 → 코스피 투자자별 순매수(국장) · 달러 환율(미장)" },
       { pic: S("p_clock", "face", 2), real: "장 단계가 바뀜(개장·단일가·마감)", plant: "벽시계(지금 시각, 초침까지) 종이 울리고 위에 한 줄 알림" },
       { pic: S("p_phone", "phone", 4), real: "어느 라인이든 VI·경광등", plant: "사장 책상 전화가 따르릉 울린다(비상 연락)" },
       { pic: S("p_coin", "coin", 4), real: "보는 사이 배당이 들어옴", plant: "동전이 배당 진열장으로 떨어진다 — 들어온 돈일 뿐, 축하는 없다" },
       { pic: S("p_gold", "bar", 4), real: "이달 배당 · 올해 실현수익", plant: "가운데 글판 둘과 배당 진열장 — 창고를 누르면 금고지기가 자세히" },
       { pic: S("p_cash", "stack", 4), real: "계좌 전체 가치(토스 전체 수익률)", plant: "내 금고 진열장의 지폐 줄 — 노란 선(4줄)까지가 산 값, 맨 위(8줄)가 2배. 수익률 숫자는 진열장 위 탭" },
+    ] },
+    { title: "주문·현금", rows: [
+      { pic: <span className="lg-pile">{S("p_slip", "buy", 3)}{S("p_slip", "sell", 3)}</span>, real: "토스에 걸어 둔 대기 주문", plant: "지시서 — 매수는 기계 앞 빨간 집게, 매도는 선반 앞 파란 집게. 명판 위 「매수 대기·매도 대기」 딱지에 남은 수량" },
+      { pic: S("p_sensor", "on", 4), real: "조건주문(감시 가격·목표 수익률)", plant: "선반 지붕 위 감시 센서 — 노란 불 감시 중, 회색 쉬는 중. 명판 위 「감시」 딱지" },
+      { pic: S("p_pallet", "wait", 2), real: "아직 안 가진 종목에 건 매수 주문", plant: "빈 자리의 입고 대기 팔레트(점선 상자)와 점선 명판 — 체결되면 라인이 들어선다" },
+      { pic: S("p_safe", "safe", 1), real: "지금 주문에 쓸 수 있는 현금", plant: "창고 옆 현금 금고 — 문에 원화·달러를 따로 적는다(토스 매수 가능 금액, 미수 없이)" },
+      { pic: <i className="pc-chips lg-inline"><i data-chip="rank">거래대금 3위</i></i>, real: "시장 전체 거래대금 순위(실시간 100위 안)", plant: "명판 위 회색 딱지 — 사람이 많이 사고파는 라인" },
+      { pic: S("p_seated", "boss", 3), real: "수수료율·환율·팔 수 있는 수량·수급", plant: "사무실을 누르면 수수료율·현금·환율, 라인을 누르면 팔 수 있는 수량과 하루 단위 동향(외국인·기관·개인, 공매도·프로그램·신용·대차 — 국내만)" },
     ] },
   ];
   return (

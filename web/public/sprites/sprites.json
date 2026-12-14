@@ -358,8 +358,8 @@
   ]
  },
  "p_clock": {
-  "frameWidth": 24,
-  "frameHeight": 24,
+  "frameWidth": 28,
+  "frameHeight": 32,
   "frames": [
    "face"
   ]
@@ -446,6 +446,13 @@
    "off"
   ]
  },
+ "p_pallet": {
+  "frameWidth": 28,
+  "frameHeight": 12,
+  "frames": [
+   "wait"
+  ]
+ },
  "p_phone": {
   "frameWidth": 10,
   "frameHeight": 7,
@@ -474,6 +481,13 @@
    "rack"
   ]
  },
+ "p_safe": {
+  "frameWidth": 36,
+  "frameHeight": 42,
+  "frames": [
+   "safe"
+  ]
+ },
  "p_seated": {
   "frameWidth": 16,
   "frameHeight": 12,
@@ -482,6 +496,22 @@
    "b",
    "c",
    "boss"
+  ]
+ },
+ "p_sensor": {
+  "frameWidth": 9,
+  "frameHeight": 7,
+  "frames": [
+   "on",
+   "off"
+  ]
+ },
+ "p_slip": {
+  "frameWidth": 7,
+  "frameHeight": 9,
+  "frames": [
+   "buy",
+   "sell"
   ]
  },
  "p_tile": {
@@ -503,8 +533,8 @@
   ]
  },
  "p_window": {
-  "frameWidth": 32,
-  "frameHeight": 22,
+  "frameWidth": 34,
+  "frameHeight": 26,
   "frames": [
    "frame",
    "glass"
