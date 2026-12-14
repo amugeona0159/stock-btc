@@ -408,7 +408,7 @@ export class CenterScene extends Phaser.Scene {
                          talking: this.talking ? { kind: this.talking.kind, lane: this.talking.lane ?? null } : null,
                          door: this.door?.frame.name } : null,
              guard: !!this.guard?.sprite.visible, mine: this.mine.length, passers: this.passers.length,
-             screen: this.screens[0]?.frame.name, staff: this.staff.filter((p) => p.visible).length, barrier: this.barrier?.frame.name, sign: this.sign?.frame.name, holiday: !!this.noEntry?.visible, weather: this.world?.weather ?? null, night: !!this.world?.night,
+             screen: this.screens[0]?.frame.name, staff: this.staff.filter((p) => String(p.frame.name) !== String(frame("clerk", "empty"))).length, barrier: this.barrier?.frame.name, sign: this.sign?.frame.name, holiday: !!this.noEntry?.visible, weather: this.world?.weather ?? null, night: !!this.world?.night,
              lanes: this.lanes.map((l) => ({ open: l.inDoor.frame.name === "2" || l.inDoor.frame.name === 2 as unknown,
       workers: l.walkers.length, inTruck: l.inTruck.visible, outTruck: l.outTruck.visible,
       carriers: [l.inTruck.frame.name, l.outTruck.frame.name], beacon: l.beacon.visible,
@@ -427,7 +427,7 @@ export class CenterScene extends Phaser.Scene {
     const mood = quiet ? "off" : state.weather === "sun" ? "up" : state.weather === "rain" ? "down" : "flat";
     for (const s of this.screens) s.setFrame(frame("desk_pc", mood));
     this.barrier?.setFrame(frame("barrier", quiet ? "down" : "up"));
-    for (const p of this.staff) p.setVisible(!quiet);
+    this.staff.forEach((p, k) => p.setFrame(frame("clerk", quiet ? "empty" : "abc"[k])));
     this.sign?.setFrame(state.site === "us" ? 1 : 0);
     this.noEntry?.setVisible(!!state.holiday);
     this.officeDim?.setFillStyle(0x0b1026, quiet ? (state.night ? 0.5 : 0.28) : 0);
@@ -476,11 +476,9 @@ export class CenterScene extends Phaser.Scene {
     g.fillStyle(0x4f4f4f).fillRect(0, 5 * T + 4, ox - 4 - 2 * T, 4);                          // 사무실 | 휴게실
     rt.draw(g); g.clear();
     const put = (c: number, r: number, x: number, y: number) => stamp(INDOOR, indoor(c, r), x * T, y * T);
-    // 관제실: 벽 큰 화면·책상 셋은 움직이는 것(지수 방향)이라 아래에서 따로 얹는다. 여기는 의자·화분만.
-    for (const x of [1.25, 3.5, 5.75]) put(1, 3, x, 3.9);    // 의자(등받이가 보이게)
+    // 관제실: 벽 큰 화면·책상 셋·요원 의자는 움직이는 것(지수 방향·퇴근)이라 아래에서 따로 얹는다. 여기는 화분만.
     put(16, 0, 6.6, 1.2); put(17, 0, 0.2, 1.2);               // 화분
-    put(0, 12, 0.5, 6.5); put(5, 12, 1.5, 6.5); put(6, 12, 2.5, 6.5); put(11, 15, 3.5, 6.5); put(11, 16, 3.5, 7.5);  // 휴게실 싱크·커피·냉장고
-    put(0, 0, 1, 8.5); put(1, 0, 2, 8.5); put(2, 2, 1, 9.25); put(3, 2, 2.5, 9.25);    // 휴게 탁자
+    stamp("breakroom", 0, 0, 5 * T + 8);                       // 휴게실(조리대·냉장고·탁자·자판기·정수기) — 직접 그린 한 장
     // 마당: 주차 칸 선·도로 가운데 점선·보도 턱
     g.fillStyle(0xdee2e9);
     for (let c = 0; c <= 4; c++) g.fillRect(c * T + 4, (ROW.yard + 1) * T, 1, 3 * T);
@@ -502,8 +500,8 @@ export class CenterScene extends Phaser.Scene {
       this.add.image(2 * T, 1.05 * T, "wallscreen", 3).setOrigin(0, 0).setDepth(2),
       ...[0.75, 3, 5.25].map((x) => this.add.image(x * T, 2.3 * T, "desk_pc", 3).setOrigin(0, 0).setDepth(2)),
     ];
-    // 관제 요원 — 의자에 앉아 화면을 본다(뒷모습). 장이 다 닫히면 퇴근.
-    this.staff = [1.25, 3.5, 5.75].map((x) => this.add.sprite(x * T + 8, 4.55 * T, "worker", frame("worker", "up0")).setOrigin(0.5, 1).setDepth(3).setVisible(false));
+    // 관제 요원 — 사무용 의자에 앉아 화면을 본다(뒷모습, 셔츠 차림). 장이 다 닫히면 퇴근해 빈 의자만.
+    this.staff = [1.25, 3.5, 5.75].map((x) => this.add.sprite(x * T + 8, 4.7 * T, "clerk", frame("clerk", "empty")).setOrigin(0.5, 1).setDepth(3));
     this.sign = this.add.image(1.5 * T, ROW.facade * T + 8, "sign", 0).setOrigin(0, 0).setDepth(5);
     this.noEntry = this.add.image(F.gate.x + 1.5 * T, ROW.road * T - 6, "noentry", 0).setOrigin(0.5, 1).setDepth(12).setVisible(false);
     this.officeDim = this.add.rectangle(0, T, F.office.w, (ROW.facade - 1) * T, 0x0b1026, 0).setOrigin(0, 0).setDepth(20);
@@ -542,7 +540,8 @@ export class CenterScene extends Phaser.Scene {
     const door = (p: { x: number; y: number }) => this.add.image(p.x, p.y, "dock", 0).setOrigin(0, 0).setDepth(6);
     const truck = (p: { x: number; y: number }, liv: string) =>
       this.add.image(p.x, p.y, "truck_v", frame("truck_v", liv)).setOrigin(0, 0).setDepth(7).setVisible(false);
-    const fork = this.add.sprite(box.x + 2 * T, (ROW.beltTop + 1) * T, "forklift_h", 0).setOrigin(0.5, 1).setDepth(11).setVisible(false);
+    // 지게차는 레인 오른쪽 통로(출고 벨트와 다음 레인 사이)를 세로로 오간다 — 벨트를 넘어 다니지 않게.
+    const fork = this.add.sprite(box.x + 5.5 * T, (ROW.beltTop + 2) * T, "forklift_v", 0).setOrigin(0.5, 1).setDepth(11).setVisible(false);
     return {
       box, rack, stock: [],
       inBelt: belt(box.inBelt.x), outBelt: belt(box.outBelt.x),
@@ -689,10 +688,12 @@ export class CenterScene extends Phaser.Scene {
       for (const w of l.walkers) this.step(w, dt);
       this.parcels(l, dt);
       if (l.forklift.visible) {
-        const span = 3 * T, x0 = l.box.x + 1.5 * T;
-        const p = (t * 0.12 + l.box.i * 0.37) % 2;
-        const f = p < 1 ? p : 2 - p;
-        l.forklift.setPosition(x0 + f * span, 7.6 * T).setFlipX(p >= 1).setFrame(p < 1 ? 1 : 0);
+        // 내려갈 때(포크가 앞) 짐을 들고 도크 쪽으로, 올라올 때는 빈 포크로 후진. 끝에서 잠깐 멈춘다.
+        const top = (ROW.beltTop + 2.2) * T, bottom = (ROW.facade - 0.3) * T;
+        const p = (t * 0.1 + l.box.i * 0.37) % 2;
+        const ease = (u: number) => Math.min(1, Math.max(0, (u - 0.1) / 0.8));
+        const f = p < 1 ? ease(p) : 1 - ease(p - 1);
+        l.forklift.setPosition(l.box.x + 5.5 * T, Math.round(top + f * (bottom - top))).setFrame(p < 1 ? 1 : 0);
       }
     }
     if (this.guard?.sprite.visible) this.step(this.guard, dt);

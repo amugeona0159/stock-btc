@@ -58,6 +58,23 @@
    "l"
   ]
  },
+ "breakroom": {
+  "frameWidth": 72,
+  "frameHeight": 72,
+  "frames": [
+   "room"
+  ]
+ },
+ "clerk": {
+  "frameWidth": 16,
+  "frameHeight": 20,
+  "frames": [
+   "a",
+   "b",
+   "c",
+   "empty"
+  ]
+ },
  "conveyor": {
   "frameWidth": 16,
   "frameHeight": 16,

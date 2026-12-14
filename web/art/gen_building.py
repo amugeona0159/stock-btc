@@ -11,19 +11,19 @@ HERE = Path(__file__).parent
 
 
 def floor(kind):
-    """창고 바닥(콘크리트). kind: plain · r/b/rb(줄눈 — 판 2×2칸마다 오른쪽·아래·둘 다) · line(노란 안전선)."""
+    """창고 바닥(매끈한 에폭시 콘크리트). 잡티는 칸마다 둘뿐 — 많으면 2배·3배에서 모래처럼 지저분해진다.
+    kind: plain · r/b/rb(줄눈 — 판 2×2칸마다 오른쪽·아래·둘 다) · line(노란 안전선)."""
     g = Grid(16, 16)
     g.rect(0, 0, 16, 16, "G")
-    for x, y in ((3, 4), (11, 2), (7, 11), (13, 13), (1, 9)):
+    spots = {"plain": ((4, 5), (11, 12)), "r": ((6, 9),), "b": ((10, 3),), "rb": ((3, 11),), "line": ((9, 6),)}[kind]
+    for x, y in spots:
         g.dot(x, y, "l")
-    for x, y in ((9, 6), (4, 14), (14, 8)):
-        g.dot(x, y, "g")
     if kind in ("b", "rb"):
         g.rect(0, 15, 16, 1, "g")
     if kind in ("r", "rb"):
         g.rect(15, 0, 1, 16, "g")
     if kind == "line":
-        g.rect(0, 0, 3, 16, "y"); g.rect(0, 0, 1, 16, "o")
+        g.rect(0, 0, 2, 16, "y"); g.rect(2, 0, 1, 16, "o")
     return g
 
 
@@ -75,15 +75,15 @@ def dock(open_):
 
 
 def conveyor(frame, vertical=True):
-    """컨베이어 16×16, 4프레임 — 롤러 줄이 한 칸씩 흐른다(세로는 아래로)."""
+    """컨베이어 16×16, 4프레임 — 롤러 줄이 한 칸씩 흐른다(세로는 아래로).
+    옆 레일은 빛(왼쪽 위)을 받는 쪽이 밝고 반대쪽이 어둡다. 오른쪽 바닥에 1px 그늘 — 바닥에서 떠 있게."""
     g = Grid(16, 16)
-    g.rect(2, 0, 2, 16, "g"); g.rect(12, 0, 2, 16, "g")   # 옆 틀
-    g.rect(2, 0, 1, 16, "G")
-    g.rect(4, 0, 8, 16, "K")
+    g.rect(2, 0, 2, 16, "G"); g.rect(2, 0, 1, 16, "l")       # 왼 레일(빛)
+    g.rect(12, 0, 2, 16, "g"); g.rect(13, 0, 1, 16, "d")     # 오른 레일(그늘)
+    g.rect(4, 0, 8, 16, "K")                                  # 벨트
     for y in range(frame, 16, 4):
-        g.rect(4, y, 8, 1, "d")
-    for y in (3, 11):
-        g.rect(1, y, 1, 3, "k"); g.rect(14, y, 1, 3, "k")  # 다리
+        g.rect(4, y, 8, 1, "d"); g.dot(4, y, "g")            # 롤러(왼 끝이 빛난다)
+    g.rect(14, 0, 1, 16, "g")                                 # 바닥 그늘
     if not vertical:
         t = Grid(16, 16)
         for y in range(16):
@@ -94,13 +94,17 @@ def conveyor(frame, vertical=True):
 
 
 def rack():
-    """팔레트 랙 48×44(3칸 폭·3단). 파란 기둥·주황 보. 상자는 화면이 단마다 얹는다(`crates`)."""
+    """팔레트 랙 48×44(3칸 폭·3단), 앞에서 조금 위로 본 모습. 상자는 화면이 단마다 얹는다(`crates`).
+    보는 위 밝게·아래 그늘로 두께를, 기둥 구멍 줄로 쇠 기둥임을, 발판과 바닥 그늘로 땅에 붙인다(뒤 가새는 상자 사이로 잡티처럼 보여 뺐다)."""
     g = Grid(48, 44)
-    for x in (0, 23, 46):
-        g.rect(x, 0, 2, 44, "u"); g.rect(x, 0, 1, 44, "U")
-    for y in (12, 26, 40):
-        g.rect(0, y, 48, 3, "o"); g.rect(0, y, 48, 1, "O")
-    g.rect(0, 42, 48, 2, "K")
+    g.rect(0, 41, 48, 3, "g"); g.rect(2, 43, 46, 1, "d")      # 바닥 그늘(오른쪽으로 조금 밀린다)
+    for y in (12, 26, 40):                                    # 보: 위 밝음 · 몸 · 아래 그늘
+        g.rect(0, y, 48, 1, "O"); g.rect(0, y + 1, 48, 1, "o"); g.rect(0, y + 2, 48, 1, "r")
+    for x in (0, 23, 46):                                     # 기둥: 왼쪽 밝음 · 오른쪽 그늘, 구멍 줄
+        g.rect(x, 0, 1, 42, "U"); g.rect(x + 1, 0, 1, 42, "u")
+        for y in range(3, 40, 4):
+            g.dot(x + 1, y, "n")
+        g.rect(x - 1 if x else 0, 41, 4 if x else 3, 2, "d")  # 발판
     return g
 
 
@@ -261,6 +265,66 @@ def pdoor(open_):
     return g
 
 
+def breakroom():
+    """휴게실 72×72(사무동 아래 칸, 외벽까지). 위 벽을 따라 조리대(싱크·커피머신·전자레인지)와 냉장고,
+    가운데 탁자와 의자 넷, 아래 구석에 자판기·정수기. 오른쪽(x 72~) 은 사장이 다니는 길이라 비운다."""
+    g = Grid(72, 72)
+    # 조리대 — 윗면(밝음) + 앞면(문짝)
+    g.rect(2, 2, 54, 9, "w"); g.rect(2, 2, 54, 1, "W")
+    g.rect(2, 11, 54, 6, "l"); g.rect(2, 16, 54, 1, "g")
+    for x in range(2, 56, 9):
+        g.rect(x, 11, 1, 6, "G"); g.dot(x + 4, 13, "g")
+    g.rect(2, 2, 1, 15, "G"); g.rect(55, 2, 1, 15, "G")
+    g.box(8, 3, 14, 7, "G", "g"); g.rect(9, 4, 12, 1, "d"); g.rect(14, 1, 2, 3, "d")   # 싱크·수도꼭지
+    g.box(27, 0, 9, 10, "d", "k"); g.rect(28, 1, 7, 1, "g"); g.dot(33, 3, "R")            # 커피머신
+    g.rect(30, 6, 3, 3, "W"); g.rect(30, 6, 3, 1, "b")                                    # 잔
+    g.box(40, 2, 13, 8, "g", "k"); g.box(41, 3, 7, 6, "K", "d"); g.rect(42, 4, 2, 1, "s")   # 전자레인지
+    g.dot(50, 4, "y"); g.dot(50, 6, "G")
+    # 냉장고(키가 커서 앞면이 길다)
+    g.box(58, 0, 13, 22, "w", "g"); g.rect(59, 1, 11, 4, "W"); g.rect(58, 9, 13, 1, "g")
+    g.rect(68, 6, 1, 2, "d"); g.rect(68, 11, 1, 4, "d"); g.rect(58, 22, 13, 1, "d")
+    # 탁자(위에서 본 판 + 앞 두께) · 의자 넷(위쪽 둘은 등받이, 아래쪽 둘은 앉는 판이 보인다)
+    for cx in (17, 33):
+        g.box(cx, 27, 9, 6, "u", "n"); g.rect(cx + 1, 28, 7, 1, "U")
+    g.rect(12, 32, 34, 12, "C"); g.rect(12, 32, 34, 1, "W"); g.rect(12, 44, 34, 3, "t")
+    g.rect(12, 32, 1, 15, "c"); g.rect(45, 32, 1, 15, "t")
+    g.box(20, 35, 6, 5, "W", "l"); g.rect(21, 36, 4, 1, "b")                               # 머그
+    g.rect(34, 36, 7, 4, "W"); g.rect(34, 39, 7, 1, "l")                                   # 신문
+    g.rect(14, 47, 2, 3, "k"); g.rect(42, 47, 2, 3, "k")
+    for cx in (17, 33):
+        g.box(cx, 50, 9, 5, "U", "n"); g.rect(cx, 55, 9, 2, "u"); g.rect(cx + 1, 57, 1, 2, "k"); g.rect(cx + 7, 57, 1, 2, "k")
+    # 자판기(빨강, 유리 안에 음료 줄) · 정수기
+    g.box(1, 48, 15, 23, "r", "k"); g.rect(2, 49, 13, 1, "R")
+    g.box(3, 51, 9, 11, "s", "k"); g.rect(4, 52, 1, 9, "S")
+    for y, c in ((53, "y"), (56, "E"), (59, "W")):
+        for x in range(5, 11, 2):
+            g.dot(x, y, c)
+    g.rect(12, 52, 2, 4, "k"); g.dot(12, 53, "y"); g.rect(3, 64, 9, 3, "K")
+    g.box(56, 52, 9, 7, "S", "s"); g.rect(57, 53, 3, 2, "W")                               # 물통
+    g.box(55, 58, 11, 13, "W", "l"); g.rect(58, 61, 2, 2, "u"); g.rect(61, 61, 2, 2, "r")  # 정수기 몸통·꼭지
+    return g
+
+
+def clerk(kind):
+    """관제 요원 16×20 — 사무용 의자에 앉은 뒷모습(화면 쪽을 본다). 의자 등받이가 허리 아래를 가린다.
+    kind: a(흰 셔츠·검은 머리) · b(하늘 셔츠·갈색 머리) · c(남색 조끼·검은 머리) · empty(빈 의자 — 퇴근)."""
+    g = Grid(16, 20)
+    if kind != "empty":
+        hair, shirt, lit = {"a": ("k", "w", "W"), "b": ("b", "U", "S"), "c": ("k", "n", "u")}[kind]
+        g.rect(6, 0, 4, 1, hair); g.rect(5, 1, 6, 4, hair); g.rect(6, 5, 4, 1, hair)
+        g.dot(6, 1, "d" if hair == "k" else "c")                                          # 머리 윤기
+        g.rect(7, 6, 2, 1, "F")                                                            # 목
+        g.rect(4, 7, 8, 1, shirt); g.rect(3, 8, 10, 4, shirt); g.rect(4, 7, 3, 1, lit); g.rect(3, 8, 1, 3, lit)   # 어깨·팔
+        if kind == "c":
+            g.rect(7, 7, 2, 1, "W")                                                        # 깃
+    # 의자: 등받이(둥근 모서리) · 기둥 · 다리 다섯 개 바퀴 — 등받이는 허리부터 가린다
+    g.rect(4, 11, 8, 1, "k"); g.rect(3, 12, 10, 4, "k"); g.rect(4, 12, 8, 3, "d"); g.rect(4, 12, 8, 1, "g")
+    g.rect(4, 16, 8, 1, "k")
+    g.rect(7, 17, 2, 1, "K")
+    g.rect(4, 18, 8, 1, "K"); g.dot(3, 19, "k"); g.dot(7, 19, "k"); g.dot(12, 19, "k")
+    return g
+
+
 if __name__ == "__main__":
     write("floor", (16, 16), [(k, floor(k)) for k in ("plain", "r", "b", "rb", "line")], "# 창고 바닥. gen_building.py 가 만든다.")
     write("wall", (16, 32), [(k, wall(k)) for k in ("plain", "panel", "sign")], "# 남쪽 외벽. gen_building.py 가 만든다.")
@@ -275,6 +339,8 @@ if __name__ == "__main__":
     write("wallscreen", (48, 20), [(m, wallscreen(m)) for m in ("up", "down", "flat", "off")], "# 벽 큰 화면. gen_building.py 가 만든다.")
     write("sign", (32, 16), [(k, sign(k)) for k in ("won", "usd")], "# 외벽 간판 ₩·$. gen_building.py 가 만든다.")
     write("noentry", (16, 24), [("sign", noentry())], "# 휴장일 정문 표지. gen_building.py 가 만든다.")
+    write("breakroom", (72, 72), [("room", breakroom())], "# 휴게실. gen_building.py 가 만든다.")
+    write("clerk", (16, 20), [(k, clerk(k)) for k in ("a", "b", "c", "empty")], "# 관제 요원(앉은 뒷모습). gen_building.py 가 만든다.")
     write("pdoor", (16, 32), [("shut", pdoor(False)), ("open", pdoor(True))], "# 사무동 출입문. gen_building.py 가 만든다.")
     write("booth", (32, 40), [("booth", booth())], "# 경비실. gen_building.py 가 만든다.")
     write("barrier", (48, 16), [("down", barrier(False)), ("up", barrier(True))], "# 정문 차단기. gen_building.py 가 만든다.")
