@@ -444,8 +444,17 @@ export default function PlantView() {
   return (
     <div className="plant">
       <header className="plant-top">
-        <h1>내 주식 공장</h1>
-        <p className="plant-status" title={statusText}>{statusText}</p>
+        <h1><i aria-hidden="true" />내 주식 공장</h1>
+        <p className="plant-status" title={statusText}>
+          {(["kr", "us"] as const).map((m) => {
+            const ph = phaseOf(m);
+            if (!ph) return null;
+            const lamp = ph.phase === "regular" ? "on" : ph.phase === "closed" || ph.phase === "holiday" ? "off" : "half";
+            return <span key={m} className="ps-chip" data-lamp={lamp}><i aria-hidden="true" />{MARKET_NAME[m]} <b>{PHASE_WORDS[ph.phase].split(" — ")[0]}</b></span>;
+          })}
+          {!phaseOf("kr") && !phaseOf("us") && <span className="ps-chip" data-lamp="off"><i aria-hidden="true" />장 운영 시간을 받는 중</span>}
+          {index && <span className="ps-chip ps-sky">창밖 <b>{outsideWords(index)}</b></span>}
+        </p>
         {pages > 1 && (
           <div className="plant-pages" role="tablist" aria-label="창고">
             {Array.from({ length: pages }, (_, k) => (

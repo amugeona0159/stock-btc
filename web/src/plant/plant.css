@@ -3,8 +3,21 @@
 .plant { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text);
   font: 14px/1.45 "Galmuri11", system-ui, "Malgun Gothic", sans-serif; }
 .plant-top { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 10px; min-width: 0; }
-.plant-top h1 { flex: none; margin: 0; font-size: 16px; font-weight: normal; color: #fff4c9; }
-.plant-status { flex: 1; margin: 0; color: var(--text-dim); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+/* 머리 줄(23단계) — 나무 이름판 + 장 상태 램프 칩. 램프 색은 라인 모터 램프와 같은 뜻(초록=정규장, 주황=시간외, 꺼짐=닫힘). */
+.plant-top { background: #262b44; box-shadow: inset 0 -2px 0 #181425, inset 0 -4px 0 #3a4466; }
+.plant-top h1 { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 10px 3px 7px; font-size: 15px; font-weight: normal; line-height: 1;
+  color: #fff4c9; background: #8c5a3c; border: 2px solid #3f2631; box-shadow: inset 0 2px 0 #c28569, inset 0 -2px 0 #6b3e2a; text-shadow: 0 1px 0 #3f2631; }
+.plant-top h1 i { width: 6px; height: 6px; background: #fdbe53; box-shadow: 0 0 0 2px #3f2631; }
+.plant-status { flex: 1; display: flex; flex-wrap: wrap; height: 21px; gap: 6px; row-gap: 8px; margin: 0; color: var(--text-dim); min-width: 0; white-space: nowrap; overflow: hidden; font-size: 12px; }
+.ps-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px 3px 6px; line-height: 1; color: #c0cbdc; background: #181425; border: 2px solid #3a4466; }
+.ps-chip b { font-weight: normal; color: #f4f4f4; }
+.ps-chip i { width: 6px; height: 6px; background: #5a6988; box-shadow: 0 0 0 1px #181425; }
+.ps-chip[data-lamp="on"] i { background: #57b57a; box-shadow: 0 0 0 1px #181425, 0 0 6px #57b57a; }
+.ps-chip[data-lamp="half"] i { background: #f7a23b; box-shadow: 0 0 0 1px #181425, 0 0 6px #f7a23b; }
+.ps-chip.ps-sky { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ps-chip.ps-sky b { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) { .ps-chip.ps-sky, .ps-chip b { display: none; } .plant-status { gap: 3px; } .ps-chip { padding: 4px 5px 3px 4px; gap: 3px; }
+  .plant-top h1 { padding: 4px 6px 3px 5px; } .plant-top h1 i { display: none; } }
 .plant-room { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; overflow: hidden; }
 /* 알림·지난번 본 뒤로·끊김 — 공장 위에 겹쳐 뜬다(밀어내면 공장이 한 화면을 넘는다). */
 .plant-float { position: absolute; z-index: 8; top: 6px; left: 50%; translate: -50% 0; width: min(860px, calc(100% - 16px));

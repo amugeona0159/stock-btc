@@ -16,6 +16,7 @@ import { BELT_H, BELT_W, FRAME, MACHINE, PILE, TRUNK_W, type LineBox, type Plan,
 export type Weather = "sun" | "cloud" | "rain" | null;
 export type Phase = "pre" | "open_auction" | "regular" | "close_auction" | "after" | "day" | "closed" | "holiday";
 const BASE_SPEED = 20, MAX_SPEED = 60;
+const SHADE = 0xda9256;   // 바닥 그림자 = 타일 줄눈색(palette a)
 export interface Tick { at: number; price?: number; size: 0 | 1 | 2; side: "up" | "down" | "flat" }
 export interface LineState {
   key: string;
@@ -467,6 +468,9 @@ export class PlantScene extends Phaser.Scene {
     }
     // 세로 벨트 고정 쇠(32px 마다, 벨트를 양쪽에서 잡는 띠) · 아래 벨트 받침다리(24px 마다)
     const rig = this.add.graphics().setDepth(2.5);
+    const floorShade = this.add.graphics().setDepth(-2).fillStyle(SHADE, 1);
+    for (const tx of P.trunks) floorShade.fillRect(tx + TRUNK_W, P.trunkTop + 2, 2, P.floorBelt - P.trunkTop);
+    floorShade.fillRect(P.beltX0 + 2, P.floorBelt + BELT_H, P.beltX1 - P.beltX0, 1);
     for (const tx of P.trunks) {
       for (let y = P.trunkTop + 12; y < P.floorBelt - 8; y += 32) {
         rig.fillStyle(0x3f2631, 1).fillRect(tx - 2, y, TRUNK_W + 4, 3);
@@ -517,6 +521,10 @@ export class PlantScene extends Phaser.Scene {
     }
     // 컨베이어 받침(2026-12-15 사용자 "레일 주변에 현실 장비를 달아 깔끔하게") — 다리 둘 + 발판, 가운데 아래 구동 모터.
     //   Kenney 철판 색 + 자두 외곽선. 뜻은 새로 만들지 않는다(모터 불 = 벨트가 도는지, 벨트와 같은 말).
+    // 바닥 그림자(23단계 "이쁘게") — 빛은 왼쪽 위, 그림자는 오른쪽·아래 2px. 색은 바닥 줄눈색(장식 아님, 바닥에 붙어 보이게).
+    const shade = this.add.graphics().setDepth(-2).fillStyle(SHADE, 1);
+    shade.fillRect(box.mx + 2, box.my + MACHINE.h, MACHINE.w, 2).fillRect(box.mx + MACHINE.w, box.my + 2, 2, MACHINE.h);
+    shade.fillRect(box.pile.x, box.pile.y + 2, 28, 2).fillRect(box.pile.x + 26, box.pile.y - 24, 2, 28);
     const kit = this.add.graphics().setDepth(2);
     const yb = box.by + BELT_H;                       // 벨트 밑면
     for (const lx of [box.bx + 5, box.bx + BELT_W - 9]) {
