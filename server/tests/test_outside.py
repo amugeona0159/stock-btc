@@ -131,3 +131,12 @@ def test_app_home_can_ask_for_indexes_by_name_and_unknown_names_are_dropped(monk
     assert set(r["indexes"]) == {"KOSPI", "KOSDAQ", "NASDAQ", "SP500"}
     assert r["indexes"]["KOSPI"]["weather"] == "sun" and r["indexes"]["SP500"]["weather"] == "rain"
     assert r["indexes"]["KOSDAQ"]["weather"] == "cloud"
+
+
+def test_index_rows_carry_level_and_recent_closes_for_the_board(monkeypatch):
+    providers = {"toss_kr": FakeProvider("kr"), "toss_us": FakeProvider("us", closes={"QQQ": [500, 505, 510]})}
+    r, _ = run(monkeypatch, providers, [("toss_us", "AAPL")], markets=["kr"],
+               indicators={"KOSPI": [2600, 2620, 2650.5]}, listings={"AAPL": "NASDAQ"})
+    k, q = r["indexes"]["KOSPI"], r["indexes"]["NASDAQ"]
+    assert k["last"] == 2650.5 and k["closes"] == [2600, 2620, 2650.5], "전광판은 지수 수준과 최근 종가를 그린다"
+    assert q["last"] == 510 and q["closes"][-1] == 510

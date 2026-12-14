@@ -47,7 +47,12 @@ export interface Plan {
   floorBelt: number;
   boards: Rect[];
   banner: Rect;
+  /** 전광판 화면 안쪽 — 장면이 지수 선을 그리는 칸(아래 8px 은 글자 띠). */
+  tv: Rect;
+  /** 벽시계(24×24, 중심 = x+11, y+11). */
   clock: { x: number; y: number };
+  /** 사장 책상 전화(10×7) — VI·경보 때 울린다. */
+  phone: { x: number; y: number };
   windows: Array<{ x: number; y: number }>;
   office: Rect;
   /** 사무실 바닥(타일)이 시작하는 y — 그 위는 크림 벽. */
@@ -85,9 +90,11 @@ export function planOf(n: number): Plan {
   const vault = { x: OFFICE_X, y: 180, w: W - FRAME - OFFICE_X, h: H - FRAME - 180 };
   return {
     W, H, lines, trunks, floorBelt: H - 20,
-    boards: [{ x: OFFICE_X + 3, y: 52, w: 84, h: 28 }, { x: OFFICE_X + 89, y: 52, w: 84, h: 28 }],
+    boards: [{ x: OFFICE_X + 3, y: 50, w: 84, h: 36 }, { x: OFFICE_X + 89, y: 50, w: 84, h: 36 }],
     banner: { x: 150, y: 4, w: 120, h: 36 },
-    clock: { x: 108, y: 16 },
+    tv: { x: 156, y: 8, w: 108, h: 12 },
+    clock: { x: 106, y: 11 },
+    phone: { x: OFFICE_X + 62 + 26, y: officeFloor + 14 - 6 },
     windows: [{ x: 24, y: 12 }, { x: 64, y: 12 }, { x: 302, y: 12 }, { x: 342, y: 12 }],
     office: { x: OFFICE_X, y: BAND, w: W - FRAME - OFFICE_X, h: 106 },
     officeFloor,

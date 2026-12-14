@@ -1,4 +1,4 @@
-/** 단면 공장(`#factory`, docs/FACTORY.md 21단계) 검사 P1~P21. 대응표는 docs/RESEARCH-PLANT.md 4장.
+/** 단면 공장(`#factory`, docs/FACTORY.md 21단계) 검사 P1~P27. 대응표는 docs/RESEARCH-PLANT.md 4장.
  *
  *  서버 응답(계좌·바닥·맥박·창밖·근무 단계)을 **가짜로 끼워** 장 단계·VI·상하한가·유의·배당을 하나씩 만들고
  *  장면이 그걸 맞게 그리는지 장면 상태(`window.__plant.snapshot()`)와 DOM 글자로 잰다. 실제 계좌는 부르지 않는다.
@@ -51,7 +51,11 @@ const pulseOf = (open) => ({ pulse: ITEMS.map(([provider, symbol]) => ({ provide
   flow: "even", alarm: false, nextOpen: NOW + 3600e3, events: [], minutes: [], rvol: open ? 1.8 : null, buyShare: null,
   change15: null, change60: null, estimate: true, error: null })) });
 const outside = { items: {}, defaults: { kr: "KOSPI", us: "NASDAQ" },
-  indexes: { KOSPI: { key: "KOSPI", name: "코스피", symbol: "KOSPI", change: 1.3, weather: "sun", day: "2026-12-14", isToday: true, open: true, source: "toss" } } };
+  indexes: {
+    KOSPI: { key: "KOSPI", name: "코스피", symbol: "KOSPI", change: 1.3, weather: "sun", day: "2026-12-14", isToday: true, open: true, source: "toss",
+      last: 2650.5, closes: [2580, 2600, 2590, 2610, 2620, 2616.5, 2650.5] },
+    KOSDAQ: { key: "KOSDAQ", name: "코스닥", symbol: "KOSDAQ", change: -0.4, weather: "cloud", day: "2026-12-14", isToday: true, open: true, source: "toss",
+      last: 850.2, closes: [860, 853.6, 850.2] } } };
 const allLanes = (fn = () => ({})) => ITEMS.map((it, i) => lane(it, fn(i)));
 
 const browser = await ({ firefox, webkit }[process.env.BROWSER] ?? chromium).launch();
@@ -106,7 +110,7 @@ async function tapWorld(page, x, y) {
     return [s.lines.length === ITEMS.length && cards.length === ITEMS.length && cards[0].includes("삼성전자") && cards[0].includes("₩303만")
       && cards[0].includes("30주") && cards[0].includes("+12.2%") && cards[0].includes("₩3,030,000") && cards[3].includes("$1,150.00"), `${s.lines.length}줄 · ${cards[0]}`];
   });
-  await check("P2", "칠판 = 국장·미장 총 수익률(통화 따로), 간판 = 토스 전체 수익률, 배당·실현 글판", async () => {
+  await check("P2", "칠판 = 국장·미장 총 수익률(통화 따로), 내 금고 = 토스 전체 수익률, 배당·실현 글판", async () => {
     const kr = await page.$eval('.plant-board[data-market="kr"]', (e) => e.textContent);
     const us = await page.$eval('.plant-board[data-market="us"]', (e) => e.textContent);
     const slate = await page.$eval(".plant-slate", (e) => e.textContent);
@@ -159,10 +163,26 @@ async function tapWorld(page, x, y) {
   const tags = await page.$$eval(".plant-tag", (els) => els.map((e) => e.textContent));
   await check("P20", "최근 30일 매매 = 명판 딱지(+3주 들임 · −1주 내보냄), 종목 배당 = 기계 옆 동전(₩2,500 → 3개)", async () =>
     [tags.some((t) => t.includes("+3주 들임")) && tags.some((t) => t.includes("−1주 내보냄")) && s.lines[0].coins === 3, `${tags.join(", ")} · 동전 ${s.lines[0].coins}`]);
+  // 범례는 「?」 를 눌러야 뜬다(평소엔 공장만). Esc 로 닫힌다.
+  const hidden = !(await page.$(".plant-key"));
+  await page.click(".plant-help");
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: shot("legend") });
   const key = await page.$eval(".plant-key", (e) => e.textContent).catch(() => "");
   const sprites = await page.$$eval(".plant-key .plant-sprite", (els) => els.length);
-  await check("P21", "그림 범례 — 그림 조각과 한 줄 뜻(더미·원금선·체결·경광등·테이프·창밖·칠판)", async () =>
-    [sprites >= 10 && ["원금선", "값이 오른 체결", "값이 내린 체결", "경광등", "테이프", "창밖", "칠판"].every((w) => key.includes(w)), `그림 ${sprites}개`]);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(200);
+  const closed = !(await page.$(".plant-key"));
+  await check("P21", "그림 범례 — 「?」 로 열고 Esc 로 닫는 창, 그림 조각과 한 줄 뜻(더미·원금선·체결·경광등·테이프·창밖·칠판·전광판·전화)", async () =>
+    [hidden && closed && sprites >= 12 && ["원금선", "값이 오른 체결", "값이 내린 체결", "경광등", "테이프", "창밖", "칠판", "전광판", "전화"].every((w) => key.includes(w)),
+      `처음 숨김 ${hidden} · 그림 ${sprites}개 · 닫힘 ${closed}`]);
+  // 전광판 = 지금 도는 시장(국장 정규장)의 지수 — 선은 장면이, 수준·등락은 글로. 칠판엔 오늘 변화까지.
+  const tv = await page.$eval(".plant-banner", (e) => e.textContent).catch(() => "");
+  const sTv = await snap();
+  const krBoard = await page.$eval('.plant-board[data-market="kr"]', (e) => e.textContent);
+  await check("P23", "전광판 = 국장 시간엔 코스피·코스닥(수준·등락·최근 선), 칠판에 오늘 변화", async () =>
+    [tv.includes("코스피") && tv.includes("2,650.5") && tv.includes("+1.30%") && tv.includes("코스닥") && tv.includes("장중") && sTv.tv === 7
+      && krBoard.includes("오늘") && krBoard.includes("+₩79,000"), `${tv} · 선 ${sTv.tv}점 · ${krBoard}`]);
   await ctx.close();
 }
 {
@@ -219,8 +239,8 @@ async function tapWorld(page, x, y) {
     : i === 2 ? { warnings: [{ code: "OVERHEATED", name: "단기과열" }] } : {}))) });
   await page.screenshot({ path: shot("alarms") });
   const s = await snap();
-  await check("P10", "VI: 경보등·경광등, 벨트 멈춤, 명판에 ! 표시", async () =>
-    [s.lines[0].machine === "alarm" && s.lines[0].beacon && !s.lines[0].moving && !!(await page.$('.plant-card[data-line="0"] .plant-flag')), JSON.stringify(s.lines[0])]);
+  await check("P10", "VI: 경보등·경광등, 벨트 멈춤, 명판에 ! 표시, 사장 책상 전화가 울린다", async () =>
+    [s.lines[0].machine === "alarm" && s.lines[0].beacon && !s.lines[0].moving && s.ringing && !!(await page.$('.plant-card[data-line="0"] .plant-flag')), `${JSON.stringify(s.lines[0])} 전화 ${s.ringing}`]);
   const full = await page.$$eval(".plant-full", (els) => els.map((e) => e.textContent));
   await check("P11", "상한가 근처: 벨트 끝 정체, 벨트가 서고 더미 위에 '만차'", async () => [s.lines[1].jam && !s.lines[1].moving && full.includes("만차"), `${JSON.stringify(s.lines[1])} ${full}`]);
   await check("P12", "유의사항: 발판에 노란 테이프(라인은 계속 돈다)", async () => [s.lines[2].tape && s.lines[2].moving, JSON.stringify(s.lines[2])]);
@@ -265,6 +285,59 @@ async function tapWorld(page, x, y) {
   const talk = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
   await page.screenshot({ path: shot("phone-talk") });
   await check("P15", "폰: 가로 넘침 0, 라인을 누르면 대화가 뜬다", async () => [over <= 0 && talk.includes("삼성전자"), `넘침 ${over}px`]);
+  await ctx.close();
+}
+
+// P24 — 종목이 8개를 넘으면 공장을 늘리지 않고 1창고·2창고로 나눈다
+{
+  const many = Array.from({ length: 11 }, (_, k) => item(["toss_kr", `9000${String(k).padStart(2, "0")}`, `종목${k + 1}`, "kr", "KRW", 10, 10000 + k * 100, 10000]));
+  const lanesMany = many.map((it) => lane([it.provider, it.symbol]));
+  const { ctx, page, snap } = await open({ account: accountOf({ items: many }), floor: floorOf("regular", lanesMany) });
+  const tabs = await page.$$eval(".plant-pages button", (els) => els.map((e) => e.textContent));
+  const first = (await snap()).lines.length;
+  await page.click(".plant-pages button:nth-child(2)");
+  await page.waitForTimeout(1500);
+  const second = (await snap()).lines.length;
+  const card = await page.$eval('.plant-card[data-line="0"]', (e) => e.textContent);
+  await page.screenshot({ path: shot("store2") });
+  await check("P24", "종목 9개 이상이면 1창고(8라인)·2창고(나머지) 탭 — 공장 크기는 그대로", async () =>
+    [tabs.length === 2 && tabs[0].includes("1창고") && first === 8 && second === 3 && card.includes("종목9"), `${tabs.join(" | ")} · ${first}→${second} · ${card}`]);
+  await ctx.close();
+}
+// P25·P26 — 장 단계가 바뀌면 시계 종 + 한 줄 알림 / 시계는 지금 시각(초침이 돈다)
+{
+  let phase = "regular";
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, timezoneId: "Asia/Seoul" });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => console.log("페이지 오류:", String(e.message).slice(0, 300)));
+  await page.route("**/api/**", (route) => {
+    const url = route.request().url();
+    const body = url.includes("/factory/account") ? accountOf() : url.includes("/factory/pulse") ? pulseOf(phase === "regular")
+      : url.includes("/factory/floor") ? floorOf(phase, allLanes(() => ({ phase, active: phase === "regular" })))
+      : url.includes("/factory/phase") ? { phases: floorOf(phase, []).phases } : url.includes("/factory/outside") ? outside : {};
+    return route.fulfill({ json: body });
+  });
+  await page.goto(BASE);
+  await page.waitForFunction(() => window.__plant?.snapshot?.().lines.length > 0, null, { timeout: 15000 });
+  await page.waitForTimeout(3500);
+  const quiet = await page.evaluate(() => window.__plant.snapshot().bells);
+  phase = "close_auction";
+  await page.waitForTimeout(4500);
+  const rang = await page.evaluate(() => window.__plant.snapshot().bells);
+  const notice = await page.$eval(".plant-notice", (e) => e.textContent).catch(() => "");
+  await check("P25", "장 단계가 바뀌면(정규장 → 종가 단일가) 시계 종이 울리고 한 줄 알림 — 처음 열 때는 안 울린다", async () =>
+    [quiet === 0 && rang >= 1 && notice.includes("국장 종가 단일가"), `처음 ${quiet} · 바뀐 뒤 ${rang} · ${notice}`]);
+  // 초침: 같은 화면을 1.2초 사이로 두 번 찍어 시계 칸이 바뀌는지
+  const P = await page.evaluate(() => window.__plant.planOf());
+  const clip = await page.evaluate(([x, y]) => {
+    const sc = window.__plant, cm = sc.cameras.main, r = sc.game.canvas.getBoundingClientRect();
+    return { x: r.left + (x - cm.worldView.x) * cm.zoom, y: r.top + (y - cm.worldView.y) * cm.zoom, width: 24 * cm.zoom, height: 24 * cm.zoom };
+  }, [P.clock.x, P.clock.y]);
+  await page.waitForTimeout(3200);     // 종이 멈출 때까지
+  const a = await page.screenshot({ clip });
+  await page.waitForTimeout(1200);
+  const b = await page.screenshot({ clip });
+  await check("P26", "벽시계는 지금 시각 — 초침이 돈다", async () => [!a.equals(b), a.equals(b) ? "안 바뀜" : "바뀜"]);
   await ctx.close();
 }
 

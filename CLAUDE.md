@@ -813,7 +813,9 @@
   - 「지난번 본 뒤로」는 보고만 — 축하·보상·재촉 없음(로빈후드 꽃가루가 규제받은 이유).
   - 그림은 `web/art/gen_plant.py`(직접 그린 팔레트 격자 — 참고 그림의 기법: 외곽선·그림자·타일·머리 큰 사람), 크기·깔끔하게 규칙은 `docs/WORLD.md`.
     **디자인 기준이 높다**(사용자: "지금 디자인은 너무 아니야, 훨씬 디벨롭") — 그림을 고치면 확대 캡처를 참고 그림과 나란히 놓고 본다.
-    라인 모자·띠 색은 이름표일 뿐이라 빨강·파랑을 쓰지 않는다(오름·내림과 헷갈린다). 캔버스에 한글 없음(명판·칠판 글은 DOM), 정수 배율만.
+    라인 모자·띠 색은 이름표일 뿐이라 빨강·파랑을 쓰지 않는다(오름·내림과 헷갈린다).
+  - **기믹도 현실과 이어진 것만**(사용자: "여러가지 기믹") — 장 단계 종·VI 전화·큰 체결 쿵·배당 동전·전광판 지수. 뜻 없는 움직임은 없는 뜻을 만든다.
+    종목이 8개를 넘으면 공장을 키우지 않고 1창고·2창고 탭(사용자 요청). 범례는 「?」 창. 캔버스에 한글 없음(명판·칠판 글은 DOM), 정수 배율만.
   - 움직임은 근무 단계(`sessions.phase`)와 실제 체결(`factory/floor.py`)이 정한다 — 장 밖은 체결이 난 라인만. 고치면 `npm run plantcheck`.
   - 차트 옆·앱 종목의 공장(`SoloFactory` → `plant/LineStage.tsx`)은 같은 `PlantScene` 의 첫 라인과 창 둘만 잘라 보인다 — 그림을 두 벌 두지 않는다.
     가진 게 없으면 `watch` 로 더미·원금선을 안 그린다(없는 손실을 그리지 않는다). 물류센터 코드(`world/`)는 지웠다 — 태그 `logistics-center`.
@@ -971,7 +973,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 669개
+.venv/Scripts/python -m pytest server/tests -q      # 670개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지
@@ -981,7 +983,7 @@ cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V13 (V9 는 옛 공장과 함께 은퇴)
 cd web; npm run appcheck   # 앱 화면 #app A1~A8 (아이폰 12)
-cd web; npm run plantcheck # 내 주식 공장 #factory P1~P22 (응답을 끼운다 — 라인=보유·칠판·배당·금고·근무 단계·VI·상하한가·유의·끊김·숨김·폰·더미·체결 들고남·한국식 색·딱지·범례·지난번 본 뒤로). 다른 엔진: BROWSER=firefox|webkit
+cd web; npm run plantcheck # 내 주식 공장 #factory P1~P27 (응답을 끼운다 — 라인=보유·칠판·배당·금고·근무 단계·VI(전화)·상하한가·유의·끊김·숨김·폰·더미·체결 들고남·한국식 색·딱지·「?」 범례·지난번 본 뒤로·전광판 지수·1창고/2창고·장 단계 종·실시간 시계). 다른 엔진: BROWSER=firefox|webkit
 ```
 
 `npm run shot` 은 실제로 질문을 던져 답이 뜰 때까지 기다린다. `chart-predict.png` 에서

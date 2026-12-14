@@ -1,6 +1,6 @@
 /** 그림 범례 — 공장의 그림 하나 = 현실의 무엇 하나(`docs/RESEARCH-PLANT.md` 4장 대응표를 그대로).
  *  문단 대신 **장면과 같은 그림 조각 + 한 줄 뜻**. 그림은 같은 스프라이트 시트를 잘라 쓴다 — 두 벌을 두지 않는다. */
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 import { ATLAS } from "./atlas.gen";
 
@@ -21,10 +21,19 @@ export function Sprite({ sheet, frame, scale = 3, title }: { sheet: Sheet; frame
 interface Row { pic: ReactNode; real: string; plant: string }
 const S = (sheet: Sheet, frame: string, scale = 3) => <Sprite sheet={sheet} frame={frame} scale={scale} />;
 
-export function Legend({ max }: { max: number }) {
+/** 「?」 를 누르면 뜨는 창. Esc·바깥 누르기·× 로 닫는다. 열리면 닫기 단추에 초점, 닫히면 「?」 로 돌아간다(화면이 다시 그린다). */
+export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    return () => { window.removeEventListener("keydown", key); back?.focus?.(); };
+  }, [onClose]);
   const groups: Array<{ title: string; rows: Row[] }> = [
     { title: "내 돈", rows: [
-      { pic: S("p_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국장 먼저, ${max}개까지)` },
+      { pic: S("p_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국장 먼저). 한 창고에 ${max}라인 — 넘으면 1창고·2창고 탭으로 나눈다` },
       { pic: <span className="lg-pile">{S("p_crate", "box")}{S("p_crate", "box")}<i className="lg-line" />{S("p_crate", "up")}</span>,
         real: "지금 가치", plant: "라인 끝 창고 더미의 높이 — 노란 원금선(6상자)까지가 산 값" },
       { pic: S("p_crate", "up"), real: "번 몫(산 값 위)", plant: "원금선 위 빨간 띠 상자 — 한 상자 = 산 값의 1/6" },
@@ -40,30 +49,41 @@ export function Legend({ max }: { max: number }) {
       { pic: S("beacon", "b1", 4), real: "VI 발동 · 15분 사이 큰 움직임", plant: "경광등 — VI면 벨트가 멈춘다(비상 정지)" },
       { pic: <i className="plant-full lg-inline">만차</i>, real: "상한가·하한가 근처", plant: "벨트 끝 정체 — 더 들어갈(나갈) 자리가 없다" },
       { pic: <span className="lg-tape" />, real: "투자경고·과열·정리매매", plant: "라인 아래 노란 안전 테이프" },
+      { pic: S("p_machine", "up", 2), real: "큰 체결 한 번", plant: "기계가 쿵 흔들리고 먼지가 인다 — 큰 상자가 나온다" },
       { pic: S("p_machine", "off", 2), real: "장 마감 · 장 밖에 체결이 없다", plant: "꺼진 기계, 모두 닫히면 소등 — 시가·종가 단일가엔 켜진 채 벨트만 멈춘다" },
       { pic: S("p_window", "glass", 2), real: "시장 지수(코스피·QQQ)", plant: "창밖 날씨 — +0.5% 넘게 오르면 맑음, −0.5% 넘게 내리면 비, 그 사이 흐림. 밤엔 밤하늘" },
     ] },
     { title: "사무실", rows: [
-      { pic: S("p_board", "board", 1), real: "시장별 총 수익률", plant: "칠판 둘(국장 ₩ · 미장 $, 더하지 않는다) · 가운데 간판 = 토스 전체" },
+      { pic: S("p_board", "board", 1), real: "시장별 총 수익률", plant: "칠판 둘(국장 ₩ · 미장 $, 더하지 않는다) — 수익률·손익·평가·오늘 변화·종목 수" },
+      { pic: <span className="lg-tv"><i /></span>, real: "지금 도는 시장의 지수", plant: "가운데 전광판 — 국장 시간엔 코스피·코스닥, 미장 시간엔 나스닥100·S&P 500(지수 ETF)의 최근 20일 선과 오늘 등락" },
+      { pic: S("p_clock", "face", 2), real: "장 단계가 바뀜(개장·단일가·마감)", plant: "벽시계(지금 시각, 초침까지) 종이 울리고 위에 한 줄 알림" },
+      { pic: S("p_phone", "phone", 4), real: "어느 라인이든 VI·경광등", plant: "사장 책상 전화가 따르릉 울린다(비상 연락)" },
+      { pic: S("p_coin", "coin", 4), real: "보는 사이 배당이 들어옴", plant: "동전이 배당 진열장으로 떨어진다 — 들어온 돈일 뿐, 축하는 없다" },
       { pic: S("p_gold", "bar", 4), real: "이달 배당 · 올해 실현수익", plant: "가운데 글판 둘과 배당 진열장 — 창고를 누르면 금고지기가 자세히" },
       { pic: S("p_cash", "stack", 4), real: "계좌 전체 가치(토스 전체 수익률)", plant: "내 금고 진열장의 지폐 묶음 — 노란 선(12묶음)까지가 산 값" },
     ] },
   ];
   return (
-    <section className="plant-key" aria-label="그림 읽는 법">
-      <h2>그림 읽는 법 <small>— 무엇이든 누르면 그 자리 사람이 실제 숫자로 말한다. 이 화면은 주문을 내지 않는다.</small></h2>
-      <div className="plant-key-groups">
-        {groups.map((g) => (
-          <div key={g.title} className="plant-key-group">
-            <h3>{g.title}</h3>
-            <ul>
-              {g.rows.map((r) => (
-                <li key={r.real}><span className="lg-pic">{r.pic}</span><span><b>{r.real}</b><span>{r.plant}</span></span></li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </section>
+    <div className="plant-modal" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <section className="plant-key" role="dialog" aria-modal="true" aria-labelledby="plant-key-title">
+        <header>
+          <h2 id="plant-key-title">그림 읽는 법</h2>
+          <p>공장의 그림 하나 = 현실의 무엇 하나. 무엇이든 누르면 그 자리 사람이 실제 숫자로 말한다. 이 화면은 주문을 내지 않는다.</p>
+          <button ref={closeRef} className="plant-key-close" onClick={onClose} aria-label="닫기">×</button>
+        </header>
+        <div className="plant-key-groups">
+          {groups.map((g) => (
+            <div key={g.title} className="plant-key-group" data-group={g.title}>
+              <h3>{g.title}</h3>
+              <ul>
+                {g.rows.map((r) => (
+                  <li key={r.real}><span className="lg-pic">{r.pic}</span><span><b>{r.real}</b><span>{r.plant}</span></span></li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }

@@ -266,13 +266,13 @@ def poster():
 
 
 def board():
-    """칠판 84×30 — 나무 틀 + 짙은 초록 판 + 분필 받침. 글은 DOM."""
-    g = Grid(84, 30)
-    g.box(0, 0, 84, 28, "t", "k")
+    """칠판 84×38 — 나무 틀 + 짙은 초록 판 + 분필 받침. 글은 DOM."""
+    g = Grid(84, 38)
+    g.box(0, 0, 84, 36, "t", "k")
     g.rect(1, 1, 82, 1, "c")
-    g.box(3, 3, 78, 22, "v", "k")
+    g.box(3, 3, 78, 30, "v", "k")
     g.rect(4, 4, 76, 1, "e")
-    g.rect(28, 27, 28, 3, "t"); g.rect(28, 29, 28, 1, "k"); g.rect(34, 27, 4, 1, "W")
+    g.rect(28, 35, 28, 3, "t"); g.rect(28, 37, 28, 1, "k"); g.rect(34, 35, 4, 1, "W")
     return g
 
 
@@ -384,48 +384,49 @@ def window(kind):
 
 
 def clock():
-    """벽시계 16×16 — 짙은 테, 흰 판, 눈금 넷. 바늘은 장면이 그린다(지금 시각)."""
-    return art([
-        ".....kkkkkk.....",
-        "...kkddddddkk...",
-        "..kdWWWWkWWWdk..",
-        ".kdWWWWWWWWWWdk.",
-        ".kdWWWWWWWWWWdk.",
-        "kdWWWWWWWWWWWWdk",
-        "kdWWWWWWWWWWWWdk",
-        "kdkWWWWWWWWWWkdk",
-        "kdWWWWWWWWWWWWdk",
-        "kdWWWWWWWWWWWWdk",
-        ".kdWWWWWWWWWWdk.",
-        ".kdWWWWWWWWWWdk.",
-        "..kdWWWWkWWWdk..",
-        "...kkddddddkk...",
-        ".....kkkkkk.....",
-        "......MMMM......",
-    ])
+    """벽시계 24×24 — 지름 23(가운데 한 칸이 중심 11,11), 먹색 테 + 회색 띠 + 흰 판, 눈금 열둘(3·6·9·12 는 길게),
+    아래에 그림자 한 줄. 바늘·초침은 장면이 지금 시각으로 그린다."""
+    import math
+    g = Grid(24, 24)
+    c = 11
+    for y in range(24):
+        for x in range(24):
+            r = math.hypot(x - c, y - c)
+            if r <= 11.4:
+                g.dot(x, y, "k" if r > 10.4 else "d" if r > 9.5 else "W")
+            elif math.hypot(x - c, y - c - 1) <= 11.4:
+                g.dot(x, y, "M")
+    for h in range(12):
+        a = h / 12 * 2 * math.pi
+        for rr in ((8.6,) if h % 3 else (6.8, 7.8, 8.8)):
+            g.dot(round(c + math.sin(a) * rr), round(c - math.cos(a) * rr), "d" if h % 3 else "k")
+    return g
 
 
 def banner():
-    """가운데 전광판 120×36 — 나무 틀, 짙은 화면, 옅은 격자, 캔들(한국식: 오름 빨강·내림 파랑). 글은 DOM."""
+    """가운데 전광판 120×36 — 나무 틀, 짙은 화면, 옅은 격자. 그림(지금 열린 시장 지수의 최근 일봉 종가 선)은 장면이, 글은 DOM 이."""
     g = Grid(120, 36)
     g.box(0, 0, 120, 34, "t", "k"); g.rect(1, 1, 118, 1, "c")
     g.box(3, 3, 114, 28, "n", "k")
-    for y in (9, 15, 21, 27):
+    for y in (9, 15, 21):
         for x in range(5, 115, 3):
             g.dot(x, y, "K")
-    import random
-    rnd = random.Random(21)
-    p = 22
-    for i in range(18):
-        x = 8 + i * 6
-        o = p; c = max(7, min(27, p + rnd.choice((-3, -2, -1, 1, 2, 3, 3))))
-        hi, lo = min(o, c) - rnd.randint(1, 2), max(o, c) + rnd.randint(1, 2)
-        col = "R" if c < o else "S"
-        g.rect(x + 1, max(5, hi), 1, min(29, lo) - max(5, hi) + 1, col)
-        g.rect(x, min(o, c), 3, max(1, abs(c - o)), col)
-        p = c
     g.rect(2, 34, 116, 2, "M")
     return g
+
+
+def phone():
+    """책상 전화 10×7 — 먹색 수화기, 회색 몸통. 울릴 때 장면이 흔든다."""
+    return art([
+        ".kkkkkkkk.",
+        "kddkkkkddk",
+        ".kk....kk.",
+        ".kggggggk.",
+        "kgglWlWggk",
+        "kggggggggk",
+        ".kkkkkkkk.",
+    ])
+
 
 
 def cabinet():
@@ -485,7 +486,7 @@ if __name__ == "__main__":
     write("p_monitor", (14, 11), [(k, monitor(k)) for k in ("up", "down", "flat", "off")], H)
     write("p_plant", (12, 16), [("pot", plant())], H)
     write("p_poster", (18, 22), [("chart", poster())], H)
-    write("p_board", (84, 30), [("board", board())], H)
+    write("p_board", (84, 38), [("board", board())], H)
     write("p_case", (64, 56), [(k, case(k)) for k in ("gold", "cash")], H)
     write("p_cash", (8, 5), [("stack", cash())], H)
     write("p_gold", (8, 5), [("bar", gold())], H)
@@ -494,8 +495,9 @@ if __name__ == "__main__":
     write("p_cart", (18, 14), [("cart", cart())], H)
     write("p_bin", (9, 11), [("bin", bin_())], H)
     write("p_window", (32, 22), [(k, window(k)) for k in ("frame", "glass")], H)
-    write("p_clock", (16, 16), [("face", clock())], H)
+    write("p_clock", (24, 24), [("face", clock())], H)
     write("p_banner", (120, 36), [("sign", banner())], H)
     write("p_cabinet", (14, 22), [("cab", cabinet())], H)
     write("p_cooler", (12, 24), [("cool", cooler())], H)
+    write("p_phone", (10, 7), [("phone", phone())], H)
     print("ok")

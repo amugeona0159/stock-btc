@@ -316,7 +316,7 @@
  },
  "p_board": {
   "frameWidth": 84,
-  "frameHeight": 30,
+  "frameHeight": 38,
   "frames": [
    "board"
   ]
@@ -358,8 +358,8 @@
   ]
  },
  "p_clock": {
-  "frameWidth": 16,
-  "frameHeight": 16,
+  "frameWidth": 24,
+  "frameHeight": 24,
   "frames": [
    "face"
   ]
@@ -444,6 +444,13 @@
    "down",
    "flat",
    "off"
+  ]
+ },
+ "p_phone": {
+  "frameWidth": 10,
+  "frameHeight": 7,
+  "frames": [
+   "phone"
   ]
  },
  "p_plant": {
