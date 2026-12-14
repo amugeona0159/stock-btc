@@ -10,6 +10,7 @@ import type { FactoryOutside, FactoryPulse, FactoryQuote, GameWallet } from "../
 import { closedWords, outsideWords, qtyWords, useVisible } from "../factory/FactoryApp";
 import { CenterScene, type Phase, type Tick, type WorldState } from "./CenterScene";
 import { LANE_W, T, type Floor } from "./layout";
+import { Board, type BoardView } from "./Board";
 import { Dock } from "./Dock";
 import "./world.css";
 
@@ -91,6 +92,8 @@ export default function WorldView() {
   const [floorView] = usePoll<FloorView>(() => (items.length
     ? factory.floor<FloorView>(items)
     : factory.phase<{ phases: FloorView["phases"] }>([site]).then((p) => ({ lanes: [], phases: p.phases }))), 3_000, [sig, site]);
+  // 사무동 게시판 — 투자자별 매매는 하루 한 번 확정·장중 잠정이 몇 분 단위라 1분이면 넉넉하다.
+  const [board] = usePoll<BoardView>(() => factory.board<BoardView>(site === "kr" ? items : [], site === "us"), 60_000, [sig, site]);
   const [outside] = usePoll<FactoryOutside>(() => factory.outside(items, [site]), 60_000, [sig, site]);
   // 산 게 없어도 장이 열렸는지는 안다 — 시장 대표 종목 하나의 맥박이 아니라 지역 기본 지수 줄의 `open` 을 쓴다.
   const index = outside ? outside.indexes[
@@ -122,18 +125,21 @@ export default function WorldView() {
   const [floor, setFloor] = useState<Floor | null>(null);
   const [cam, setCam] = useState({ x: 0, y: 0, zoom: 2 });
   useEffect(() => {
-    const el = host.current!;
+    // 마운트마다 새 그릇 — 개발 모드가 이펙트를 두 번 돌릴 때 앞 게임의 캔버스가 늦게 지워져 둘이 겹치지 않게.
+    const hostEl = host.current!;
+    const el = document.createElement("div");
+    hostEl.appendChild(el);
     const scene = new CenterScene();
     sceneRef.current = scene;
     (window as unknown as { __world?: CenterScene }).__world = scene;     // 검사(worldcheck)가 장면 상태를 읽는다
     const game = new Phaser.Game({
       type: Phaser.AUTO, parent: el, pixelArt: true, backgroundColor: "#15131b",
-      width: el.clientWidth || 360, height: 400, scene: [scene], banner: false,
+      width: hostEl.clientWidth || 360, height: 400, scene: [scene], banner: false,
       scale: { mode: Phaser.Scale.NONE },
     });
     const fit = () => {
       const F = scene.floorPlan();
-      const w = el.parentElement?.parentElement?.clientWidth || 360;   // 무대 바깥 폭(무대는 캔버스만큼 줄어든다)
+      const w = hostEl.parentElement?.parentElement?.clientWidth || 360;   // 무대 바깥 폭(무대는 캔버스만큼 줄어든다)
       // 정수 배율만(docs/WORLD.md). 넓은 화면은 센터 전체가 들어가는 가장 큰 배율, 폰은 2배로 키우고 끌어서 본다.
       const room = Math.round(window.innerHeight * 0.85);
       const zoom = w < 700 ? 2 : Math.max(1, Math.min(4, Math.floor(w / F.W), Math.floor(room / F.H)));
@@ -152,13 +158,13 @@ export default function WorldView() {
       }
     };
     const ro = new ResizeObserver(fit);
-    ro.observe(el);
+    ro.observe(hostEl);
     const onCam = () => { const cm = scene.cameras.main; setCam({ x: cm.worldView.x, y: cm.worldView.y, zoom: cm.zoom }); };
     game.events.once("ready", () => {
       scene.events.on("camera", onCam);
       scene.events.on("built", (F: Floor) => { setFloor(F); fit(); });
     });
-    return () => { ro.disconnect(); game.destroy(true); sceneRef.current = null; };
+    return () => { ro.disconnect(); game.destroy(true); el.remove(); sceneRef.current = null; };
   }, []);
   // 내 게임 체결 → 그 레인에 내 색 트럭(레인이 새로 생겼으면 장면이 다시 지어진 뒤에 보낸다).
   const truckRef = useRef<{ symbol: string; side: "buy" | "sell" } | null>(null);
@@ -227,6 +233,8 @@ export default function WorldView() {
           </div>
         )}
       </div>
+      <Board site={site} board={board}
+             names={Object.fromEntries(held.map((h) => [h.symbol, nameOf(h.symbol)?.name ?? h.name ?? h.symbol]))} />
       <Dock provider={provider} held={held} quotes={quotes?.quotes ?? []} wallet={wallet} onTraded={onTraded} onFocus={onFocus} />
       <p className="world-legend">
         상자 = 가진 수량(상자 하나 단위는 수량에 따라 1·10·100주) · 작업자 = 최근 15분 거래량 · 입고 트럭이 많으면 사는 쪽이, 출고 트럭이 많으면 파는 쪽이 급했다(추정)

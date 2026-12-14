@@ -804,6 +804,7 @@
   - **크기 규칙은 `docs/WORLD.md` 한 벌**(1칸 16px ≈ 1.5m, 트럭 ≫ 사람). 새 그림은 그 표에 맞춘다 — "택배차가 사람보다 작다" 가 이 단계를 시작하게 한 지적이다.
   - **그림은 CC0 이거나 직접 그린 것만**(Kenney + `web/art/*.txt` 팔레트 격자 → `scripts/build_sprites.py`). 유료 에셋·유료 생성기는 쓰지 않는다.
   - **움직임은 근무 단계(`sessions.phase`, 토스 장 운영 달력)가 정한다.** 장 밖 근무는 최근 체결이 난 레인만 — 목록을 손으로 적지 않는다.
+  - 차트 옆·앱 종목의 공장도 같은 장면의 레인 하나(`world/LaneStage.tsx`) — 그림을 두 벌 두지 않는다. 사무동 게시판(`factory/board.py`)은 숫자만, 점수·따라 사기 말 없음.
   - 사는/파는 쪽(체결 상자 방향·트럭)은 **추정**이다. 범례가 늘 밝힌다. 캔버스에 한글을 그리지 않고, 배율은 정수만. 고치면 `npm run worldcheck`.
 - **게임 체결은 실제 장부(`positions.json`)에 절대 섞지 않는다.** 파일이 따로다(`alerts/game.json`).
 - **게임 체결가는 서버가 시세로 정한다.** 화면이 값을 보내는 칸을 만들지 말 것.
@@ -968,7 +969,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 656개
+.venv/Scripts/python -m pytest server/tests -q      # 662개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지

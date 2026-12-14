@@ -280,3 +280,19 @@ def test_union_search_keeps_different_markets_apart():
          "items": [base.item("KRW-BTC", "비트코인")]},
     ]
     assert len(layer._fold(groups)) == 2
+
+
+def test_a_partial_catalog_is_used_but_retried_soon():
+    """시장 하나가 429 로 빠진 목록은 쓰되 12시간 묵히지 않는다 — 코스닥만 남아 삼성전자가 반나절 사라진 적이 있다."""
+    async def partial():
+        return base.Partial(_items(("A", "가")))
+
+    async def go():
+        catalog = base.SymbolCatalog()
+        items, stale = await catalog.get(partial)
+        return items, stale, catalog.fresh, catalog._at
+
+    import time
+    items, stale, fresh, at = asyncio.run(go())
+    assert [i["symbol"] for i in items] == ["A"] and not stale
+    assert time.time() - at > base.SymbolCatalog()._ttl - base.PARTIAL_RETRY - 1   # 1분 안에 다시 받는다

@@ -644,3 +644,30 @@ async def factory_floor(items: str = Query("", description="provider:symbol,… 
 
     lanes = await asyncio.gather(*[one(p, s) for p, s in pairs])
     return {"lanes": lanes, "phases": phases, "now": now_ms}
+
+
+@router.get("/board")
+async def factory_board(items: str = Query("", description="provider:symbol,… (국내 토스 종목만 투자자 줄이 붙는다)"),
+                        fx: bool = Query(False, description="달러/원 환율도")) -> dict:
+    """사무동 게시판 — 레인마다 외국인·기관·개인 순매수(확정일 + 오늘 잠정) · 달러/원(`factory/board.py`)."""
+    from ..factory import board
+
+    pairs = [tuple(part.split(":", 1)) for part in items.split(",") if ":" in part]
+    pairs = list(dict.fromkeys(pairs))[:MAX_ITEMS]
+
+    async def one(provider: str, symbol: str) -> dict:
+        row = {"provider": provider, "symbol": symbol}
+        if provider != "toss_kr":
+            return {**row, "error": "투자자별 매매는 국내 종목만 있다"}
+        try:
+            return {**row, **await board.flows(symbol)}
+        except Exception as exc:                                       # noqa: BLE001
+            return {**row, "error": str(exc)[:80] or type(exc).__name__}
+
+    out: dict = {"flows": list(await asyncio.gather(*[one(p, s) for p, s in pairs])), "fx": None}
+    if fx:
+        try:
+            out["fx"] = await board.fx()
+        except Exception as exc:                                       # noqa: BLE001
+            out["fxError"] = str(exc)[:80] or type(exc).__name__
+    return out

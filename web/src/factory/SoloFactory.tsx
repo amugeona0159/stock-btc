@@ -2,8 +2,9 @@
  *
  *  사용자가 원한 것: "어차피 차트 안 끄니까 그렇게 두고 방치형처럼, 무료함을 달랠 수 있게".
  *  그래서 **지금 차트가 보는 그 종목** 하나를 크게 돌리고, 차트로 들어오는 체결마다 무대가 반응한다(▲·▼).
- *  그림·문장 규칙은 투자 공장과 한 벌이다 — `scene.drawScene` · `pulse.py` · `liveWords` 를 그대로 쓴다. */
-import { useEffect, useRef, useState } from "react";
+ *  그림은 물류센터(20단계)의 레인 하나 — `world/LaneStage` 가 큰 센터와 같은 `CenterScene` 으로 그린다.
+ *  체결 반응: 토스 종목은 바닥 시세(`/floor` 실제 체결), 그 밖(코인 등)은 차트로 들어오는 값의 오르내림이 벨트 위 상자가 된다. */
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { factory, positions as ledger } from "../api";
 import type { FactoryOutside, FactoryPulse, FactoryQuote, FactoryReplay } from "../types";
@@ -11,7 +12,13 @@ import { closedWords, outsideWords, crateWords, liveWords, qtyWords, queueReplay
 import { Journal } from "./Journal";
 import { outsideOf } from "./map";
 import { Visits } from "./Visits";
-import { PLATE, SOLO, cell, drawScene, sceneTime, seedOf, type SceneState } from "./scene";
+import type { Phase, Tick, WorldState } from "../world/CenterScene";
+import { CROP, LaneStage } from "../world/LaneStage";
+
+const ZONE: Record<string, string> = { kr: "Asia/Seoul", us: "America/New_York" };
+const TOSS = ["toss_kr", "toss_us"];
+interface FloorLane { active?: boolean; phase?: Phase; auction?: boolean; ticks?: Tick[]; vi?: boolean; error?: string;
+  queues?: { inQueue: number; outQueue: number } | null; limit?: { near: "upper" | "lower" | null } | null; warnings?: unknown[] }
 
 const PULSE_MS = 30_000;
 const QUOTE_MS = 20_000;
@@ -19,9 +26,6 @@ const HOLD_MS = 60_000;
 /** 체결 반응은 1초에 이만큼까지 — 코인은 초당 수십 번 튄다. */
 const POP_GAP_MS = 250;
 
-/** "자리 비운 사이" 한 줄은 **닫을 때까지** 남는다 — 공장↔차트를 바꾸며 컴포넌트가 내려가도.
- *  (정산은 서버에서 이미 끝나서, 여기서 잃으면 다시 못 본다. 평가표 V5 가 잡았다.) */
-let pendingAway: string | null = null;
 /** 미니의 「▶」 → 큰 공장으로 가서 바로 다시 보기. 컴포넌트가 바뀌므로 모듈에 잠깐 들고 간다. */
 /** 다시 보기 속도 — 1배는 1분을 0.25초에(정규장 390분 ≈ 100초). */
 /** 알림 띠 — 확인한 알림(종목마다 마지막 시각)과, 새로 띄울 만큼 최근인지. */
@@ -32,12 +36,6 @@ const REPLAY_STEP_MS = 250;
 const SPEEDS = [1, 4, 16];
 /** 대량 체결: 직전 갱신 사이 거래량 증가가 평소 증가의 이 배수 이상. */
 const BIG_TRADE = 6;
-const awayListeners = new Set<(v: string | null) => void>();
-/** 응답이 컴포넌트가 내려간 **뒤에** 올 수도 있다 — 그때 떠 있는 쪽(공장↔미니)에 알린다. */
-function announceAway(v: string | null) {
-  pendingAway = v;
-  awayListeners.forEach((f) => f(v));
-}
 
 interface Props {
   provider: string;
@@ -60,7 +58,6 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
   const [pulse, setPulse] = useState<FactoryPulse | null>(null);
   const [quote, setQuote] = useState<FactoryQuote | null>(null);
   const [held, setHeld] = useState<{ shares: number; from: "실제 보유" | "게임" } | null>(null);
-  const [perks, setPerks] = useState<string[]>([]);   // 부품 상점에서 단 것 — 차트 옆 공장에도 그대로 보인다
   const item = { provider, symbol };
 
   // 맥박·시세·보유 — 탭이 안 보이면 묻지 않는다.
@@ -105,42 +102,22 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
       const game = w?.holdings.find((h) => h.provider === provider && h.symbol === symbol);
       setHeld(real ? { shares: real.sharesLeft >= 0 ? real.sharesLeft : real.shares, from: "실제 보유" }
         : game ? { shares: game.shares, from: "게임" } : null);
-      if (w) setPerks((w.perks ?? []).filter((x) => x.owned).map((x) => x.id));
     };
     pull();
     const id = window.setInterval(pull, HOLD_MS);
     return () => { alive = false; window.clearInterval(id); };
   }, [provider, symbol, visible]);
 
-  // 방치형 정산 — 차트만 켜 둔 날에도 내 공장(게임 지갑 라인들)은 일한다. 1분마다 센다(서버가 두 번 세지 않는다).
-  // 공장 화면을 안 열고 돌아온 날은 보고서 대신 한 줄로 알린다 — 여기서 센 시간은 공장 화면에서 다시 안 나온다.
-  const [parts, setParts] = useState<number | null>(null);
-  const [awayNote, setAwayNoteState] = useState<string | null>(pendingAway);
-  useEffect(() => {
-    awayListeners.add(setAwayNoteState);
-    setAwayNoteState(pendingAway);
-    return () => { awayListeners.delete(setAwayNoteState); };
-  }, []);
-  const setAwayNote = announceAway;
-  useEffect(() => {
-    if (!visible) return;
-    const run = () => factory.settle().then((r) => {
-      setParts(r.wallet.parts ?? null);
-      const span = Math.max(0, ...r.lines.map((l) => (l.to ?? 0) - (l.from ?? 0)));
-      // 30분 넘는 구간은 자리를 비웠다 왔을 때만 생긴다(열려 있으면 1분마다 센다) — "첫 응답" 으로 가르지 않는다.
-      // 개발 모드가 정산을 두 번 동시에 보내고 빈 응답이 먼저 오면, 첫 응답으로 가르는 식은 진짜를 버린다.
-      if (span >= 30 * 60_000 && r.gained >= 1) setAwayNote(`자리 비운 사이 내 공장이 ⚙ +${Math.floor(r.gained)} 만들었다`);
-    }).catch(() => undefined);
-    run();
-    const id = window.setInterval(run, 60_000);
-    return () => window.clearInterval(id);
-  }, [visible]);
+  // 방치형 부품(⚙)·자리 비운 사이 알림은 20단계에서 접었다(사용자: "일단 접고 새로") — 옛 공장 `#factory-old` 에만 남는다.
 
   // 체결 반응 — 값이 바뀔 때마다 ▲/▼ 하나. 숫자가 아니라 "뭔가 일어났다" 는 느낌만.
   const [pops, setPops] = useState<Array<{ id: number; up: boolean; x: number; big?: boolean }>>([]);
   const lastPop = useRef(0);
+  // 토스가 아닌 종목은 차트 값의 오르내림이 벨트 위 상자가 된다(오름 = 입고, 내림 = 출고 — 추정).
+  const [chartTicks, setChartTicks] = useState<Tick[]>([]);
   const addPop = (up: boolean, big = false) => {
     const now = Date.now();
+    setChartTicks((old) => [...old.slice(-29), { at: now, price: 0, size: big ? 2 : 1, side: up ? "up" : "down" }]);
     if (!big && now - lastPop.current < POP_GAP_MS) return;
     lastPop.current = now;
     const pop = { id: now + Math.random(), up, big, x: big ? 50 : 30 + Math.random() * 80 };
@@ -240,53 +217,57 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
   const market = quote?.market ?? null;
   const label = quote?.name ?? quote?.ticker ?? symbol;
   const outdoor = outsideOf(outside, [{ provider, symbol, value: 1 }], market);
-  const scene: SceneState = {
-    layout: SOLO,
-    lines: [{
-      seed: seedOf(`${provider}:${symbol}`), changePct, spark: quote?.spark ?? [], shares: held?.shares ?? 0,
-      alert: (changePct !== null && changePct <= -5) || (!frame && !!freshAlert),
-      live: frame ? { open: true, workers: frame.workers, flow: frame.flow, alarm: frame.alarm, change15: frame.change15 }
-        : pulse && !pulse.error ? { open: pulse.open, workers: pulse.workers, flow: pulse.flow, alarm: pulse.alarm,
-                                    change15: pulse.change15 } : undefined,
-    }],
-    grade: 1, decor: perks, cashRatio: {}, currencies: [], spare: false,
+  // 토스 종목은 물류센터 바닥 시세(실제 체결·호가 줄·상하한가·VI·유의) — 큰 센터와 같은 `/floor`.
+  const [floorLane, setFloorLane] = useState<FloorLane | null>(null);
+  useEffect(() => {
+    setFloorLane(null);
+    if (!visible || !TOSS.includes(provider)) return;
+    let alive = true;
+    const pull = () => factory.floor<{ lanes: FloorLane[] }>([item])
+      .then((r) => alive && setFloorLane(r.lanes[0] && !r.lanes[0].error ? r.lanes[0] : null)).catch(() => undefined);
+    pull();
+    const id = window.setInterval(pull, 3_000);
+    return () => { alive = false; window.clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [provider, symbol, visible]);
+  // 다시 보기 중에는 그 분의 오르내림이 상자가 된다.
+  const replayTicks = useMemo<Tick[]>(() => (frame && prevFrame && frame.price !== prevFrame.price
+    ? [{ at: frame.at, price: frame.price, size: (frame.rvol ?? 0) >= 4 ? 2 : 1, side: frame.price > prevFrame.price ? "up" : "down" }] : []),
+  [frame, prevFrame]);
+  const zone = ZONE[market ?? ""] ?? "Asia/Seoul";
+  const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: zone }).format(new Date()));
+  const f = frame ? null : floorLane;
+  const world: WorldState = {
     // 창밖은 이 종목이 아니라 시장 전체(15단계).
     weather: outdoor?.weather ?? null,
+    night: !frame && (hour < 7 || hour >= 18),
+    lanes: [{
+      key: `${provider}:${symbol}`, shares: held?.shares ?? 0,
+      open: frame ? true : f ? !!f.active : !!pulse?.open && !pulse.error,
+      phase: f?.phase, auction: !!f?.auction,
+      workers: frame ? frame.workers : pulse?.workers || (f?.active ? 2 : 0),
+      flow: frame ? frame.flow : pulse?.flow ?? "even",
+      alarm: frame ? frame.alarm : !!pulse?.alarm || (!!freshAlert && !frame),
+      ticks: frame ? replayTicks : f?.ticks?.length ? f.ticks : chartTicks,
+      queue: f?.queues ? { in: f.queues.inQueue, out: f.queues.outQueue } : null,
+      near: f?.limit?.near ?? null, vi: !!f?.vi, warned: !!f?.warnings?.length,
+    }],
   };
-  const sceneRef = useRef(scene);
-  sceneRef.current = scene;
 
-  // 정수 배율로만(픽셀이 안 번지게). 미니는 1배 고정, 큰 화면은 칸 폭에 맞춰 2~4배.
+  // 정수 배율로만(픽셀이 안 번지게). 미니는 1배 고정, 큰 화면은 칸 폭·창 높이에 맞춰 2~4배.
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(variant === "mini" ? 1 : 2);
   useEffect(() => {
     if (variant === "mini" || !box.current) return;
     const ro = new ResizeObserver(([e]) => {
-      const w = e.contentRect.width, h = e.contentRect.height - 140;
-      setScale(Math.max(1, Math.min(4, Math.floor(w / SOLO.W), Math.floor(Math.max(h, SOLO.H) / SOLO.H))));
+      const w = e.contentRect.width - 24;
+      setScale(Math.max(1, Math.min(3, Math.floor(w / CROP.w), Math.floor((window.innerHeight * 0.85) / CROP.h))));
     });
     ro.observe(box.current);
     return () => ro.disconnect();
   }, [variant]);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const ctx = canvas.current?.getContext("2d");
-    if (!ctx) return;
-    let raf = 0;
-    const start = performance.now();
-    const loop = (now: number) => {
-      drawScene(ctx, sceneRef.current, sceneTime((now - start) / 1000));
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  const c = cell(0, SOLO);
-  const pos = (dx: number, dy: number, w?: number, h?: number) => ({
-    left: `${((c.x + dx * c.k) / SOLO.W) * 100}%`, top: `${((c.y + dy * c.k) / SOLO.H) * 100}%`,
-    width: w ? `${((w * c.k) / SOLO.W) * 100}%` : undefined, height: h ? `${((h * c.k) / SOLO.H) * 100}%` : undefined,
-  });
+  /** 무대 위 글자 자리(잘라 본 칸의 비율). */
+  const pos = (x: number, y: number, w?: number) => ({ left: `${x}%`, top: `${y}%`, width: w ? `${w}%` : undefined });
   const qty = held ? qtyWords({ shares: held.shares, market }) : "보유 없음";
   const words = pulse ? liveWords(pulse) : ["1분봉을 받는 중…"];
   // 다시 보기 버튼 이름 — 무엇을 다시 트는지 미리 밝힌다.
@@ -304,7 +285,6 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
         <div className="solo-head" data-alarm={pulse?.alarm ? "true" : "false"} data-alert={freshAlert ? "true" : "false"}>
           <span className="name">{freshAlert && <span aria-hidden="true">🔔 </span>}{label}</span>
           <span className="dim">{summary}</span>
-          {parts !== null && <a className="parts" href="#factory" title="내 공장 부품 — 들고 있는 동안 라인이 만든다">⚙ {Math.floor(parts)}</a>}
           <button onClick={() => setFolded((v) => !v)} aria-expanded={!folded} title={folded ? "공장 펼치기" : "한 줄로 접기"}>
             {folded ? "▴" : "▾"}</button>
           {onBig && pulse && !pulse.open && (
@@ -320,16 +300,10 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
           <button onClick={ackAlert}>확인</button>
         </div>
       )}
-      {awayNote && (
-        <div className="solo-away" role="status">
-          {awayNote} · <a href="#factory">보러 가기</a>
-          <button onClick={() => setAwayNote(null)} aria-label="알림 닫기">×</button>
-        </div>
-      )}
-      <div className="stage" hidden={folded} data-burst={shaking ? "true" : "false"} data-scale={Math.min(scale, 4)} style={{ width: SOLO.W * scale, height: SOLO.H * scale }}>
-        <canvas ref={canvas} width={SOLO.W} height={SOLO.H} role="img"
-                aria-label={`${label} 공장 — ${qty}. ${words.join(" ")}${outdoor?.weather ? ` 창밖은 ${outsideWords(outdoor)}.` : ""}`} />
-        <div className="lab line" data-zoom={2} style={pos(PLATE.dx + 3, PLATE.dy, PLATE.w - 7, PLATE.h - 1)}>
+      <div className="stage" hidden={folded} data-burst={shaking ? "true" : "false"} data-scale={Math.min(scale, 4)}>
+        <LaneStage state={world} zoom={scale}
+                   label={`${label} 공장 — ${qty}. ${words.join(" ")}${outdoor?.weather ? ` 창밖은 ${outsideWords(outdoor)}.` : ""}`}>
+        <div className="lab line solo-plate" data-zoom={2} style={pos(2, 1, 96)}>
           <span className="head">
             <span className="name">{label}</span>
             {frame ? <span className="dim replay-clock">다시 보기 {clock(frame.at)}</span> : <span className="dim">오늘 <i className={changePct === null ? undefined : changePct >= 0 ? "up" : "down"}>
@@ -338,14 +312,15 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
           <span><b className="qty">{held ? qty : "구경 중"}</b>{held ? ` · ${held.from}` : " · 보유 없음"}</span>
         </div>
         {pulse && !pulse.open && !frame && (
-          <span className="lab shut" data-zoom={2} style={pos(8, 25, 128)}>
+          <span className="lab shut" data-zoom={2} style={pos(4, 40, 92)}>
             휴무 · {closedWords(pulse.nextOpen, pulse.holiday).replace("장이 닫혀 있다 · ", "")}
           </span>
         )}
         {pops.map((p) => (
-          <span key={p.id} className="pop" data-up={p.up} data-big={p.big ? "true" : "false"} style={pos(p.x, 22)}>
+          <span key={p.id} className="pop" data-up={p.up} data-big={p.big ? "true" : "false"} style={pos(30 + (p.x / 110) * 55, 30)}>
             {p.big ? "대량 체결!" : p.up ? "▲" : "▼"}</span>
         ))}
+        </LaneStage>
       </div>
       {variant === "full" && replay && frame && (
         <div className="replay-bar" role="group" aria-label="다시 보기">
@@ -373,7 +348,6 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
           {held && <p className="dim">{qty} ({held.from}) — {crateWords({ shares: held.shares, market })}</p>}
           {!held && <p className="dim">이 종목은 가지고 있지 않다 — 공장을 구경만 한다(창고가 비어 있다).</p>}
           <p className="dim">차트로 들어오는 체결마다 ▲·▼ 가 튄다. 사고파는 쪽은 1분봉으로 짐작한 값이다.</p>
-          {parts !== null && <p>내 공장 부품 <b>⚙ {Math.floor(parts)}</b> — 차트를 켜 둔 동안에도 게임 지갑 라인들이 만들고 있다.</p>}
           <a href="#factory">내 공장 전체 보기 →</a>
         </div>
       )}

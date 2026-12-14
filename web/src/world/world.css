@@ -47,3 +47,15 @@
 .world-trade button.buy { border-color: var(--up); } .world-trade button.sell { border-color: var(--down); }
 .world-trade button:disabled { opacity: 0.45; cursor: default; }
 .world-note { color: var(--warn); }
+/* 사무동 게시판 — 도크 위 한 칸. */
+.world-board { max-width: 720px; margin: 10px auto 0; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; box-sizing: border-box; }
+.world-board h3 { margin: 0 0 4px; font-size: 13px; font-weight: normal; color: var(--warn); }
+.world-board p { margin: 2px 0; } .world-board ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.world-board b { font-weight: normal; color: var(--text); } .world-board .dim { color: var(--text-dim); }
+.world-board .up { color: var(--up); } .world-board .down { color: var(--down); }
+@media (max-width: 760px) { .world-board { margin: 10px 12px 0; } }
+/* 레인 하나짜리 센터(차트 옆·앱 종목) — 글자는 캔버스 위 DOM. */
+.lane-stage { position: relative; }
+.lane-stage .lane-canvas canvas { display: block; image-rendering: pixelated; }
+.lane-stage .lab.solo-plate { position: absolute; background: rgba(21, 19, 27, 0.85); padding: 2px 6px; border-radius: 4px; box-sizing: border-box; }

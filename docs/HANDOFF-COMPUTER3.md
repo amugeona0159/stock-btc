@@ -10,7 +10,7 @@
 - **20단계(진행 중): `#factory` = 도트 세상 물류센터**(`web/src/world/`, `docs/FACTORY.md` 20단계, 크기 규칙 `docs/WORLD.md`).
   산 종목 = 레인, 체결 = 벨트 상자, 호가 = 도로 트럭, VI·상하한가·유의 = 정지·만차·테이프, 근무 단계 = 토스 달력, 도크(라인·사기) + 내 노란 트럭.
   옛 공장은 `#factory-old` 로 접어 둠(코드 남김), 옛 검사는 거기를 잰다.
-- 검사: 월드 14/14 · 게임 19·19·8 · 웹 8/8 · 살아있는 10/10 · 방치형 8/8 · 차트 옆 14/14 · 앱 8/8 · pytest 656.
+- 검사: 월드 17/17 · 게임 19·19·8 · 웹 8/8 · 살아있는 10/10 · 방치형 8/8 · 차트 옆 14/14 · 앱 8/8 · pytest 662.
 - 도구: claude-video(`watch`)·Graphify·Headroom(설치만, 안 켬) 설치됨. Ponytail 은 지움.
   Hyperframes·Taste·OmniRoute·ECC 는 설치가 권한에서 막혀 보류(`docs/RESEARCH-TOOLS.md`).
 
@@ -18,9 +18,9 @@
 
 0. **20단계 마무리**(계획 `~/.claude/plans/abundant-weaving-dream.md`):
    - (끝) 관제실·경비실·차단기·트럭 오가기·지나가는 차. 남은 그림 후보: 휴게실, 밤 조명(레인 불빛), 해외공장 간판($).
-   - 사무동 게시판: 투자자별 매매(`/investor-trading`, 저녁) · 환율(`/exchange-rate`, 해외공장).
-   - 차트 옆 `SoloFactory`·앱 종목 화면의 공장을 새 장면(레인 하나)으로 옮기고, 그 뒤 옛 그림 코드(`scene.ts`·`sprites.ts`·`map.ts`) 지우기(`crates` 는 남김).
-     옛 검사(gamecheck·livecheck·idlecheck·viewcheck 의 장면 항목)는 그때 은퇴시키고 `FACTORY-SCORECARD.md` 에 적는다.
+   - (끝) 사무동 게시판(투자자별 매매·환율) · 차트 옆·앱 공장 = 레인 하나짜리 물류센터(`world/LaneStage.tsx`).
+   - 옛 그림 코드(`scene.ts`·`sprites.ts`·`map.ts`)는 `#factory-old` 가 쓴다 — 지우려면 사용자에게 `#factory-old` 를 아예 없앨지 먼저 묻는다.
+   - 남은 후보: 휴게실 그림, 밤 레인 조명, 해외공장 $ 간판, 저녁에 투자자 트럭 색(외국인·기관·개인 운송사).
 
 1. **토스 기준을 먼저 완성한다**(사용자 2026-12-14: "지금 하는 걸 제대로 구현한 뒤에 다른 걸"). 토스 밖(일본 종목·도쿄·코인 날씨)은 보류.
    16단계(휴장일 = 토스 장 운영 정보)까지 끝. 다음 토스 쪽 후보는 `docs/FACTORY.md` 16단계 아래와 보고서 '남은 것'.

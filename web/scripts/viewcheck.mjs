@@ -110,11 +110,11 @@ try {
     return [seen > 0, `체결 반응 ${seen ? "있음" : "20초 동안 없음"}`];
   });
   await check("V5", async () => {
-    const note = page.locator(".solo-away");
-    const shown = await note.waitFor({ timeout: 40000 }).then(() => true, () => false);
-    const t = shown ? await note.innerText() : "";
-    const words = await page.locator(".solo-words").innerText();
-    return [shown && /⚙ \+\d/.test(t) && /⚙ \d/.test(words), shown ? t.replace("\n", " ").slice(0, 50) : "자리 비운 사이 알림 없음"];
+    // 방치형 부품(⚙)은 20단계에서 접었다 — 차트 옆 공장에 부품·자리 비운 사이 알림이 안 남아 있어야 한다(옛 공장 #factory-old 에만).
+    await page.waitForTimeout(3000);
+    const text = await page.locator(".solo-full").innerText();
+    const left = (text.match(/⚙|부품/g) ?? []).length + await page.locator(".solo-away").count();
+    return [left === 0, `부품·자리 비운 사이 흔적 ${left}`];
   });
   // V8 — 지난 장 다시 보기: 시계가 1분봉씩 앞으로 가고, 명판이 '다시 보기'로 바뀌고, '지금으로'로 돌아온다
   await check("V8", async () => {

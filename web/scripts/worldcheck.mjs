@@ -31,6 +31,16 @@ const outside = (weather) => ({ items: {}, defaults: { kr: "KOSPI", us: "NASDAQ"
 const quotes = { quotes: HELD.map(([symbol, name]) => ({ provider: "toss_kr", symbol, name, ticker: symbol, market: "kr",
   currency: "KRW", price: 101, prevClose: 100 })) };
 
+/** 사무동 게시판 — 토스 투자자별 매매·환율을 board.py 가 접은 모양 그대로. */
+const boardOf = (url) => ({
+  flows: (new URL(url).searchParams.get("items") || "").split(",").filter(Boolean).map((it) => {
+    const [provider, symbol] = it.split(":");
+    return { provider, symbol, day: { date: "2026-12-11", foreigner: -5813293, institution: -1188282, individual: 6696670 },
+             today: { date: "2026-12-14", at: "2026-12-14T13:01:00.000+09:00", foreigner: -3996046, institution: 394000 } };
+  }),
+  fx: url.includes("fx=true") ? { pair: "USD/KRW", rate: 1321, change: "down", at: "2026-12-14T13:00:51.000+09:00" } : null,
+});
+
 const browser = await chromium.launch();
 const rows = [];
 let dump = null;   // 흐름이 멈췄을 때 도크에 무엇이 떠 있었나
@@ -60,6 +70,7 @@ async function open({ floor, weather = "sun", hour = 10, open: isOpen = true, vi
     if (url.includes("/api/search")) return route.fulfill({ json: { groups: [{ provider: "toss_kr", items: [{ symbol: "035720", label: "카카오 035720" }] }] } });
     const body = url.includes("/factory/wallet") ? wallet : url.includes("/factory/pulse") ? pulse(isOpen)
       : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
+      : url.includes("/factory/board") ? boardOf(url)
       : url.includes("/factory/outside") ? outside(weather)
       : url.includes("/factory/quotes") ? { quotes: [...quotes.quotes, { provider: "toss_kr", symbol: "035720", name: "카카오", ticker: "035720", market: "kr", currency: "KRW", price: 101, prevClose: 100, marketOpen: true }].map((q) => ({ marketOpen: true, ...q })) }
       : {};
@@ -90,7 +101,15 @@ try {
     const s2 = await snap();
     await check("R15", "사무동 관제 화면 = 지수 방향(맑음 → 오름) · 정문 차단기 올림 · 아래 차로에 지나가는 트럭", async () => [
       s2.screen === 0 && s2.barrier === 1 && s2.passers >= 1 && s2.staff === 3, `관제 요원 ${s2.staff} · 화면 프레임 ${s2.screen} · 차단기 ${s2.barrier} · 지나가는 트럭 ${s2.passers}`]);
+    const flow = await page.textContent('.world-board [data-flow="005930"]').catch(() => "");
+    await check("R16", "사무동 게시판(국내) — 확정일과 오늘 잠정을 따로, 들여옴·실어 감", async () => [
+      /12\/11 확정: 외국인 581만주 실어 감 · 기관 119만주 실어 감 · 개인 670만주 들여옴/.test(flow) && /오늘 13:01 잠정/.test(flow), flow.trim()]);
     await page.screenshot({ path: shot("regular") });
+    await page.click('.world-sites button:has-text("해외공장")');
+    await page.waitForSelector(".world-board [data-fx]", { timeout: 15000 }).catch(() => {});
+    const fx = await page.textContent(".world-board [data-fx]").catch(() => "");
+    await check("R17", "사무동 게시판(해외) — 달러/원", async () => [/1,321원 ▼ 내렸다/.test(fx), fx.trim()]);
+    await page.click('.world-sites button:has-text("국내공장")');
     await ctx.close();
   }
   // ── 시가 단일가 ──

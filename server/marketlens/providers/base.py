@@ -156,6 +156,14 @@ class Provider(abc.ABC):
         return None
 
 
+class Partial(list):
+    """일부 시장만 받은 목록. 쓰기는 하되 **완성된 것처럼 12시간 묵히지 않는다** — 1분 뒤 다시 받는다.
+    (토스 코스피 적재가 429 로 빠진 채 코스닥 1,837건만 반나절 남아 '삼성전자' 가 검색에서 사라진 적이 있다.)"""
+
+
+PARTIAL_RETRY = 60.0
+
+
 class SymbolCatalog:
     """전체 종목 목록 캐시. 세 가지를 한다.
 
@@ -180,6 +188,8 @@ class SymbolCatalog:
     async def _run(self, build) -> list[dict]:
         found = await build()
         self._items, self._at = found, time.time()
+        if isinstance(found, Partial):
+            self._at -= max(0.0, self._ttl - PARTIAL_RETRY)       # 빠진 시장이 있으면 곧 다시
         return found
 
     async def get(self, build) -> tuple[list[dict], bool]:

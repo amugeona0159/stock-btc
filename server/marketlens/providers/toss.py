@@ -237,6 +237,19 @@ async def warnings(symbol: str) -> list[dict]:
     return body.get("result") or []
 
 
+# ── 사무동 게시판(`factory/board.py`) ──
+async def investor_trading(symbol: str) -> list[dict]:
+    """투자자별 매매(국내만, 최신 날짜부터). 오늘 줄은 장중 잠정이라 개인이 null 일 수 있다. 미국 종목은 400."""
+    body = await client.get(f"/api/v1/stocks/{symbol}/investor-trading", {})
+    return (body.get("result") or {}).get("records") or []
+
+
+async def exchange_rate(base: str = "USD", quote: str = "KRW") -> dict:
+    """환율 — {rate, midRate, rateChangeType(UP·DOWN·…), validFrom}. 두 통화를 다 줘야 한다(하나면 400)."""
+    body = await client.get("/api/v1/exchange-rate", {"baseCurrency": base, "quoteCurrency": quote})
+    return body.get("result") or {}
+
+
 async def stock_info(symbols: list[str]) -> dict[str, dict]:
     """종목 → {market, name}. 종목 기본 정보 API(`/api/v1/stocks`) 200건씩.
     market 은 상장 시장(KOSPI·KOSDAQ·NASDAQ·NYSE·AMEX…), name 은 토스가 쓰는 한글 이름 그대로."""
@@ -415,7 +428,8 @@ class TossProvider(Provider):
             # 보통주를 ETF·리츠 앞에 둔다. "삼성"을 치면 삼성전자보다
             # `RISE 삼성전자SK하이닉스채권혼합50` 같은 상품이 먼저 나온다.
             found.sort(key=lambda x: x["kind"] != "STOCK")
-            return base.prefer(found, self.info.default_symbols)
+            out = base.prefer(found, self.info.default_symbols)
+            return base.Partial(out) if failures else out
 
         items, _ = await self._catalog.get(build)
         return items

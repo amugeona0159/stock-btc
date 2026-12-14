@@ -292,6 +292,9 @@ export const factory = {
   floor: <T>(items: Array<{ provider: string; symbol: string }>) =>
     get<T>(`/api/factory/floor?items=${encodeURIComponent(items.map((i) => `${i.provider}:${i.symbol}`).join(","))}`),
   phase: <T>(markets: string[]) => get<T>(`/api/factory/phase?markets=${encodeURIComponent(markets.join(","))}`),
+  /** 사무동 게시판(`factory/board.py`) — 레인마다 투자자별 순매수(국내), 환율(`fx`). */
+  board: <T>(items: Array<{ provider: string; symbol: string }>, fx: boolean) =>
+    get<T>(`/api/factory/board?items=${encodeURIComponent(items.map((i) => `${i.provider}:${i.symbol}`).join(","))}&fx=${fx}`),
   /** 앱 화면(`#app`)의 일봉 선 — 차트 화면과 같은 캔들 API. */
   candles: (provider: string, symbol: string, timeframe: string, limit: number) =>
     get<{ candles: import("./types").Candle[] }>(
