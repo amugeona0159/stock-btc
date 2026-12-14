@@ -138,7 +138,7 @@ async def lane(symbol: str, phase: str, now_ms: int, book: bool = True) -> dict:
     return {
         "active": active,
         "auction": phase in ("open_auction", "close_auction"),
-        "ticks": ticks[-30:],
+        "ticks": ticks[-50:],          # 토스 체결 조회 최대 50 — 화면이 실제 박자대로 다시 푼다(23단계)
         "lastTrade": last["at"] if last else None,
         "queues": queues_of(book) if book is not None else None,
         "limit": None if limits is None else {

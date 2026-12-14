@@ -101,3 +101,8 @@ def test_market_board_movers_and_net_buys():
     assert news.net_buys_of(body) == {"at": "2026-12-15T10:00:00+09:00", "top": [{"symbol": "005930", "amount": 386487682000.0}]}
     assert news.net_buys_of(body, "individual") is None
     assert news.net_buys_of({}) is None
+
+
+def test_hot_list_for_ticker():
+    rows = [{"rank": 1, "symbol": "005930", "price": {"changeRate": "0.012"}}, {"rank": 2, "symbol": "000660", "price": {}}, {"rank": 3}]
+    assert news.hot_of(rows) == [{"symbol": "005930", "change": 0.012}, {"symbol": "000660", "change": None}]

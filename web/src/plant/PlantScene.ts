@@ -15,6 +15,7 @@ import { BELT_H, BELT_W, FRAME, MACHINE, PILE, TRUNK_W, type LineBox, type Plan,
 
 export type Weather = "sun" | "cloud" | "rain" | null;
 export type Phase = "pre" | "open_auction" | "regular" | "close_auction" | "after" | "day" | "closed" | "holiday";
+const BASE_SPEED = 20, MAX_SPEED = 60;
 export interface Tick { at: number; price?: number; size: 0 | 1 | 2; side: "up" | "down" | "flat" }
 export interface LineState {
   key: string;
@@ -116,6 +117,12 @@ interface LineObjs {
   state: LineState | null;
   filled: number;
   pending: Tick[];
+  /** 체결 시각 → 화면 시각 차(ms). 받은 체결을 실제 박자대로, 이만큼 늦춰 다시 푼다(23단계 "시장처럼 바쁘게"). */
+  lag: number | null;
+  /** 이 라인 벨트 속도(px/s) — 최근 체결이 잦을수록 빨라진다(20~60). 벨트 무늬·상자가 같이. */
+  speed: number;
+  /** 최근 10초 체결 수/초(체결 시각 기준). */
+  tps: number;
   seen: number;
   gap: number;
   idle: number;
@@ -138,7 +145,7 @@ export class PlantScene extends Phaser.Scene {
   private cash: Phaser.GameObjects.Image[] = [];
   private pallets: Phaser.GameObjects.Image[] = [];
   private cashFill?: Phaser.GameObjects.Graphics;
-  private staff: Array<{ who: Phaser.GameObjects.Image; screen: Phaser.GameObjects.Image | null }> = [];
+  private staff: Array<{ who: Phaser.GameObjects.Image; screen: Phaser.GameObjects.Image | null; y: number; beat: number }> = [];
   private fx?: Phaser.GameObjects.Graphics;
   private tvG?: Phaser.GameObjects.Graphics;
   private clockImg?: Phaser.GameObjects.Image;
@@ -275,6 +282,7 @@ export class PlantScene extends Phaser.Scene {
     for (const b of o.belts) {
       if (stopped && b.anims.isPlaying) b.anims.pause();
       else if (!stopped) { if (b.anims.isPaused) b.anims.resume(); else if (!b.anims.isPlaying) b.play("p-belt"); }
+      b.anims.timeScale = o.speed / BASE_SPEED;
     }
     o.beacon.setVisible(!!(l.vi || l.alarm));
     o.tape.setVisible(!!l.warned);
@@ -289,7 +297,9 @@ export class PlantScene extends Phaser.Scene {
     if (l.watch) o.slots.forEach((sl) => sl.setVisible(false));
     o.principal.setVisible(!l.watch);
     for (const t of l.ticks ?? []) if (t.at > o.seen) { o.pending.push(t); o.seen = t.at; }
-    if (o.pending.length > 12) o.pending.splice(0, o.pending.length - 12);
+    if (o.pending.length > 60) o.pending.splice(0, o.pending.length - 60);
+    const tk = l.ticks ?? [];
+    if (tk.length) { const newest = tk[tk.length - 1].at; o.tps = tk.filter((t) => t.at >= newest - 10_000).length / 10; }
     this.drawScreen(o, l);
   }
 
@@ -409,7 +419,7 @@ export class PlantScene extends Phaser.Scene {
       const who = img("p_seated", d.who, d.x + 17, d.y - 11, 2);
       const screen = d.who === "boss" ? null : img("p_monitor", "flat", d.x + 2, d.y - 10, 3);
       img("p_desk", "desk", d.x, d.y, 4);
-      this.staff.push({ who, screen });
+      this.staff.push({ who, screen, y: who.y, beat: Math.random() });
     }
     const DECOR = { p_plant: "pot", p_cabinet: "cab", p_cooler: "cool", p_bin: "bin" } as const;
     for (const d of P.decor) img(d.sheet, DECOR[d.sheet], d.x, d.y, 4);
@@ -546,7 +556,7 @@ export class PlantScene extends Phaser.Scene {
       const s = img("p_worker", `${hat}_idle`, home, box.wy - 13, 2).setVisible(false);
       return { s, hat, home, blink: 1 + Math.random() * 3, dx: 0 };
     });
-    return { box, machine, stripe, belts, motor, screen, beacon, tape, jam, slots, principal, coins, slipBuy, slipSell, sensor, flash, workers, state: null, filled: -1, pending: [], seen: 0, gap: 0, idle: 1 + Math.random() * 2 };
+    return { box, machine, stripe, belts, motor, screen, beacon, tape, jam, slots, principal, coins, slipBuy, slipSell, sensor, flash, workers, state: null, filled: -1, pending: [], lag: null, speed: BASE_SPEED, tps: 0, seen: 0, gap: 0, idle: 1 + Math.random() * 2 };
   }
 
   update(_: number, dms: number) {
@@ -561,15 +571,22 @@ export class PlantScene extends Phaser.Scene {
       if (any && !t.anims.isPlaying) t.play(key); else if (!any && t.anims.isPlaying) t.anims.stop();
     }
     for (const o of this.lines) this.tickLine(o, dt);
+    // 사무실 — 도는 라인이 있으면 직원이 자판을 두드린다(1px 까딱). 빠르기 = 전체 체결 속도(초당 건수), 사장은 가만히.
+    const tps = this.lines.reduce((n, o) => n + (o.state?.open && !o.state.auction ? o.tps : 0), 0);
+    for (const st of this.staff) {
+      if (!any || !st.screen) { st.who.y = st.y; continue; }
+      st.beat += dt * Math.min(6, 1.5 + tps * 0.5);
+      st.who.y = st.y + (Math.floor(st.beat * 2) % 2);
+    }
     // 상자: 들어오는 것(기계 → 벨트 → 더미), 나가는 것(더미 → 세로 벨트 → 아래 벨트 → 창고)
-    const speed = 20;
+    const speed = BASE_SPEED;
     this.parcels = this.parcels.filter((p) => {
       const o = this.lines[p.line];
       const s = o?.state;
       const stopped = !s || !s.open || s.auction || s.vi || s.near;
       if (p.leg === "belt") {
         if (stopped) return true;
-        p.x += speed * dt;
+        p.x += o.speed * dt;
         if (p.x >= o.box.pile.x - 7) { p.img.destroy(); this.moved.in++; if (!s?.watch) this.pulse(o, true); return false; }
       } else if (p.leg === "trunk") {
         p.y += speed * 1.4 * dt;
@@ -674,10 +691,20 @@ export class PlantScene extends Phaser.Scene {
     if (!s) return;
     const stopped = !s.open || s.auction || s.vi || s.near;
     o.gap -= dt;
+    // 벨트 속도 — 최근 체결이 잦으면 빨라진다(초당 1건마다 +10, 20~60). 확 바뀌지 않게 따라간다.
+    const target = stopped ? BASE_SPEED : Math.max(BASE_SPEED, Math.min(MAX_SPEED, BASE_SPEED + 10 * o.tps));
+    o.speed += (target - o.speed) * Math.min(1, dt * 2);
+    for (const b of o.belts) b.anims.timeScale = o.speed / BASE_SPEED;
     if (!stopped && o.gap <= 0) {
-      const t = o.pending.shift();
-      if (t) { this.spawn(o, t); o.gap = 0.7; }
-      else if (s.open && !(s.ticks?.length)) {
+      // 실제 박자 — 체결 시각 + lag 가 지금이 되면 낸다. 너무 밀리거나(8초) 너무 앞서면 박자를 다시 맞춘다.
+      const now = Date.now();
+      const head = o.pending[0];
+      if (head && (o.lag == null || now - (head.at + o.lag) > 8000 || head.at + o.lag - now > 8000)) o.lag = now - head.at + 500;
+      if (head && head.at + (o.lag ?? 0) <= now) {
+        o.pending.shift();
+        this.spawn(o, head);
+        o.gap = 9 / o.speed;            // 상자(8px)가 벨트 위에서 겹치지 않을 만큼
+      } else if (!head && s.open && !(s.ticks?.length)) {
         // 체결 자료가 없으면(묵힘·실패) 거래량으로 짐작해 띄엄띄엄 흘린다 — 방향 없는 상자.
         o.idle -= dt;
         if (o.idle <= 0) { this.spawn(o, { at: 0, size: 0, side: "flat" }); o.idle = 2.5 + Math.random() * 3 / Math.max(1, s.workers); }

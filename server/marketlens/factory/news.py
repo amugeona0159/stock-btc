@@ -46,6 +46,17 @@ def ranks_of(rows: list[dict]) -> dict[str, int]:
     return {str(r["symbol"]): int(r["rank"]) for r in rows if r.get("symbol") and isinstance(r.get("rank"), int)}
 
 
+def hot_of(rows: list[dict], n: int = 10) -> list[dict]:
+    """거래대금 실시간 순위 → 위 n 개 [{symbol, change}] — 전광판 시세 띠(23단계)가 흘려 보낸다."""
+    out = []
+    for r in rows:
+        if r.get("symbol"):
+            out.append({"symbol": str(r["symbol"]), "change": _f((r.get("price") or {}).get("changeRate"))})
+        if len(out) >= n:
+            break
+    return out
+
+
 def sectors_of(rows: list[dict], n: int = SECTORS) -> list[dict]:
     """업종 랭킹 → 위 n 개 [{name, change(소수 비율)}]."""
     out = []
@@ -130,6 +141,10 @@ async def market() -> dict:
                     side["at"] = side.get("at") or r.get("rankedAt")
         if side:
             movers[m] = side
+    hot = {}
+    for m, prov in (("kr", "toss_kr"), ("us", "toss_us")):
+        if got[f"rank_{m}"]:
+            hot[m] = await _named(hot_of(got[f"rank_{m}"]), prov)
     fb = net_buys_of(got["net_kr"]) if got["net_kr"] is not None else None
     if fb:
         fb["top"] = await _named(fb["top"], "toss_kr")
@@ -139,6 +154,7 @@ async def market() -> dict:
         "investors": {k: investors_of(got[f"inv_{k.lower()}"]) for k in ("KOSPI", "KOSDAQ") if got[f"inv_{k.lower()}"] is not None},
         "fx": got["fx"],
         "movers": movers,
+        "hot": hot,
         "foreign": fb,
     }
 

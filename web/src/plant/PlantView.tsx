@@ -57,6 +57,8 @@ interface MarketNews {
   fx: { pair: string; rate: number; change: "up" | "down" | "flat"; at: string | null } | null;
   /** 오늘 많이 오른·내린 종목(투자 유의 뺌, 장 전엔 비어 있다) · 외국인 순매수 위(국내). 23단계 게시판. */
   movers?: Partial<Record<Market, { up?: Mover[]; down?: Mover[]; at?: string | null }>>;
+  /** 실시간 거래대금 위 10 — 전광판 시세 띠가 흘린다(23단계). */
+  hot?: Partial<Record<Market, Array<{ symbol: string; name: string; change: number | null }>>>;
   foreign?: { at: string; top: Array<{ symbol: string; name: string; amount: number | null }> } | null;
 }
 type Mover = { symbol: string; name: string; change: number };
@@ -241,9 +243,6 @@ export default function PlantView() {
     return () => window.clearTimeout(id);
   }, [phaseSig]);
   const hour = new Date().getHours();
-  // 전광판은 6초마다 넘긴다 — 지수 → 오늘 오른 업종 → (국장) 코스피 투자자별 매매대금 / (미장) 달러 환율. 자료가 없는 쪽은 건너뛴다.
-  const [tvTick, setTvTick] = useState(0);
-  useEffect(() => { const id = window.setInterval(() => setTvTick((t) => t + 1), 6000); return () => window.clearInterval(id); }, []);
 
   const ordersOf = (sym: string) => (account?.orders ?? []).filter((o) => o.symbol === sym);
   const condsOf = (sym: string) => (account?.conditional ?? []).filter((c) => c.symbol === sym);
@@ -471,30 +470,29 @@ export default function PlantView() {
         {plan && (
           <div className="plant-labels" style={{ transform: `translate(${-cam.x * z}px, ${-cam.y * z}px)`, fontSize: 4.6 * z }}>
             {(() => {
+              // 전광판 — 윗줄은 지금 시장 대표 지수(선을 그린 것) + 장 단계, 아랫줄은 쉬지 않고 흐르는 시세 띠(23단계 "시장처럼 바쁘게"):
+              //   다른 지수 → 실시간 거래대금 위 10(▲▼ 한국식 색) → 오늘 오른 업종 → (국장) 코스피 투자자별 순매수 → 달러 환율. 자료가 없는 칸은 건너뛴다.
               const sec = news?.sectors?.[site] ?? [];
               const inv = site === "kr" ? news?.investors?.KOSPI : null;
-              const tvPages = ["index", ...(sec.length ? ["sectors"] : []), ...(inv ? ["investors"] : []), ...(site === "us" && news?.fx ? ["fx"] : [])];
-              const tp = tvPages[tvTick % tvPages.length];
+              const hot = news?.hot?.[site] ?? [];
               const tag = <small>{MARKET_NAME[site]} {PHASE_SHORT[phaseOf(site)?.phase ?? ""] ?? ""}</small>;
+              const pct = (r: number | null | undefined) => (r == null ? "—" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}%`);
+              const items: Array<{ k: string; head?: string; body: JSX.Element }> = [];
+              tvRows.slice(1).forEach((r) => items.push({ k: `ix-${r.key}`, body: <>{r.name} <b>{r.last != null ? r.last.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : "—"}</b> <i className={tone(r.change)}>{pct(r.change)}</i></> }));
+              hot.forEach((h, k) => items.push({ k: `hot-${h.symbol}`, head: k === 0 ? "거래대금 위" : undefined,
+                body: <>{k + 1}. {h.name} <i className={tone(h.change)}>{h.change == null ? "" : rate1(h.change)}</i></> }));
+              sec.slice(0, 3).forEach((x, k) => items.push({ k: `sec-${x.name}`, head: k === 0 ? "오른 업종" : undefined, body: <>{x.name} <i className={tone(x.change)}>{rate1(x.change)}</i></> }));
+              if (inv) items.push({ k: "inv", head: `코스피 ${inv.at && inv.date === new Date().toLocaleDateString("sv-SE") ? "오늘(잠정)" : inv.date?.slice(5).replace("-", "/")} 순매수`,
+                body: <>외국인 <i className={tone(inv.foreigner)}>{won(inv.foreigner)}</i> · 기관 <i className={tone(inv.institution)}>{won(inv.institution)}</i> · 개인 <i className={tone(inv.individual)}>{won(inv.individual)}</i></> });
+              if (news?.fx) items.push({ k: "fx", head: "달러 환율", body: <><b>{news.fx.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원</b> <i className={news.fx.change}>{news.fx.change === "up" ? "▲" : news.fx.change === "down" ? "▼" : "·"}</i></> });
+              const run = items.map((x) => <span key={x.k} className="pb-item">{x.head && <em>{x.head}</em>}{x.body}</span>);
+              const len = items.reduce((n, x) => n + (x.head?.length ?? 0) + 14, 0);
               return (
-                <div className="plant-banner" data-market={site} data-page={tp} title={tvMain?.proxy ? `미국 지수는 토스에 없어 지수 ETF(${tvRows.map((r) => r.proxy).join("·")})로 본다` : undefined}
+                <div className="plant-banner" data-market={site} title={tvMain?.proxy ? `미국 지수는 토스에 없어 지수 ETF(${tvRows.map((r) => r.proxy).join("·")})로 본다` : undefined}
                   style={at(plan.tv.x - 3, plan.tv.y + plan.tv.h + 1, plan.tv.w + 6, 13)}>
-                  {tp === "sectors" ? (<>
-                    <span data-main="true">오늘 오른 업종</span>
-                    <span>{sec.slice(0, 3).map((x) => <span key={x.name}>{x.name} <i className={tone(x.change)}>{rate1(x.change)}</i> </span>)}</span>
-                  </>) : tp === "investors" && inv ? (<>
-                    <span data-main="true">코스피 {inv.at && inv.date === new Date().toLocaleDateString("sv-SE") ? "오늘(잠정)" : inv.date?.slice(5).replace("-", "/")} 순매수</span>
-                    <span>외국인 <i className={tone(inv.foreigner)}>{won(inv.foreigner)}</i> · 기관 <i className={tone(inv.institution)}>{won(inv.institution)}</i> · 개인 <i className={tone(inv.individual)}>{won(inv.individual)}</i></span>
-                  </>) : tp === "fx" && news?.fx ? (<>
-                    <span data-main="true">달러 환율 <b>{news.fx.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원</b></span>
-                    <span><i className={news.fx.change}>{news.fx.change === "up" ? "▲ 올랐다" : news.fx.change === "down" ? "▼ 내렸다" : "그대로"}</i></span>
-                  </>) : tvRows.length ? tvRows.map((r, k) => (
-                    <span key={r.key} data-main={k === 0}>
-                      {r.name} <b>{r.last != null ? r.last.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : "—"}</b>{" "}
-                      <i className={tone(r.change)}>{r.change == null ? "—" : `${r.change > 0 ? "+" : r.change < 0 ? "−" : ""}${Math.abs(r.change).toFixed(2)}%`}</i>
-                    </span>)) : <span>지수를 받는 중</span>}
+                  <span data-main="true">{tvMain ? <>{tvMain.name} <b>{tvMain.last != null ? tvMain.last.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : "—"}</b> <i className={tone(tvMain.change)}>{pct(tvMain.change)}</i></> : "지수를 받는 중"}</span>
                   {tag}
-                  <em className="pb-dots" aria-hidden="true">{tvPages.map((x) => <i key={x} data-on={x === tp} />)}</em>
+                  <span className="pb-tape" aria-label="시세 띠">{items.length > 0 && <span className="pb-run" style={{ animationDuration: `${Math.max(12, len * 0.45)}s` }}>{run}{run.map((x) => <span key={`2-${x.key}`} className="pb-item" aria-hidden="true">{x.props.children}</span>)}</span>}</span>
                 </div>
               );
             })()}

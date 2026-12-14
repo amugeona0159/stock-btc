@@ -65,6 +65,7 @@ const NEWS = { ranks: { kr: { "005930": 3 }, us: {} },
   fx: { pair: "USD/KRW", rate: 1330.15, change: "down", at: null },
   // 23단계 오늘 시장 게시판 — 국장 급등·급락 + 외국인 순매수(미장은 비어 있다)
   movers: { kr: { at: "2026-12-14T10:15:00+09:00", up: [{ symbol: "290270", name: "휴네시온", change: 0.3 }], down: [{ symbol: "322510", name: "제이엘케이", change: -0.1494 }] } },
+  hot: { kr: [{ symbol: "005930", name: "삼성전자", change: 0.012 }, { symbol: "000660", name: "SK하이닉스", change: -0.005 }] },
   foreign: { at: "2026-12-14T10:15:00+09:00", top: [{ symbol: "000660", name: "SK하이닉스", amount: 242805869500 }] } };
 // 23단계 내 종목의 업종(`factory/sectors.py` 모양) — 삼성전자 = 반도체(오늘 +3.1%), 애플(ETF 아님)도 업종 있음, 나머지는 아직 없다.
 const SECTORS = { ready: true, sectors: { "005930": { name: "반도체", change: 0.031 }, AAPL: { name: "하드웨어", change: -0.004 } } };
@@ -360,11 +361,11 @@ async function tapWorld(page, x, y) {
     [cash.includes("₩123.5만") && cash.includes("$12.50") && office.includes("₩1,234,567") && office.includes("수수료율") && office.includes("0.015%")
       && office.includes("대기 주문 3건") && office.includes("1330.15") === false && office.includes("1,330.15"), `${cash} · ${office.slice(0, 260)}`]);
   await page.keyboard.press("Escape");
-  const pages = [];
-  for (let k = 0; k < 4; k++) { pages.push(await page.$eval(".plant-banner", (e) => `${e.dataset.page}:${e.textContent}`)); await page.waitForTimeout(6100); }
-  await check("P30", "전광판이 6초마다 넘긴다 — 지수 → 오늘 오른 업종 → 코스피 투자자별 순매수", async () =>
-    [pages.some((x) => x.startsWith("sectors") && x.includes("반도체")) && pages.some((x) => x.startsWith("investors") && x.includes("외국인") && x.includes("−1.20조")),
-      pages.join(" / ").slice(0, 300)]);
+  const tapeAt = () => page.$eval(".pb-run", (e) => [e.textContent, new DOMMatrix(getComputedStyle(e).transform).m41]);
+  const [tape, x0] = await tapeAt(); await page.waitForTimeout(1500); const [, x1] = await tapeAt();
+  await check("P30", "전광판 아랫줄 = 흐르는 시세 띠 — 다른 지수 → 거래대금 위(▲▼) → 오늘 오른 업종 → 코스피 투자자별 순매수 → 환율", async () =>
+    [tape.includes("코스닥") && tape.includes("거래대금 위") && tape.includes("삼성전자") && tape.includes("반도체") && tape.includes("−1.20조") && tape.includes("1,330.15원")
+      && x1 < x0, `흐름 ${Math.round(x0)}→${Math.round(x1)}px · ${tape.slice(0, 200)}`]);
   await page.mouse.click(5, 5);
   await tapWorld(page, P.lines[0].mx + 10, P.lines[0].my + 10);
   await page.waitForTimeout(800);
