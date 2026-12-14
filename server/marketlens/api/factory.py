@@ -671,3 +671,11 @@ async def factory_board(items: str = Query("", description="provider:symbol,… 
         except Exception as exc:                                       # noqa: BLE001
             out["fxError"] = str(exc)[:80] or type(exc).__name__
     return out
+
+
+@router.get("/account")
+async def factory_account() -> dict:
+    """내 실제 토스 계좌(읽기만) — 공장의 라인·명판·수익판·배당·금고(`factory/account.py`, 21단계). 계좌번호는 안 준다."""
+    from ..factory import account
+
+    return await account.view()

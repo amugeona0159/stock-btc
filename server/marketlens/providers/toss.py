@@ -154,7 +154,7 @@ class TossClient:
             self._write_cache(access, expires)
             return access
 
-    async def get(self, path: str, params: dict) -> dict:
+    async def get(self, path: str, params: dict, extra: dict | None = None) -> dict:
         """토스 REST 한 번. 401 과 429 는 **고장이 아니라 상태**라 물러섰다 다시 친다.
 
         401 이 왜 나는가: 토스는 새 토큰을 내주면 앞 토큰을 무효로 만든다. 서버가
@@ -163,7 +163,7 @@ class TossClient:
         서버를 다시 띄울 때까지 국내주식이 통째로 막힌다.**
         """
         for attempt in range(MAX_RETRIES + 1):
-            headers = {"Authorization": f"Bearer {await self.token()}"}
+            headers = {"Authorization": f"Bearer {await self.token()}", **(extra or {})}
             async with httpx.AsyncClient(timeout=20.0) as http:
                 try:
                     res = await http.get(f"{REST}{path}", params=params, headers=headers)
@@ -213,6 +213,33 @@ async def market_calendar(market: str, date: str) -> dict:
 
 
 # ── 물류센터 바닥(`factory/floor.py`)이 쓰는 시세 넷 — 해석은 그쪽. 전부 MARKET_DATA 한도 묶음이라 floor 가 묵혀 쓴다.
+# ── 내 계좌(읽기만) — 공장이 실제 보유·손익·배당을 그린다(docs/FACTORY.md 21단계). 주문 API 는 부르지 않는다. ──
+async def accounts() -> list[dict]:
+    """계좌 목록 [{accountNo, accountSeq, accountType}]. 계좌번호는 서버 밖으로 내보내지 않는다."""
+    body = await client.get("/api/v1/accounts", {})
+    res = body.get("result")
+    return res if isinstance(res, list) else (res or {}).get("accounts", [])
+
+
+async def holdings(seq: int) -> dict:
+    """보유 주식 요약 + 종목들(HoldingsOverview). 금액은 문자열, 통화별로 krw·usd 가 갈린다."""
+    body = await client.get("/api/v1/holdings", {}, {"X-Tossinvest-Account": str(seq)})
+    return body.get("result") or {}
+
+
+async def transactions(seq: int, types: str = "", frm: str | None = None, cursor: str | None = None) -> dict:
+    """거래내역 한 쪽(최대 100). {items, nextCursor, hasNext}. 미결제가 먼저, 그다음 결제 완료(최신부터)."""
+    params: dict = {"limit": 100}
+    if types:
+        params["transactionTypes"] = types
+    if frm:
+        params["from"] = frm
+    if cursor:
+        params["cursor"] = cursor
+    body = await client.get("/api/v1/transactions", params, {"X-Tossinvest-Account": str(seq)})
+    return body.get("result") or {}
+
+
 async def trades(symbol: str, count: int = 50) -> list[dict]:
     """당일 최근 체결(최신부터, 최대 50). {price, volume, timestamp}. 사는/파는 쪽 표시는 없다 — 추정은 floor 가 한다."""
     body = await client.get("/api/v1/trades", {"symbol": symbol, "count": count})
