@@ -1,8 +1,8 @@
+import "galmuri/dist/galmuri.css";   // 도트 글꼴 — 공장 화면들(물류센터·차트 옆 공장·앱)
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import App from "./App";
-import FactoryApp from "./factory/FactoryApp";
 import MarketApp from "./app/MarketApp";
 import WorldView from "./world/WorldView";
 import "./theme.css";
@@ -16,8 +16,7 @@ function Root() {
     return () => window.removeEventListener("hashchange", on);
   }, []);
   if (hash.startsWith("#app")) return <MarketApp />;
-  // 공장 = 도트 세상 물류센터(20단계). 옛 공장(지도·건물·타임머신)은 접어 두고 `#factory-old` 로만 연다.
-  if (hash.startsWith("#factory-old")) return <FactoryApp />;
+  // 공장 = 도트 세상 물류센터(20단계). 옛 공장(지도·건물·타임머신)은 지웠다 — git 태그 `old-factory`.
   if (hash.startsWith("#world") || hash.startsWith("#factory")) return <WorldView />;
   return <App />;
 }

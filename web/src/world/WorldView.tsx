@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { factory } from "../api";
 import type { FactoryOutside, FactoryPulse, FactoryQuote, GameWallet } from "../types";
-import { closedWords, outsideWords, qtyWords, useVisible } from "../factory/FactoryApp";
+import { closedWords, outsideWords, qtyWords, useVisible } from "../factory/words";
 import { CenterScene, type Phase, type Tick, type WorldState } from "./CenterScene";
 import { LANE_W, T, type Floor } from "./layout";
 import { Board, carriersOf, type BoardView } from "./Board";
@@ -49,19 +49,20 @@ function localHour(zone: string): number {
 const pct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
 
 /** 주기 요청 한 벌 — 안 보이면 멈춘다. */
-function usePoll<T>(fn: (() => Promise<T>) | null, ms: number, deps: unknown[]): [T | null, (v: T) => void] {
+function usePoll<T>(fn: (() => Promise<T>) | null, ms: number, deps: unknown[]): [T | null, (v: T) => void, boolean] {
   const visible = useVisible();
   const [v, setV] = useState<T | null>(null);
+  const [down, setDown] = useState(false);
   useEffect(() => {
     if (!visible || !fn) return;
     let alive = true;
-    const pull = () => fn().then((r) => alive && setV(r)).catch(() => undefined);
+    const pull = () => fn().then((r) => { if (alive) { setV(r); setDown(false); } }).catch(() => alive && setDown(true));
     pull();
     const id = window.setInterval(pull, ms);
     return () => { alive = false; window.clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, ...deps]);
-  return [v, setV];
+  return [v, setV, down];
 }
 
 /** 레인에 붙는 한 줄 — 비상 정지·만차·유의사항. 일어난 일만 적는다. */
@@ -81,7 +82,7 @@ export default function WorldView() {
   useEffect(() => { try { localStorage.setItem(SITE_KEY, site); } catch { /* 무시 */ } }, [site]);
   const provider = SITE[site].provider;
 
-  const [wallet, setWallet] = usePoll<GameWallet>(() => factory.wallet(), 20_000, []);
+  const [wallet, setWallet, down] = usePoll<GameWallet>(() => factory.wallet(), 20_000, []);
   const held = useMemo(() => (wallet?.holdings ?? [])
     .filter((h) => h.provider === provider && h.shares > 0).slice(0, MAX_LANES), [wallet, provider]);
   const items = useMemo(() => held.map((h) => ({ provider: h.provider, symbol: h.symbol })), [held]);
@@ -212,6 +213,8 @@ export default function WorldView() {
           {held.length === 0 && " · 가진 종목이 없어 레인이 비어 있다"}
         </p>
       </header>
+      {/* 서버 오류 글은 그대로 내지 않는다 — 끊겼다는 사실만 띠 하나로. 다시 이어지면 사라진다. */}
+      {down && <p className="offline world-offline" role="status">서버와 끊겼다 — 다시 잇는 중이다. 그림은 마지막으로 받은 그대로다.</p>}
       <div className="world-stage">
         <div ref={host} className="world-canvas" />
         {floor && (

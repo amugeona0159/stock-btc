@@ -9,11 +9,6 @@
     "preview": "vite preview",
     "shot": "node scripts/shot.mjs",
     "phone": "node scripts/phone.mjs",
-    "factory": "node scripts/factory.mjs",
-    "gamecheck": "node scripts/gamecheck.mjs",
-    "webcheck": "node scripts/webcheck.mjs",
-    "livecheck": "node scripts/livecheck.mjs",
-    "idlecheck": "node scripts/idlecheck.mjs",
     "viewcheck": "node scripts/viewcheck.mjs",
     "appcheck": "node scripts/appcheck.mjs",
     "worldcheck": "node scripts/worldcheck.mjs"

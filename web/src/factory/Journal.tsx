@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { factory } from "../api";
 import type { FactoryJournal, JournalPage, JournalWeek } from "../types";
-import { useVisible } from "./FactoryApp";
+import { useVisible } from "./words";
 
 /** 공장 일지 — 그날 공장이 한 일을 한 장으로. 다시 보기와 같은 프레임을 모은 것이라 같은 숫자를 말한다.
  *  일어난 일만 적는다(명령형 없음). 사고파는 쪽은 1분봉으로 짐작한 값이라 "(추정)". */

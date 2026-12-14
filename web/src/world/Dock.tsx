@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { api, factory } from "../api";
 import type { FactoryQuote, GameWallet } from "../types";
-import { closedWords, qtyWords } from "../factory/FactoryApp";
+import { closedWords, qtyWords } from "../factory/words";
 
 type Pair = { provider: string; symbol: string };
 type Held = GameWallet["holdings"][number];

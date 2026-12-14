@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, factory } from "../api";
 import { formatPrice, pricePrecision } from "../price";
 import type { Candle, FactoryOutside, FactoryQuote, GameWallet, OutsideIndex } from "../types";
-import { WEATHER_WORDS, closedWords, qtyWords, sessionOf, useVisible } from "../factory/FactoryApp";
+import { WEATHER_WORDS, closedWords, qtyWords, sessionOf, useVisible } from "../factory/words";
 import SoloFactory from "../factory/SoloFactory";
 import "./app.css";
 

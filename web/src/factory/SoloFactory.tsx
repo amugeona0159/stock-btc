@@ -8,10 +8,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { factory, positions as ledger } from "../api";
 import type { FactoryOutside, FactoryPulse, FactoryQuote, FactoryReplay } from "../types";
-import { closedWords, outsideWords, crateWords, liveWords, qtyWords, queueReplay, takeReplay, useVisible } from "./FactoryApp";
+import { closedWords, outsideOf, outsideWords, crateWords, liveWords, qtyWords, queueReplay, takeReplay, useVisible } from "./words";
 import { Journal } from "./Journal";
-import { outsideOf } from "./map";
 import { Visits } from "./Visits";
+import "./factory.css";
 import type { Phase, Tick, WorldState } from "../world/CenterScene";
 import { CROP, LaneStage } from "../world/LaneStage";
 
@@ -108,7 +108,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
     return () => { alive = false; window.clearInterval(id); };
   }, [provider, symbol, visible]);
 
-  // 방치형 부품(⚙)·자리 비운 사이 알림은 20단계에서 접었다(사용자: "일단 접고 새로") — 옛 공장 `#factory-old` 에만 남는다.
+  // 방치형 부품(⚙)·자리 비운 사이 알림은 20단계에서 접었다(사용자: "일단 접고 새로") — 옛 공장째 지웠다(git 태그 `old-factory`).
 
   // 체결 반응 — 값이 바뀔 때마다 ▲/▼ 하나. 숫자가 아니라 "뭔가 일어났다" 는 느낌만.
   const [pops, setPops] = useState<Array<{ id: number; up: boolean; x: number; big?: boolean }>>([]);

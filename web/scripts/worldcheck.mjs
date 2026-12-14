@@ -6,7 +6,7 @@
  *
  *      cd web; npm run worldcheck      # vite(5173) 가 떠 있어야 한다(서버는 없어도 된다 — 응답을 끼운다)
  */
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 
 const BASE = "http://localhost:5173/#factory";   // 공장 = 도트 세상(20단계)
 const SHOTS = new URL("../../screenshots/", import.meta.url);
@@ -41,7 +41,8 @@ const boardOf = (url) => ({
   fx: url.includes("fx=true") ? { pair: "USD/KRW", rate: 1321, change: "down", at: "2026-12-14T13:00:51.000+09:00" } : null,
 });
 
-const browser = await chromium.launch();
+// 다른 엔진에서도: BROWSER=firefox|webkit npm run worldcheck (옛 gamecheck 의 W1 을 이어받았다)
+const browser = await ({ firefox, webkit }[process.env.BROWSER] ?? chromium).launch();
 const rows = [];
 let dump = null;   // 흐름이 멈췄을 때 도크에 무엇이 떠 있었나
 const check = async (id, name, fn) => {
@@ -196,6 +197,21 @@ try {
     const hit = text.match(RAW);
     await check("R12", "폰 넘침 0 · 숨긴 동안 요청 0 · 날것 오류 글 없음", async () => [
       over <= 0 && counter.n === before && !hit, `넘침 ${over}px · 숨긴 동안 요청 ${counter.n - before} · ${hit ? hit[0] : "오류 글 없음"}`]);
+    await ctx.close();
+  }
+  // ── 서버가 끊기면: 띠 하나, 날것 오류 글 없음, 다시 이어지면 사라진다 ──
+  {
+    const { page, ctx } = await open({ floor: floorOf("regular", HELD.map(([s]) => lane(s))) });
+    await page.route("**/api/factory/wallet", (r) => r.abort("connectionrefused"));
+    await page.clock.runFor(21_000);
+    const band = await page.waitForSelector(".world-offline", { timeout: 15000 }).then(() => true, () => false);
+    const text = await page.textContent("body");
+    const hit = text.match(RAW);
+    await page.unroute("**/api/factory/wallet");
+    await page.clock.runFor(21_000);
+    const gone = await page.waitForSelector(".world-offline", { state: "detached", timeout: 15000 }).then(() => true, () => false);
+    await check("R20", "서버가 끊기면 띠 하나 · 날것 오류 글 없음 · 다시 이어지면 사라짐", async () => [
+      band && !hit && gone, `띠 ${band} · ${hit ? hit[0] : "오류 글 없음"} · 다시 이음 ${gone}`]);
     await ctx.close();
   }
   // ── 도크: 라인 고르기 → 사기 → 내 트럭 · 찾아서 새 종목 → 레인이 생긴다 ──

@@ -6,7 +6,7 @@
  *  - 글자는 캔버스에 쓰지 않는다 — 이름표는 화면 DOM(`WorldView`)이 `label` 좌표에 얹는다. */
 import Phaser from "phaser";
 
-import { crates } from "../factory/scene";
+import { crates } from "../factory/words";
 import { ATLAS } from "./atlas.gen";
 import { type Floor, type LaneBox, ROW, T, floorOf } from "./layout";
 

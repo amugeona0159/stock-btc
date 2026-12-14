@@ -462,7 +462,7 @@ web/src/factory/factory.css
 살짝 밖이 보일거고. 거기서 날씨가 보이면 된다 … 주식창에서 일어나는 모든 걸 쿠팡센터에 다 대입 … 국내공장 해외공장 …
 장 마감하면 마감해도 운영되는 건 움직이고 아닌 것들은 멈추고 … 택배 버스는 왜 사람보다 작고 … 도트세상을 하나 구현하는거야."
 돈은 쓰지 않는다("돈만 쓰지마") — 그림은 Kenney CC0 + 같은 팔레트로 직접, 엔진은 Phaser 3(MIT).
-옛 공장(지도·지역 건물·등급·꾸미기·방치형 부품·타임머신)은 **접어 두고** 코드는 남겼다(`#factory-old`). 일지·견학 도감·게임 지갑은 그대로.
+옛 공장(지도·지역 건물·등급·꾸미기·방치형 부품·타임머신)은 처음엔 접어 두었다가(`#factory-old`) **지웠다** — git 태그 `old-factory`. 일지·견학 도감·게임 지갑은 그대로.
 
 - **크기가 맞는 세상**(`docs/WORLD.md`): 1칸 16px ≈ 1.5m. 사람 1칸, 승용차 3칸, 탑차 88×40(세로 28×72), 지게차 32×24, 도크 문 32×32.
   트럭은 늘 사람보다 훨씬 크다. 정수 배율만, 캔버스에 한글을 그리지 않는다(이름표·문장은 DOM).
@@ -508,8 +508,8 @@ web/src/factory/factory.css
 - **차트 옆·앱 종목의 공장도 물류센터**(`world/LaneStage.tsx`): 같은 `CenterScene` 의 레인 하나를 잘라 보인다. 토스 종목은 `/floor`(실제 체결·VI·만차·유의),
   코인 등은 차트 값의 오르내림이 벨트 상자. 다시 보기는 그 분의 오르내림·작업자·쏠림. 움직임 줄이기면 초당 2장, 캔버스 렌더러(검사가 그림을 비교한다).
   방치형 부품(⚙)·자리 비운 사이 알림은 여기서도 접었다.
-- 옛 검사(gamecheck·livecheck·idlecheck·webcheck·factory)는 접어 둔 `#factory-old` 를 잰다. 옛 그림 코드(`scene.ts`·`sprites.ts`·`map.ts`)는
-  `#factory-old` 가 쓰므로 남겼다(사용자: 접고 코드는 남김). 지울 때는 `#factory-old` 와 그 검사들을 같이 은퇴시킨다.
+- 옛 공장 화면·그림 코드(`FactoryApp`·`scene.ts`·`sprites.ts`·`map.ts`)와 그 검사(gamecheck·livecheck·idlecheck·webcheck·factory)는 지웠다(git 태그 `old-factory`).
+  쓸 만한 검사는 worldcheck 로 옮겼다 — 숨김 중 요청 0(R12)·끊김 띠(R20)·다른 엔진(BROWSER=firefox|webkit). 차트 옆 공장의 V9(옛 보고서 → 그때 보기)는 은퇴.
 
 ## 지킬 것
 
@@ -538,14 +538,11 @@ web/src/factory/factory.css
 ## 검증
 
 ```
-cd web; npm run factory   # 폰 네 폭 + 데스크톱 × 지도·공장·타임머신·실제 — 넘침·오류·날씨와 % 가 같은 말인지
-cd web; npm run worldcheck # 20단계 물류센터 R1~R14(응답을 끼워 근무 단계·VI·만차·유의·도크 매수)
-cd web; npm run gamecheck # 접어 둔 옛 공장(#factory-old) 평가표(docs/FACTORY-SCORECARD.md) 19개를 실제로 눌러 가며 — 데스크톱·폰 둘 다 19/19 가 목표
+cd web; npm run worldcheck # 물류센터 R1~R20 — 응답을 끼워 근무 단계·VI·만차·유의·게시판·도크 매수·끊김·폰 넘침. BROWSER=firefox|webkit 도
+cd web; npm run viewcheck  # 차트 옆 공장(레인 하나) V1~V13
+cd web; npm run appcheck   # 앱 화면 A1~A8
 ```
-`gamecheck` 는 사고팔고 짓는다. 게임 지갑·타임머신 파일을 **백업했다가 끝나면 되돌린다**.
-화면을 고쳤으면 둘 다 돌리고, 눈으로 찾은 문제는 평가표에 항목으로 옮긴다.
-15단계부터 지도 날씨는 **시장 지수**, 명판 % 는 **내 종목**(`map.ts: moveOf`, 평가액 가중)이라 서로 달라도 맞다.
-`npm run factory` 는 날씨 말을 지수 변동(`data-index-change`)과 맞춰 본다.
+worldcheck 는 서버 없이 돈다(응답을 끼운다). viewcheck·appcheck 는 실제 서버로 사고팔고 지갑·견학 도감을 백업했다가 되돌린다.
 
 ```
 .venv/Scripts/python -m pytest server/tests/test_factory.py -q
@@ -604,6 +601,7 @@ cd web; npx tsc -b
 - 2026-12-14 18단계: 새 매수는 토스+코인, 도쿄 보류, 사기 검색이 접힌 토스 종목도 꺼냄. 테스트 645개.
 - 2026-12-14 18단계 이어서: 코인도 새 매수에서 뺌(크립토 섬 보류), 검사는 검사 모드로 코인. 테스트 646개, 화면 검사 전부 통과.
 - 2026-12-14 19단계: 앱 화면 `#app`(홈·찾기·종목 + 공장), 지수를 이름으로 받는 인자 하나. 테스트 647개, appcheck 8/8, viewcheck 14/14, webcheck 통과.
+- 2026-12-14 옛 공장 화면 삭제(태그 `old-factory`), 공용 말은 `factory/words.ts`, 물류센터에 끊김 띠. worldcheck 20/20(크롬·파이어폭스), viewcheck 13/13, appcheck 8/8.
 - 2026-12-14 20단계 이어서 2: 트럭 색 = 투자자(운송사), 밤 불빛·손전등·사무동 소등, 외벽 간판 ₩·$, 휴장일 정문 표지. worldcheck 19/19.
 - 2026-12-14 20단계 이어서: 사무동 게시판(투자자별 매매·환율), 차트 옆·앱 공장을 레인 하나짜리 물류센터로, 토스 종목 목록이 시장 하나 빠진 채 12시간 묵던 것 고침(`base.Partial`). 테스트 662개, worldcheck 17/17, viewcheck 14/14, appcheck 8/8.
 - 2026-12-14 20단계 다듬기: 관제실(벽 화면·책상 셋·요원)·경비실·차단기 그림 직접(gen_building), 도로 2차로(대기·지나감), 트럭 오가기. worldcheck 15/15.

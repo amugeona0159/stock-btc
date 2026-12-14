@@ -61,3 +61,4 @@
 .lane-stage .lab.solo-plate { position: absolute; background: rgba(21, 19, 27, 0.85); padding: 2px 6px; border-radius: 4px; box-sizing: border-box; }
 .world-board i { font-style: normal; } .world-board .c-foreigner { color: #5b8bd0; }
 .world-board .c-institution { color: #a6a9ae; } .world-board .c-individual { color: #e05c3c; }
+.world-offline { margin: 0 12px 8px; padding: 6px 10px; background: var(--warn); color: var(--bg); border-radius: 6px; }
