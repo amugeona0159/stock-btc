@@ -67,14 +67,14 @@ def test_api_fills_at_the_server_price_and_leaves_the_real_ledger_alone(monkeypa
     client = TestClient(app)
     # 화면이 값을 끼워 보내도 무시된다 — 모델에 그런 칸이 없다.
     res = client.post("/api/factory/trade", json={
-        "provider": "yahoo", "symbol": "AAPL", "side": "buy", "shares": 3, "price": 1})
+        "provider": "toss_us", "symbol": "AAPL", "side": "buy", "shares": 3, "price": 1})
     assert res.status_code == 200, res.text
     assert res.json()["trade"]["price"] == 100.0
-    assert game.load().find("yahoo", "AAPL").shares == 3
+    assert game.load().find("toss_us", "AAPL").shares == 3
     assert not positions.path().exists()
 
     res = client.post("/api/factory/trade", json={
-        "provider": "yahoo", "symbol": "AAPL", "side": "sell", "shares": 5})
+        "provider": "toss_us", "symbol": "AAPL", "side": "sell", "shares": 5})
     assert res.status_code == 400 and "가진 것보다" in res.json()["detail"]
 
 
@@ -234,7 +234,7 @@ def test_stocks_do_not_fill_while_the_market_is_closed(monkeypatch):
     client = TestClient(app)
     res = client.post("/api/factory/trade", json={"provider": "toss_kr", "symbol": "005930", "side": "buy", "shares": 1})
     assert res.status_code == 400 and "12/15 (화) 09:00 KST" in res.json()["detail"]
-    res = client.post("/api/factory/trade", json={"provider": "yahoo", "symbol": "AAPL", "side": "buy", "shares": 1})
+    res = client.post("/api/factory/trade", json={"provider": "toss_us", "symbol": "AAPL", "side": "buy", "shares": 1})
     assert res.status_code == 400 and "12/14 (월) 23:30 KST" in res.json()["detail"]
     res = client.post("/api/factory/trade", json={"provider": "upbit", "symbol": "KRW-BTC", "side": "buy", "shares": 0.001})
     assert res.status_code == 200
@@ -248,3 +248,20 @@ def test_weekends_are_closed_and_skip_to_monday():
     # 서머타임은 tz 가 처리한다 — 7월 뉴욕 09:30 은 KST 22:30
     assert next_open_ms("us", _ms("2026-07-14 20:00+09:00")) == _ms("2026-07-14 22:30+09:00")
 
+
+
+def test_new_buys_are_toss_or_coins_but_old_holdings_can_be_sold(monkeypatch):
+    """토스 기준: 야후·야후 일본으로는 새로 못 산다. 이미 들고 있던 건 팔 수 있다(돈이 묶이지 않게)."""
+    async def fake_prices(pairs):
+        return {pair: 100.0 for pair in pairs}
+    monkeypatch.setattr(factory_api.quotes, "last_prices", fake_prices)
+    monkeypatch.setattr(factory_api, "_now_ms", lambda: _ms("2026-12-14 10:00+09:00"))   # 도쿄·서울 장중
+    w = game.load()
+    game.trade(w, "yahoo_jp", "7203.T", "buy", 10, 3000)       # 예전에 산 것
+    game.save(w)
+    client = TestClient(app)
+    res = client.post("/api/factory/trade", json={"provider": "yahoo_jp", "symbol": "6758.T", "side": "buy", "shares": 1})
+    assert res.status_code == 400 and "토스 종목과 코인" in res.json()["detail"]
+    res = client.post("/api/factory/trade", json={"provider": "yahoo_jp", "symbol": "7203.T", "side": "sell", "shares": 10})
+    assert res.status_code == 200, res.text
+    assert client.get("/api/factory/wallet").json()["tradable"] == ["toss_kr", "toss_us", "upbit"]

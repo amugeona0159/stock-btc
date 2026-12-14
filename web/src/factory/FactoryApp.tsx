@@ -629,15 +629,15 @@ export default function FactoryApp() {
               <button key={r.id} className="lab line region" disabled={!r.market}
                       style={at(L, spot.label[0], spot.label[1], 112, 24)}
                       onClick={() => { setRegion(r.id); setView("factory"); }}
-                      title={r.market ? `${r.name} 공장으로` : "아직 데이터가 없는 지역"}>
+                      title={r.market ? `${r.name} 공장으로` : r.paused ? "보류 — 토스 기준을 먼저 완성한 뒤 연다" : "아직 데이터가 없는 지역"}>
                 <span className="head">
                   <span className="name">{r.name}</span>
                   <span className="dim" data-index-change={idx?.change ?? undefined}
                         title={idx ? `창밖 = ${outsideWords(idx)} · 토스 기준` : r.market ? "토스에 이 시장 지수가 없어 날씨를 안 그린다" : undefined}>
-                    {r.market ? (idx?.weather ? `${idx.name} ${WEATHER_WORDS[idx.weather]}` : m.count ? "" : "빈 땅") : "준비 중"}</span>
+                    {r.market ? (idx?.weather ? `${idx.name} ${WEATHER_WORDS[idx.weather]}` : m.count ? "" : "빈 땅") : r.paused ? "보류" : "준비 중"}</span>
                 </span>
                 <span>
-                  {r.market ? (m.count ? `${r.building} ${m.count}라인 ` : "아직 산 게 없다") : "데이터가 생기면 열린다"}
+                  {r.market ? (m.count ? `${r.building} ${m.count}라인 ` : "아직 산 게 없다") : r.paused ? "토스 기준을 먼저 완성한 뒤 연다" : "데이터가 생기면 열린다"}
                   {avg !== null && <i className={tone(avg)}>{today} {pct(avg)}</i>}
                 </span>
               </button>
@@ -1021,11 +1021,19 @@ function GamePanel({ wallet, lines, onWallet, onReset, tm = false, tab, selected
     if (q.trim().length < 1) { setFound([]); return; }
     const id = window.setTimeout(() => {
       api.search(q.trim()).then((r) => {
-        const rows = r.groups
-          .filter((g) => wallet.tradable.includes(g.provider))
-          .flatMap((g) => g.items.slice(0, 4).map((it) => ({
-            provider: g.provider, symbol: it.symbol, label: `${it.label} · ${g.name}`,
-          })));
+        // 통합 검색은 같은 시장의 같은 심볼을 한 줄로 접는다 — "AAPL" 이면 토스 미국 종목이 야후 줄의 `also` 안에 들어간다.
+        // 그래서 살 수 있는 시장이 그 줄의 주인이 아니어도 `also` 에 있으면 그 시장으로 꺼낸다(토스로만 사는 게임).
+        const nameOf: Record<string, string> = {
+          ...Object.fromEntries(r.groups.map((g) => [g.provider, g.name])),
+          toss_kr: "국내주식 (토스증권)", toss_us: "미국주식 (토스증권)", upbit: "업비트",
+        };
+        const seen = new Set<string>();
+        const rows = r.groups.flatMap((g) => g.items.slice(0, 4).flatMap((it) => {
+          const via = [g.provider, ...(it.also ?? [])].find((p) => wallet.tradable.includes(p));
+          if (!via || seen.has(`${via}:${it.symbol}`)) return [];
+          seen.add(`${via}:${it.symbol}`);
+          return [{ provider: via, symbol: it.symbol, label: `${it.label} · ${nameOf[via] ?? via}` }];
+        }));
         setFound(rows.slice(0, 8));
       }).catch(() => setFound([]));
     }, 300);

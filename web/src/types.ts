@@ -896,6 +896,8 @@ export interface GameWallet {
   decor: string[];
   /** 세계 지도의 지역(`game.REGIONS`). `market` 이 null 이면 준비 중. */
   regions: Array<{ id: string; name: string; market: string | null; building: string; currency: string;
+    /** 새로 살 수 없는 시장이라 문을 닫아 둔 지역(지금은 도쿄 — 토스 기준을 먼저 완성). */
+    paused?: boolean;
                    level: number }>;
   /** 지역 건물(`game.BUILDS`). 그 지역 통화로 짓는다. 타임머신에서는 빈 목록. */
   builds: BuildItem[];

@@ -118,19 +118,33 @@ async def _standing(wallet: game.Wallet) -> dict:
     return game.standing(wallet, prices)
 
 
+def _regions(wallet: game.Wallet) -> list[dict]:
+    """지역 목록. 새로 살 수 없는 시장(지금은 도쿄 — 토스에 없다)은 **보류**: 문을 닫아 두되,
+    그 시장 종목을 이미 들고 있으면 열어 둔다(팔러 들어갈 수 있게)."""
+    buyable = {_market(p) for p in game.BUYABLE}
+    held = {_market(h.provider) for h in wallet.holdings}
+    out = []
+    for r in game.REGIONS:
+        row = {**r, "level": game.region_level(wallet, r["id"])}
+        if r["market"] and r["market"] not in buyable and r["market"] not in held:
+            row.update(market=None, paused=True)
+        out.append(row)
+    return out
+
+
 def _view(wallet: game.Wallet, standing: dict) -> dict:
     return {
         "standing": standing,
         "shop": [{**item, "owned": item["id"] in wallet.decor} for item in game.SHOP],
         "shopCurrency": game.SHOP_CURRENCY,
-        "regions": [{**r, "level": game.region_level(wallet, r["id"])} for r in game.REGIONS],
+        "regions": _regions(wallet),
         "builds": [{**item, "currency": game.build_currency(item), "owned": item["id"] in wallet.builds}
                    for item in game.BUILDS],
         "decor": wallet.decor,
         "cash": wallet.cash,
         "startCash": game.START_CASH,
         "fee": game.FEE,
-        "tradable": list(game.TRADABLE),
+        "tradable": list(game.BUYABLE),          # 화면의 '사기' 검색이 보는 시장 — 새로 사는 곳만
         "started": wallet.started,
         "holdings": [{**_named(h.provider, h.symbol), "shares": h.shares, "avg": h.avg}
                      for h in wallet.holdings],
@@ -160,6 +174,8 @@ async def trade(body: TradeBody) -> dict:
     """체결가는 **여기서** 받는다. 화면이 보낸 값으로 체결하지 않는다."""
     if body.provider not in game.TRADABLE:
         raise HTTPException(400, f"게임에서는 {body.provider} 시장을 쓰지 않는다")
+    if body.side == "buy" and body.provider not in game.BUYABLE:
+        raise HTTPException(400, "게임에서 새로 사는 건 토스 종목과 코인뿐이다 — 들고 있던 것은 팔 수 있다")
     # **장이 닫혀 있으면 체결하지 않는다.** 마감 뒤 나온 소식을 보고 어제 종가에 사서 다음 날 갭으로
     # 이기는 길이 열린다 — 이미 본 값에 사는 것이다(타임머신이 다음 시가에 체결하는 것과 같은 이유).
     state = await _session_state(body.provider)
