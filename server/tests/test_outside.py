@@ -25,7 +25,7 @@ class FakeProvider:
         return pd.DataFrame({"ts": ts, "close": closes})
 
 
-def run(monkeypatch, providers, pairs, markets=(), indicators=None, listings=None):
+def run(monkeypatch, providers, pairs, markets=(), indicators=None, listings=None, wanted=None):
     monkeypatch.setattr(outside, "get_provider", lambda k: providers[k])
     asked, looked = [], []
 
@@ -42,7 +42,7 @@ def run(monkeypatch, providers, pairs, markets=(), indicators=None, listings=Non
     outside._cache.clear()
     stockinfo._info.clear()
     run.looked = looked
-    return asyncio.run(outside.outside(pairs, list(markets))), asked
+    return asyncio.run(outside.outside(pairs, list(markets), wanted)), asked
 
 
 def test_each_stock_gets_its_listing_index_from_toss(monkeypatch):
@@ -121,3 +121,13 @@ def test_factory_names_fall_back_to_toss_name_but_table_wins(monkeypatch):
     assert api._named("toss_kr", "247540")["name"] == "에코프로비엠"
     assert api._named("toss_kr", "005930")["name"] == "삼성전자", "표가 먼저 — 추천·알림과 같은 이름"
     assert api._named("toss_kr", "999999")["name"] is None
+
+
+def test_app_home_can_ask_for_indexes_by_name_and_unknown_names_are_dropped(monkeypatch):
+    """앱 홈의 시장 카드 — 산 종목이 없어도 지수 넷을 이름으로 받는다. 표에 없는 이름(NIKKEI)은 조용히 메우지 않는다."""
+    providers = {"toss_us": FakeProvider("us", closes={"QQQ": [100, 101], "SPY": [100, 99]})}
+    r, asked = run(monkeypatch, providers, [], indicators={"KOSPI": [100, 102], "KOSDAQ": [100, 100.2]},
+                   wanted=["KOSPI", "KOSDAQ", "NASDAQ", "SP500", "NIKKEI"])
+    assert set(r["indexes"]) == {"KOSPI", "KOSDAQ", "NASDAQ", "SP500"}
+    assert r["indexes"]["KOSPI"]["weather"] == "sun" and r["indexes"]["SP500"]["weather"] == "rain"
+    assert r["indexes"]["KOSDAQ"]["weather"] == "cloud"

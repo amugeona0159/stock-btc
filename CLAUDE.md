@@ -825,6 +825,8 @@
   서버 오류 글을 화면에 그대로 내지 않는다(끊김 띠 `.offline` 하나).
 - **창밖 날씨는 시장 지수**(`factory/outside.py`, 상장 시장별 표 한 벌), 명판 % 는 내 종목이다. 둘을 다시 한 값으로 묶지 말 것.
   시세는 **토스로만**(코스피·코스닥 = 토스 시장 지표, 미국 = QQQ·SPY). 토스에 없는 일본·코인은 날씨를 안 그린다 — 야후로 메우지 말 것.
+- **앱 화면 `#app`**(`web/src/app/`, 19단계)은 토스 Open API 시세 위의 **우리 디자인**이다. 토스 앱의 코드·그림·로고·배치를 베끼지 말 것
+  (역공학 복제 제안을 거절하고 이 길로 왔다). 새 규칙을 만들지 않고 공장 API(장 열림·체결가·살 수 있는 시장)를 그대로 쓴다. 고치면 `npm run appcheck`.
 - 라인은 **가진 만큼만** 그린다(빈 라인에 작업자를 세우지 말 것). 수량은 `scene.crates` 한 곳 — 그림과 문장이 같은 단위를 말한다.
 
 ## 일하는 방식 (Karpathy 4규칙, `docs/RESEARCH-TOOLS.md`)
@@ -960,7 +962,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 646개
+.venv/Scripts/python -m pytest server/tests -q      # 647개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지
@@ -972,6 +974,7 @@ cd web; npm run gamecheck  # 투자 공장 평가표 19개 × 데스크톱·폰 
 cd web; npm run livecheck  # 살아있는 공장 L1~L10 (L10 휴장일)
 cd web; npm run idlecheck  # 방치형 I1~I7 (I7 부품 상점)
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V13 (V8 다시 보기 · V9 그때 보기 · V10 움직임 줄이기 · V11 일지 · V12 알림 · V13 도감)
+cd web; npm run appcheck   # 앱 화면 #app A1~A8 (아이폰 12)
 cd web; npm run webcheck   # 웹 완성 W2~W8 (W1 = BROWSER=firefox|webkit npm run gamecheck)
 ```
 

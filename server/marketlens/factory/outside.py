@@ -115,11 +115,13 @@ async def _index_quote(key: str) -> dict:
     return row
 
 
-async def outside(pairs: list[tuple[str, str]], markets: list[str]) -> dict:
-    """종목마다 어느 지수인지 + 그 지수들(과 지역 기본 지수)의 오늘 날씨."""
+async def outside(pairs: list[tuple[str, str]], markets: list[str], wanted: list[str] | None = None) -> dict:
+    """종목마다 어느 지수인지 + 그 지수들(과 지역 기본 지수, 이름으로 고른 지수)의 오늘 날씨.
+    `wanted` 는 앱 홈의 시장 카드처럼 종목과 무관하게 지수를 늘어놓을 때 — 표에 없는 이름은 버린다."""
     await stockinfo.learn(pairs)
     found = [index_of(p, s) for p, s in pairs]
     items = {f"{p}:{s}": {"index": k, "guessed": g} for (p, s), (k, g) in zip(pairs, found)}
-    keys = {v["index"] for v in items.values() if v["index"]} | {DEFAULT[m] for m in markets if m in DEFAULT}
+    keys = {v["index"] for v in items.values() if v["index"]} | {DEFAULT[m] for m in markets if m in DEFAULT} \
+        | {k for k in (wanted or []) if k in INDEXES}
     rows = await asyncio.gather(*[_index_quote(k) for k in sorted(keys)])
     return {"items": items, "indexes": {r["key"]: r for r in rows}, "defaults": DEFAULT}

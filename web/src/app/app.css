@@ -1,0 +1,89 @@
+/* 앱(`#app`). 색은 theme.css 토큰만 — 토스의 흰 바탕·파란색을 따라 하지 않는다(우리 화면이다). */
+.mapp {
+  min-height: 100vh; background: var(--bg); color: var(--text);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+.mapp a { color: inherit; text-decoration: none; }
+.mapp .dim { color: var(--text-dim); }
+.mapp .small { font-size: 12px; }
+.mapp .up { color: var(--up); }
+.mapp .down { color: var(--down); }
+.mapp .flat { color: var(--text-dim); }
+.mapp-body { max-width: 520px; margin: 0 auto; padding: 0 var(--gutter); display: flex; flex-direction: column; gap: 12px; }
+
+.mapp-head { display: flex; align-items: baseline; gap: 10px; padding: 18px 2px 4px; flex-wrap: wrap; }
+.mapp-head > b { font-size: 22px; letter-spacing: -0.3px; }
+.mapp-head.stock { align-items: center; flex-wrap: nowrap; }
+.mapp-head .back { font-size: 30px; line-height: 1; padding: 0 6px 4px 0; color: var(--text-dim); }
+.mapp-head .who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.mapp-head .who b { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mapp .star { font-size: 22px; background: none; border: 0; color: var(--warn); cursor: pointer; padding: 4px 6px; }
+
+.mapp-card { background: var(--panel); border-radius: 14px; padding: 14px; }
+.mapp-card h2 { font-size: 15px; margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.mapp-card p { margin: 6px 0 0; }
+
+.mapp-indexes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mapp-index { background: var(--panel-2); border-radius: 10px; padding: 10px; display: grid;
+  grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; column-gap: 6px; min-height: 76px; }
+.mapp-index .name { font-size: 13px; color: var(--text-dim); }
+.mapp-index .icon { grid-row: 1 / 3; grid-column: 2; font-size: 24px; align-self: center; }
+.mapp-index[data-weather="sun"] .icon { color: var(--warn); }
+.mapp-index[data-weather="rain"] .icon { color: var(--accent); }
+.mapp-index b { font-size: 17px; }
+.mapp-index > .small { grid-column: 1 / 3; }
+
+.mapp-row { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-top: 1px solid var(--line); }
+.mapp-card h2 + .mapp-row, .mapp-card > .mapp-row:first-child { border-top: 0; }
+.mapp-row .who { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.mapp-row .who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.mapp-row .px { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.mapp-row:hover { background: var(--panel-2); }
+.spark { width: 60px; height: 24px; flex: 0 0 60px; }
+.spark polyline { fill: none; stroke: var(--text-dim); stroke-width: 1.5; }
+.spark.up polyline { stroke: var(--up); }
+.spark.down polyline { stroke: var(--down); }
+
+.mapp-search { width: 100%; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 12px 14px; }
+.mapp-search:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+.mapp-price .now { font-size: 28px; display: block; letter-spacing: -0.5px; }
+.mapp-chart { margin-top: 12px; min-height: 160px; display: flex; flex-direction: column; justify-content: center; }
+.mapp-chart svg { width: 100%; height: 140px; display: block; }
+.mapp-chart polyline { fill: none; stroke: var(--text-dim); stroke-width: 2; }
+.mapp-chart .fill { fill: var(--text-dim); opacity: 0.08; }
+.mapp-chart .up polyline { stroke: var(--up); } .mapp-chart .up .fill { fill: var(--up); }
+.mapp-chart .down polyline { stroke: var(--down); } .mapp-chart .down .fill { fill: var(--down); }
+.mapp-chart .axis { display: flex; justify-content: space-between; gap: 6px; margin-top: 4px; }
+.mapp-chart[data-wait] { background: var(--panel-2); border-radius: 10px; opacity: 0.5; }
+
+.mapp button { font: inherit; color: var(--text); background: var(--panel-2); border: 0; border-radius: 10px;
+  padding: 8px 12px; cursor: pointer; }
+.mapp button:disabled { opacity: 0.4; cursor: default; }
+.mapp-seg { display: flex; gap: 6px; margin-top: 8px; }
+.mapp-seg button { flex: 1; }
+.mapp-seg button[aria-pressed="true"] { background: var(--line); font-weight: 600; }
+
+.mapp-trade .row { display: flex; gap: 8px; margin-top: 10px; align-items: stretch; }
+.mapp-trade .qty { display: flex; align-items: stretch; background: var(--panel-2); border-radius: 10px; flex: 1; min-width: 0; }
+.mapp-trade .qty button { flex: 0 0 auto; padding: 8px 10px; background: none; }
+.mapp-trade .qty input { flex: 1 1 auto; width: 3em; min-width: 0; text-align: center; font: inherit; color: var(--text);
+  background: none; border: 0; -moz-appearance: textfield; }
+.mapp-trade .qty input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.mapp-trade .buy, .mapp-trade .sell { flex: 1; font-weight: 600; padding: 12px; }
+.mapp-trade .buy { background: var(--up); color: var(--bg); }
+.mapp-trade .sell { background: var(--down); color: var(--bg); }
+.mapp-note { background: var(--panel-2); border-radius: 10px; padding: 8px 10px; }
+
+.mapp-factory { padding: 14px 0 0; overflow: hidden; }
+.mapp-factory h2 { padding: 0 14px; }
+
+.mapp-offline { position: sticky; top: 0; z-index: 5; background: var(--down); color: var(--bg);
+  text-align: center; padding: 6px; font-size: 13px; }
+
+.mapp-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center;
+  background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.mapp-tabs a { flex: 1; max-width: 130px; text-align: center; padding: 14px 0; color: var(--text-dim); font-size: 14px; }
+.mapp-tabs a[data-on="true"] { color: var(--text); font-weight: 700; }
