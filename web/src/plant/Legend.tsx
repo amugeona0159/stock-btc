@@ -2,7 +2,7 @@
  *  문단 대신 **장면과 같은 그림 조각 + 한 줄 뜻**. 그림은 같은 스프라이트 시트를 잘라 쓴다 — 두 벌을 두지 않는다. */
 import type { ReactNode } from "react";
 
-import { ATLAS } from "../world/atlas.gen";
+import { ATLAS } from "./atlas.gen";
 
 type Sheet = keyof typeof ATLAS;
 export function Sprite({ sheet, frame, scale = 3, title }: { sheet: Sheet; frame: string; scale?: number; title?: string }) {

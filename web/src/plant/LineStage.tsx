@@ -1,21 +1,22 @@
-/** 레인 하나짜리 물류센터 — 차트 옆 공장·앱 종목 화면(`SoloFactory`)이 쓴다. 장면은 큰 센터와 같은 `CenterScene` 한 벌.
- *
- *  센터 전체(사무동 + 레인 + 마당 + 도로)를 다 보이면 세로로 길어서, **레인과 그 도크·댄 트럭까지만** 잘라 보인다(사무동 모니터가 살짝 걸린다).
+/** 라인 하나짜리 공장 — 차트 옆 공장·앱 종목 화면(`SoloFactory`)이 쓴다. 장면은 `#factory` 와 같은 `PlantScene` 한 벌이고,
+ *  카메라만 **첫 라인과 그 위 창 둘**로 잘라 보인다(창밖 날씨 = 시장 지수가 같이 보이게).
  *  정수 배율만. 움직임 줄이기를 켠 사람에게는 초당 2장만 그린다. 캔버스 그리기(WebGL 아님)라 검사가 그림을 비교할 수 있다. */
 import Phaser from "phaser";
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { CenterScene, type WorldState } from "./CenterScene";
-import { OFFICE_W, ROW, T } from "./layout";
+import { PlantScene, type PlantState } from "./PlantScene";
+import { HALL_X, COL_W, ROW_H, TOP } from "./layout";
 
-/** 잘라 보는 칸 — 사무동 끝 두 칸부터 레인 끝까지, 지붕부터 댄 트럭 끝까지. */
-export const CROP = { x: (OFFICE_W - 2) * T, y: 0, w: 9 * T, h: (ROW.yard + 5) * T };
+/** 잘라 보는 칸 — 왼쪽 틀부터 첫 열 세로 벨트까지, 지붕부터 첫 라인 아래 빈 바닥까지(명판 자리 — 작업자를 가리지 않게). */
+export const CROP = { x: 0, y: 0, w: HALL_X + COL_W + 4, h: TOP + ROW_H + 30 };
+/** 무대 위 글자 자리(잘라 본 칸의 %) — 명판은 라인 아래 바닥. */
+export const PLATE_TOP = ((TOP + ROW_H - 6) / (TOP + ROW_H + 30)) * 100;
 
-export function LaneStage({ state, zoom, label, children }: {
-  state: WorldState; zoom: number; label: string; children?: ReactNode;
+export function LineStage({ state, zoom, label, children }: {
+  state: PlantState; zoom: number; label: string; children?: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const sceneRef = useRef<CenterScene | null>(null);
+  const sceneRef = useRef<PlantScene | null>(null);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
   const labelRef = useRef(label);
@@ -25,7 +26,7 @@ export function LaneStage({ state, zoom, label, children }: {
     // 마운트마다 새 그릇 — 개발 모드가 이펙트를 두 번 돌릴 때 앞 게임의 캔버스가 늦게 지워져 둘이 겹치지 않게.
     const el = document.createElement("div");
     host.current!.appendChild(el);
-    const scene = new CenterScene();
+    const scene = new PlantScene();
     sceneRef.current = scene;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const game = new Phaser.Game({
@@ -50,7 +51,7 @@ export function LaneStage({ state, zoom, label, children }: {
     (el as HTMLDivElement & { __fit?: () => void }).__fit = fit;
     return () => { game.destroy(true); el.remove(); sceneRef.current = null; };
   }, []);
-  useEffect(() => { sceneRef.current?.setWorld(state); }, [state]);
+  useEffect(() => { sceneRef.current?.setPlant(state); }, [state]);
   useEffect(() => { (host.current as HTMLDivElement & { __fit?: () => void } | null)?.__fit?.(); }, [zoom]);
   useEffect(() => { host.current?.querySelector("canvas")?.setAttribute("aria-label", label); }, [label]);
 

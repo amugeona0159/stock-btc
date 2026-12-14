@@ -4,7 +4,7 @@
  *  얼굴은 장면과 같은 스프라이트 시트를 4배로 잘라 쓴다 — 그림을 두 벌 두지 않는다. */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
-import { ATLAS } from "../world/atlas.gen";
+import { ATLAS } from "./atlas.gen";
 
 export interface Face { sheet: keyof typeof ATLAS; frame: string }
 export interface TalkView {

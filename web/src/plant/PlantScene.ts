@@ -10,7 +10,7 @@
  *  글자는 캔버스에 쓰지 않는다 — 명판·칠판 글은 화면 DOM 이 `layout` 좌표에 얹는다. */
 import Phaser from "phaser";
 
-import { ATLAS } from "../world/atlas.gen";
+import { ATLAS } from "./atlas.gen";
 import { BAND, BELT_W, FRAME, MACHINE, OFFICE_X, PILE, PILLAR_X, TOP, TRUNK_W, type LineBox, type Plan, planOf } from "./layout";
 
 export type Weather = "sun" | "cloud" | "rain" | null;
@@ -39,6 +39,8 @@ export interface LineState {
   worth?: number | null;
   /** 올해 이 종목에서 받은 배당 → 기계 앞 동전 수(0~4). */
   coins?: number;
+  /** 가진 게 없다(차트 옆 공장에서 구경만) — 더미·원금선을 그리지 않는다. 없는 손실을 그리면 안 된다. */
+  watch?: boolean;
 }
 export interface PlantState {
   lines: LineState[];
@@ -83,6 +85,7 @@ interface LineObjs {
   tape: Phaser.GameObjects.Graphics;
   jam: Phaser.GameObjects.Image[];
   slots: Phaser.GameObjects.Image[];
+  principal: Phaser.GameObjects.Graphics;
   coins: Phaser.GameObjects.Image[];
   flash: Phaser.GameObjects.Rectangle;
   workers: Worker[];
@@ -211,7 +214,9 @@ export class PlantScene extends Phaser.Scene {
     const want = l.open || l.auction ? Math.max(1, Math.min(3, l.workers || 1)) : 0;
     o.workers.forEach((w, k) => w.s.setVisible(k < want));
     o.coins.forEach((c, k) => c.setVisible(k < (l.coins ?? 0)));
-    this.setPile(o, pileOf(l.worth));
+    this.setPile(o, l.watch ? 0 : pileOf(l.worth));
+    if (l.watch) o.slots.forEach((sl) => sl.setVisible(false));
+    o.principal.setVisible(!l.watch);
     for (const t of l.ticks ?? []) if (t.at > o.seen) { o.pending.push(t); o.seen = t.at; }
     if (o.pending.length > 12) o.pending.splice(0, o.pending.length - 12);
     this.drawScreen(o, l);
@@ -240,7 +245,9 @@ export class PlantScene extends Phaser.Scene {
     // 라인 색 띠(기계 위) — 꺼지면 어둡게
     g.fillStyle(o.stripe, 1).fillRect(o.box.mx + 1, o.box.my + 1, MACHINE.w - 2, 3);
     if (!(l.open || l.auction)) g.fillStyle(0x33302e, 0.4).fillRect(o.box.mx + 1, o.box.my + 1, MACHINE.w - 2, 3);
-    const v = l.trace ?? [];
+    // 화면은 10칸 폭 — 점이 그보다 많으면 고르게 솎는다(안 솎으면 세로 줄이 몰려 얼룩이 된다).
+    const raw = l.trace ?? [];
+    const v = raw.length > 10 ? Array.from({ length: 10 }, (_, k) => raw[Math.round((k / 9) * (raw.length - 1))]) : raw;
     if (v.length < 2) return;
     const lo = Math.min(...v), hi = Math.max(...v);
     const x0 = o.box.mx + 4, y0 = o.box.my + 8, w = 9, h = 4;
@@ -386,7 +393,7 @@ export class PlantScene extends Phaser.Scene {
       const s = img("p_worker", `${hat}_idle`, home, box.wy - 12, 2).setVisible(false);
       return { s, hat, home, blink: 1 + Math.random() * 3, dx: 0 };
     });
-    return { box, machine, stripe, belts, screen, beacon, tape, jam, slots, coins, flash, workers, state: null, filled: -1, pending: [], seen: 0, gap: 0, idle: 1 + Math.random() * 2 };
+    return { box, machine, stripe, belts, screen, beacon, tape, jam, slots, principal, coins, flash, workers, state: null, filled: -1, pending: [], seen: 0, gap: 0, idle: 1 + Math.random() * 2 };
   }
 
   update(_: number, dms: number) {
@@ -410,7 +417,7 @@ export class PlantScene extends Phaser.Scene {
       if (p.leg === "belt") {
         if (stopped) return true;
         p.x += speed * dt;
-        if (p.x >= o.box.pile.x - 7) { p.img.destroy(); this.moved.in++; this.pulse(o, true); return false; }
+        if (p.x >= o.box.pile.x - 7) { p.img.destroy(); this.moved.in++; if (!s?.watch) this.pulse(o, true); return false; }
       } else if (p.leg === "trunk") {
         p.y += speed * 1.4 * dt;
         if (p.y >= P.floorBelt - 5) { p.y = P.floorBelt - 5; p.leg = "floor"; }
@@ -462,7 +469,7 @@ export class PlantScene extends Phaser.Scene {
 
   /** 체결 하나 → 상자 하나. 오른 체결(과 방향 없는 것)은 기계에서 나와 더미로, 내린 체결은 더미에서 빠져 세로 벨트로 나간다. */
   private spawn(o: LineObjs, t: Tick) {
-    if (t.side === "down") {
+    if (t.side === "down" && !o.state?.watch) {
       const k = Math.max(0, Math.min(SLOTS - 1, o.filled - 1));
       const sl = o.slots[k];
       const img = this.add.image(sl.x, sl.y, "p_crate", frame("p_crate", "down")).setOrigin(0, 0).setDepth(7);

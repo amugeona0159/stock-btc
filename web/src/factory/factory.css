@@ -5,7 +5,7 @@
 .factory {
   --ink: #3b2027; --ink-2: #6b3a2e; --paper: #efe0bf; --paper-2: #e2cc9f; --paper-3: #fff6e0;
   --wood: #9c5b3a; --wood-2: #c98a4b; --wood-3: #e8b874;
-  --up-ink: #2f6a45; --down-ink: #7a2a35; --up-lit: #8fcf63; --down-lit: #ec7b55;
+  --up-ink: #2f6a45; --down-ink: #7a2a35; --up-lit: #ff6b57; --down-lit: #6fa3ff;   /* 한국식 — 오름 빨강·내림 파랑(#factory 와 같다) */
   --chalk: #f4e9d0; --gold: #f2c03a;
   display: flex; flex-direction: column; min-height: 100vh;
   background: #241318; color: var(--ink);
@@ -395,3 +395,9 @@
   padding: 5px 7px; text-align: left; font: 11px Galmuri11, sans-serif; }
 .factory .visit-list button b { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .factory .visit-list li[data-here="true"] button { outline: 2px solid var(--gold); opacity: 1; }
+/* 라인 하나짜리 공장 무대(`plant/LineStage`) — 명판은 짙은 둥근 판(#factory 명판과 같은 말투). */
+.lane-stage { position: relative; }
+.lane-stage .lane-canvas canvas { display: block; image-rendering: pixelated; }
+.lane-stage .lab.solo-plate { position: absolute; background: rgba(36, 40, 58, 0.92); border: 1px solid #15131b; padding: 2px 6px;
+  border-radius: 6px; box-sizing: border-box; box-shadow: 0 2px 0 rgba(51, 48, 46, 0.45); }
+.lane-stage .lab.shut { position: absolute; background: rgba(21, 19, 27, 0.85); padding: 1px 6px; border-radius: 4px; box-sizing: border-box; }

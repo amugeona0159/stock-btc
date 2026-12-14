@@ -2,7 +2,7 @@
  *
  *  사용자가 원한 것: "어차피 차트 안 끄니까 그렇게 두고 방치형처럼, 무료함을 달랠 수 있게".
  *  그래서 **지금 차트가 보는 그 종목** 하나를 크게 돌리고, 차트로 들어오는 체결마다 무대가 반응한다(▲·▼).
- *  그림은 물류센터(20단계)의 레인 하나 — `world/LaneStage` 가 큰 센터와 같은 `CenterScene` 으로 그린다.
+ *  그림은 내 주식 공장(21단계)의 라인 하나 — `plant/LineStage` 가 `#factory` 와 같은 `PlantScene` 으로 그린다.
  *  체결 반응: 토스 종목은 바닥 시세(`/floor` 실제 체결), 그 밖(코인 등)은 차트로 들어오는 값의 오르내림이 벨트 위 상자가 된다. */
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -12,8 +12,8 @@ import { closedWords, outsideOf, outsideWords, crateWords, liveWords, qtyWords, 
 import { Journal } from "./Journal";
 import { Visits } from "./Visits";
 import "./factory.css";
-import type { Phase, Tick, WorldState } from "../world/CenterScene";
-import { CROP, LaneStage } from "../world/LaneStage";
+import type { Phase, PlantState, Tick } from "../plant/PlantScene";
+import { CROP, LineStage, PLATE_TOP } from "../plant/LineStage";
 
 const ZONE: Record<string, string> = { kr: "Asia/Seoul", us: "America/New_York" };
 const TOSS = ["toss_kr", "toss_us"];
@@ -217,7 +217,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
   const market = quote?.market ?? null;
   const label = quote?.name ?? quote?.ticker ?? symbol;
   const outdoor = outsideOf(outside, [{ provider, symbol, value: 1 }], market);
-  // 토스 종목은 물류센터 바닥 시세(실제 체결·호가 줄·상하한가·VI·유의) — 큰 센터와 같은 `/floor`.
+  // 토스 종목은 공장 바닥 시세(실제 체결·호가 줄·상하한가·VI·유의) — 큰 센터와 같은 `/floor`.
   const [floorLane, setFloorLane] = useState<FloorLane | null>(null);
   useEffect(() => {
     setFloorLane(null);
@@ -237,20 +237,25 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
   const zone = ZONE[market ?? ""] ?? "Asia/Seoul";
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: zone }).format(new Date()));
   const f = frame ? null : floorLane;
-  const world: WorldState = {
+  const lineOpen = frame ? true : f ? !!f.active : !!pulse?.open && !pulse.error;
+  const ticks = frame ? replayTicks : f?.ticks?.length ? f.ticks : chartTicks;
+  const traced = (f?.ticks ?? []).filter((t) => t.price != null).map((t) => t.price as number);
+  const world: PlantState = {
     // 창밖은 이 종목이 아니라 시장 전체(15단계).
     weather: outdoor?.weather ?? null,
-    night: !frame && (hour < 7 || hour >= 18), site: market === "us" ? "us" : "kr",
-    lanes: [{
-      key: `${provider}:${symbol}`, shares: held?.shares ?? 0,
-      open: frame ? true : f ? !!f.active : !!pulse?.open && !pulse.error,
-      phase: f?.phase, auction: !!f?.auction,
+    night: !frame && (hour < 7 || hour >= 18),
+    vault: { krw: 0, usd: 0 }, total: null,
+    dark: !lineOpen && !f?.auction,
+    lines: [{
+      key: `${provider}:${symbol}`,
+      open: lineOpen, auction: !!f?.auction,
       workers: frame ? frame.workers : pulse?.workers || (f?.active ? 2 : 0),
-      flow: frame ? frame.flow : pulse?.flow ?? "even",
       alarm: frame ? frame.alarm : !!pulse?.alarm || (!!freshAlert && !frame),
-      ticks: frame ? replayTicks : f?.ticks?.length ? f.ticks : chartTicks,
-      queue: f?.queues ? { in: f.queues.inQueue, out: f.queues.outQueue } : null,
-      near: f?.limit?.near ?? null, vi: !!f?.vi, warned: !!f?.warnings?.length,
+      ticks, near: f?.limit?.near ?? null, vi: !!f?.vi, warned: !!f?.warnings?.length,
+      trace: traced.length >= 2 ? traced.slice(-24) : (pulse?.minutes ?? []).slice(-24),
+      day: changePct == null ? null : changePct / 100,
+      // 산 값은 여기서 모른다(게임 지갑·장부마다 다르다) — 가졌으면 원금선만, 안 가졌으면 더미 없이 구경.
+      worth: null, watch: !held,
     }],
   };
 
@@ -301,9 +306,9 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
         </div>
       )}
       <div className="stage" hidden={folded} data-burst={shaking ? "true" : "false"} data-scale={Math.min(scale, 4)}>
-        <LaneStage state={world} zoom={scale}
+        <LineStage state={world} zoom={scale}
                    label={`${label} 공장 — ${qty}. ${words.join(" ")}${outdoor?.weather ? ` 창밖은 ${outsideWords(outdoor)}.` : ""}`}>
-        <div className="lab line solo-plate" data-zoom={2} style={pos(2, 1, 96)}>
+        <div className="lab line solo-plate" data-zoom={2} style={pos(1, PLATE_TOP, 98)}>
           <span className="head">
             <span className="name">{label}</span>
             {frame ? <span className="dim replay-clock">다시 보기 {clock(frame.at)}</span> : <span className="dim">오늘 <i className={changePct === null ? undefined : changePct >= 0 ? "up" : "down"}>
@@ -312,15 +317,15 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
           <span><b className="qty">{held ? qty : "구경 중"}</b>{held ? ` · ${held.from}` : " · 보유 없음"}</span>
         </div>
         {pulse && !pulse.open && !frame && (
-          <span className="lab shut" data-zoom={2} style={pos(4, 40, 92)}>
+          <span className="lab shut" data-zoom={2} style={pos(4, 34, 92)}>
             휴무 · {closedWords(pulse.nextOpen, pulse.holiday).replace("장이 닫혀 있다 · ", "")}
           </span>
         )}
         {pops.map((p) => (
-          <span key={p.id} className="pop" data-up={p.up} data-big={p.big ? "true" : "false"} style={pos(30 + (p.x / 110) * 55, 30)}>
+          <span key={p.id} className="pop" data-up={p.up} data-big={p.big ? "true" : "false"} style={pos(30 + (p.x / 110) * 55, 64)}>
             {p.big ? "대량 체결!" : p.up ? "▲" : "▼"}</span>
         ))}
-        </LaneStage>
+        </LineStage>
       </div>
       {variant === "full" && replay && frame && (
         <div className="replay-bar" role="group" aria-label="다시 보기">

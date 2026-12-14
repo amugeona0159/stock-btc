@@ -83,7 +83,7 @@ def main() -> None:
         sheets.append((path.stem, sheet))
     (OUT / "sprites.json").write_text(json.dumps(atlas, ensure_ascii=False, indent=1), encoding="utf-8")
     # 화면(Phaser)이 굽기 전에 프레임 크기를 알아야 해서 같은 표를 TS 로도 남긴다 — 손으로 고치지 말 것.
-    gen = ROOT / "web" / "src" / "world" / "atlas.gen.ts"
+    gen = ROOT / "web" / "src" / "plant" / "atlas.gen.ts"
     gen.parent.mkdir(parents=True, exist_ok=True)
     gen.write_text("// scripts/build_sprites.py 가 만든다 — 손으로 고치지 말 것.\n"
                    f"export const ATLAS = {json.dumps(atlas, ensure_ascii=False)} as const;\n", encoding="utf-8")
