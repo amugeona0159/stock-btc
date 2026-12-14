@@ -1,0 +1,9 @@
+# 라인 발판. gen_front.py 가 만든다.
+@size 16x6
+== walk
+llllllllllllllll
+gggggggggggggggg
+gdggdggdggdggdgg
+gggggggggggggggg
+dddddddddddddddd
+kkkkkkkkkkkkkkkk

@@ -1,0 +1,46 @@
+# 옆에서 본 벨트. gen_front.py 가 만든다.
+@size 16x10
+== b0
+dddKKKKKdddKKKKK
+KKKKKKKKKKKKKKKK
+GGGGGGGGGGGGGGGG
+gggggggggggggggg
+gKdggKdggKdggKdg
+gggggggggggggggg
+dddddddddddddddd
+kkkkkkkkkkkkkkkk
+...dd......dd...
+...dd......dd...
+== b1
+KKdddKKKKKdddKKK
+KKKKKKKKKKKKKKKK
+GGGGGGGGGGGGGGGG
+gggggggggggggggg
+ggKdggKdggKdggKd
+gggggggggggggggg
+dddddddddddddddd
+kkkkkkkkkkkkkkkk
+...dd......dd...
+...dd......dd...
+== b2
+KKKKdddKKKKKdddK
+KKKKKKKKKKKKKKKK
+GGGGGGGGGGGGGGGG
+gggggggggggggggg
+gggKdggKdggKdggg
+gggggggggggggggg
+dddddddddddddddd
+kkkkkkkkkkkkkkkk
+...dd......dd...
+...dd......dd...
+== b3
+KKKKKKdddKKKKKdd
+KKKKKKKKKKKKKKKK
+GGGGGGGGGGGGGGGG
+gggggggggggggggg
+ggggKdggKdggKdgg
+gggggggggggggggg
+dddddddddddddddd
+kkkkkkkkkkkkkkkk
+...dd......dd...
+...dd......dd...

@@ -1,0 +1,36 @@
+# 안벽 벽돌. gen_front.py 가 만든다.
+@size 16x16
+== a
+OOOOOOOcOOOOOOOc
+OOOOOOOcOOOOOOOc
+ooooooocoooooooc
+cccccccccccccccc
+OOOcOOOOOOOcOOOO
+OOOcOOOOOOOcOOOO
+ooocooooooocoooo
+cccccccccccccccc
+OOOOOOOcOOOOOOOc
+OOOOOOOcOOOOOOOc
+ooooooocoooooooc
+cccccccccccccccc
+OOOcOOOOOOOcOOOO
+OOOcOOOOOOOcOOOO
+ooocooooooocoooo
+cccccccccccccccc
+== b
+OOOOOOOcOOOOOOOc
+OOOOOOOcOOOOOOOc
+ooooooocoooooooc
+cccccccccccccccc
+OooooooOOOOcOOOO
+OooooooOOOOcOOOO
+ooocooooooocoooo
+cccccccccccccccc
+OOOOOOOcOOOOOOOc
+OOOOOOOcOOOOOOOc
+ooooooocoooooooc
+cccccccccccccccc
+OOOcOOOOOooooooO
+OOOcOOOOOooooooO
+ooocooooooocoooo
+cccccccccccccccc

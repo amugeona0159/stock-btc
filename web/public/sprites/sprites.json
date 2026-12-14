@@ -108,6 +108,115 @@
    "d2"
   ]
  },
+ "f_banner": {
+  "frameWidth": 120,
+  "frameHeight": 36,
+  "frames": [
+   "sign"
+  ]
+ },
+ "f_belt": {
+  "frameWidth": 16,
+  "frameHeight": 10,
+  "frames": [
+   "b0",
+   "b1",
+   "b2",
+   "b3"
+  ]
+ },
+ "f_board": {
+  "frameWidth": 84,
+  "frameHeight": 32,
+  "frames": [
+   "board"
+  ]
+ },
+ "f_brick": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "a",
+   "b"
+  ]
+ },
+ "f_case": {
+  "frameWidth": 72,
+  "frameHeight": 60,
+  "frames": [
+   "case"
+  ]
+ },
+ "f_catwalk": {
+  "frameWidth": 16,
+  "frameHeight": 6,
+  "frames": [
+   "walk"
+  ]
+ },
+ "f_clock": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "face"
+  ]
+ },
+ "f_coin": {
+  "frameWidth": 6,
+  "frameHeight": 4,
+  "frames": [
+   "coin"
+  ]
+ },
+ "f_gold": {
+  "frameWidth": 8,
+  "frameHeight": 5,
+  "frames": [
+   "bar"
+  ]
+ },
+ "f_machine": {
+  "frameWidth": 32,
+  "frameHeight": 28,
+  "frames": [
+   "on",
+   "off",
+   "alarm"
+  ]
+ },
+ "f_outer": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "a",
+   "b"
+  ]
+ },
+ "f_pillar": {
+  "frameWidth": 8,
+  "frameHeight": 16,
+  "frames": [
+   "wood"
+  ]
+ },
+ "f_trunk": {
+  "frameWidth": 10,
+  "frameHeight": 16,
+  "frames": [
+   "t0",
+   "t1",
+   "t2",
+   "t3"
+  ]
+ },
+ "f_window": {
+  "frameWidth": 32,
+  "frameHeight": 22,
+  "frames": [
+   "frame",
+   "glass"
+  ]
+ },
  "floor": {
   "frameWidth": 16,
   "frameHeight": 16,

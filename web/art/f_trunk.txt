@@ -1,0 +1,70 @@
+# 세로 벨트. gen_front.py 가 만든다.
+@size 10x16
+== t0
+lGddddddgd
+lGddddddgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGddddddgd
+lGddddddgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+== t1
+lGKKKKKKgd
+lGKKKKKKgd
+lGddddddgd
+lGddddddgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGddddddgd
+lGddddddgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+== t2
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGddddddgd
+lGddddddgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGddddddgd
+lGddddddgd
+lGKKKKKKgd
+lGKKKKKKgd
+== t3
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGddddddgd
+lGddddddgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGKKKKKKgd
+lGddddddgd
+lGddddddgd
