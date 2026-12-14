@@ -60,4 +60,6 @@ def _offline_market_calendar(monkeypatch):
     async def offline(market, now_ms):
         return None
     sessions._cache.clear()
+    sessions._bodies.clear()
     monkeypatch.setattr(sessions, "_windows", offline)
+    monkeypatch.setattr(sessions, "_body", offline)

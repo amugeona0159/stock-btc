@@ -15,7 +15,8 @@
     "livecheck": "node scripts/livecheck.mjs",
     "idlecheck": "node scripts/idlecheck.mjs",
     "viewcheck": "node scripts/viewcheck.mjs",
-    "appcheck": "node scripts/appcheck.mjs"
+    "appcheck": "node scripts/appcheck.mjs",
+    "worldcheck": "node scripts/worldcheck.mjs"
   },
   "dependencies": {
     "galmuri": "^2.40.3",

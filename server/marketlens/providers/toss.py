@@ -212,6 +212,31 @@ async def market_calendar(market: str, date: str) -> dict:
     return await client.get(f"/api/v1/market-calendar/{market}", {"date": date})
 
 
+# ── 물류센터 바닥(`factory/floor.py`)이 쓰는 시세 넷 — 해석은 그쪽. 전부 MARKET_DATA 한도 묶음이라 floor 가 묵혀 쓴다.
+async def trades(symbol: str, count: int = 50) -> list[dict]:
+    """당일 최근 체결(최신부터, 최대 50). {price, volume, timestamp}. 사는/파는 쪽 표시는 없다 — 추정은 floor 가 한다."""
+    body = await client.get("/api/v1/trades", {"symbol": symbol, "count": count})
+    return body.get("result") or []
+
+
+async def orderbook(symbol: str) -> dict:
+    """호가 — {asks:[{price,volume}] 낮은 값부터, bids:[…] 높은 값부터, timestamp}."""
+    body = await client.get("/api/v1/orderbook", {"symbol": symbol})
+    return body.get("result") or {}
+
+
+async def price_limits(symbol: str) -> dict:
+    """당일 상·하한가. 미국처럼 제한이 없으면 둘 다 null."""
+    body = await client.get("/api/v1/price-limits", {"symbol": symbol})
+    return body.get("result") or {}
+
+
+async def warnings(symbol: str) -> list[dict]:
+    """매수 유의사항(투자경고·단기과열·정리매매…). 모르는 코드도 올 수 있다 — 받는 쪽이 그대로 둔다."""
+    body = await client.get(f"/api/v1/stocks/{symbol}/warnings", {})
+    return body.get("result") or []
+
+
 async def stock_info(symbols: list[str]) -> dict[str, dict]:
     """종목 → {market, name}. 종목 기본 정보 API(`/api/v1/stocks`) 200건씩.
     market 은 상장 시장(KOSPI·KOSDAQ·NASDAQ·NYSE·AMEX…), name 은 토스가 쓰는 한글 이름 그대로."""

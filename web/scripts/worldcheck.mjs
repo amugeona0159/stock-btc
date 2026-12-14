@@ -1,0 +1,157 @@
+/** 도트 세상(물류센터, `#world`, docs/FACTORY.md 20단계) 검사 R1~R12.
+ *
+ *  서버 응답(지갑·맥박·바닥·창밖·시세)을 **가짜로 끼워** 근무 단계·VI·만차·유의사항·날씨를 하나씩 만들고
+ *  장면이 그걸 맞게 그리는지 장면 상태(`window.__world.snapshot()`)로 잰다. 실제 지갑은 건드리지 않는다.
+ *  그림은 `screenshots/world-*.png` — 눈으로 볼 것(트럭 ≫ 사람, 문 틈의 바깥 날씨).
+ *
+ *      cd web; npm run worldcheck      # vite(5173) 가 떠 있어야 한다(서버는 없어도 된다 — 응답을 끼운다)
+ */
+import { chromium } from "playwright";
+
+const BASE = "http://localhost:5173/#world";
+const SHOTS = new URL("../../screenshots/", import.meta.url);
+const shot = (name) => new URL(`world-${name}.png`, SHOTS).pathname.slice(1);
+const RAW = /Failed to fetch|NetworkError|TypeError|Internal Server Error|ECONNREFUSED|undefined|NaN/;
+const NOW = Date.parse("2026-12-14T10:30:00+09:00");
+
+const HELD = [["005930", "삼성전자", 30], ["000660", "SK하이닉스", 4], ["035420", "NAVER", 12]];
+const wallet = { holdings: HELD.map(([symbol, name, shares]) => ({ provider: "toss_kr", symbol, name, ticker: symbol,
+  currency: "KRW", market: "kr", shares, avg: 100 })) };
+const pulse = (open) => ({ pulse: HELD.map(([symbol]) => ({ provider: "toss_kr", symbol, open, workers: open ? 3 : 0,
+  flow: "even", alarm: false, nextOpen: NOW + 3600e3, events: [], minutes: [] })) });
+const tick = (sec, side, size = 1) => ({ at: NOW - 60_000 + sec * 1000, price: 100, size, side });
+/** 레인 하나의 바닥 — 기본은 정규장, 체결 셋, 고른 호가. */
+const lane = (symbol, over = {}) => ({ provider: "toss_kr", symbol, phase: "regular", active: true, auction: false,
+  ticks: [tick(1, "up"), tick(2, "up"), tick(3, "down")], queues: { inQueue: 2, outQueue: 2 },
+  limit: { upper: "130000", lower: "70000", near: null }, warnings: [], vi: false, estimate: true, errors: {}, ...over });
+const floorOf = (phase, lanes) => ({ lanes, phases: { kr: { phase, until: NOW + 600e3, next: { phase: "close_auction", at: NOW + 600e3 } } }, now: NOW });
+const outside = (weather) => ({ items: {}, defaults: { kr: "KOSPI", us: "NASDAQ" },
+  indexes: { KOSPI: { key: "KOSPI", name: "코스피", symbol: "KOSPI", change: weather === "rain" ? -1.2 : weather === "sun" ? 1.3 : 0.1,
+    weather, day: "2026-12-14", isToday: true, open: true, source: "toss" } } });
+const quotes = { quotes: HELD.map(([symbol, name]) => ({ provider: "toss_kr", symbol, name, ticker: symbol, market: "kr",
+  currency: "KRW", price: 101, prevClose: 100 })) };
+
+const browser = await chromium.launch();
+const rows = [];
+const check = async (id, name, fn) => {
+  let ok = false, detail = "";
+  try { [ok, detail] = await fn(); } catch (e) { detail = String(e.message ?? e).split("\n")[0]; }
+  rows.push({ id, name, ok, detail });
+};
+
+/** 한 장면을 연다. `floor` 는 바닥 응답, `weather` 는 창밖, `hour` 는 브라우저 벽시계(KST 시). */
+async function open({ floor, weather = "sun", hour = 10, open: isOpen = true, viewport = { width: 1400, height: 900 }, counter }) {
+  const ctx = await browser.newContext({ viewport, timezoneId: "Asia/Seoul" });
+  const page = await ctx.newPage();
+  await page.clock.install({ time: new Date(`2026-12-14T${String(hour).padStart(2, "0")}:30:00+09:00`) });
+  await page.route("**/api/**", (route) => {
+    const url = route.request().url();
+    if (counter) counter.n++;
+    const body = url.includes("/factory/wallet") ? wallet : url.includes("/factory/pulse") ? pulse(isOpen)
+      : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
+      : url.includes("/factory/outside") ? outside(weather) : url.includes("/factory/quotes") ? quotes : {};
+    return route.fulfill({ json: body });
+  });
+  await page.goto(BASE);
+  await page.waitForFunction(() => window.__world?.snapshot().lanes.length > 0 && document.querySelectorAll(".world-label b").length > 0, null, { timeout: 20000 });
+  await page.waitForTimeout(2500);   // 체결이 벨트에 오르고 사람이 걷기 시작할 시간
+  return { page, ctx, snap: () => page.evaluate(() => window.__world.snapshot()) };
+}
+
+try {
+  // ── 정규장(맑음) ──
+  {
+    const { page, ctx, snap } = await open({ floor: floorOf("regular", HELD.map(([s]) => lane(s))) });
+    const s = await snap();
+    await check("R1", "가진 종목 하나 = 레인 하나(이름표 셋)", async () => {
+      const labels = await page.$$eval(".world-label b", (els) => els.map((e) => e.textContent));
+      return [s.lanes.length === 3 && labels.join() === "삼성전자,SK하이닉스,NAVER", labels.join(", ")];
+    });
+    await check("R2", "정규장 — 벨트·문 열림·사람·댄 트럭", async () => [
+      s.lanes.every((l) => l.belts[0] && l.belts[1] && l.door[0] === 2 && l.workers >= 1 && (l.inTruck || l.outTruck)),
+      s.lanes.map((l) => `문${l.door} 사람${l.workers}`).join(" / ")]);
+    await check("R3", "실제 체결이 벨트 위 상자로 — 오른 체결은 입고 쪽", async () => [
+      s.lanes.every((l) => l.inbound >= 1), s.lanes.map((l) => `입고${l.inbound}·출고${l.outbound}`).join(" / ")]);
+    await check("R4", "상자 = 가진 수량(30주 → 10주 상자 3)", async () => [s.lanes[0].boxes === 3, `${s.lanes[0].boxes}개`]);
+    await page.screenshot({ path: shot("regular") });
+    await ctx.close();
+  }
+  // ── 시가 단일가 ──
+  {
+    const { page, ctx, snap } = await open({ floor: floorOf("open_auction", HELD.map(([s]) => lane(s, { active: false, auction: true }))), hour: 8 });
+    const s = await snap();
+    await check("R5", "시가 단일가 — 벨트 멈춤·셔터 반·모여 선 사람 셋", async () => [
+      s.lanes.every((l) => !l.belts[0] && !l.belts[1] && l.door[0] === 1 && l.workers === 3),
+      s.lanes.map((l) => `문${l.door} 사람${l.workers}`).join(" / ")]);
+    const status = await page.textContent(".world-status");
+    await check("R6", "근무 단계를 말로", async () => [/시가 단일가/.test(status), status.trim()]);
+    await page.screenshot({ path: shot("auction") });
+    await ctx.close();
+  }
+  // ── 애프터마켓(밤): 거래된 레인만 ──
+  {
+    const lanes = [lane("005930", { phase: "after", active: true }), lane("000660", { phase: "after", active: false, ticks: [] }),
+                   lane("035420", { phase: "after", active: false, ticks: [] })];
+    const { page, ctx, snap } = await open({ floor: floorOf("after", lanes), hour: 19, open: false });
+    const s = await snap();
+    await check("R7", "애프터마켓 — 거래가 난 레인만 소수 인원, 나머지는 셔터", async () => [
+      s.lanes[0].door[0] === 2 && s.lanes[0].workers >= 1 && s.lanes[0].workers <= 2 && s.lanes[1].door[0] === 0 && s.lanes[1].workers === 0 && s.night,
+      s.lanes.map((l) => `문${l.door} 사람${l.workers}`).join(" / ") + ` · 밤 ${s.night}`]);
+    await page.screenshot({ path: shot("after") });
+    await ctx.close();
+  }
+  // ── 마감(비, 밤) ──
+  {
+    const lanes = HELD.map(([s]) => lane(s, { phase: "closed", active: false, ticks: [] }));
+    const { page, ctx, snap } = await open({ floor: floorOf("closed", lanes), weather: "rain", hour: 22, open: false });
+    const s = await snap();
+    await check("R8", "마감 — 전부 셔터, 경비원 순찰, 비", async () => [
+      s.lanes.every((l) => l.door[0] === 0 && l.workers === 0) && s.guard && s.weather === "rain",
+      `경비 ${s.guard} · 날씨 ${s.weather}`]);
+    await page.screenshot({ path: shot("closed-rain") });
+    await ctx.close();
+  }
+  // ── VI · 상한가 근처 · 유의사항 ──
+  {
+    const lanes = [lane("005930", { vi: true }), lane("000660", { limit: { upper: "1", lower: "0", near: "upper" } }),
+                   lane("035420", { warnings: [{ code: "OVERHEATED", name: "단기과열" }] })];
+    const { page, ctx, snap } = await open({ floor: floorOf("regular", lanes), weather: "cloud" });
+    const s = await snap();
+    const notes = await page.$$eval(".world-label", (els) => els.map((e) => e.querySelector("[data-note]")?.textContent ?? ""));
+    await check("R9", "VI — 비상 정지(벨트 멈춤·경광등)", async () => [
+      !s.lanes[0].belts[0] && !s.lanes[0].belts[1] && s.lanes[0].beacon && /VI/.test(notes[0]), notes[0]]);
+    await check("R10", "상한가 근처 — 입고 도크 만차(입고 벨트만 멈춤)", async () => [
+      !s.lanes[1].belts[0] && s.lanes[1].belts[1] && s.lanes[1].door[0] === 1 && /만차/.test(notes[1]), notes[1]]);
+    await check("R11", "유의사항 — 노란 테이프와 이름", async () => [s.lanes[2].tape && /단기과열/.test(notes[2]), notes[2]]);
+    await page.screenshot({ path: shot("alerts") });
+    await ctx.close();
+  }
+  // ── 폰 · 숨긴 탭 · 날것의 오류 ──
+  {
+    const counter = { n: 0 };
+    const { page, ctx } = await open({ floor: floorOf("regular", HELD.map(([s]) => lane(s))), viewport: { width: 390, height: 664 }, counter });
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await page.screenshot({ path: shot("phone") });
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await page.waitForTimeout(300);
+    const before = counter.n;
+    await page.clock.runFor(10_000);
+    await page.waitForTimeout(300);
+    const text = await page.textContent("body");
+    const hit = text.match(RAW);
+    await check("R12", "폰 넘침 0 · 숨긴 동안 요청 0 · 날것 오류 글 없음", async () => [
+      over <= 0 && counter.n === before && !hit, `넘침 ${over}px · 숨긴 동안 요청 ${counter.n - before} · ${hit ? hit[0] : "오류 글 없음"}`]);
+    await ctx.close();
+  }
+} catch (e) {
+  rows.push({ id: "—", name: "검사 흐름이 멈춤", ok: false, detail: String(e.message ?? e).split("\n")[0] });
+} finally {
+  await browser.close();
+}
+for (const r of rows) console.log(`${r.ok ? "✓" : "✗"} ${r.id} ${r.name} — ${r.detail}`);
+const passed = rows.filter((r) => r.ok).length;
+console.log(`\n도트 세상 검사 ${passed}/${rows.length}`);
+process.exit(passed === rows.length ? 0 : 1);

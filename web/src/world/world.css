@@ -19,3 +19,4 @@
 .world-label .up { color: var(--up); } .world-label .down { color: var(--down); }
 .world-label[data-open="false"] { opacity: 0.7; }
 .world-legend { margin: 8px 12px 16px; color: var(--text-dim); font-size: 12px; }
+.world-label .note { color: var(--warn); white-space: normal; }

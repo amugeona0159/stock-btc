@@ -11,16 +11,32 @@ import { ATLAS } from "./atlas.gen";
 import { type Floor, type LaneBox, ROW, T, floorOf } from "./layout";
 
 export type Weather = "sun" | "cloud" | "rain" | null;
+export type Phase = "pre" | "open_auction" | "regular" | "close_auction" | "after" | "day" | "closed" | "holiday";
+export interface Tick { at: number; size: 0 | 1 | 2; side: "up" | "down" | "flat" }
 export interface LaneState {
   key: string;
   shares: number;
-  /** 이 종목이 지금 거래되나(정규장·애프터마켓 등 — 서버가 판정). 아니면 셔터가 내려가고 사람이 없다. */
+  /** 이 레인이 지금 돈다(정규장이거나, 장 밖 근무에 실제 체결이 있었다 — 서버 `factory/floor.py`). */
   open: boolean;
+  /** 그 시장의 근무 단계(`sessions.phase`). */
+  phase?: Phase;
+  /** 단일가 매매 중 — 모여 있고 벨트는 멈춘다. */
+  auction?: boolean;
   /** 작업자 수(거래량 배수, `factory/pulse.py`). 0 이면 아무도 없다. */
   workers: number;
   /** 사는 쪽이 급함 = 입고 · 파는 쪽이 급함 = 출고(추정). */
   flow: "in" | "out" | "even";
   alarm: boolean;
+  /** 실제 체결(오래된 것부터) — 하나가 벨트 위 상자 하나. 없으면 거래량으로 짐작해 흘린다. */
+  ticks?: Tick[];
+  /** 호가 잔량 → 도크 앞에 줄 선 트럭 수(0~4). */
+  queue?: { in: number; out: number } | null;
+  /** 상한가 근처면 입고 도크 만차, 하한가 근처면 출고 도크 막힘. */
+  near?: "upper" | "lower" | null;
+  /** VI 발동 — 비상 정지. */
+  vi?: boolean;
+  /** 유의사항(투자경고·과열…) — 노란 안전 테이프. */
+  warned?: boolean;
   /** 빈 자리(아직 산 게 없음) — 랙도 비고 문도 닫혀 있다. */
   vacant?: boolean;
 }
@@ -61,6 +77,12 @@ interface LaneObjs {
   parcels: Array<{ img: Phaser.GameObjects.Image; dir: 1 | -1 }>;
   spawnIn: number;
   spawnOut: number;
+  /** 아직 벨트에 안 올린 실제 체결 — 한꺼번에 와도 간격을 두고 올린다. */
+  pending: Tick[];
+  seen: number;
+  gap: number;
+  queueTruck: Phaser.GameObjects.Sprite;
+  tape: Phaser.GameObjects.Graphics;
   state: LaneState | null;
 }
 
@@ -122,16 +144,20 @@ export class CenterScene extends Phaser.Scene {
   floorPlan(): Floor { return this.floor; }
   /** 검사용 — 레인마다 지금 그린 것(셔터·사람·트럭·경광등). */
   snapshot() {
-    return this.lanes.map((l) => ({ open: l.inDoor.frame.name === "2" || l.inDoor.frame.name === 2 as unknown,
+    return { guard: !!this.guard?.sprite.visible, weather: this.world?.weather ?? null, night: !!this.world?.night,
+             lanes: this.lanes.map((l) => ({ open: l.inDoor.frame.name === "2" || l.inDoor.frame.name === 2 as unknown,
       workers: l.walkers.length, inTruck: l.inTruck.visible, outTruck: l.outTruck.visible, beacon: l.beacon.visible,
-      boxes: l.stock.length, parcels: l.parcels.length, state: l.state }));
+      boxes: l.stock.length, parcels: l.parcels.length, door: [l.inDoor.frame.name, l.outDoor.frame.name],
+      queueTruck: l.queueTruck.visible, tape: l.tape.visible, belts: [l.inBelt[0].anims.isPlaying, l.outBelt[0].anims.isPlaying],
+      inbound: l.parcels.filter((p) => p.dir < 0).length, outbound: l.parcels.filter((p) => p.dir > 0).length,
+      state: l.state })) };
   }
 
   private apply(state: WorldState) {
     const n = Math.max(1, state.lanes.length);
     if (n !== this.built) this.build(n);
     this.lanes.forEach((l, i) => this.setLane(l, state.lanes[i] ?? { key: "vacant", shares: 0, open: false, workers: 0, flow: "even", alarm: false, vacant: true }));
-    this.setGuard(state.lanes.every((l) => !l.open));
+    this.setGuard(state.lanes.every((l) => !l.open && !l.auction));
   }
 
   // ── 고정된 것: 레인 수가 바뀔 때만 ──────────────────────────────────────────
@@ -221,7 +247,10 @@ export class CenterScene extends Phaser.Scene {
       inTruck: truck(box.inBay, "in"), outTruck: truck(box.outBay, "out"),
       beacon: this.add.sprite(box.rack.x + 44, box.rack.y - 2, "beacon", 0).setOrigin(0.5, 1).setDepth(5).setVisible(false),
       dim: this.add.rectangle(box.x, T, 6 * T, (ROW.facade - 1) * T, 0x0b1026, 0).setOrigin(0, 0).setDepth(20),
-      walkers: [], forklift: fork, parcels: [], spawnIn: 0, spawnOut: 0, state: null,
+      walkers: [], forklift: fork, parcels: [], spawnIn: 0, spawnOut: 0, pending: [], seen: 0, gap: 0,
+      queueTruck: this.add.sprite(box.x + 4, (ROW.road + 0.2) * T, "truck_h", 0).setOrigin(0, 0).setDepth(8).setVisible(false),
+      tape: this.tapeOf(box),
+      state: null,
     };
   }
 
@@ -239,32 +268,79 @@ export class CenterScene extends Phaser.Scene {
       if (part > 0 && full < slots.length) l.stock.push(this.add.image(slots[full].x, slots[full].y, "box", 0).setOrigin(0.25, 1).setDepth(4));
     }
     const run = s.open && !s.vacant;
-    for (const b of l.inBelt) run ? b.play("belt-up", true) : b.stop();
-    for (const b of l.outBelt) run ? b.play("belt-down", true) : b.stop();
-    l.inDoor.setFrame(run ? 2 : 0);
-    l.outDoor.setFrame(run ? 2 : 0);
-    l.inTruck.setVisible(run && s.flow !== "out");
-    l.outTruck.setVisible(run && s.flow !== "in");
-    l.beacon.setVisible(run && s.alarm);
-    if (run && s.alarm) l.beacon.play("beacon", true);
-    l.dim.setFillStyle(0x0b1026, run ? 0 : this.world?.night ? 0.5 : 0.28);
-    // 작업자 — 거래량만큼. 반은 입고(벨트 위 끝 → 랙), 반은 출고(랙 → 벨트 위 끝).
-    const want = run ? Math.max(1, s.workers) : 0;
+    const auction = !!s.auction && !s.vacant;
+    // 벨트: 돌면 흐른다. 단일가·VI·만차 쪽은 멈춘다(주문은 쌓이는데 체결이 안 되는 것과 같은 모습).
+    const inMove = run && !auction && !s.vi && s.near !== "upper";
+    const outMove = run && !auction && !s.vi && s.near !== "lower";
+    for (const b of l.inBelt) inMove ? b.play("belt-up", true) : b.stop();
+    for (const b of l.outBelt) outMove ? b.play("belt-down", true) : b.stop();
+    // 셔터: 돌면 열림, 단일가면 반, 만차·막힘 쪽도 반, 닫히면 닫힘.
+    const door = (moving: boolean) => (moving ? 2 : (run || auction) ? 1 : 0);
+    l.inDoor.setFrame(door(inMove));
+    l.outDoor.setFrame(door(outMove));
+    // 댄 트럭: 입고 쪽은 사는 쪽이 급하거나 고른 때, 출고 쪽은 파는 쪽이 급하거나 고른 때. 만차면 입고 트럭이 대기.
+    l.inTruck.setVisible((run || auction) && (s.flow !== "out" || s.near === "upper"));
+    l.outTruck.setVisible((run || auction) && (s.flow !== "in" || s.near === "lower"));
+    // 도로에 줄 선 트럭 — 호가 잔량이 두터운 쪽(2대 이상일 때 한 대를 세운다).
+    const q = s.queue;
+    const waitIn = !!q && (run || auction) && q.in >= 2 && q.in >= q.out;
+    const waitOut = !!q && (run || auction) && q.out >= 2 && q.out > q.in;
+    l.queueTruck.setVisible(waitIn || waitOut);
+    if (waitIn || waitOut) l.queueTruck.setFrame(frame("truck_h", waitIn ? "in0" : "out0"));
+    const alarm = (run && s.alarm) || !!s.vi;
+    l.beacon.setVisible(alarm);
+    if (alarm) l.beacon.play("beacon", true);
+    l.tape.setVisible(!!s.warned);
+    l.dim.setFillStyle(0x0b1026, run || auction ? 0 : this.world?.night ? 0.5 : 0.28);
+    // 새 체결을 대기열로(처음 받은 묶음은 마지막 몇 개만 — 지난 체결을 한꺼번에 쏟지 않게).
+    const fresh = (s.ticks ?? []).filter((t) => t.at > l.seen);
+    if (fresh.length) {
+      l.pending.push(...(l.seen === 0 ? fresh.slice(-4) : fresh));
+      l.seen = fresh[fresh.length - 1].at;
+      if (l.pending.length > 12) l.pending.splice(0, l.pending.length - 12);
+    }
+    // 사람: 정규장은 거래량만큼, 장 밖 근무는 소수(최대 2), 단일가는 모여 선다(조회·마감 종).
+    const extended = s.phase === "pre" || s.phase === "after" || s.phase === "day";
+    const want = auction ? 3 : run ? (extended ? Math.min(2, Math.max(1, s.workers)) : Math.max(1, s.workers)) : 0;
+    const mode = auction ? "assembly" : "work";
+    if (l.walkers.length && (l.walkers[0] as Walker & { mode?: string }).mode !== mode) {
+      l.walkers.forEach((w) => w.sprite.destroy());
+      l.walkers = [];
+    }
     while (l.walkers.length > want) l.walkers.pop()!.sprite.destroy();
     while (l.walkers.length < want) {
       const k = l.walkers.length;
-      const inbound = k % 2 === 0;
-      const belt = inbound ? l.box.inBelt : l.box.outBelt;
-      const side = inbound ? 12 : -12;
-      const rackFront = { x: l.box.rack.x + 10 + (k % 3) * 14, y: l.box.rack.y + 52 };
-      const beltTop = { x: belt.x + side, y: belt.top + 10 + (k >> 1) * 12 };
-      const path = inbound
-        ? [{ ...beltTop, carry: false }, { ...rackFront, carry: true }]
-        : [{ ...rackFront, carry: false }, { ...beltTop, carry: true }];
+      let path: Walker["path"];
+      if (auction) {
+        // 조회: 랙 앞에 한 줄로 서서 제자리(경로 = 그 자리 두 점, 아주 조금 움직인다)
+        const at = { x: l.box.rack.x + 8 + k * 14, y: l.box.rack.y + 56, carry: false };
+        path = [at, { ...at, x: at.x + 1 }];
+      } else {
+        const inbound = k % 2 === 0;
+        const belt = inbound ? l.box.inBelt : l.box.outBelt;
+        const side = inbound ? 12 : -12;
+        const rackFront = { x: l.box.rack.x + 10 + (k % 3) * 14, y: l.box.rack.y + 52 };
+        const beltTop = { x: belt.x + side, y: belt.top + 10 + (k >> 1) * 12 };
+        path = inbound
+          ? [{ ...beltTop, carry: false }, { ...rackFront, carry: true }]
+          : [{ ...rackFront, carry: false }, { ...beltTop, carry: true }];
+      }
       const sprite = this.add.sprite(path[0].x, path[0].y, "worker", 0).setOrigin(0.5, 1).setDepth(10);
-      l.walkers.push({ sprite, path, at: 0, speed: 16 + (k % 3) * 3, kind: "worker" });
+      const w: Walker & { mode?: string } = { sprite, path, at: 0, speed: auction ? 2 : 16 + (k % 3) * 3, kind: "worker" };
+      w.mode = mode;
+      l.walkers.push(w);
     }
-    l.forklift.setVisible(run && s.workers >= 3);
+    l.forklift.setVisible(run && !auction && !extended && s.workers >= 3);
+  }
+
+  /** 유의사항 테이프 — 레인 입구 바닥에 노랑·검정 사선. */
+  private tapeOf(box: LaneBox): Phaser.GameObjects.Graphics {
+    const g = this.add.graphics().setDepth(2).setVisible(false);
+    const y = (ROW.facade - 1) * T + 10, x0 = box.x + 4, w = 6 * T - 8;
+    g.fillStyle(0xe0b23a).fillRect(x0, y, w, 4);
+    g.fillStyle(0x33302e);
+    for (let x = x0; x < x0 + w; x += 6) g.fillRect(x, y, 3, 4);
+    return g;
   }
 
   private setGuard(allClosed: boolean) {
@@ -312,7 +388,7 @@ export class CenterScene extends Phaser.Scene {
   private parcels(l: LaneObjs, dt: number) {
     const s = l.state;
     const run = !!s && s.open && !s.vacant;
-    const speed = 18;
+    const speed = 22;
     for (const p of [...l.parcels]) {
       p.img.y += p.dir * speed * dt;
       const belt = p.dir < 0 ? l.box.inBelt : l.box.outBelt;
@@ -321,21 +397,29 @@ export class CenterScene extends Phaser.Scene {
         l.parcels.splice(l.parcels.indexOf(p), 1);
       }
     }
-    if (!run || !s) return;
+    if (!run || !s || s.auction || s.vi) return;
+    const put = (dir: 1 | -1, size: number) => {
+      if ((dir < 0 && s.near === "upper") || (dir > 0 && s.near === "lower")) return;     // 만차·막힌 쪽은 안 흐른다
+      const belt = dir < 0 ? l.box.inBelt : l.box.outBelt;
+      l.parcels.push({ dir, img: this.add.image(belt.x, dir < 0 ? belt.bottom : belt.top + 8, "box", size).setOrigin(0.5, 1).setDepth(3) });
+    };
+    // 실제 체결이 있으면 그것만 흘린다 — 오름 체결은 입고, 내림 체결은 출고(추정), 같은 값은 번갈아.
+    if (s.ticks && s.ticks.length) {
+      l.gap -= dt;
+      if (l.gap <= 0 && l.pending.length) {
+        const t = l.pending.shift()!;
+        put(t.side === "up" ? -1 : t.side === "down" ? 1 : (l.spawnIn++ % 2 ? 1 : -1), t.size);
+        l.gap = 0.45;
+      }
+      return;
+    }
+    // 체결을 못 받았으면 거래량(작업자)과 입출고 쏠림으로 짐작해 흘린다.
     const busy = 0.25 + s.workers * 0.12;
-    const rateIn = busy * (s.flow === "in" ? 1.6 : s.flow === "out" ? 0.4 : 1);
-    const rateOut = busy * (s.flow === "out" ? 1.6 : s.flow === "in" ? 0.4 : 1);
-    l.spawnIn += rateIn * dt;
-    l.spawnOut += rateOut * dt;
+    l.spawnIn += busy * (s.flow === "in" ? 1.6 : s.flow === "out" ? 0.4 : 1) * dt;
+    l.spawnOut += busy * (s.flow === "out" ? 1.6 : s.flow === "in" ? 0.4 : 1) * dt;
     const size = () => (Math.random() < 0.2 ? 2 : Math.random() < 0.5 ? 1 : 0);
-    if (l.spawnIn >= 1) {
-      l.spawnIn -= 1;
-      l.parcels.push({ dir: -1, img: this.add.image(l.box.inBelt.x, l.box.inBelt.bottom, "box", size()).setOrigin(0.5, 1).setDepth(3) });
-    }
-    if (l.spawnOut >= 1) {
-      l.spawnOut -= 1;
-      l.parcels.push({ dir: 1, img: this.add.image(l.box.outBelt.x, l.box.outBelt.top + 8, "box", size()).setOrigin(0.5, 1).setDepth(3) });
-    }
+    if (l.spawnIn >= 1) { l.spawnIn -= 1; put(-1, size()); }
+    if (l.spawnOut >= 1) { l.spawnOut -= 1; put(1, size()); }
   }
 
   /** 날씨 = 시장 지수(바깥). 마당·도로에만 내린다(지붕 아래는 안 젖는다). 열린 도크 문 틈으로 바깥 빛이 든다. */

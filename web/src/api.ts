@@ -288,6 +288,10 @@ export const factory = {
       `/api/factory/outside?items=${encodeURIComponent(items.map((i) => `${i.provider}:${i.symbol}`).join(","))}`
       + `&markets=${encodeURIComponent(markets.join(","))}`
       + (indexes.length ? `&indexes=${encodeURIComponent(indexes.join(","))}` : "")),
+  /** 물류센터 바닥(`factory/floor.py`) — 레인마다 체결·호가 줄·상하한가·유의사항·가동, 시장마다 근무 단계. */
+  floor: <T>(items: Array<{ provider: string; symbol: string }>) =>
+    get<T>(`/api/factory/floor?items=${encodeURIComponent(items.map((i) => `${i.provider}:${i.symbol}`).join(","))}`),
+  phase: <T>(markets: string[]) => get<T>(`/api/factory/phase?markets=${encodeURIComponent(markets.join(","))}`),
   /** 앱 화면(`#app`)의 일봉 선 — 차트 화면과 같은 캔들 API. */
   candles: (provider: string, symbol: string, timeframe: string, limit: number) =>
     get<{ candles: import("./types").Candle[] }>(

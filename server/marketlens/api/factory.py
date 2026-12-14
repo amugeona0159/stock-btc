@@ -607,3 +607,40 @@ async def factory_pulse(items: str = Query("", description="provider:symbol,…"
 
     return {"pulse": list(await asyncio.gather(*(one(p, s) for p, s in pairs)))}
 
+
+
+@router.get("/phase")
+async def factory_phase(markets: str = Query("kr,us", description="kr,us")) -> dict:
+    """시장마다 지금 근무 단계(`factory/sessions.phase`) — 프리·시가 단일가·정규·종가 단일가·애프터·데이마켓·마감·휴장."""
+    from ..factory import sessions
+
+    now_ms = _now_ms()
+    out = {}
+    for m in [m for m in markets.split(",") if m in ("kr", "us")]:
+        out[m] = await sessions.phase(m, now_ms)
+    return {"phases": out, "now": now_ms}
+
+
+@router.get("/floor")
+async def factory_floor(items: str = Query("", description="provider:symbol,… (토스 종목만)")) -> dict:
+    """물류센터 바닥 — 레인마다 체결·호가 줄·상하한가·유의사항·가동(`factory/floor.py`). 토스 종목이 아니면 `error`."""
+    from ..factory import floor, sessions
+
+    pairs = [tuple(part.split(":", 1)) for part in items.split(",") if ":" in part]
+    pairs = list(dict.fromkeys(pairs))[:MAX_ITEMS]
+    now_ms = _now_ms()
+    phases = {m: await sessions.phase(m, now_ms) for m in {_market(p) for p, _ in pairs} if m in ("kr", "us")}
+
+    async def one(provider: str, symbol: str) -> dict:
+        row = {"provider": provider, "symbol": symbol}
+        market = _market(provider)
+        if provider not in ("toss_kr", "toss_us"):
+            return {**row, "error": "토스 종목만 바닥 시세를 받는다"}
+        ph = phases[market]["phase"]
+        try:
+            return {**row, "phase": ph, **await floor.lane(symbol, ph, now_ms)}
+        except Exception as exc:                                       # noqa: BLE001
+            return {**row, "phase": ph, "error": str(exc)[:80] or type(exc).__name__}
+
+    lanes = await asyncio.gather(*[one(p, s) for p, s in pairs])
+    return {"lanes": lanes, "phases": phases, "now": now_ms}

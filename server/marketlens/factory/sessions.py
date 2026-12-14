@@ -25,6 +25,7 @@ TTL = 600.0
 TIMEOUT = 5.0
 
 _cache: dict[tuple[str, str], tuple[float, tuple[list[tuple[int, int]], bool]]] = {}
+_bodies: dict[tuple[str, str], tuple[float, dict]] = {}
 
 
 def _ms(stamp: str) -> int:
@@ -48,22 +49,27 @@ def windows_of(body: dict) -> tuple[list[tuple[int, int]], bool]:
     return sorted(set(out)), bool(today) and not _regular(today)
 
 
-async def _windows(market: str, now_ms: int) -> tuple[list[tuple[int, int]], bool] | None:
+async def _body(market: str, now_ms: int) -> dict | None:
+    """토스 장 운영 정보 원문(10분 묵힘). 실패는 묵히지 않는다. 정규장 창(`_windows`)과 근무 단계(`phase`)가 같은 원문을 쓴다."""
     code = CALENDAR.get(market)
     if code is None or not toss.client.configured:
         return None
     date = pd.Timestamp(now_ms, unit="ms", tz="UTC").tz_convert("Asia/Seoul").date().isoformat()
     key = (market, date)
-    hit = _cache.get(key)
+    hit = _bodies.get(key)
     if hit and time.monotonic() - hit[0] < TTL:
         return hit[1]
     try:
         body = await asyncio.wait_for(toss.market_calendar(code, date), TIMEOUT)
     except Exception:                                           # noqa: BLE001
-        return None                                             # 실패는 묵히지 않는다
-    found = windows_of(body)
-    _cache[key] = (time.monotonic(), found)
-    return found
+        return None
+    _bodies[key] = (time.monotonic(), body)
+    return body
+
+
+async def _windows(market: str, now_ms: int) -> tuple[list[tuple[int, int]], bool] | None:
+    body = await _body(market, now_ms)
+    return None if body is None else windows_of(body)
 
 
 async def state(market: str | None, now_ms: int) -> dict:
@@ -81,3 +87,67 @@ async def state(market: str | None, now_ms: int) -> dict:
     weekday = pd.Timestamp(now_ms, unit="ms", tz="UTC").tz_convert("Asia/Seoul").weekday() < 5
     return {"marketOpen": is_open, "nextOpen": None if is_open else (min(upcoming) if upcoming else None),
             "source": "toss", "holiday": holiday and weekday and not is_open}
+
+
+# ── 근무 단계 — 물류센터가 지금 어떤 근무인가(docs/FACTORY.md 20단계) ─────────────────────────
+# 정규장만 보던 `state` 와 달리 장 앞뒤까지 가른다. 화면은 이 단계로 불·사람·셔터를 정한다.
+#   pre           프리마켓(국내 NXT 08:00~) · 미국 프리마켓 — 야간조, 거래가 난 레인만 움직인다
+#   open_auction  시가 단일가(국내 08:50~09:00) — 아침 조회: 모여 있고 벨트는 멈춤, 트럭은 줄 선다
+#   regular       정규장 — 전 레인 가동
+#   close_auction 종가 단일가(국내 15:20~15:30) — 마감 종, 벨트 멈춤
+#   after         애프터마켓(국내 시간외·NXT, 미국) — 거래가 난 레인만 소수 인원
+#   day           미국 데이마켓(토스 주간거래 — 한국 낮, 미국 밤) — 야간조처럼
+#   closed        그 밖 — 소등·셔터·경비 순찰
+#   holiday       오늘이 평일 휴장일 — 정문에 휴무 표지
+PHASES = ("pre", "open_auction", "regular", "close_auction", "after", "day", "closed", "holiday")
+
+
+def _span(seg: dict | None, start_key="startTime", end_key="endTime") -> tuple[int, int] | None:
+    if not seg or not seg.get(start_key) or not seg.get(end_key):
+        return None
+    return _ms(seg[start_key]), _ms(seg[end_key])
+
+
+def segments_of(body: dict, market: str) -> list[tuple[int, int, str]]:
+    """토스 장 운영 정보 → (시작, 끝, 단계) 목록. 세 영업일 전부, 시각순. 단일가 구간은 세션 안에서 잘라 낸다."""
+    out: list[tuple[int, int, str]] = []
+    result = body.get("result") or {}
+    for day in ("previousBusinessDay", "today", "nextBusinessDay"):
+        info = result.get(day) or {}
+        src = (info.get("integrated") or {}) if market == "kr" else info
+        if not src:
+            continue
+        pre, reg, aft = src.get("preMarket"), src.get("regularMarket"), src.get("afterMarket")
+        if (p := _span(pre)):
+            auction = pre.get("singlePriceAuctionStartTime")
+            cut = _ms(auction) if auction else p[1]
+            out += [(p[0], cut, "pre")] + ([(cut, p[1], "open_auction")] if cut < p[1] else [])
+        if (r := _span(reg)):
+            auction = reg.get("singlePriceAuctionStartTime")
+            cut = _ms(auction) if auction else r[1]
+            out += [(r[0], cut, "regular")] + ([(cut, r[1], "close_auction")] if cut < r[1] else [])
+        if (a := _span(aft)):
+            out.append((a[0], a[1], "after"))
+        if market == "us" and (d := _span(info.get("dayMarket"))):
+            out.append((d[0], d[1], "day"))
+    return sorted(set(out))
+
+
+async def phase(market: str | None, now_ms: int) -> dict:
+    """{phase, until, next: {phase, at} | None, source}. 토스에 못 닿으면 정규장만 아는 계산으로 내려가 밝힌다."""
+    market = market or ""
+    body = await _body(market, now_ms)
+    if body is None:
+        s = await state(market, now_ms)
+        return {"phase": "regular" if s["marketOpen"] else "closed", "until": None,
+                "next": {"phase": "regular", "at": s["nextOpen"]} if s["nextOpen"] else None, "source": s["source"]}
+    segs = segments_of(body, market)
+    now = next(((a, b, k) for a, b, k in segs if a <= now_ms < b), None)
+    after = [(a, k) for a, _, k in segs if a > now_ms]
+    nxt = {"phase": after[0][1], "at": after[0][0]} if after else None
+    if now:
+        return {"phase": now[2], "until": now[1], "next": nxt, "source": "toss"}
+    _, holiday = windows_of(body)
+    weekday = pd.Timestamp(now_ms, unit="ms", tz="UTC").tz_convert("Asia/Seoul").weekday() < 5
+    return {"phase": "holiday" if holiday and weekday else "closed", "until": nxt["at"] if nxt else None,
+            "next": nxt, "source": "toss"}
