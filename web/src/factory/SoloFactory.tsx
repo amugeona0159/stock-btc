@@ -367,7 +367,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
             <p>작업자 {frame.workers}명 · {frame.flow === "in" ? "입고(사려는 쪽이 급했다)" : frame.flow === "out" ? "출고(팔려는 쪽이 급했다)" : "사고파는 힘이 비슷했다"}
               {frame.change15 !== null && ` · 그 15분 ${frame.change15 >= 0 ? "+" : ""}${frame.change15.toFixed(2)}%`}{frame.alarm && " · 경광등"} (추정)</p>
           ) : words.map((t) => <p key={t}>{t}</p>)}
-          {outdoor?.weather && !frame && <p className="dim outside-words">창밖은 시장 전체 — {outsideWords(outdoor)}.</p>}
+          {outdoor?.weather && !frame && <p className="dim outside-words">창밖은 시장 전체 — {outsideWords(outdoor)} · 토스 기준.</p>}
           {!replay && <button className="replay-start" onClick={() => void startReplay()}>▶ {replayWord}</button>}
           {replayNote && <p className="dim">{replayNote}</p>}
           {held && <p className="dim">{qty} ({held.from}) — {crateWords({ shares: held.shares, market })}</p>}

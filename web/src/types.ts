@@ -811,6 +811,8 @@ export interface JournalPage {
 export interface OutsideIndex {
   key: string; name: string; symbol: string; change: number | null;
   weather: "sun" | "cloud" | "rain" | null; error?: string;
+  /** 시세는 토스로만. 미국은 토스에 지수가 없어 지수 ETF(QQQ·SPY)로 대신 본다 — 그 ETF 심볼. */
+  source?: "toss"; proxy?: string | null;
 }
 export interface FactoryOutside {
   items: Record<string, { index: string | null; guessed: boolean }>;

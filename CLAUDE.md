@@ -820,6 +820,7 @@
 - **탭이 안 보이면 묻지 않는다**(`useVisible`). 새 주기 요청을 만들면 거기에도 건다 — `webcheck` W7 이 숨긴 동안 요청 0 을 잰다.
   서버 오류 글을 화면에 그대로 내지 않는다(끊김 띠 `.offline` 하나).
 - **창밖 날씨는 시장 지수**(`factory/outside.py`, 상장 시장별 표 한 벌), 명판 % 는 내 종목이다. 둘을 다시 한 값으로 묶지 말 것.
+  시세는 **토스로만**(코스피·코스닥 = 토스 시장 지표, 미국 = QQQ·SPY). 토스에 없는 일본·코인은 날씨를 안 그린다 — 야후로 메우지 말 것.
 - 라인은 **가진 만큼만** 그린다(빈 라인에 작업자를 세우지 말 것). 수량은 `scene.crates` 한 곳 — 그림과 문장이 같은 단위를 말한다.
 
 ## 일하는 방식 (Karpathy 4규칙, `docs/RESEARCH-TOOLS.md`)
@@ -952,7 +953,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 637개
+.venv/Scripts/python -m pytest server/tests -q      # 638개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지

@@ -190,6 +190,20 @@ class TossClient:
 
 client = TossClient()
 
+# 토스 시장 지표(Market Indicators) 중 지수는 이 둘뿐이다 — 나머지 여섯은 국채 금리.
+# 개별 종목과 경로만 다르고 캔들 모양은 같다. 프로바이더로 등록하지 않는 건 화면이 이걸
+# 종목처럼 고르게 할 일이 없어서다(쓰는 곳은 공장 창밖 `factory/outside.py` 하나).
+INDICATORS = ("KOSPI", "KOSDAQ")
+
+
+async def indicator_closes(symbol: str, count: int = 3) -> list[float]:
+    """시장 지표 일봉 종가, 오래된 것부터. 장중이면 마지막이 오늘(진행 중) 값이다."""
+    if symbol not in INDICATORS:
+        raise SymbolNotFound(f"토스 시장 지표에 '{symbol}' 이 없다 (KOSPI·KOSDAQ 만)")
+    body = await client.get(f"/api/v1/market-indicators/{symbol}/candles", {"interval": "1d", "count": count})
+    page = (body.get("result") or {}).get("candles") or []
+    return [float(c["closePrice"]) for c in reversed(page)]   # 응답은 최신부터 온다
+
 
 def _to_ms(stamp: str) -> int:
     """ISO 8601(오프셋 포함) → UTC epoch ms."""

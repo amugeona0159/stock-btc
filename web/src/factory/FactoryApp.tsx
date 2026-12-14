@@ -18,9 +18,11 @@ type Tab = "buy" | "lines" | "grow" | "log" | "clock";
 /** 탭바 글리프. 갈무리에 있는 글자만 쓴다(그림 글꼴을 더 들이지 않는다). */
 const TAB_ICON: Record<Tab, string> = { buy: "＋", lines: "≡", grow: "▲", log: "□", clock: "◷" };
 export const WEATHER_WORDS = { sun: "맑음", cloud: "흐림", rain: "비" } as const;
-/** "코스닥 비(−3.53%)" — 날씨 말 뒤에 지수 변동을 붙인다. 내 종목 % 와 헷갈리지 않게 지수 이름이 앞에 온다. */
+/** "코스닥 비(−3.53%)" — 날씨 말 뒤에 지수 변동을 붙인다. 내 종목 % 와 헷갈리지 않게 지수 이름이 앞에 온다.
+ *  미국은 토스에 지수가 없어 ETF 로 본다 — "나스닥100 맑음(+1.09%, QQQ 로 봄)". */
 export function outsideWords(o: OutsideIndex): string {
-  const c = o.change === null ? "" : `(${o.change >= 0 ? "+" : ""}${o.change.toFixed(2)}%)`;
+  const pc = o.change === null ? "" : `${o.change >= 0 ? "+" : ""}${o.change.toFixed(2)}%`;
+  const c = pc || o.proxy ? `(${[pc, o.proxy ? `${o.proxy} 로 봄` : ""].filter(Boolean).join(", ")})` : "";
   return o.weather ? `${o.name} ${WEATHER_WORDS[o.weather]}${c}` : `${o.name} 시세 없음`;
 }
 const OUTSIDE_MS = 60_000;
@@ -622,7 +624,8 @@ export default function FactoryApp() {
                       title={r.market ? `${r.name} 공장으로` : "아직 데이터가 없는 지역"}>
                 <span className="head">
                   <span className="name">{r.name}</span>
-                  <span className="dim" data-index-change={idx?.change ?? undefined}>
+                  <span className="dim" data-index-change={idx?.change ?? undefined}
+                        title={idx ? `창밖 = ${outsideWords(idx)} · 토스 기준` : r.market ? "토스에 이 시장 지수가 없어 날씨를 안 그린다" : undefined}>
                     {r.market ? (idx?.weather ? `${idx.name} ${WEATHER_WORDS[idx.weather]}` : m.count ? "" : "빈 땅") : "준비 중"}</span>
                 </span>
                 <span>
