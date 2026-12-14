@@ -20,9 +20,17 @@ const TAB_ICON: Record<Tab, string> = { buy: "＋", lines: "≡", grow: "▲", l
 export const WEATHER_WORDS = { sun: "맑음", cloud: "흐림", rain: "비" } as const;
 /** "코스닥 비(−3.53%)" — 날씨 말 뒤에 지수 변동을 붙인다. 내 종목 % 와 헷갈리지 않게 지수 이름이 앞에 온다.
  *  미국은 토스에 지수가 없어 ETF 로 본다 — "나스닥100 맑음(+1.09%, QQQ 로 봄)". */
+/** 몇 일 장의 날씨인가. 장중이면 말하지 않는다(그게 기본). 닫혔으면 "오늘 마감" 이나 "12/11 장". */
+export function sessionOf(o: OutsideIndex): string {
+  if (o.open && o.isToday) return "";
+  if (o.isToday) return "오늘 마감";
+  if (!o.day) return "";
+  const [, m, d] = o.day.split("-").map(Number);
+  return `${m}/${d} 장`;
+}
 export function outsideWords(o: OutsideIndex): string {
   const pc = o.change === null ? "" : `${o.change >= 0 ? "+" : ""}${o.change.toFixed(2)}%`;
-  const c = pc || o.proxy ? `(${[pc, o.proxy ? `${o.proxy} 로 봄` : ""].filter(Boolean).join(", ")})` : "";
+  const c = `(${[sessionOf(o), pc, o.proxy ? `${o.proxy} 로 봄` : ""].filter(Boolean).join(", ")})`;
   return o.weather ? `${o.name} ${WEATHER_WORDS[o.weather]}${c}` : `${o.name} 시세 없음`;
 }
 const OUTSIDE_MS = 60_000;

@@ -196,13 +196,27 @@ client = TossClient()
 INDICATORS = ("KOSPI", "KOSDAQ")
 
 
-async def indicator_closes(symbol: str, count: int = 3) -> list[float]:
-    """시장 지표 일봉 종가, 오래된 것부터. 장중이면 마지막이 오늘(진행 중) 값이다."""
+async def indicator_daily(symbol: str, count: int = 3) -> list[tuple[str, float]]:
+    """시장 지표 일봉 (현지 날짜, 종가), 오래된 것부터. 장중이면 마지막이 오늘(진행 중) 값이다."""
     if symbol not in INDICATORS:
         raise SymbolNotFound(f"토스 시장 지표에 '{symbol}' 이 없다 (KOSPI·KOSDAQ 만)")
     body = await client.get(f"/api/v1/market-indicators/{symbol}/candles", {"interval": "1d", "count": count})
     page = (body.get("result") or {}).get("candles") or []
-    return [float(c["closePrice"]) for c in reversed(page)]   # 응답은 최신부터 온다
+    # 타임스탬프가 KST 오프셋을 달고 온다 — 그 날짜가 곧 한국 달력의 그날이다.
+    return [(pd.Timestamp(c["timestamp"]).tz_convert(MARKET_TZ["kr"]).date().isoformat(), float(c["closePrice"]))
+            for c in reversed(page)]                          # 응답은 최신부터 온다
+
+
+async def stock_markets(symbols: list[str]) -> dict[str, str]:
+    """종목 → 상장 시장(KOSPI·KOSDAQ·NASDAQ·NYSE·AMEX…). 종목 기본 정보 API 한 번(200건까지).
+    전체 목록(`catalog`)을 기다리지 않아도 돼서 첫 요청부터 맞는다."""
+    out: dict[str, str] = {}
+    for i in range(0, len(symbols), 200):
+        body = await client.get("/api/v1/stocks", {"symbols": ",".join(symbols[i:i + 200])})
+        for row in body.get("result") or []:
+            if row.get("symbol") and row.get("market"):
+                out[str(row["symbol"])] = str(row["market"])
+    return out
 
 
 def _to_ms(stamp: str) -> int:

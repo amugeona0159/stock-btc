@@ -813,6 +813,8 @@ export interface OutsideIndex {
   weather: "sun" | "cloud" | "rain" | null; error?: string;
   /** 시세는 토스로만. 미국은 토스에 지수가 없어 지수 ETF(QQQ·SPY)로 대신 본다 — 그 ETF 심볼. */
   source?: "toss"; proxy?: string | null;
+  /** 마지막 일봉의 현지 날짜 · 그게 오늘인가 · 지금 장이 열려 있나 — 닫힌 날엔 '지난 장 날씨' 라고 밝힌다. */
+  day?: string | null; isToday?: boolean; open?: boolean;
 }
 export interface FactoryOutside {
   items: Record<string, { index: string | null; guessed: boolean }>;

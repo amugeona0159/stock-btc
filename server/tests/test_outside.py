@@ -20,32 +20,38 @@ class FakeProvider:
 
     async def history(self, symbol, tf, n):
         self.asked.append(symbol)
-        return pd.DataFrame({"close": self._closes[symbol]})
+        closes = self._closes[symbol]
+        ts = [int(pd.Timestamp(f"2026-12-{10 + i:02d}", tz="UTC").timestamp() * 1000) for i in range(len(closes))]
+        return pd.DataFrame({"ts": ts, "close": closes})
 
 
-def run(monkeypatch, providers, pairs, markets=(), indicators=None):
+def run(monkeypatch, providers, pairs, markets=(), indicators=None, listings=None):
     monkeypatch.setattr(outside, "get_provider", lambda k: providers[k])
-    asked = []
+    asked, looked = [], []
 
     async def fake_indicator(symbol, count=3):
         asked.append(symbol)
-        return (indicators or {})[symbol]
-    monkeypatch.setattr(toss, "indicator_closes", fake_indicator)
+        return [(f"2026-12-{10 + i:02d}", c) for i, c in enumerate((indicators or {})[symbol])]
+
+    async def fake_markets(symbols):
+        looked.append(list(symbols))
+        return {s: m for s, m in (listings or {}).items() if s in symbols}
+    monkeypatch.setattr(toss, "indicator_daily", fake_indicator)
+    monkeypatch.setattr(toss, "stock_markets", fake_markets)
     outside._cache.clear()
+    outside._listings.clear()
+    run.looked = looked
     return asyncio.run(outside.outside(pairs, list(markets))), asked
 
 
 def test_each_stock_gets_its_listing_index_from_toss(monkeypatch):
-    us = FakeProvider("us", catalog=[{"symbol": "AAPL", "market": "NASDAQ"}, {"symbol": "JPM", "market": "NYSE"}],
-                      closes={"QQQ": [100, 100.2], "SPY": [100, 101]})
-    providers = {
-        "toss_kr": FakeProvider("kr", catalog=[{"symbol": "005930", "market": "KOSPI"},
-                                               {"symbol": "247540", "market": "KOSDAQ"}]),
-        "toss_us": us, "yahoo": FakeProvider("us"),
-    }
+    us = FakeProvider("us", closes={"QQQ": [100, 100.2], "SPY": [100, 101]})
+    providers = {"toss_kr": FakeProvider("kr"), "toss_us": us, "yahoo": FakeProvider("us")}
     r, asked = run(monkeypatch, providers,
                    [("toss_kr", "005930"), ("toss_kr", "247540"), ("toss_us", "AAPL"), ("toss_us", "JPM")],
-                   indicators={"KOSPI": [100, 101], "KOSDAQ": [100, 97]})
+                   indicators={"KOSPI": [100, 101], "KOSDAQ": [100, 97]},
+                   listings={"005930": "KOSPI", "247540": "KOSDAQ", "AAPL": "NASDAQ", "JPM": "NYSE"})
+    assert run.looked == [["005930", "247540", "AAPL", "JPM"]], "상장 시장은 종목 정보 API 한 번에"
     got = {k: v["index"] for k, v in r["items"].items()}
     assert got == {"toss_kr:005930": "KOSPI", "toss_kr:247540": "KOSDAQ",
                    "toss_us:AAPL": "NASDAQ", "toss_us:JPM": "SP500"}
@@ -55,6 +61,8 @@ def test_each_stock_gets_its_listing_index_from_toss(monkeypatch):
     assert w == {"KOSPI": "sun", "KOSDAQ": "rain", "NASDAQ": "cloud", "SP500": "sun"}, "문턱 ±0.5%"
     assert r["indexes"]["NASDAQ"]["proxy"] == "QQQ" and r["indexes"]["KOSPI"]["proxy"] is None, "ETF 라는 걸 밝힌다"
     assert all(v["source"] == "toss" for v in r["indexes"].values())
+    assert r["indexes"]["KOSPI"]["day"] == "2026-12-11" and r["indexes"]["SP500"]["day"] == "2026-12-11", "몇 일 장인지 밝힌다"
+    assert r["indexes"]["KOSPI"]["isToday"] is False
 
 
 def test_markets_toss_lacks_get_no_weather(monkeypatch):
@@ -67,7 +75,7 @@ def test_markets_toss_lacks_get_no_weather(monkeypatch):
 
 
 def test_unknown_listing_is_a_stated_guess_and_empty_regions_still_have_weather(monkeypatch):
-    providers = {"toss_kr": FakeProvider("kr", catalog=[]), "toss_us": FakeProvider("us", closes={"QQQ": [100, 99]})}
+    providers = {"toss_kr": FakeProvider("kr"), "toss_us": FakeProvider("us", closes={"QQQ": [100, 99]})}
     r, _ = run(monkeypatch, providers, [("toss_kr", "999999")], markets=["us"], indicators={"KOSPI": [100, 99]})
     assert r["items"]["toss_kr:999999"] == {"index": "KOSPI", "guessed": True}, "모르면 지역 기본값 + 짐작이라고 밝힘"
     assert set(r["indexes"]) == {"KOSPI", "NASDAQ"}, "산 게 없는 지역도 날씨를 받는다"
@@ -77,8 +85,23 @@ def test_failed_index_is_not_cached(monkeypatch):
     async def broken(symbol, count=3):
         raise RuntimeError("막힘")
     monkeypatch.setattr(outside, "get_provider", lambda k: FakeProvider("kr"))
-    monkeypatch.setattr(toss, "indicator_closes", broken)
+    monkeypatch.setattr(toss, "indicator_daily", broken)
     outside._cache.clear()
     r = asyncio.run(outside.outside([], ["kr"]))
     assert r["indexes"]["KOSPI"]["weather"] is None and "error" in r["indexes"]["KOSPI"]
     assert "KOSPI" not in outside._cache, "실패를 1분 동안 묵히지 않는다"
+
+
+def test_listing_is_asked_once_and_failure_falls_back_to_a_stated_guess(monkeypatch):
+    providers = {"toss_kr": FakeProvider("kr")}
+    run(monkeypatch, providers, [("toss_kr", "005930")], indicators={"KOSPI": [100, 100]}, listings={"005930": "KOSPI"})
+    outside._cache.clear()
+    asyncio.run(outside.outside([("toss_kr", "005930")], []))
+    assert run.looked == [["005930"]], "한 번 안 상장 시장은 다시 안 묻는다"
+
+    async def down(symbols):
+        raise RuntimeError("토스 막힘")
+    monkeypatch.setattr(toss, "stock_markets", down)
+    outside._listings.clear()
+    r = asyncio.run(outside.outside([("toss_kr", "247540")], []))
+    assert r["items"]["toss_kr:247540"] == {"index": "KOSPI", "guessed": True}

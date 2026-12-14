@@ -9,8 +9,8 @@
   뉴욕·아멕스 상장 → SPY(S&P 500). ETF 라는 사실을 `proxy` 로 밝히고 화면도 적는다.
 - 일본·코인: 토스에 데이터가 없다 → **날씨를 안 그린다**(빈 하늘). 다른 출처로 메우지 않는다.
 
-- 어느 시장인지는 **상장 시장**으로 고른다(토스 종목 목록의 `market`, 야후 심볼은 접미사).
-  모르면 지역 기본값으로 가고 `guessed` 로 밝힌다.
+- 어느 시장인지는 **상장 시장**으로 고른다(토스 종목 기본 정보 `/api/v1/stocks` 의 `market`, 야후 심볼은 접미사).
+  전체 목록을 기다리지 않고 한 번에 받아서 첫 요청부터 맞는다. 그래도 모르면 지역 기본값 + `guessed`.
 - 일봉의 마지막 두 종가. 장중이면 마지막 봉이 오늘이라 토스 앱의 '오늘 등락' 과 같은 말이고,
   장이 닫혀 있으면 지난 장의 날씨다.
 """
@@ -19,22 +19,27 @@ from __future__ import annotations
 import asyncio
 import time
 
+import pandas as pd
+
+from ..core.timeframe import market_open
 from ..providers import get as get_provider
 from ..providers import toss
 
 INDEXES: dict[str, dict] = {
-    "KOSPI": {"source": "indicator", "symbol": "KOSPI", "name": "코스피"},
-    "KOSDAQ": {"source": "indicator", "symbol": "KOSDAQ", "name": "코스닥"},
-    "NASDAQ": {"source": "toss_us", "symbol": "QQQ", "name": "나스닥100", "proxy": "QQQ"},
-    "SP500": {"source": "toss_us", "symbol": "SPY", "name": "S&P 500", "proxy": "SPY"},
+    "KOSPI": {"source": "indicator", "symbol": "KOSPI", "name": "코스피", "market": "kr"},
+    "KOSDAQ": {"source": "indicator", "symbol": "KOSDAQ", "name": "코스닥", "market": "kr"},
+    "NASDAQ": {"source": "toss_us", "symbol": "QQQ", "name": "나스닥100", "proxy": "QQQ", "market": "us"},
+    "SP500": {"source": "toss_us", "symbol": "SPY", "name": "S&P 500", "proxy": "SPY", "market": "us"},
 }
+ZONE = {"kr": "Asia/Seoul", "us": "America/New_York"}
 # 시장(`ProviderInfo.market`) → 상장 시장을 모를 때의 지수. 토스에 없는 시장(jp·crypto)은 적지 않는다.
 DEFAULT = {"kr": "KOSPI", "us": "NASDAQ"}
 THRESHOLD = 0.5            # ±0.5%
 TTL = 60.0
-LOOKUP_TIMEOUT = 2.5
+LOOKUP_TIMEOUT = 5.0
 
 _cache: dict[str, tuple[float, dict]] = {}
+_listings: dict[str, str] = {}      # 종목 → 상장 시장. 상장 시장은 거의 안 바뀌어 서버가 떠 있는 동안 들고 있는다
 
 
 def weather_of(change: float | None) -> str | None:
@@ -61,37 +66,42 @@ def _from_listing(listing: str) -> str | None:
     return None
 
 
-async def _listing(market: str, symbol: str) -> str | None:
-    """토스 종목 목록에서 상장 시장. 목록이 차가우면 None — 적재는 끊기지 않고 계속돼 다음 요청엔 있다."""
-    key = {"kr": "toss_kr", "us": "toss_us"}.get(market)
-    if not key:
-        return None
+async def _learn_listings(symbols: list[str]) -> None:
+    """모르는 종목의 상장 시장을 토스 종목 기본 정보로 한 번에 받는다. 실패하면 이번엔 짐작으로 가고 다음 요청에 다시."""
+    unknown = [x for x in dict.fromkeys(symbols) if x not in _listings]
+    if not unknown:
+        return
     try:
-        p = get_provider(key)
-        items = await asyncio.wait_for(p.catalog(), LOOKUP_TIMEOUT)
-        hit = next((i for i in items if i.get("symbol") == symbol), None)
-        return _from_listing(str(hit.get("market", ""))) if hit else None
+        _listings.update(await asyncio.wait_for(toss.stock_markets(unknown), LOOKUP_TIMEOUT))
+    except Exception:                                           # noqa: BLE001
+        pass
+
+
+def _market_of(provider: str) -> str | None:
+    try:
+        return get_provider(provider).info.market or ""
     except Exception:                                           # noqa: BLE001
         return None
 
 
-async def index_of(provider: str, symbol: str) -> tuple[str | None, bool]:
-    """(지수 키, 짐작인가). 토스에 그 시장 지수가 없으면 (None, False)."""
-    try:
-        market = get_provider(provider).info.market or ""
-    except Exception:                                           # noqa: BLE001
+def index_of(provider: str, symbol: str) -> tuple[str | None, bool]:
+    """(지수 키, 짐작인가). 토스에 그 시장 지수가 없으면 (None, False). `_learn_listings` 뒤에 부른다."""
+    market = _market_of(provider)
+    if market is None:
         return None, True
     if market not in DEFAULT:
         return None, False                                      # 일본·코인 — 토스에 없다
-    key = _by_suffix(symbol) or await _listing(market, symbol)
+    key = _by_suffix(symbol) or _from_listing(_listings.get(symbol, ""))
     return (key, False) if key else (DEFAULT[market], True)
 
 
-async def _closes(spec: dict) -> list[float]:
+async def _daily(spec: dict) -> list[tuple[str, float]]:
+    """(현지 날짜, 종가), 오래된 것부터."""
     if spec["source"] == "indicator":
-        return await toss.indicator_closes(spec["symbol"], 3)
+        return await toss.indicator_daily(spec["symbol"], 3)
     frame = await get_provider(spec["source"]).history(spec["symbol"], "1d", 3)
-    return [float(v) for v in frame["close"].tolist()]
+    # 일봉 ts 는 현지 달력 날짜를 UTC 자정으로 찍는다(저장소 약속) — 그대로 날짜로 읽는다.
+    return [(pd.Timestamp(t, unit="ms").date().isoformat(), float(c)) for t, c in zip(frame["ts"], frame["close"])]
 
 
 async def _index_quote(key: str) -> dict:
@@ -102,9 +112,14 @@ async def _index_quote(key: str) -> dict:
     row: dict = {"key": key, "name": spec["name"], "symbol": spec["symbol"], "source": "toss",
                  "proxy": spec.get("proxy")}
     try:
-        closes = await asyncio.wait_for(_closes(spec), 10.0)
+        bars = await asyncio.wait_for(_daily(spec), 10.0)
+        closes = [c for _, c in bars]
         change = (closes[-1] / closes[-2] - 1.0) * 100.0 if len(closes) >= 2 and closes[-2] else None
-        row.update({"change": change, "weather": weather_of(change)})
+        now_ms = int(time.time() * 1000)
+        today = pd.Timestamp(now_ms, unit="ms", tz="UTC").tz_convert(ZONE[spec["market"]]).date().isoformat()
+        # 몇 일 장의 날씨인지 밝힌다 — 닫힌 날 '오늘' 이라고 하면 지난 장을 오늘처럼 읽는다.
+        row.update({"change": change, "weather": weather_of(change), "day": bars[-1][0] if bars else None,
+                    "isToday": bool(bars) and bars[-1][0] == today, "open": market_open(spec["market"], now_ms)})
     except Exception as exc:                                    # noqa: BLE001
         row.update({"change": None, "weather": None, "error": str(exc)[:80] or type(exc).__name__})
         return row                                              # 실패는 묵히지 않는다 — 다음 요청에 다시
@@ -114,7 +129,8 @@ async def _index_quote(key: str) -> dict:
 
 async def outside(pairs: list[tuple[str, str]], markets: list[str]) -> dict:
     """종목마다 어느 지수인지 + 그 지수들(과 지역 기본 지수)의 오늘 날씨."""
-    found = await asyncio.gather(*[index_of(p, s) for p, s in pairs])
+    await _learn_listings([s for p, s in pairs if _market_of(p) in DEFAULT and not _by_suffix(s)])
+    found = [index_of(p, s) for p, s in pairs]
     items = {f"{p}:{s}": {"index": k, "guessed": g} for (p, s), (k, g) in zip(pairs, found)}
     keys = {v["index"] for v in items.values() if v["index"]} | {DEFAULT[m] for m in markets if m in DEFAULT}
     rows = await asyncio.gather(*[_index_quote(k) for k in sorted(keys)])
