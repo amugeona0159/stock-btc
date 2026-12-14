@@ -52,7 +52,11 @@ interface MarketNews {
   sectors: Partial<Record<Market, Array<{ name: string; change: number }>>>;
   investors: Partial<Record<"KOSPI" | "KOSDAQ", (Flow & { at: string | null }) | null>>;
   fx: { pair: string; rate: number; change: "up" | "down" | "flat"; at: string | null } | null;
+  /** 오늘 많이 오른·내린 종목(투자 유의 뺌, 장 전엔 비어 있다) · 외국인 순매수 위(국내). 23단계 게시판. */
+  movers?: Partial<Record<Market, { up?: Mover[]; down?: Mover[]; at?: string | null }>>;
+  foreign?: { at: string; top: Array<{ symbol: string; name: string; amount: number | null }> } | null;
 }
+type Mover = { symbol: string; name: string; change: number };
 /** 라인 하나(`/factory/stock`) — 팔 수 있는 수량 + 국내 종목 하루 단위 동향. */
 interface StockDetail {
   sellable: number | null;
@@ -484,6 +488,40 @@ export default function PlantView() {
                     </span>)) : <span>지수를 받는 중</span>}
                   {tag}
                   <em className="pb-dots" aria-hidden="true">{tvPages.map((x) => <i key={x} data-on={x === tp} />)}</em>
+                </div>
+              );
+            })()}
+            {plan.notice && (() => {
+              // 오늘 시장 게시판 — 토스 앱 '실시간 순위' 의 맨 위 하나씩. 쪽지 = 이름 + 숫자뿐(사라·팔라 없음). 마우스를 올리면 위 셋.
+              // 지금 시장 순위가 비었으면(장 전·직후) 다른 시장 것을 그 시장 이름으로.
+              const has = (m: Market) => !!(news?.movers?.[m]?.up?.length || news?.movers?.[m]?.down?.length || (m === "kr" && news?.foreign?.top.length));
+              const nm: Market = has(site) ? site : has(site === "kr" ? "us" : "kr") ? (site === "kr" ? "us" : "kr") : site;
+              const mv = news?.movers?.[nm];
+              const fb = nm === "kr" ? news?.foreign : null;
+              // '오늘' 은 순위 시각이 오늘(한국 날짜)일 때만 — 아니면 그 날짜(12/14).
+              const dayOf = (t?: string | null) => {
+                if (!t) return "오늘";
+                const d = new Date(t).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+                return d === new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }) ? "오늘" : `${+d.slice(5, 7)}/${+d.slice(8)}`;
+              };
+              const day = dayOf(mv?.at);
+              const notes = [
+                mv?.up?.length ? { k: "up", head: `${day} 급등`, top: mv.up[0], val: rate1(mv.up[0].change), list: mv.up.map((x) => `${x.name} ${rate1(x.change)}`) } : null,
+                mv?.down?.length ? { k: "down", head: `${day} 급락`, top: mv.down[0], val: rate1(mv.down[0].change), list: mv.down.map((x) => `${x.name} ${rate1(x.change)}`) } : null,
+                fb?.top.length ? { k: "foreign", head: `${dayOf(fb.at) === "오늘" ? "" : dayOf(fb.at) + " "}외국인 순매수`, top: fb.top[0], val: won(fb.top[0].amount, false), list: fb.top.map((x) => `${x.name} ${won(x.amount, false)}`) } : null,
+              ].filter((x): x is NonNullable<typeof x> => !!x);
+              const n = plan.notice;
+              return (
+                <div className="plant-notice-board" data-market={nm} style={at(n.x + 5, n.y + 5, n.w - 10, n.h - 10)}
+                  title={notes.length ? notes.map((x) => `${MARKET_NAME[nm]} ${x.head} — ${x.list.join(", ")}`).join("\n") : undefined}>
+                  {notes.length ? notes.map((x) => (
+                    <div key={x.k} className="pn-note" data-kind={x.k}>
+                      <i aria-hidden="true" />
+                      <small>{nm !== site ? `${MARKET_NAME[nm]} ` : ""}{x.head}</small>
+                      <b>{x.top.name}</b>
+                      <em>{x.val}</em>
+                    </div>
+                  )) : <span className="pn-none">오늘 순위가 아직 없다 — 장이 열리면 붙는다</span>}
                 </div>
               );
             })()}

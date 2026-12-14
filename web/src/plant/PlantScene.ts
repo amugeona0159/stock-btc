@@ -381,6 +381,17 @@ export class PlantScene extends Phaser.Scene {
     this.sky = this.add.graphics().setDepth(0);
     for (const w of P.windows) img("p_window", "frame", w.x, w.y, 1);
     img("p_banner", "sign", P.banner.x, P.banner.y, 1);
+    if (P.notice) {   // 오늘 시장 게시판 — 나무 테(2px 자두 외곽선 + 밝은 윗줄) 안 코르크. 쪽지는 DOM 이 붙인다.
+      const n = P.notice, cg = this.add.graphics().setDepth(1);
+      cg.fillStyle(0xc9a27a, 1).fillRect(n.x + 2, n.y + n.h, n.w - 2, 2);                                   // 벽 그늘
+      cg.fillStyle(0x3f2631, 1).fillRect(n.x, n.y, n.w, n.h);
+      cg.fillStyle(0x8f673f, 1).fillRect(n.x + 2, n.y + 2, n.w - 4, n.h - 4);
+      cg.fillStyle(0xc8a480, 1).fillRect(n.x + 2, n.y + 2, n.w - 4, 1);
+      cg.fillStyle(0x3f2631, 1).fillRect(n.x + 4, n.y + 4, n.w - 8, n.h - 8);
+      cg.fillStyle(0xc98f55, 1).fillRect(n.x + 5, n.y + 5, n.w - 10, n.h - 10);
+      cg.fillStyle(0xa8703f, 1);
+      for (let y = n.y + 6; y < n.y + n.h - 5; y += 3) for (let x = n.x + 6 + ((y * 5) % 4); x < n.x + n.w - 5; x += 5) cg.fillRect(x, y, 1, 1);
+    }
     this.tvG = this.add.graphics().setDepth(2);
     // 시계는 판 가운데를 축으로 — 종이 울리면 좌우로 흔든다
     this.clockImg = this.add.image(P.clock.x + CLOCK.cx + 0.5, P.clock.y + CLOCK.cy + 0.5, "p_clock", 0)

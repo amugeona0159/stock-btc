@@ -48,6 +48,19 @@
 .plant-banner small { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 0.85em; color: #1f2233; background: #e0b23a;
   border-radius: 0.35em; padding: 0.1em 0.4em; font-weight: bold; }
 
+/* 오늘 시장 게시판(23단계) — 코르크 위 크림 쪽지(빨간 압정). 위 = 무엇, 가운데 = 종목, 아래 = 숫자(한국식 색). */
+.plant-notice-board { display: flex; gap: 0.35em; justify-content: center; align-items: stretch; padding: 0.15em; pointer-events: auto; }
+.pn-note { position: relative; flex: 1 1 0; max-width: 46%; min-width: 0; display: flex; flex-direction: column; justify-content: center; text-align: center;
+  background: #f4e6c8; border: 1px solid #3f2631; box-shadow: 0 0.2em 0 rgba(63, 38, 49, 0.35); line-height: 1.12; padding: 0.15em 0.2em 0.05em; }
+.pn-note:nth-child(2) { transform: rotate(1.5deg); } .pn-note:nth-child(3) { transform: rotate(-1.2deg); }
+.pn-note > i { position: absolute; top: -0.25em; left: 50%; width: 0.55em; height: 0.55em; margin-left: -0.27em; border-radius: 50%;
+  background: #d94a3a; border: 1px solid #3f2631; }
+.pn-note small { font-size: 0.66em; color: #7a5a44; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pn-note b { font-size: 0.78em; color: #33302e; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pn-note em { font-style: normal; font-size: 0.78em; font-weight: bold; white-space: nowrap; }
+.pn-note[data-kind="up"] em { color: #d0342c; } .pn-note[data-kind="down"] em { color: #2f62c8; } .pn-note[data-kind="foreign"] em { color: #33302e; }
+.pn-none { margin: auto; font-size: 0.66em; color: #f4e6c8; text-align: center; line-height: 1.2; }
+
 /* 칠판 — 표처럼: 위 머리줄(제목 | 종목 수), 왼쪽 큰 수익률, 오른쪽 손익·평가·오늘 세 줄. 분필 색. */
 .plant-board { color: #f6f6f6; display: flex; flex-direction: column; padding: 0.1em 0.35em; line-height: 1.2; }
 .plant-board header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dashed rgba(222, 226, 233, 0.35);
@@ -146,6 +159,8 @@
 .lg-tape { width: 54px; height: 6px; background: repeating-linear-gradient(90deg, #e0b23a 0 6px, #33302e 6px 12px); }
 .lg-screen { width: 40px; height: 22px; background: #2f3b57; border: 2px solid #787a7e; position: relative; }
 .lg-screen::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: #e05c3c; transform: rotate(-18deg); }
+.lg-notice { width: 60px; height: 24px; display: flex; gap: 3px; padding: 3px; background: #c98f55; border: 2px solid #8f673f; box-sizing: border-box; }
+.lg-notice i { flex: 1; background: #f4e6c8; border: 1px solid #3f2631; }
 .lg-bay { width: 60px; height: 22px; display: block; border: 2px dashed #e0b23a; background: #e59a52; }
 .lg-tv { width: 60px; height: 30px; background: #2f3b57; border: 3px solid #8f673f; outline: 1px solid #33302e; position: relative; display: block; }
 .lg-tv i { position: absolute; left: 4px; right: 4px; bottom: 6px; height: 12px; border-top: 2px solid #e05c3c;

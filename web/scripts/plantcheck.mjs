@@ -62,7 +62,10 @@ const NEWS0 = { ranks: {}, sectors: {}, investors: {}, fx: null };
 const NEWS = { ranks: { kr: { "005930": 3 }, us: {} },
   sectors: { kr: [{ name: "반도체", change: 0.031 }, { name: "조선", change: 0.024 }, { name: "2차전지", change: 0.012 }], us: [] },
   investors: { KOSPI: { date: "2026-12-14", at: "2026-12-14T10:20:00+09:00", foreigner: -1.2e12, institution: 4.2e11, individual: 7.8e11 } },
-  fx: { pair: "USD/KRW", rate: 1330.15, change: "down", at: null } };
+  fx: { pair: "USD/KRW", rate: 1330.15, change: "down", at: null },
+  // 23단계 오늘 시장 게시판 — 국장 급등·급락 + 외국인 순매수(미장은 비어 있다)
+  movers: { kr: { at: "2026-12-14T10:15:00+09:00", up: [{ symbol: "290270", name: "휴네시온", change: 0.3 }], down: [{ symbol: "322510", name: "제이엘케이", change: -0.1494 }] } },
+  foreign: { at: "2026-12-14T10:15:00+09:00", top: [{ symbol: "000660", name: "SK하이닉스", amount: 242805869500 }] } };
 const STOCK = { sellable: 27, trends: { flows: { day: { date: "2026-12-13", foreigner: -120000, institution: 50000, individual: 70000 }, today: null },
   short: { date: "2026-12-13", rate: 0.0123 }, program: { date: "2026-12-14", net: 30000 }, credit: { date: "2026-12-12", rate: 0.0028 },
   lending: { date: "2026-12-13", balance: 1000000 } } };
@@ -334,6 +337,11 @@ async function tapWorld(page, x, y) {
   const chips = await page.$$eval(".pc-chips", (els) => els.map((e) => e.textContent).join(" | "));
   const incoming = await page.$eval(".plant-incoming", (e) => e.textContent).catch(() => "");
   await page.screenshot({ path: shot("papers") });
+  const notes = await page.$$eval(".pn-note", (els) => els.map((e) => [e.dataset.kind, e.textContent, getComputedStyle(e.querySelector("em")).color]));
+  await check("P33", "오늘 시장 게시판 — 쪽지 셋(급등 빨강·급락 파랑·외국인 순매수), 이름과 숫자", async () =>
+    [notes.length === 3 && notes[0][0] === "up" && notes[0][1].includes("휴네시온") && notes[0][1].includes("+30.0%") && notes[0][2] === "rgb(208, 52, 44)"
+      && notes[1][0] === "down" && notes[1][1].includes("−14.9%") && notes[1][2] === "rgb(47, 98, 200)" && notes[2][1].includes("SK하이닉스"),
+      JSON.stringify(notes)]);
   await check("P28", "대기 주문 = 지시서(삼성 매수 빨강·애플 매도 파랑), 조건주문 = 선반 위 센서(하이닉스), 명판 위 딱지, 안 가진 카카오 = 빈 자리 입고 대기", async () =>
     [s.lines[0].slips.buy && !s.lines[0].slips.sell && s.lines[3].slips.sell && s.lines[1].sensor === "on" && !s.lines[2].sensor
       && chips.includes("매수 대기 3주") && chips.includes("거래대금 3위") && chips.includes("감시 1") && s.pallets === 1 && incoming.includes("카카오"),

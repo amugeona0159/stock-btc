@@ -83,3 +83,21 @@ def test_no_order_writing_calls_exist():
     for f in list(src.glob("providers/toss.py")) + list(src.glob("factory/*.py")):
         text = f.read_text(encoding="utf-8")
         assert "client.post" not in text and "/modify" not in text and "/cancel" not in text, f
+
+
+def test_market_board_movers_and_net_buys():
+    """23단계 오늘 시장 게시판 — 급등·급락은 price.changeRate(소수 비율), 외국인 순매수는 rankedAt 이 있어야."""
+    rows = [{"rank": 1, "symbol": "A", "price": {"changeRate": "0.2998"}}, {"rank": 2, "symbol": "B", "price": {"changeRate": None}},
+            {"rank": 3, "symbol": "C", "price": {"changeRate": "0.21"}}, {"rank": 4, "symbol": "D", "price": {"changeRate": "0.2"}},
+            {"rank": 5, "symbol": "E", "price": {"changeRate": "0.1"}}]
+    assert news.movers_of(rows) == [{"symbol": "A", "change": 0.2998}, {"symbol": "C", "change": 0.21}, {"symbol": "D", "change": 0.2}]
+    # 방향이 틀린 줄(장 직후 섞여 오는 것)과 0 은 뺀다
+    mixed = [{"symbol": "U", "price": {"changeRate": "-0.037"}}, {"symbol": "Z", "price": {"changeRate": "0"}}, {"symbol": "V", "price": {"changeRate": "0.05"}}]
+    assert news.movers_of(mixed) == [{"symbol": "V", "change": 0.05}]
+    assert news.movers_of(mixed, sign=-1) == [{"symbol": "U", "change": -0.037}]
+    body = {"foreigner": {"rankedAt": "2026-12-15T10:00:00+09:00", "netBuyRankings": [{"rank": 1, "symbol": "005930", "netBuyAmount": "386487682000"}],
+                          "netSellRankings": []},
+            "individual": {"rankedAt": None, "netBuyRankings": [], "netSellRankings": []}}
+    assert news.net_buys_of(body) == {"at": "2026-12-15T10:00:00+09:00", "top": [{"symbol": "005930", "amount": 386487682000.0}]}
+    assert news.net_buys_of(body, "individual") is None
+    assert news.net_buys_of({}) is None

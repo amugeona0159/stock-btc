@@ -344,10 +344,29 @@ async def securities_lending(symbol: str, count: int = 3) -> list[dict]:
     return await _records(f"/api/v1/stocks/{symbol}/securities-lending", count)
 
 
-async def rankings(kind: str, country: str, duration: str = "realtime", count: int = 100) -> list[dict]:
-    """주식 랭킹(100위까지) — kind: MARKET_TRADING_AMOUNT·MARKET_TRADING_VOLUME·TOP_GAINERS·TOP_LOSERS·TOSS_SECURITIES_*."""
-    body = await client.get("/api/v1/rankings", {"type": kind, "marketCountry": country, "duration": duration, "count": count})
+async def rankings(kind: str, country: str, duration: str = "realtime", count: int = 100, safe: bool = False) -> list[dict]:
+    """주식 랭킹(100위까지) — kind: MARKET_TRADING_AMOUNT·MARKET_TRADING_VOLUME·TOP_GAINERS·TOP_LOSERS·TOSS_SECURITIES_*.
+    TOP_GAINERS·TOP_LOSERS 는 realtime 을 안 받는다(1d 부터). `safe` = 투자 유의 종목 빼기."""
+    params: dict = {"type": kind, "marketCountry": country, "duration": duration, "count": count}
+    if safe:
+        params["excludeInvestmentCaution"] = "true"
+    body = await client.get("/api/v1/rankings", params)
     return (body.get("result") or {}).get("rankings") or []
+
+
+async def rankings_at(kind: str, country: str, duration: str = "1d", count: int = 10, safe: bool = True) -> dict:
+    """`rankings` 와 같되 {rankedAt, rankings} 를 그대로 — 게시판이 '오늘' 인지 날짜를 밝힌다."""
+    params: dict = {"type": kind, "marketCountry": country, "duration": duration, "count": count}
+    if safe:
+        params["excludeInvestmentCaution"] = "true"
+    body = await client.get("/api/v1/rankings", params)
+    return body.get("result") or {}
+
+
+async def investor_rankings(count: int = 5) -> dict:
+    """국내 외국인·기관·개인 순매수·순매도 상위(거래액, 원). 외국인·기관은 장중 잠정, 개인은 장 끝난 뒤."""
+    body = await client.get("/api/v1/rankings/investor-trading", {"count": count})
+    return body.get("result") or {}
 
 
 async def sector_rankings(kind: str, country: str, duration: str = "1d") -> list[dict]:

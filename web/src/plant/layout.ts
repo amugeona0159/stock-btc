@@ -27,6 +27,8 @@ export const HALL_X = FRAME + 8;
 export const OFFICE_MIN = 174;
 /** 창(그림 p_window) 크기. */
 export const WIN = { w: 34, h: 26 };
+/** 오늘 시장 게시판(23단계) — 위 벽 전광판 오른쪽 코르크 판. 쪽지 셋(26×28)이 들어가는 폭. */
+export const NOTICE = { w: 92, h: 34 };
 /** 넓은 배치의 최소 크기 — 라인 한 열 + 사무실. 이보다 좁으면 세운다. */
 export const LAND_MIN = { w: FRAME * 2 + 8 + COL_W - 2 + 8 + OFFICE_MIN, h: 212 };   // 낮으면 책상 줄을 뺀다(landscape flat)
 /** 세운 배치의 최소 크기 — 라인 한 열·한 줄 + 아래 사무실. */
@@ -79,6 +81,8 @@ export interface Plan {
   /** 사장 책상 전화(10×7) — VI·경보 때 울린다. */
   phone: { x: number; y: number };
   windows: Array<{ x: number; y: number }>;
+  /** 오늘 시장 게시판(급등·급락·외국인 순매수 쪽지) — 넓은 벽에만, 좁으면 없다. */
+  notice: Rect | null;
   office: Rect;
   /** 사무실 바닥(타일)이 시작하는 y — 그 위는 크림 벽. */
   officeFloor: number;
@@ -110,9 +114,12 @@ function band(W: number) {
     const gap = Math.floor((x1 - x0 - n * WIN.w) / (n + 1));
     for (let k = 0; k < n; k++) windows.push({ x: x0 + gap + k * (WIN.w + gap), y: 9 });
   };
-  if (wide) { fill(FRAME + 4, clock.x - 6); fill(banner.x + banner.w + 4, R - 4); }
+  // 게시판은 전광판 오른쪽 — 그 뒤로도 창이 하나 이상 남을 때만(창 = 날씨라 다 가리지 않는다).
+  const notice = wide && R - 4 - (banner.x + banner.w + 10 + NOTICE.w + 4) >= WIN.w + 10
+    ? { x: banner.x + banner.w + 10, y: 5, w: NOTICE.w, h: NOTICE.h } : null;
+  if (wide) { fill(FRAME + 4, clock.x - 6); fill(notice ? notice.x + notice.w + 4 : banner.x + banner.w + 4, R - 4); }
   else fill(clock.x + 28, banner.x - 4);
-  return { banner, tv: { x: banner.x + 6, y: banner.y + 3, w: 108, h: 10 }, clock, windows };
+  return { banner, tv: { x: banner.x + 6, y: banner.y + 3, w: 108, h: 10 }, clock, windows, notice };
 }
 
 /** 생산동 라인 자리 — 열마다 위에서 아래로 먼저 채운다(평가액 순 — 큰 것이 왼쪽 위). 열 길이는 고르게. */
@@ -202,7 +209,7 @@ function landscape(n: number, Wd: number, Hd: number): Plan {
   const desks = flat ? [] : (["a", "boss", "c"] as const).map((who, k) => ({ x: OX + 6 + k * step, y: officeFloor + 14, who }));
   const caseY = flat ? vault.y + 8 : lift ? vault.y + 4 : 192 + Math.max(0, Math.floor((vault.h - 12 - 26 - 56) / 2));
   const vx = flat ? spread(OX, OW - 12, [64, 64, 36]) : spread(OX, OW, [64, 64, 36]);
-  const { banner, tv, clock, windows } = band(Wd);
+  const { banner, tv, clock, windows, notice } = band(Wd);
   const slateY = flat ? officeFloor + 2 : 155 - lift;
   return {
     W: Wd, H: Hd, portrait: false, cols, rows, cap: cols * rows,
@@ -210,7 +217,7 @@ function landscape(n: number, Wd: number, Hd: number): Plan {
     pillar: { x: pillarX, y: BAND, w: 8, h: B - BAND },
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: Hd - 20, beltX0: hallX, beltX1: OX + 24,
     boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: 50, w: 84, h: 36 })),
-    banner, tv, clock, windows,
+    banner, tv, clock, windows, notice,
     phone: flat ? { x: R - 13, y: vault.y + 2 } : { x: desks[1].x + 5, y: officeFloor + 14 - 6 },   // 사장 책상 왼쪽(모니터 자리) · 낮으면 금고 옆
     office: { x: OX, y: BAND, w: OW, h: flat ? slateY - 3 - BAND : 106 },
     officeFloor, desks,
@@ -245,7 +252,7 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
   const officeFloor = officeY + 44;
   const vault = { x: FRAME, y: officeFloor + 26, w: inner, h: B - officeFloor - 26 };
   const even = (k: number, w: number, of: number) => { const g = Math.floor((inner - of * w) / (of + 1)); return FRAME + g + k * (w + g); };
-  const { banner, tv, clock, windows } = band(Wd);
+  const { banner, tv, clock, windows, notice } = band(Wd);
   const vx = spread(FRAME, inner - 12, [64, 64, 36]);
   return {
     W: Wd, H: Hd, portrait: true, cols, rows, cap: cols * rows,
@@ -253,7 +260,7 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
     pillar: { x: FRAME, y: beamY, w: inner, h: 8 },
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: beamY - 14, beltX0: hallX, beltX1: R,
     boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: officeY + 3, w: 84, h: 36 })),
-    banner, tv, clock, windows,
+    banner, tv, clock, windows, notice,
     phone: { x: R - 13, y: vault.y + caseTop - 6 },
     office: { x: FRAME, y: officeY, w: inner, h: 44 },
     officeFloor, desks: [],

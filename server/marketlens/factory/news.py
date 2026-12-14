@@ -3,6 +3,8 @@
 - **종목 동향**(국내만, 라인을 누르면): 투자자별 순매수(`board.flows`) · 공매도 비중 · 프로그램 순매수 · 신용 잔고율 · 대차 잔고.
   전부 **하루 단위 기록**이고 날짜를 같이 준다 — 장중 값처럼 읽히면 안 된다. 미국 종목은 토스가 안 준다(빈 칸이 아니라 '국내만').
 - **거래대금 순위**(시장 전체, 실시간): 내 종목이 100위 안에 있으면 그 순위. 명판 딱지 — 많이 거래되는 라인.
+- **오늘 시장 게시판**(23단계): 오늘 많이 오른·내린 종목(투자 유의 종목 뺌) · 외국인 순매수 1위(국내) — 토스 앱 '실시간 순위' 자리.
+  사무실 위 벽 코르크 게시판 쪽지. 내 종목이 아니어도 시장 소식으로만 — 이름·숫자뿐, "사라" 는 말 없음.
 - **업종 등락**(오늘 오른 업종 위 다섯) · **코스피·코스닥 투자자별 매매대금**(오늘 잠정 또는 마지막 날) → 전광판이 돌려 보인다.
 
 숫자는 그대로 넘긴다. 점수를 매기거나 "따라 사라" 는 말을 만들지 않는다. 실패는 그 칸만 None.
@@ -14,7 +16,7 @@ import asyncio
 from typing import Any
 
 from ..providers import toss
-from . import board
+from . import board, stockinfo
 from .floor import _cached
 
 RANK_TTL = 60.0
@@ -22,6 +24,7 @@ SECTOR_TTL = 300.0
 INVEST_TTL = 300.0
 TREND_TTL = 600.0
 SECTORS = 5
+MOVERS = 3
 
 
 def _f(v: Any) -> float | None:
@@ -71,6 +74,33 @@ def investors_of(rows: list[dict]) -> dict | None:
     return None
 
 
+def movers_of(rows: list[dict], n: int = MOVERS, sign: int = 1) -> list[dict]:
+    """급등(sign=1)·급락(sign=-1) 랭킹 → 위 n 개 [{symbol, change(소수 비율)}].
+    방향이 맞는 줄만 — 장 전·직후 1d 랭킹은 0 이나 반대 부호가 섞여 온다(2026-12-15 06시 미장 '급등' 에 −3.7%)."""
+    out = []
+    for r in rows:
+        ch = _f((r.get("price") or {}).get("changeRate"))
+        if r.get("symbol") and ch and ch * sign > 0:
+            out.append({"symbol": str(r["symbol"]), "change": ch})
+        if len(out) >= n:
+            break
+    return out
+
+
+def net_buys_of(body: dict, who: str = "foreigner", n: int = MOVERS) -> dict | None:
+    """투자자별 순매수 랭킹 → {at, top: [{symbol, amount(원)}]}. 갱신 시각이 없으면(못 주는 때) None."""
+    r = body.get(who) if isinstance(body, dict) else None
+    if not isinstance(r, dict) or not r.get("rankedAt"):
+        return None
+    top = [{"symbol": str(x["symbol"]), "amount": _f(x.get("netBuyAmount"))} for x in (r.get("netBuyRankings") or []) if x.get("symbol")][:n]
+    return {"at": r["rankedAt"], "top": top} if top else None
+
+
+async def _named(rows: list[dict], provider: str) -> list[dict]:
+    await stockinfo.learn([(provider, x["symbol"]) for x in rows])
+    return [{**x, "name": stockinfo.name(x["symbol"]) or x["symbol"]} for x in rows]
+
+
 async def market() -> dict:
     """{ranks: {kr: {심볼: 순위}, us: …}, sectors: {kr: [...], us: [...]}, investors: {KOSPI: …, KOSDAQ: …}, fx}."""
     jobs = {
@@ -80,14 +110,36 @@ async def market() -> dict:
         "sec_us": _cached("sector", "US", SECTOR_TTL, lambda: toss.sector_rankings("TOP_GAINERS", "US")),
         "inv_kospi": _cached("mkt-invest", "KOSPI", INVEST_TTL, lambda: toss.indicator_investors("KOSPI")),
         "inv_kosdaq": _cached("mkt-invest", "KOSDAQ", INVEST_TTL, lambda: toss.indicator_investors("KOSDAQ")),
+        "up_kr": _cached("movers", "KR+", RANK_TTL, lambda: toss.rankings_at("TOP_GAINERS", "KR")),
+        "down_kr": _cached("movers", "KR-", RANK_TTL, lambda: toss.rankings_at("TOP_LOSERS", "KR")),
+        "up_us": _cached("movers", "US+", RANK_TTL, lambda: toss.rankings_at("TOP_GAINERS", "US")),
+        "down_us": _cached("movers", "US-", RANK_TTL, lambda: toss.rankings_at("TOP_LOSERS", "US")),
+        "net_kr": _cached("net-buy", "KR", INVEST_TTL, lambda: toss.investor_rankings(MOVERS)),
         "fx": board.fx(),
     }
     got = dict(zip(jobs, await asyncio.gather(*(_try(c) for c in jobs.values()))))
+    movers: dict = {}
+    for m, prov in (("kr", "toss_kr"), ("us", "toss_us")):
+        side: dict = {}
+        for k, sign in (("up", 1), ("down", -1)):
+            r = got[f"{k}_{m}"]
+            if isinstance(r, dict):
+                rows = movers_of(r.get("rankings") or [], sign=sign)
+                if rows:
+                    side[k] = await _named(rows, prov)
+                    side["at"] = side.get("at") or r.get("rankedAt")
+        if side:
+            movers[m] = side
+    fb = net_buys_of(got["net_kr"]) if got["net_kr"] is not None else None
+    if fb:
+        fb["top"] = await _named(fb["top"], "toss_kr")
     return {
         "ranks": {m: ranks_of(got[f"rank_{m}"]) for m in ("kr", "us") if got[f"rank_{m}"] is not None},
         "sectors": {m: sectors_of(got[f"sec_{m}"]) for m in ("kr", "us") if got[f"sec_{m}"] is not None},
         "investors": {k: investors_of(got[f"inv_{k.lower()}"]) for k in ("KOSPI", "KOSDAQ") if got[f"inv_{k.lower()}"] is not None},
         "fx": got["fx"],
+        "movers": movers,
+        "foreign": fb,
     }
 
 

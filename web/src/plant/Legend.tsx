@@ -56,6 +56,7 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
     ] },
     { title: "사무실", rows: [
       { pic: S("p_board", "board", 1), real: "시장별 총 수익률", plant: "칠판 둘(국장 ₩ · 미장 $, 더하지 않는다) — 수익률·손익·평가·오늘 변화·종목 수" },
+      { pic: <span className="lg-notice"><i /><i /><i /></span>, real: "오늘 시장에서 눈에 띈 종목(토스 실시간 순위)", plant: "전광판 오른쪽 코르크 게시판 — 쪽지 셋: 오늘 급등 1위 · 급락 1위(투자 유의 종목 뺌) · 외국인 순매수 1위(국장만). 마우스를 올리면 위 셋. 내 종목과는 상관없는 시장 소식이다" },
       { pic: <span className="lg-tv"><i /></span>, real: "지금 도는 시장의 소식", plant: "가운데 전광판 — 6초마다 넘긴다: 지수(국장 코스피·코스닥, 미장 나스닥100·S&P 500 지수 ETF의 최근 선) → 오늘 오른 업종 → 코스피 투자자별 순매수(국장) · 달러 환율(미장)" },
       { pic: S("p_clock", "face", 2), real: "장 단계가 바뀜(개장·단일가·마감)", plant: "벽시계(지금 시각, 초침까지) 종이 울리고 위에 한 줄 알림" },
       { pic: S("p_phone", "phone", 4), real: "어느 라인이든 VI·경광등", plant: "사장 책상 전화가 따르릉 울린다(비상 연락)" },
