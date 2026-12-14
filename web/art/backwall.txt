@@ -1,0 +1,15 @@
+# 북쪽 벽머리. gen_building.py 가 만든다.
+@size 16x12
+== window
+dddddddddddddddd
+dddddddddddddddd
+gggggggggggggggg
+gggddddddddddggg
+gggdSSSSssssdggg
+gggdssssssssdggg
+gggdssssssssdggg
+gggdssssssssdggg
+gggddddddddddggg
+gggggggggggggggg
+gggggggggggggggg
+dddddddddddddddd

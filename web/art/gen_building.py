@@ -1,0 +1,161 @@
+"""건물·설비 격자 만들기 — 바닥·외벽·도크 문·컨베이어·랙·상자·경광등, 그리고 작업자 그림을 색만 바꾼 경비원.
+크기(docs/WORLD.md): 1칸 16px ≈ 1.5m. 도크 문 2칸(3m) · 컨베이어 폭 10px(≈0.9m) · 랙 3칸 × 3단.
+
+    python web/art/gen_building.py
+"""
+from pathlib import Path
+
+from gen_vehicles import Grid, write
+
+HERE = Path(__file__).parent
+
+
+def floor(kind):
+    """창고 바닥(콘크리트). kind: plain · r/b/rb(줄눈 — 판 2×2칸마다 오른쪽·아래·둘 다) · line(노란 안전선)."""
+    g = Grid(16, 16)
+    g.rect(0, 0, 16, 16, "G")
+    for x, y in ((3, 4), (11, 2), (7, 11), (13, 13), (1, 9)):
+        g.dot(x, y, "l")
+    for x, y in ((9, 6), (4, 14), (14, 8)):
+        g.dot(x, y, "g")
+    if kind in ("b", "rb"):
+        g.rect(0, 15, 16, 1, "g")
+    if kind in ("r", "rb"):
+        g.rect(15, 0, 1, 16, "g")
+    if kind == "line":
+        g.rect(0, 0, 3, 16, "y"); g.rect(0, 0, 1, 16, "o")
+    return g
+
+
+def wall(kind):
+    """남쪽 외벽(앞면이 보인다) 16×32: 위 4px 벽머리 + 앞면 28px 콘크리트 판."""
+    g = Grid(16, 32)
+    g.rect(0, 0, 16, 4, "d"); g.rect(0, 0, 16, 1, "g")
+    g.rect(0, 4, 16, 28, "g")
+    g.rect(0, 4, 16, 1, "G")
+    g.rect(0, 18, 16, 1, "d")                     # 판 이음
+    if kind == "panel":
+        g.rect(15, 4, 1, 28, "d")
+    if kind == "sign":                            # 번호판 자리(글자는 화면 DOM)
+        g.box(2, 8, 12, 8, "W", "k")
+    g.rect(0, 30, 16, 2, "K")                     # 바닥에 닿는 그늘
+    return g
+
+
+def back_wall():
+    """북쪽(뒤) 벽머리 16×12 — 위에서 내려다보면 윗면만 보인다. 창 한 줄."""
+    g = Grid(16, 12)
+    g.rect(0, 0, 16, 12, "g"); g.rect(0, 0, 16, 2, "d"); g.rect(0, 11, 16, 1, "d")
+    g.box(3, 3, 10, 6, "s", "d"); g.rect(4, 4, 4, 1, "S")
+    return g
+
+
+def dock(open_):
+    """도크 문 32×32(2칸·3m). 0 닫힘 · 1 반 · 2 열림. 열리면 안쪽이 아니라 **바깥 마당 쪽 빛**이 든다 —
+    안에서 보면 그 틈으로 바깥(날씨)이 보이게 화면이 하늘색을 그 자리에 칠한다(문 안쪽은 투명)."""
+    g = Grid(32, 32)
+    g.rect(0, 0, 32, 4, "d"); g.rect(0, 0, 32, 1, "g")
+    g.rect(0, 4, 32, 28, "g")
+    g.box(3, 5, 26, 25, "K", "k")                 # 문틀
+    if open_ < 2:
+        h = 24 if open_ == 0 else 12              # 셔터가 내려온 높이
+        g.rect(4, 6, 24, h, "l")
+        for y in range(7, 6 + h, 3):
+            g.rect(4, y, 24, 1, "G")              # 골함석 줄
+        g.rect(4, 5 + h, 24, 1, "d")              # 셔터 끝
+        if open_ == 1:
+            g.rect(4, 6 + h, 24, 23 - h, ".")
+    else:
+        g.rect(4, 6, 24, 23, ".")                 # 열림 — 화면이 바깥 빛을 칠한다
+        g.rect(4, 6, 24, 2, "l")                  # 말려 올라간 셔터
+    g.rect(1, 22, 2, 8, "k"); g.rect(29, 22, 2, 8, "k")   # 범퍼
+    g.rect(30, 8, 2, 3, "y")                      # 도크 등
+    g.rect(0, 30, 32, 2, "K")
+    return g
+
+
+def conveyor(frame, vertical=True):
+    """컨베이어 16×16, 4프레임 — 롤러 줄이 한 칸씩 흐른다(세로는 아래로)."""
+    g = Grid(16, 16)
+    g.rect(2, 0, 2, 16, "g"); g.rect(12, 0, 2, 16, "g")   # 옆 틀
+    g.rect(2, 0, 1, 16, "G")
+    g.rect(4, 0, 8, 16, "K")
+    for y in range(frame, 16, 4):
+        g.rect(4, y, 8, 1, "d")
+    for y in (3, 11):
+        g.rect(1, y, 1, 3, "k"); g.rect(14, y, 1, 3, "k")  # 다리
+    if not vertical:
+        t = Grid(16, 16)
+        for y in range(16):
+            for x in range(16):
+                t.px[y][x] = g.px[x][15 - y]
+        return t
+    return g
+
+
+def rack():
+    """팔레트 랙 48×44(3칸 폭·3단). 파란 기둥·주황 보. 상자는 화면이 단마다 얹는다(`crates`)."""
+    g = Grid(48, 44)
+    for x in (0, 23, 46):
+        g.rect(x, 0, 2, 44, "u"); g.rect(x, 0, 1, 44, "U")
+    for y in (12, 26, 40):
+        g.rect(0, y, 48, 3, "o"); g.rect(0, y, 48, 1, "O")
+    g.rect(0, 42, 48, 2, "K")
+    return g
+
+
+def box(size):
+    """상자 S·M·L — 프레임 12×10 안에 아래 맞춤."""
+    w, h = {"s": (6, 5), "m": (8, 7), "l": (12, 9)}[size]
+    g = Grid(12, 10)
+    x, y = (12 - w) // 2, 10 - h
+    g.box(x, y, w, h, "C", "t")
+    g.rect(x + 1, y + 1, w - 2, 1, "c" if h > 5 else "C")
+    g.rect(x + w // 2, y, 1, h, "t")              # 테이프
+    return g
+
+
+def pallet():
+    g = Grid(16, 8)
+    g.rect(0, 2, 16, 3, "c"); g.rect(0, 2, 16, 1, "C")
+    g.rect(0, 5, 3, 3, "t"); g.rect(6, 5, 4, 3, "t"); g.rect(13, 5, 3, 3, "t")
+    return g
+
+
+def beacon(frame):
+    """경광등 8×8, 4프레임 — 빛이 한 바퀴 돈다."""
+    g = Grid(8, 8)
+    g.box(1, 2, 6, 5, "r", "k"); g.rect(0, 7, 8, 1, "d")
+    lit = [(2, 3), (4, 3), (5, 4), (3, 5)][frame]
+    g.rect(lit[0], lit[1], 2, 2, "R"); g.dot(lit[0], lit[1], "Y")
+    return g
+
+
+def swap(src_name, mapping):
+    """작업자 그림의 색만 바꾼 새 사람(경비원 등). 모양은 한 벌 — 고치면 같이 바뀐다."""
+    text = (HERE / f"{src_name}.txt").read_text(encoding="utf-8")
+    lines = []
+    for line in text.splitlines():
+        if line.startswith(("#", "@", "==")) or not line.strip():
+            lines.append(line)
+        else:
+            lines.append("".join(mapping.get(ch, ch) for ch in line))
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    write("floor", (16, 16), [(k, floor(k)) for k in ("plain", "r", "b", "rb", "line")], "# 창고 바닥. gen_building.py 가 만든다.")
+    write("wall", (16, 32), [(k, wall(k)) for k in ("plain", "panel", "sign")], "# 남쪽 외벽. gen_building.py 가 만든다.")
+    write("backwall", (16, 12), [("window", back_wall())], "# 북쪽 벽머리. gen_building.py 가 만든다.")
+    write("dock", (32, 32), [(f"d{k}", dock(k)) for k in (0, 1, 2)], "# 도크 문 닫힘·반·열림. gen_building.py 가 만든다.")
+    write("conveyor", (16, 16), [(f"v{k}", conveyor(k)) for k in range(4)] + [(f"h{k}", conveyor(k, False)) for k in range(4)],
+          "# 컨베이어 세로·가로 4프레임. gen_building.py 가 만든다.")
+    write("rack", (48, 44), [("empty", rack())], "# 팔레트 랙. gen_building.py 가 만든다.")
+    write("box", (12, 10), [(k, box(k)) for k in ("s", "m", "l")], "# 상자 S·M·L. gen_building.py 가 만든다.")
+    write("pallet", (16, 8), [("wood", pallet())], "# 팔레트. gen_building.py 가 만든다.")
+    write("beacon", (8, 8), [(f"b{k}", beacon(k)) for k in range(4)], "# 경광등. gen_building.py 가 만든다.")
+    # 경비원 — 남색 제복·모자(안전모 노랑→남색, 조끼 주황→파랑, 반사띠→노란 배지)
+    (HERE / "guard.txt").write_text(swap("worker", {"y": "n", "Y": "u", "o": "n", "O": "u", "w": "y"})
+                                    .replace("# 작업자 — 안전모·형광 조끼.", "# 경비원 — worker.txt 의 색만 바꾼 것(gen_building.py). 손으로 고치지 말 것."),
+                                    encoding="utf-8")
+    print("ok")

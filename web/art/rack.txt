@@ -1,0 +1,47 @@
+# 팔레트 랙. gen_building.py 가 만든다.
+@size 48x44
+== empty
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+oooooooooooooooooooooooooooooooooooooooooooooooo
+oooooooooooooooooooooooooooooooooooooooooooooooo
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+oooooooooooooooooooooooooooooooooooooooooooooooo
+oooooooooooooooooooooooooooooooooooooooooooooooo
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+Uu.....................Uu.....................Uu
+OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+oooooooooooooooooooooooooooooooooooooooooooooooo
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK

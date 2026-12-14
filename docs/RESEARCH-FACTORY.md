@@ -54,3 +54,21 @@
 | [Game-Ace — idle 개발](https://game-ace.com/blog/idle-game-development/) | 잔존율을 가장 움직이는 건 보상 속도·오프라인 상한·첫 환생 위치 |
 
 → 반영: `docs/PLAN-IDLE.md`. 시간 단축 과금·환생 보상은 가져오지 않는다(설계 문서 2장·5장).
+
+## 2026-12-14 — 도트 세상(20단계)을 위해 찾아본 것
+
+사용자: "디자인 해야 하면 이런 거 기술 알아와서 하고 … 돈만 쓰지 마." 찾아서 써 본 것과 안 쓴 것.
+
+- **쓴 것 — Kenney CC0 팩**(Roguelike Modern City·Indoor, 받은 곳 OpenGameArt). 16×16, 3/4 위에서, 퍼블릭 도메인이라 공개 저장소에 둬도 된다.
+  사람 1칸·승용차 3칸이라 **세상의 자(1칸 ≈ 1.5m)를 여기서 정했다**(`docs/WORLD.md`). 캐릭터 팩은 정면뿐이고 걷기가 없어 안 썼다.
+- **쓴 기법**
+  - SLYNYRD Pixelblog 20 "Top Down Tiles" — 16×16 3/4 위에서 타일. https://www.slynyrd.com/blog/2019/8/27/pixelblog-20-top-down-tiles
+  - Gridwright "3/4 View Pixel Art" — 바닥은 정사각형, 서 있는 것은 제 키, 발은 칸에. 문 앞 사람·탁자 옆 사람으로 크기 시험. https://gridwright.store/blog/three-quarter-view-pixel-art
+  - pixnote "How to Make Pixel Art Game Assets" — 격자 하나·팔레트 하나·빛 방향 하나·정수 배율. https://pixnote.net/en/learn/game-assets/
+  - 크기 맞추기: 캐릭터 크기를 먼저 정하고 그걸 자로 쓴다, 픽셀 크기를 섞지 않는다(pixor sprite sizes · gridwright tile size).
+  - 유튜브: Saltoon "Pixel Art Tileset Tutorial (Top Down)" https://www.youtube.com/watch?v=gij7lpQv-qo ·
+    Brandon James Greer "Top-Down Pixel Art Practice" https://www.youtube.com/watch?v=9u535Rr4KJM
+- **안 쓴 것(돈)** — PixelLab(AI 도트, MCP 있음 — 구독 필요) · itch "Modern Factory & Warehouse 16x16"(£4.99, 도크·셔터·지게차가 다 있어 제일 가까웠다).
+- **토스 Open API 에서 새로 찾은 것** — 체결(`/trades`)·호가(`/orderbook`)·상하한가(`/price-limits`)·유의사항(`/warnings`)·
+  투자자별 매매(`/investor-trading`)·환율. 장 운영 정보에 프리마켓·시가/종가 단일가·애프터마켓·미국 데이마켓까지 있어
+  "마감 뒤에도 거래되는 것만 움직인다" 를 표가 아니라 데이터로 할 수 있다.

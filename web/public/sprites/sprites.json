@@ -1,0 +1,176 @@
+{
+ "backwall": {
+  "frameWidth": 16,
+  "frameHeight": 12,
+  "frames": [
+   "window"
+  ]
+ },
+ "beacon": {
+  "frameWidth": 8,
+  "frameHeight": 8,
+  "frames": [
+   "b0",
+   "b1",
+   "b2",
+   "b3"
+  ]
+ },
+ "box": {
+  "frameWidth": 12,
+  "frameHeight": 10,
+  "frames": [
+   "s",
+   "m",
+   "l"
+  ]
+ },
+ "conveyor": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "v0",
+   "v1",
+   "v2",
+   "v3",
+   "h0",
+   "h1",
+   "h2",
+   "h3"
+  ]
+ },
+ "dock": {
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": [
+   "d0",
+   "d1",
+   "d2"
+  ]
+ },
+ "floor": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "plain",
+   "r",
+   "b",
+   "rb",
+   "line"
+  ]
+ },
+ "forklift_h": {
+  "frameWidth": 32,
+  "frameHeight": 24,
+  "frames": [
+   "right",
+   "right_lift"
+  ]
+ },
+ "forklift_v": {
+  "frameWidth": 24,
+  "frameHeight": 32,
+  "frames": [
+   "down",
+   "down_lift"
+  ]
+ },
+ "guard": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "down0",
+   "down1",
+   "down2",
+   "up0",
+   "up1",
+   "up2",
+   "right0",
+   "right1",
+   "right2",
+   "left0",
+   "left1",
+   "left2",
+   "carry_down0",
+   "carry_down1",
+   "carry_down2",
+   "carry_right0",
+   "carry_right1",
+   "carry_right2",
+   "carry_left0",
+   "carry_left1",
+   "carry_left2"
+  ]
+ },
+ "pallet": {
+  "frameWidth": 16,
+  "frameHeight": 8,
+  "frames": [
+   "wood"
+  ]
+ },
+ "rack": {
+  "frameWidth": 48,
+  "frameHeight": 44,
+  "frames": [
+   "empty"
+  ]
+ },
+ "truck_h": {
+  "frameWidth": 88,
+  "frameHeight": 40,
+  "frames": [
+   "in0",
+   "in1",
+   "out0",
+   "out1",
+   "mine0",
+   "mine1"
+  ]
+ },
+ "truck_v": {
+  "frameWidth": 28,
+  "frameHeight": 72,
+  "frames": [
+   "in",
+   "out",
+   "mine"
+  ]
+ },
+ "wall": {
+  "frameWidth": 16,
+  "frameHeight": 32,
+  "frames": [
+   "plain",
+   "panel",
+   "sign"
+  ]
+ },
+ "worker": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "down0",
+   "down1",
+   "down2",
+   "up0",
+   "up1",
+   "up2",
+   "right0",
+   "right1",
+   "right2",
+   "left0",
+   "left1",
+   "left2",
+   "carry_down0",
+   "carry_down1",
+   "carry_down2",
+   "carry_right0",
+   "carry_right1",
+   "carry_right2",
+   "carry_left0",
+   "carry_left1",
+   "carry_left2"
+  ]
+ }
+}
