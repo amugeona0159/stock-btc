@@ -230,6 +230,21 @@ def sign(kind):
     return g
 
 
+
+def noentry():
+    """휴장일 정문 표지 16×24 — 기둥 위 빨간 원에 흰 가로줄(진입 금지). 글자 대신 기호."""
+    g = Grid(16, 24)
+    g.rect(7, 12, 2, 12, "g"); g.rect(7, 12, 1, 12, "l")
+    for y in range(13):
+        for x in range(16):
+            if (x - 7.5) ** 2 + (y - 6) ** 2 <= 42:
+                g.dot(x, y, "k")
+            if (x - 7.5) ** 2 + (y - 6) ** 2 <= 30:
+                g.dot(x, y, "r")
+    g.rect(3, 5, 10, 3, "W")
+    return g
+
+
 if __name__ == "__main__":
     write("floor", (16, 16), [(k, floor(k)) for k in ("plain", "r", "b", "rb", "line")], "# 창고 바닥. gen_building.py 가 만든다.")
     write("wall", (16, 32), [(k, wall(k)) for k in ("plain", "panel", "sign")], "# 남쪽 외벽. gen_building.py 가 만든다.")
@@ -243,6 +258,7 @@ if __name__ == "__main__":
     write("desk_pc", (32, 24), [(m, desk_pc(m)) for m in ("up", "down", "flat", "off")], "# 관제 책상. gen_building.py 가 만든다.")
     write("wallscreen", (48, 20), [(m, wallscreen(m)) for m in ("up", "down", "flat", "off")], "# 벽 큰 화면. gen_building.py 가 만든다.")
     write("sign", (32, 16), [(k, sign(k)) for k in ("won", "usd")], "# 외벽 간판 ₩·$. gen_building.py 가 만든다.")
+    write("noentry", (16, 24), [("sign", noentry())], "# 휴장일 정문 표지. gen_building.py 가 만든다.")
     write("booth", (32, 40), [("booth", booth())], "# 경비실. gen_building.py 가 만든다.")
     write("barrier", (48, 16), [("down", barrier(False)), ("up", barrier(True))], "# 정문 차단기. gen_building.py 가 만든다.")
     write("beacon", (8, 8), [(f"b{k}", beacon(k)) for k in range(4)], "# 경광등. gen_building.py 가 만든다.")

@@ -127,6 +127,13 @@
    "carry_left2"
   ]
  },
+ "noentry": {
+  "frameWidth": 16,
+  "frameHeight": 24,
+  "frames": [
+   "sign"
+  ]
+ },
  "pallet": {
   "frameWidth": 16,
   "frameHeight": 8,

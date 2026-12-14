@@ -47,6 +47,8 @@ export type Carrier = "foreigner" | "institution" | "individual";
 export interface WorldState {
   lanes: LaneState[];
   weather: Weather;
+  /** 휴장일 — 정문에 진입 금지 표지. */
+  holiday?: boolean;
   /** 어느 공장인가 — 외벽 간판(₩·$). */
   site?: "kr" | "us";
   /** 바깥이 밤인가(그 시장 현지 시각). */
@@ -116,6 +118,7 @@ export class CenterScene extends Phaser.Scene {
   /** 사무동 소등 — 다 닫히면 불을 끈다(밤이면 더 어둡게). */
   private officeDim?: Phaser.GameObjects.Rectangle;
   private sign?: Phaser.GameObjects.Image;
+  private noEntry?: Phaser.GameObjects.Image;
   /** 아래 차로를 지나가는 트럭 — 장이 붐빌수록 자주. */
   private passers: Array<{ img: Phaser.GameObjects.Sprite; v: number }> = [];
   private passGap = 2;
@@ -198,7 +201,7 @@ export class CenterScene extends Phaser.Scene {
   /** 검사용 — 레인마다 지금 그린 것(셔터·사람·트럭·경광등). */
   snapshot() {
     return { guard: !!this.guard?.sprite.visible, mine: this.mine.length, passers: this.passers.length,
-             screen: this.screens[0]?.frame.name, staff: this.staff.filter((p) => p.visible).length, barrier: this.barrier?.frame.name, sign: this.sign?.frame.name, weather: this.world?.weather ?? null, night: !!this.world?.night,
+             screen: this.screens[0]?.frame.name, staff: this.staff.filter((p) => p.visible).length, barrier: this.barrier?.frame.name, sign: this.sign?.frame.name, holiday: !!this.noEntry?.visible, weather: this.world?.weather ?? null, night: !!this.world?.night,
              lanes: this.lanes.map((l) => ({ open: l.inDoor.frame.name === "2" || l.inDoor.frame.name === 2 as unknown,
       workers: l.walkers.length, inTruck: l.inTruck.visible, outTruck: l.outTruck.visible,
       carriers: [l.inTruck.frame.name, l.outTruck.frame.name], beacon: l.beacon.visible,
@@ -219,6 +222,7 @@ export class CenterScene extends Phaser.Scene {
     this.barrier?.setFrame(frame("barrier", quiet ? "down" : "up"));
     for (const p of this.staff) p.setVisible(!quiet);
     this.sign?.setFrame(state.site === "us" ? 1 : 0);
+    this.noEntry?.setVisible(!!state.holiday);
     this.officeDim?.setFillStyle(0x0b1026, quiet ? (state.night ? 0.5 : 0.28) : 0);
   }
 
@@ -284,6 +288,7 @@ export class CenterScene extends Phaser.Scene {
     // 관제 요원 — 의자에 앉아 화면을 본다(뒷모습). 장이 다 닫히면 퇴근.
     this.staff = [1.25, 3.5, 5.75].map((x) => this.add.sprite(x * T + 8, 4.55 * T, "worker", frame("worker", "up0")).setOrigin(0.5, 1).setDepth(3).setVisible(false));
     this.sign = this.add.image(1.5 * T, ROW.facade * T + 8, "sign", 0).setOrigin(0, 0).setDepth(5);
+    this.noEntry = this.add.image(F.gate.x + 1.5 * T, ROW.road * T - 6, "noentry", 0).setOrigin(0.5, 1).setDepth(12).setVisible(false);
     this.officeDim = this.add.rectangle(0, T, F.office.w, (ROW.facade - 1) * T, 0x0b1026, 0).setOrigin(0, 0).setDepth(20);
     this.barrier = this.add.image(F.gate.x, ROW.road * T - 15, "barrier", 0).setOrigin(0, 0).setDepth(5);
     this.passers = [];

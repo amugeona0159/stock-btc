@@ -102,7 +102,7 @@ export default function WorldView() {
   const night = (() => { const h = localHour(SITE[site].zone); return h < 7 || h >= 18; })();
   const state: WorldState = useMemo(() => ({
     weather: index?.weather ?? null,
-    night, site,
+    night, site, holiday: floorView?.phases[site]?.phase === "holiday",
     lanes: held.map((h) => {
       const p = pulse?.pulse.find((x) => x.symbol === h.symbol);
       const f = floorView?.lanes.find((x) => x.symbol === h.symbol && !x.error);

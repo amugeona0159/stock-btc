@@ -152,6 +152,17 @@ try {
     await page.screenshot({ path: shot("closed-rain") });
     await ctx.close();
   }
+  // ── 휴장일 ──
+  {
+    const lanes = HELD.map(([s]) => lane(s, { phase: "holiday", active: false, ticks: [] }));
+    const { page, ctx, snap } = await open({ floor: floorOf("holiday", lanes), hour: 11, open: false });
+    const s = await snap();
+    const status = await page.textContent(".world-status");
+    await check("R19", "휴장일 — 정문에 진입 금지 표지, 셔터, 말로 휴장일", async () => [
+      s.holiday && s.lanes.every((l) => l.door[0] === 0) && /휴장일/.test(status), `표지 ${s.holiday} · ${status.trim().slice(0, 60)}`]);
+    await page.screenshot({ path: shot("holiday") });
+    await ctx.close();
+  }
   // ── VI · 상한가 근처 · 유의사항 ──
   {
     const lanes = [lane("005930", { vi: true }), lane("000660", { limit: { upper: "1", lower: "0", near: "upper" } }),
