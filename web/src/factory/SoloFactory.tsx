@@ -7,8 +7,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { factory, positions as ledger } from "../api";
 import type { FactoryPulse, FactoryQuote, FactoryReplay } from "../types";
-import { closedWords, crateWords, liveWords, qtyWords, queueReplay, takeReplay, useVisible } from "./FactoryApp";
+import { WEATHER_WORDS, closedWords, crateWords, liveWords, qtyWords, queueReplay, takeReplay, useVisible } from "./FactoryApp";
 import { Journal } from "./Journal";
+import { weatherOf } from "./map";
 import { Visits } from "./Visits";
 import { PLATE, SOLO, cell, drawScene, sceneTime, seedOf, type SceneState } from "./scene";
 
@@ -236,6 +237,8 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
                                     change15: pulse.change15 } : undefined,
     }],
     grade: 1, decor: perks, cashRatio: {}, currencies: [], spare: false,
+    // 한 종목이라 무게는 1 — 지도와 같은 문턱(±0.5%).
+    weather: weatherOf([{ change: changePct, value: 1 }]),
   };
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
@@ -312,7 +315,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
       )}
       <div className="stage" hidden={folded} data-burst={shaking ? "true" : "false"} data-scale={Math.min(scale, 4)} style={{ width: SOLO.W * scale, height: SOLO.H * scale }}>
         <canvas ref={canvas} width={SOLO.W} height={SOLO.H} role="img"
-                aria-label={`${label} 공장 — ${qty}. ${words.join(" ")}`} />
+                aria-label={`${label} 공장 — ${qty}. ${words.join(" ")}${scene.weather ? ` 창밖은 ${WEATHER_WORDS[scene.weather]}.` : ""}`} />
         <div className="lab line" data-zoom={2} style={pos(PLATE.dx + 3, PLATE.dy, PLATE.w - 7, PLATE.h - 1)}>
           <span className="head">
             <span className="name">{label}</span>

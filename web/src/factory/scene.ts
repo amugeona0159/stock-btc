@@ -2,6 +2,7 @@
  *  글자는 여기 그리지 않는다 — `FactoryApp` 이 같은 좌표(`cell`·`slots`·`Layout`)로
  *  DOM 을 얹는다. 좌표를 두 곳에 적으면 그림과 글자가 어긋난다. */
 import { BOSS, CREW, PAL, PLANT, RAMP, TROPHY, WORKER, WORKER_LIFT, drawSprite } from "./sprites";
+import type { Weather } from "./map";
 
 export const MAX_LINES = 8;
 
@@ -97,6 +98,8 @@ export interface SceneState {
   currencies: string[];
   /** 라인 뒤에 빈 부지 하나를 그릴까(게임 판 — 사기로 가는 문). 실제 보유는 여기서 안 사므로 없다. */
   spare: boolean;
+  /** 창밖 날씨 — 지도와 **같은 값**(`map.weatherOf`, 평가액 가중 변동 ±0.5%). 없으면 맑은 유리만. */
+  weather?: Weather;
 }
 
 /** 주 수 → 창고 상자. **크기가 아니라 개수로** 센다(아이소타입). 상자 하나의 단위는 1·10·100…주 중
@@ -164,7 +167,40 @@ function rect(ctx: CanvasRenderingContext2D, color: string, x: number, y: number
   ctx.fillRect(Math.round(x), Math.round(y), w, h);
 }
 
-function backdrop(ctx: CanvasRenderingContext2D, L: Layout, grade: number, decor: Set<string>, t: number) {
+/** 창 유리 안의 날씨. 유리(26×16) 밖으로 안 나가게 잘라 그리고, 창살은 그 위에 얹는다.
+ *  움직임은 그림 시계(`t`)로만 — 진짜 시각을 쓰면 '움직임 줄이기' 를 우회한다(12단계의 벽시계 초침). */
+function pane(ctx: CanvasRenderingContext2D, x: number, y: number, weather: Weather, t: number, i: number) {
+  const W = 26, H = 16;
+  const clip = (px: number, py: number, w: number, h: number, c: string) => {
+    const x0 = Math.max(px, x), x1 = Math.min(px + w, x + W);
+    const y0 = Math.max(py, y), y1 = Math.min(py + h, y + H);
+    if (x1 > x0 && y1 > y0) rect(ctx, c, x0, y0, x1 - x0, y1 - y0);
+  };
+  if (weather === "rain") {
+    rect(ctx, RAMP.metal[2], x, y, W, H);
+    clip(x, y, W, 4, RAMP.metal[3]);
+    for (let k = 0; k < 4; k++) {
+      const fall = Math.floor((t * 24 + k * 7 + i * 5) % (H + 3)) - 3;
+      clip(x + 3 + k * 6 + (i % 2), y + fall, 1, 3, RAMP.sky[3]);
+    }
+    return;
+  }
+  if (weather === "cloud") {
+    rect(ctx, RAMP.sky[1], x, y, W, H);
+    const drift = Math.floor((t * 2 + i * 11) % (W + 12)) - 12;
+    clip(x + drift, y + 4, 12, 3, RAMP.chalk[2]);
+    clip(x + drift + 2, y + 2, 6, 2, RAMP.chalk[2]);
+    clip(x + drift, y + 7, 12, 1, RAMP.metal[3]);
+    return;
+  }
+  rect(ctx, PAL.glass, x, y, W, H);
+  if (weather === "sun" && i === 0) {                // 해는 첫 창 하나에만 — 창마다 해가 뜨면 해가 여럿이다
+    clip(x + 17, y + 2, 6, 6, RAMP.gold[2]);
+    clip(x + 18, y + 3, 2, 2, RAMP.gold[3]);
+  }
+}
+
+function backdrop(ctx: CanvasRenderingContext2D, L: Layout, grade: number, decor: Set<string>, t: number, weather: Weather = null) {
   const { W, H } = L, HALL = L.hall;
   // 벽: 벽돌 줄눈
   rect(ctx, PAL.wall, 0, 0, W, H);
@@ -185,7 +221,7 @@ function backdrop(ctx: CanvasRenderingContext2D, L: Layout, grade: number, decor
     const n = s ? windows - left : left;
     const x = (s ? W - 8 - side : 8) + (k + 0.5) * (side / n) - 15;
     rect(ctx, PAL.frame, x, 5, 30, 20);
-    rect(ctx, PAL.glass, x + 2, 7, 26, 16);
+    pane(ctx, x + 2, 7, weather, t, i);
     rect(ctx, PAL.frame, x + 14, 7, 2, 16);
     rect(ctx, PAL.frame, x + 2, 14, 26, 2);
     rect(ctx, PAL.glassDark, x + 2, 21, 26, 2);
@@ -593,7 +629,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, state: SceneState, t: n
   ctx.imageSmoothingEnabled = false;
   const L = state.layout;
   const decor = new Set(state.decor);
-  backdrop(ctx, L, state.grade, decor, t);
+  backdrop(ctx, L, state.grade, decor, t, state.weather ?? null);
   // 가진 라인만 돈다. 빈 칸은 맨바닥 — 게임 판이면 바로 다음 칸 하나만 "공사 예정 부지".
   state.lines.forEach((line, i) => productionLine(ctx, L, i, line, decor, t));
   if (state.spare && state.lines.length < capacity(L)) vacantLot(ctx, L, state.lines.length, t);

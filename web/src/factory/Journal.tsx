@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { factory } from "../api";
-import type { FactoryJournal, JournalPage } from "../types";
+import type { FactoryJournal, JournalPage, JournalWeek } from "../types";
 import { useVisible } from "./FactoryApp";
 
 /** 공장 일지 — 그날 공장이 한 일을 한 장으로. 다시 보기와 같은 프레임을 모은 것이라 같은 숫자를 말한다.
@@ -27,11 +27,40 @@ export function journalWords(p: JournalPage): string {
   return parts.join(" ");
 }
 
+const md = (day: string) => { const d = new Date(`${day}T00:00:00`); return `${d.getMonth() + 1}/${d.getDate()}`; };
+
+export function weekTitle(w: JournalWeek): string {
+  return `${md(w.week)} 주 — 일지 ${w.days}일`;
+}
+
+export function weekWords(w: JournalWeek): string {
+  const h = Math.floor(w.minutes / 60), m = w.minutes % 60;
+  const d = new Date(`${w.busiestDay.day}T00:00:00`);
+  const parts = [
+    `${h}시간${m ? ` ${m}분` : ""} 가동, 작업자는 평균 ${w.avgWorkers.toFixed(1)}명이었고 제일 붐빈 날은 ${md(w.busiestDay.day)}(${WEEK[d.getDay()]}, 평균 ${w.busiestDay.avgWorkers.toFixed(1)}명)였다.`,
+    `입고 ${w.inMinutes}분 · 출고 ${w.outMinutes}분 · 비슷 ${w.evenMinutes}분(추정).`,
+  ];
+  if (w.alarms) parts.push(`경광등이 ${w.alarms}번 켜졌다.`);
+  if (w.change !== null) parts.push(`장 안 변화를 이어 붙이면 ${w.change >= 0 ? "+" : ""}${w.change.toFixed(2)}%(밤사이 움직임은 빠져 있다).`);
+  return parts.join(" ");
+}
+
+/** 월~금 다섯 칸. 일지가 없는 날은 빈 칸으로 둔다 — 채워 넣지 않는다. */
+function weekSlots(w: JournalWeek) {
+  const mon = new Date(`${w.week}T00:00:00`);
+  return Array.from({ length: 5 }, (_, k) => {
+    const d = new Date(mon); d.setDate(mon.getDate() + k);
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return { day, label: WEEK[d.getDay()], page: w.daily.find((x) => x.day === day) ?? null };
+  });
+}
+
 export function Journal({ provider, symbol }: { provider: string; symbol: string }) {
   const visible = useVisible();
   const [data, setData] = useState<FactoryJournal | null>(null);
   const [failed, setFailed] = useState(false);
   const [i, setI] = useState(0);
+  const [span, setSpan] = useState<"day" | "week">("day");
   useEffect(() => { setData(null); setI(0); setFailed(false); }, [provider, symbol]);
   useEffect(() => {
     if (!visible) return;
@@ -50,14 +79,24 @@ export function Journal({ provider, symbol }: { provider: string; symbol: string
        ...data.past.map((page) => ({ page, done: true }))]
     : [];
   const cur = pages[Math.min(i, pages.length - 1)];
+  const weeks = data?.weeks ?? [];
+  const wk = weeks[Math.min(i, weeks.length - 1)];
+  const count = span === "week" ? weeks.length : pages.length;
+  const pick = (s: "day" | "week") => { setSpan(s); setI(0); };
   return (
     <div className="card journal">
       <div className="journal-head">
-        <h3>공장 일지{cur ? ` — ${journalTitle(cur.page, cur.done)}` : ""}</h3>
-        {pages.length > 1 && (
+        <h3>공장 일지{span === "week" ? (wk ? ` — ${weekTitle(wk)}` : "") : cur ? ` — ${journalTitle(cur.page, cur.done)}` : ""}</h3>
+        {weeks.length > 0 && (
+          <span className="seg journal-span" role="group" aria-label="일지 단위">
+            <button data-active={span === "day"} aria-pressed={span === "day"} onClick={() => pick("day")}>하루</button>
+            <button data-active={span === "week"} aria-pressed={span === "week"} onClick={() => pick("week")}>한 주</button>
+          </span>
+        )}
+        {count > 1 && (
           <span className="journal-nav">
-            <button aria-label="이전 일지" disabled={i >= pages.length - 1} onClick={() => setI(i + 1)}>◀</button>
-            <span className="dim">{i + 1}/{pages.length}</span>
+            <button aria-label="이전 일지" disabled={i >= count - 1} onClick={() => setI(i + 1)}>◀</button>
+            <span className="dim">{i + 1}/{count}</span>
             <button aria-label="다음 일지" disabled={i <= 0} onClick={() => setI(i - 1)}>▶</button>
           </span>
         )}
@@ -65,7 +104,22 @@ export function Journal({ provider, symbol }: { provider: string; symbol: string
       {!data && !failed && <p className="dim">일지를 쓰는 중…</p>}
       {failed && !data && <p className="dim">1분봉을 못 받아 일지를 못 썼다 — 잠시 뒤 다시.</p>}
       {data && !cur && <p className="dim">아직 일지가 없다.</p>}
-      {cur && (
+      {span === "week" && wk && (
+        <>
+          <div className="journal-bars week" role="img" aria-label={`요일별 작업자 평균 — ${weekSlots(wk).map((x) => `${x.label} ${x.page ? `${x.page.avgWorkers}명` : "일지 없음"}`).join(", ")}`}>
+            {weekSlots(wk).map((x) => (
+              <span key={x.day} title={x.page ? `${md(x.day)} 평균 ${x.page.avgWorkers}명` : `${md(x.day)} 일지 없음`}>
+                {x.page ? <i style={{ height: `${Math.max(6, (x.page.avgWorkers / 5) * 100)}%` }} data-busy={x.page.avgWorkers >= 3} />
+                        : <i data-empty="true" />}
+                <b>{x.label}</b>
+              </span>
+            ))}
+          </div>
+          <p>{weekWords(wk)}</p>
+          <p className="dim">일지가 남은 날만 더했다 — 공장을 안 연 날과 휴장일은 빈 칸.</p>
+        </>
+      )}
+      {span === "day" && cur && (
         <>
           <div className="journal-bars" role="img" aria-label={`시간대별 작업자 수 — ${cur.page.buckets.map((b) => `${hm(b.at)} ${b.workers}명`).join(", ")}`}>
             {cur.page.buckets.map((b) => (

@@ -17,7 +17,7 @@ type View = "map" | "factory";
 type Tab = "buy" | "lines" | "grow" | "log" | "clock";
 /** 탭바 글리프. 갈무리에 있는 글자만 쓴다(그림 글꼴을 더 들이지 않는다). */
 const TAB_ICON: Record<Tab, string> = { buy: "＋", lines: "≡", grow: "▲", log: "□", clock: "◷" };
-const WEATHER_WORDS = { sun: "맑음", cloud: "흐림", rain: "비" } as const;
+export const WEATHER_WORDS = { sun: "맑음", cloud: "흐림", rain: "비" } as const;
 type Currency = "KRW" | "USD" | "JPY";
 const CURRENCIES: Currency[] = ["KRW", "USD", "JPY"];
 const CUR_WORD: Record<Currency, string> = { KRW: "원화", USD: "달러", JPY: "엔화" };
@@ -384,6 +384,8 @@ export default function FactoryApp() {
       b.cash === null || b.total <= 0 ? null : b.cash / b.total])),
     currencies: shownCur,
     spare: play !== null,
+    // 창밖 날씨는 지도 명판과 같은 자(평가액 가중) — 지역 공장이면 그 지역 라인만.
+    weather: weatherOf(local.map((l) => ({ change: l.changePct, value: l.value }))),
   };
   const sceneRef = useRef(scene);
   const layoutRef = useRef(L);
@@ -507,7 +509,8 @@ export default function FactoryApp() {
   const sceneWords = view === "map"
     ? `세계 지도 — ${mapRegions.filter((r) => r.open).map((r) => `${regions.find((x) => x.id === r.id)?.name ?? r.id} ${r.count}종목`).join(", ")}`
     : `공장 그림 — 라인 ${shown.length}개${shown.length ? ": " + shown.map((l) => `${l.label} ${qtyWords(l)} ${today} ${pct(l.changePct)}${l.live && !l.live.open ? " 휴무" : ""}`).join(", ") : ""}. `
-      + shownBoards.map((b) => `${CUR_WORD[b.cur]} 공장 가치 ${money(b.total, b.cur, true)}`).join(", ");
+      + shownBoards.map((b) => `${CUR_WORD[b.cur]} 공장 가치 ${money(b.total, b.cur, true)}`).join(", ")
+      + (scene.weather ? `. 창밖은 ${WEATHER_WORDS[scene.weather]}` : "");
 
   return (
     <div className="factory">

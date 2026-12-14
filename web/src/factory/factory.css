@@ -367,6 +367,12 @@
 .factory .journal-bars i[data-busy="true"] { background: var(--gold); }
 .factory .journal-bars b { position: absolute; top: 100%; left: 0; font: 9px Galmuri11, sans-serif; color: var(--ink-2); font-weight: normal; white-space: nowrap; }
 .factory .journal-bars > span:nth-child(even) b { visibility: hidden; }
+.factory .journal-bars.week { gap: 8px; }
+.factory .journal-bars.week > span b { visibility: visible; left: 50%; transform: translateX(-50%); }
+.factory .journal-bars i[data-empty="true"] { height: 6px; background: none; border: 1px dashed var(--ink-2); border-bottom: none; }
+.factory .journal-head { flex-wrap: wrap; }
+.factory .journal-span { display: flex; gap: 2px; }
+.factory .journal-span button { font: 11px Galmuri11, sans-serif; padding: 1px 8px; white-space: nowrap; }
 .factory .journal p { color: var(--ink); line-height: 1.6; }
 .factory .journal p.dim { color: var(--ink-2); }
 

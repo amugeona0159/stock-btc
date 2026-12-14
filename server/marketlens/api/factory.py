@@ -263,8 +263,9 @@ async def factory_journal(provider: str, symbol: str) -> dict:
         done = page["day"] != today or not market_open(market or "", _now_ms())
         if done:
             journal.keep(provider, symbol, page)
+    past = journal.past(provider, symbol)
     return {"provider": provider, "symbol": symbol, "latest": page, "done": done,
-            "past": journal.past(provider, symbol)}
+            "past": past, "weeks": journal.weeks(past)}
 
 
 # ── 방치형 정산(`factory/idle.py`) ──────────────────────────────────────────

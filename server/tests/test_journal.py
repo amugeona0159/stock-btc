@@ -76,3 +76,24 @@ def test_open_session_is_not_kept(monkeypatch, tmp_path):
     client = _fake(monkeypatch, tmp_path, "kr", during)
     body = client.get("/api/factory/journal", params={"provider": "toss_kr", "symbol": "005930"}).json()
     assert body["latest"] and not body["done"] and body["past"] == []
+
+
+def test_weeks_add_up_days_without_filling_gaps():
+    def page(day, minutes=390, workers=1.0, change=1.0, alarms=0):
+        return {"day": day, "session": "session", "minutes": minutes, "avgWorkers": workers, "inMinutes": 100,
+                "outMinutes": 90, "evenMinutes": minutes - 190, "alarms": alarms, "change": change}
+    # 12/7(월)~12/11(금) 중 사흘만 일지가 있고, 12/14(월)은 다음 주
+    pages = [page("2026-12-07", workers=1.0), page("2026-12-09", workers=3.0, alarms=2),
+             page("2026-12-11", minutes=195, workers=2.0, change=None), page("2026-12-14", change=-2.0)]
+    ws = journal.weeks(pages)
+    assert [w["week"] for w in ws] == ["2026-12-14", "2026-12-07"], "최근 주가 먼저, 월요일 시작"
+    w = ws[1]
+    assert w["days"] == 3, "없는 날을 채우지 않는다"
+    assert w["minutes"] == 975 and w["alarms"] == 2
+    assert w["busiestDay"] == {"day": "2026-12-09", "avgWorkers": 3.0}
+    assert w["avgWorkers"] == round((390 * 1 + 390 * 3 + 195 * 2) / 975, 2), "분으로 가중한 평균"
+    assert abs(w["change"] - (1.01 * 1.01 - 1) * 100) < 1e-9, "모르는 날은 빼고 이어 곱한다"
+    assert w["intradayOnly"] is True
+    assert [d["day"] for d in w["daily"]] == ["2026-12-07", "2026-12-09", "2026-12-11"]
+    assert journal.weeks([{"day": None, "session": "recent"}]) == [], "코인 최근 6시간은 주로 안 묶는다"
+    assert not any(k in w for k in ("score", "reward", "points")), "보상이 아니다"

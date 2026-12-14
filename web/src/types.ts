@@ -807,7 +807,16 @@ export interface JournalPage {
   inMinutes: number; outMinutes: number; evenMinutes: number; alarms: number; change: number | null;
   buckets: Array<{ at: number; workers: number }>;
 }
-export interface FactoryJournal { latest: JournalPage | null; done: boolean; past: JournalPage[] }
+/** 남겨 둔 일지를 한 주(월요일 시작)로 더한 것. 일지가 없는 날은 비워 둔다. */
+export interface JournalWeek {
+  week: string; days: number; minutes: number; avgWorkers: number;
+  busiestDay: { day: string; avgWorkers: number };
+  inMinutes: number; outMinutes: number; evenMinutes: number; alarms: number;
+  /** 하루 일지의 장 안 변화를 이어 곱한 값 — 밤사이 틈은 빠져 있다. */
+  change: number | null; intradayOnly: boolean;
+  daily: Array<{ day: string; avgWorkers: number; change: number | null }>;
+}
+export interface FactoryJournal { latest: JournalPage | null; done: boolean; past: JournalPage[]; weeks?: JournalWeek[] }
 export interface FactoryReplay {
   provider: string; symbol: string; frames: ReplayFrame[]; from: number | null; to: number | null;
   /** session = 주식의 마지막 정규장 하루, recent = 24시간 시장의 최근 6시간 */

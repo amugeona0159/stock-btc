@@ -80,3 +80,39 @@ def keep(provider: str, symbol: str, page: dict) -> bool:
     with file.open("a", encoding="utf-8") as out:
         out.write(json.dumps({"provider": provider, "symbol": symbol, **page}, ensure_ascii=False) + "\n")
     return True
+
+
+def weeks(pages: list[dict], limit: int = 8) -> list[dict]:
+    """남겨 둔 일지를 한 주(월요일 시작)로 묶는다. 새로 재지 않고 하루 일지를 더하기만 한다.
+
+    - 일지가 없는 날(그날 공장을 안 연 날·휴장)은 비워 둔다 — 채워 넣지 않고 `days` 로 몇 날인지 말한다.
+    - 변화는 하루 일지의 '장 안' 변화를 이어 곱한 것이다. 밤사이 틈(전날 종가 → 다음날 시가)은 일지에 없으므로
+      주간 등락률과 다르다 — 화면이 그 말을 붙인다(`intradayOnly`).
+    """
+    by: dict[str, list[dict]] = {}
+    for p in pages:
+        if not p.get("day"):
+            continue
+        d = pd.Timestamp(p["day"])
+        monday = (d - pd.Timedelta(days=d.weekday())).date().isoformat()
+        by.setdefault(monday, []).append(p)
+    out = []
+    for monday in sorted(by, reverse=True)[:limit]:
+        ps = sorted(by[monday], key=lambda p: p["day"])
+        minutes = sum(p["minutes"] for p in ps)
+        growth, known = 1.0, 0
+        for p in ps:
+            if p.get("change") is not None:
+                growth *= 1.0 + p["change"] / 100.0
+                known += 1
+        busiest = max(ps, key=lambda p: p["avgWorkers"])
+        out.append({
+            "week": monday, "days": len(ps), "minutes": minutes,
+            "avgWorkers": round(sum(p["avgWorkers"] * p["minutes"] for p in ps) / minutes, 2) if minutes else 0.0,
+            "busiestDay": {"day": busiest["day"], "avgWorkers": busiest["avgWorkers"]},
+            "inMinutes": sum(p["inMinutes"] for p in ps), "outMinutes": sum(p["outMinutes"] for p in ps),
+            "evenMinutes": sum(p["evenMinutes"] for p in ps), "alarms": sum(p["alarms"] for p in ps),
+            "change": (growth - 1.0) * 100.0 if known else None, "intradayOnly": True,
+            "daily": [{"day": p["day"], "avgWorkers": p["avgWorkers"], "change": p.get("change")} for p in ps],
+        })
+    return out
