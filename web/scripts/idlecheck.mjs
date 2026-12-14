@@ -6,6 +6,7 @@
  *      cd web; npm run idlecheck      # uvicorn(8000) 과 vite(5173) 가 떠 있어야 한다
  */
 import fs from "node:fs";
+import { checkMode } from "./checkmode.mjs";
 import { execFileSync } from "node:child_process";
 import { chromium } from "playwright";
 
@@ -14,6 +15,7 @@ const API = "http://localhost:8000";
 const ROOT = new URL("../../", import.meta.url);
 const FILE = new URL("alerts/game.json", ROOT);
 const backup = fs.existsSync(FILE) ? fs.readFileSync(FILE) : null;
+checkMode();   // 백업 뒤에 — 검사만 코인을 산다(끝나면 백업으로 되돌린다)
 const restore = () => (backup === null ? fs.existsSync(FILE) && fs.rmSync(FILE) : fs.writeFileSync(FILE, backup));
 const post = (path, body) => fetch(API + path, {
   method: "POST", headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined,

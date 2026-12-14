@@ -801,7 +801,8 @@
 `#factory`. 설계·진행·지킬 것은 **`docs/FACTORY.md`** 가 기준이다. 여기는 요약만.
 - **게임 체결은 실제 장부(`positions.json`)에 절대 섞지 않는다.** 파일이 따로다(`alerts/game.json`).
 - **게임 체결가는 서버가 시세로 정한다.** 화면이 값을 보내는 칸을 만들지 말 것.
-- **게임에서 새로 사는 건 토스 종목 + 코인**(`game.BUYABLE`). 야후·야후 일본은 팔기만. 도쿄 지역은 보류(2026-12-14, 토스 기준 먼저).
+- **게임에서 새로 사는 건 토스 종목만**(`game.BUYABLE`). 코인·야후·야후 일본은 팔기만, 크립토 섬·도쿄는 보류(2026-12-14, 토스 기준 먼저).
+  화면 검사는 지갑 백업 뒤 **검사 모드**(`check: true`, `web/scripts/checkmode.mjs`)를 켜서 밤에도 코인으로 사고판다 — 새 검사도 그렇게.
 - **주식은 장이 열려 있을 때만 체결한다**(`core/timeframe.py: market_open`, 시작 표 `SESSION_START` 는
   마감 표 옆에 한 벌). 닫힌 장에 지난 종가로 사게 두면 마감 뒤 소식을 보고 사는 길이 열린다.
   **"지금" 열렸나는 토스 장 운영 정보로 답한다**(`factory/sessions.py` — 공휴일·조기 마감·미국 새벽 창까지).
@@ -959,7 +960,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 645개
+.venv/Scripts/python -m pytest server/tests -q      # 646개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지

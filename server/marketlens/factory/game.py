@@ -22,11 +22,17 @@ START_CASH = {"KRW": 10_000_000.0, "USD": 7_000.0, "JPY": 1_000_000.0}
 FEE = 0.0005
 # 게임에서 살 수 있는 시장. 바이낸스는 USDT 라 원화로 사는 사람이 치를 값이 아니다.
 TRADABLE = ("upbit", "toss_kr", "yahoo", "toss_us", "yahoo_jp")
-# **새로 사는 건 토스 종목 + 코인만**(2026-12-14, 사용자: 토스 기준을 먼저 완성 — 일본 등은 보류).
-# 미국 주식은 야후가 아니라 토스로 산다(창밖 날씨·장 운영·이름이 다 토스라 같은 숫자). 코인은 토스에 없지만
-# 24시간 열려 있어 밤에도 게임이 돌고 화면 검사가 그걸로 매매를 시험한다 — 그래서 남긴다.
-# 이미 들고 있는 야후·야후 일본 종목은 `TRADABLE` 이라 **팔 수는 있다**(게임 돈이 묶이지 않게).
-BUYABLE = ("toss_kr", "toss_us", "upbit")
+# **새로 사는 건 토스 종목만**(2026-12-14, 사용자: "코인은 일단 빼" — 토스 기준을 먼저 완성, 일본 등은 보류).
+# 미국 주식도 야후가 아니라 토스로 산다(창밖 날씨·장 운영·이름이 다 토스라 같은 숫자).
+# 이미 들고 있는 코인·야후·야후 일본 종목은 `TRADABLE` 이라 **팔 수는 있다**(게임 돈이 묶이지 않게).
+BUYABLE = ("toss_kr", "toss_us")
+# 검사 모드(`Wallet.check`)에서만 코인도 산다. 화면 검사들은 24시간 열린 시장으로 사기→라인→팔기 흐름을
+# 밤에도 재야 해서다. 검사 스크립트가 지갑을 백업한 뒤 켜고, 끝나면 백업으로 되돌린다 — 사용자 지갑엔 안 남는다.
+CHECK_BUYABLE = BUYABLE + ("upbit",)
+
+
+def buyable(wallet: "Wallet") -> tuple[str, ...]:
+    return CHECK_BUYABLE if wallet.check else BUYABLE
 LOG_LIMIT = 50
 
 # 꾸미기 상점. **목록은 여기 한 벌** — 화면은 `/api/factory/wallet` 이 준 것을 그린다.
@@ -85,6 +91,8 @@ class Wallet:
     parts: float = 0.0
     store: int = 0
     perks: list[str] = field(default_factory=list)
+    # 검사 모드 — 검사 스크립트만 켠다(`buyable`). 사용자 지갑에는 늘 False.
+    check: bool = False
 
     def find(self, provider: str, symbol: str) -> Holding | None:
         return next((h for h in self.holdings
@@ -146,6 +154,7 @@ def load() -> Wallet:
         parts=float(raw.get("parts", 0.0)),
         store=int(raw.get("store", 0)),
         perks=[p for p in raw.get("perks", []) if any(i["id"] == p for i in PERKS)],
+        check=bool(raw.get("check", False)),
     )
 
 

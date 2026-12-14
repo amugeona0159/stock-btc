@@ -5,6 +5,7 @@
  *      cd web; npm run webcheck      # uvicorn(8000) 과 vite(5173) 가 떠 있어야 한다
  */
 import fs from "node:fs";
+import { checkMode } from "./checkmode.mjs";
 import { chromium } from "playwright";
 
 const PAGE = "http://localhost:5173/#factory";
@@ -12,6 +13,7 @@ const API = "http://localhost:8000";
 const FOLDER = new URL("../../alerts/", import.meta.url);
 const FILES = ["game.json", "timemachine.json", "timemachine-log.jsonl"].map((n) => new URL(n, FOLDER));
 const backup = FILES.map((f) => (fs.existsSync(f) ? fs.readFileSync(f) : null));
+checkMode();   // 백업 뒤에 — 검사만 코인을 산다(끝나면 백업으로 되돌린다)
 const restore = () => FILES.forEach((f, i) => {
   if (backup[i] === null) { if (fs.existsSync(f)) fs.rmSync(f); } else fs.writeFileSync(f, backup[i]);
 });

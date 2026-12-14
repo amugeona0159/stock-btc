@@ -4,12 +4,14 @@
  *      cd web; npm run viewcheck      # uvicorn(8000) 과 vite(5173) 가 떠 있어야 한다
  */
 import fs from "node:fs";
+import { checkMode } from "./checkmode.mjs";
 import { chromium } from "playwright";
 
 const PAGE = "http://localhost:5173/";
 const API = "http://localhost:8000";
 const FILE = new URL("../../alerts/game.json", import.meta.url);
 const backup = fs.existsSync(FILE) ? fs.readFileSync(FILE) : null;
+checkMode();   // 백업 뒤에 — 검사만 코인을 산다(끝나면 백업으로 되돌린다)
 // 견학 도감도 되돌린다 — 검사가 큰 공장을 열 때마다 사용자 도감에 가짜 견학이 쌓이면 안 된다
 const VISITS = new URL("../../alerts/factory-visits.json", import.meta.url);
 const visitsBackup = fs.existsSync(VISITS) ? fs.readFileSync(VISITS) : null;

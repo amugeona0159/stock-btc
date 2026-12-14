@@ -121,7 +121,7 @@ async def _standing(wallet: game.Wallet) -> dict:
 def _regions(wallet: game.Wallet) -> list[dict]:
     """지역 목록. 새로 살 수 없는 시장(지금은 도쿄 — 토스에 없다)은 **보류**: 문을 닫아 두되,
     그 시장 종목을 이미 들고 있으면 열어 둔다(팔러 들어갈 수 있게)."""
-    buyable = {_market(p) for p in game.BUYABLE}
+    buyable = {_market(p) for p in game.buyable(wallet)}
     held = {_market(h.provider) for h in wallet.holdings}
     out = []
     for r in game.REGIONS:
@@ -144,7 +144,7 @@ def _view(wallet: game.Wallet, standing: dict) -> dict:
         "cash": wallet.cash,
         "startCash": game.START_CASH,
         "fee": game.FEE,
-        "tradable": list(game.BUYABLE),          # 화면의 '사기' 검색이 보는 시장 — 새로 사는 곳만
+        "tradable": list(game.buyable(wallet)),  # 화면의 '사기' 검색이 보는 시장 — 새로 사는 곳만
         "started": wallet.started,
         "holdings": [{**_named(h.provider, h.symbol), "shares": h.shares, "avg": h.avg}
                      for h in wallet.holdings],
@@ -174,8 +174,8 @@ async def trade(body: TradeBody) -> dict:
     """체결가는 **여기서** 받는다. 화면이 보낸 값으로 체결하지 않는다."""
     if body.provider not in game.TRADABLE:
         raise HTTPException(400, f"게임에서는 {body.provider} 시장을 쓰지 않는다")
-    if body.side == "buy" and body.provider not in game.BUYABLE:
-        raise HTTPException(400, "게임에서 새로 사는 건 토스 종목과 코인뿐이다 — 들고 있던 것은 팔 수 있다")
+    if body.side == "buy" and body.provider not in game.buyable(game.load()):
+        raise HTTPException(400, "게임에서 새로 사는 건 토스 종목뿐이다 — 들고 있던 것은 팔 수 있다")
     # **장이 닫혀 있으면 체결하지 않는다.** 마감 뒤 나온 소식을 보고 어제 종가에 사서 다음 날 갭으로
     # 이기는 길이 열린다 — 이미 본 값에 사는 것이다(타임머신이 다음 시가에 체결하는 것과 같은 이유).
     state = await _session_state(body.provider)
@@ -199,7 +199,7 @@ async def trade(body: TradeBody) -> dict:
 
 @router.post("/reset")
 async def reset() -> dict:
-    wallet = game.Wallet()
+    wallet = game.Wallet(check=game.load().check)   # 검사 모드는 처음부터 해도 유지(검사가 지갑을 비우고 다시 시작한다)
     game.save(wallet)
     return _view(wallet, game.standing(wallet, {}))
 

@@ -236,6 +236,8 @@ def test_stocks_do_not_fill_while_the_market_is_closed(monkeypatch):
     assert res.status_code == 400 and "12/15 (화) 09:00 KST" in res.json()["detail"]
     res = client.post("/api/factory/trade", json={"provider": "toss_us", "symbol": "AAPL", "side": "buy", "shares": 1})
     assert res.status_code == 400 and "12/14 (월) 23:30 KST" in res.json()["detail"]
+    # 코인은 24시간이라 장 시간 막기에 안 걸린다(사용자 게임에선 새 매수가 빠졌고, 검사 모드에서만 산다).
+    w = game.load(); w.check = True; game.save(w)
     res = client.post("/api/factory/trade", json={"provider": "upbit", "symbol": "KRW-BTC", "side": "buy", "shares": 0.001})
     assert res.status_code == 200
 
@@ -250,8 +252,8 @@ def test_weekends_are_closed_and_skip_to_monday():
 
 
 
-def test_new_buys_are_toss_or_coins_but_old_holdings_can_be_sold(monkeypatch):
-    """토스 기준: 야후·야후 일본으로는 새로 못 산다. 이미 들고 있던 건 팔 수 있다(돈이 묶이지 않게)."""
+def test_new_buys_are_toss_only_but_old_holdings_can_be_sold(monkeypatch):
+    """토스 기준: 코인·야후·야후 일본으로는 새로 못 산다. 이미 들고 있던 건 팔 수 있다(돈이 묶이지 않게)."""
     async def fake_prices(pairs):
         return {pair: 100.0 for pair in pairs}
     monkeypatch.setattr(factory_api.quotes, "last_prices", fake_prices)
@@ -261,7 +263,26 @@ def test_new_buys_are_toss_or_coins_but_old_holdings_can_be_sold(monkeypatch):
     game.save(w)
     client = TestClient(app)
     res = client.post("/api/factory/trade", json={"provider": "yahoo_jp", "symbol": "6758.T", "side": "buy", "shares": 1})
-    assert res.status_code == 400 and "토스 종목과 코인" in res.json()["detail"]
+    assert res.status_code == 400 and "토스 종목뿐" in res.json()["detail"]
+    res = client.post("/api/factory/trade", json={"provider": "upbit", "symbol": "KRW-BTC", "side": "buy", "shares": 0.001})
+    assert res.status_code == 400, "코인은 빠졌다"
     res = client.post("/api/factory/trade", json={"provider": "yahoo_jp", "symbol": "7203.T", "side": "sell", "shares": 10})
+    assert res.status_code == 200, res.text
+    view = client.get("/api/factory/wallet").json()
+    assert view["tradable"] == ["toss_kr", "toss_us"]
+    assert [r["id"] for r in view["regions"] if r.get("paused")] == ["crypto", "tokyo"], "코인·도쿄는 보류"
+
+
+def test_check_mode_lets_checks_buy_coins_and_survives_reset(monkeypatch):
+    """검사 스크립트만 켜는 검사 모드 — 코인도 사고, 처음부터 해도 유지. 사용자 지갑은 기본이 꺼짐."""
+    async def fake_prices(pairs):
+        return {pair: 100.0 for pair in pairs}
+    monkeypatch.setattr(factory_api.quotes, "last_prices", fake_prices)
+    assert game.load().check is False
+    w = game.load(); w.check = True; game.save(w)
+    client = TestClient(app)
+    client.post("/api/factory/reset")
+    assert game.load().check is True
+    res = client.post("/api/factory/trade", json={"provider": "upbit", "symbol": "KRW-BTC", "side": "buy", "shares": 0.001})
     assert res.status_code == 200, res.text
     assert client.get("/api/factory/wallet").json()["tradable"] == ["toss_kr", "toss_us", "upbit"]

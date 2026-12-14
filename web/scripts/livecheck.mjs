@@ -7,6 +7,7 @@
  *      cd web; npm run livecheck      # uvicorn(8000) 과 vite(5173) 가 떠 있어야 한다
  */
 import fs from "node:fs";
+import { checkMode } from "./checkmode.mjs";
 import { execFileSync } from "node:child_process";
 import { chromium } from "playwright";
 
@@ -15,6 +16,7 @@ const API = "http://localhost:8000";
 const ROOT = new URL("../../", import.meta.url);
 const FILES = ["game.json"].map((n) => new URL(`alerts/${n}`, ROOT));
 const backup = FILES.map((f) => (fs.existsSync(f) ? fs.readFileSync(f) : null));
+checkMode();   // 백업 뒤에 — 검사만 코인을 산다(끝나면 백업으로 되돌린다)
 const restore = () => FILES.forEach((f, i) => {
   if (backup[i] === null) { if (fs.existsSync(f)) fs.rmSync(f); } else fs.writeFileSync(f, backup[i]);
 });

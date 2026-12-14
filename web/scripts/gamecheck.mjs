@@ -6,6 +6,7 @@
  *      cd web; npm run gamecheck     # uvicorn(8000) 과 vite(5173) 가 떠 있어야 한다
  */
 import fs from "node:fs";
+import { checkMode } from "./checkmode.mjs";
 import { chromium, firefox, webkit } from "playwright";
 
 // W1: 같은 평가표를 다른 엔진에서도 — `BROWSER=firefox` · `BROWSER=webkit`(사파리 엔진).
@@ -35,6 +36,7 @@ function krOpen(now = new Date()) {
 }
 
 const backup = FILES.map((f) => (fs.existsSync(f) ? fs.readFileSync(f) : null));
+checkMode();   // 백업 뒤에 — 검사만 코인을 산다(끝나면 백업으로 되돌린다)
 const restore = () => FILES.forEach((f, i) => {
   if (backup[i] === null) { if (fs.existsSync(f)) fs.rmSync(f); } else fs.writeFileSync(f, backup[i]);
 });
