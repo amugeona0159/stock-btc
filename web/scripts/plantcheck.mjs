@@ -101,9 +101,10 @@ async function tapWorld(page, x, y) {
   const s = await snap();
   const t = await text(page);
   await check("P1", "라인 하나 = 보유 종목 하나(국장 먼저), 명판에 이름·평가액·수량·손익", async () => {
-    const cards = await page.$$eval(".plant-card", (els) => els.map((e) => e.textContent));
-    return [s.lines.length === ITEMS.length && cards.length === ITEMS.length && cards[0].includes("삼성전자") && cards[0].includes("₩3,030,000")
-      && cards[0].includes("30주") && cards[0].includes("+12.22%") && cards[3].includes("$1,150.00"), `${s.lines.length}줄 · ${cards[0]}`];
+    // 명판은 짧게(₩ 만 단위·소수 한 자리), 자세한 값은 title 과 반장 말에.
+    const cards = await page.$$eval(".plant-card", (els) => els.map((e) => `${e.textContent}|${e.getAttribute("title")}`));
+    return [s.lines.length === ITEMS.length && cards.length === ITEMS.length && cards[0].includes("삼성전자") && cards[0].includes("₩303만")
+      && cards[0].includes("30주") && cards[0].includes("+12.2%") && cards[0].includes("₩3,030,000") && cards[3].includes("$1,150.00"), `${s.lines.length}줄 · ${cards[0]}`];
   });
   await check("P2", "칠판 = 국장·미장 총 수익률(통화 따로), 간판 = 토스 전체 수익률, 배당·실현 글판", async () => {
     const kr = await page.$eval('.plant-board[data-market="kr"]', (e) => e.textContent);

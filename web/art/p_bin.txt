@@ -1,0 +1,14 @@
+# gen_plant.py 가 만든다 — 손으로 고치지 말 것.
+@size 9x11
+== bin
+kkkkkkkkk
+kGGGGGGGk
+kkkkkkkkk
+.kglglgk.
+.kglglgk.
+.kglglgk.
+.kglglgk.
+.kglglgk.
+.kkkkkkk.
+..qqqqq..
+.........

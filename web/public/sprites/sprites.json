@@ -290,6 +290,224 @@
    "sign"
   ]
  },
+ "p_banner": {
+  "frameWidth": 120,
+  "frameHeight": 36,
+  "frames": [
+   "sign"
+  ]
+ },
+ "p_belt": {
+  "frameWidth": 16,
+  "frameHeight": 6,
+  "frames": [
+   "b0",
+   "b1",
+   "b2",
+   "b3"
+  ]
+ },
+ "p_bin": {
+  "frameWidth": 9,
+  "frameHeight": 11,
+  "frames": [
+   "bin"
+  ]
+ },
+ "p_board": {
+  "frameWidth": 84,
+  "frameHeight": 30,
+  "frames": [
+   "board"
+  ]
+ },
+ "p_boxes": {
+  "frameWidth": 26,
+  "frameHeight": 22,
+  "frames": [
+   "pile"
+  ]
+ },
+ "p_cart": {
+  "frameWidth": 18,
+  "frameHeight": 14,
+  "frames": [
+   "cart"
+  ]
+ },
+ "p_case": {
+  "frameWidth": 64,
+  "frameHeight": 56,
+  "frames": [
+   "gold",
+   "cash"
+  ]
+ },
+ "p_cash": {
+  "frameWidth": 8,
+  "frameHeight": 5,
+  "frames": [
+   "stack"
+  ]
+ },
+ "p_clock": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "face"
+  ]
+ },
+ "p_coin": {
+  "frameWidth": 6,
+  "frameHeight": 5,
+  "frames": [
+   "coin"
+  ]
+ },
+ "p_crate": {
+  "frameWidth": 8,
+  "frameHeight": 6,
+  "frames": [
+   "box",
+   "up",
+   "down",
+   "ghost"
+  ]
+ },
+ "p_cream": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "plain",
+   "low"
+  ]
+ },
+ "p_desk": {
+  "frameWidth": 36,
+  "frameHeight": 14,
+  "frames": [
+   "desk"
+  ]
+ },
+ "p_gift": {
+  "frameWidth": 8,
+  "frameHeight": 8,
+  "frames": [
+   "up_s",
+   "up_m",
+   "up_l",
+   "down_s",
+   "down_m",
+   "down_l",
+   "flat_s",
+   "flat_m",
+   "flat_l"
+  ]
+ },
+ "p_gold": {
+  "frameWidth": 8,
+  "frameHeight": 5,
+  "frames": [
+   "bar"
+  ]
+ },
+ "p_machine": {
+  "frameWidth": 24,
+  "frameHeight": 18,
+  "frames": [
+   "on",
+   "up",
+   "down",
+   "off",
+   "alarm"
+  ]
+ },
+ "p_monitor": {
+  "frameWidth": 14,
+  "frameHeight": 11,
+  "frames": [
+   "up",
+   "down",
+   "flat",
+   "off"
+  ]
+ },
+ "p_plant": {
+  "frameWidth": 12,
+  "frameHeight": 16,
+  "frames": [
+   "pot"
+  ]
+ },
+ "p_poster": {
+  "frameWidth": 18,
+  "frameHeight": 22,
+  "frames": [
+   "chart"
+  ]
+ },
+ "p_seated": {
+  "frameWidth": 12,
+  "frameHeight": 11,
+  "frames": [
+   "a",
+   "b",
+   "c",
+   "boss"
+  ]
+ },
+ "p_tile": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "a",
+   "b"
+  ]
+ },
+ "p_trunk": {
+  "frameWidth": 8,
+  "frameHeight": 16,
+  "frames": [
+   "t0",
+   "t1",
+   "t2",
+   "t3"
+  ]
+ },
+ "p_window": {
+  "frameWidth": 32,
+  "frameHeight": 22,
+  "frames": [
+   "frame",
+   "glass"
+  ]
+ },
+ "p_wood": {
+  "frameWidth": 16,
+  "frameHeight": 8,
+  "frames": [
+   "a",
+   "b"
+  ]
+ },
+ "p_worker": {
+  "frameWidth": 12,
+  "frameHeight": 16,
+  "frames": [
+   "yellow_idle",
+   "yellow_blink",
+   "yellow_carry",
+   "green_idle",
+   "green_blink",
+   "green_carry",
+   "white_idle",
+   "white_blink",
+   "white_carry",
+   "orange_idle",
+   "orange_blink",
+   "orange_carry"
+  ]
+ },
  "pallet": {
   "frameWidth": 16,
   "frameHeight": 8,

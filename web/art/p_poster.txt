@@ -1,0 +1,25 @@
+# gen_plant.py 가 만든다 — 손으로 고치지 말 것.
+@size 18x22
+== chart
+kkkkkkkkkkkkkkkkkk
+kttttttttttttttttk
+ktwwwwwwwwwwwwwwtk
+ktwWWWWWWWWWWWWwtk
+ktwWWWWWWWWWWEEwtk
+ktwWWWWWWWWWWWWwtk
+ktwWWWWWWWWWWRRwtk
+ktwWWWWWWWEEWRRwtk
+ktwWWWWWWWWWWRRwtk
+ktwWWWWEEWrrWRRwtk
+ktwWWWWWWWrrWRRwtk
+ktwWEEWRRWrrWRRwtk
+ktwWWWWRRWrrWRRwtk
+ktwWrrWRRWrrWRRwtk
+ktwWrrWRRWrrWRRwtk
+ktwWrrWRRWrrWRRwtk
+ktwWrrWRRWrrWRRwtk
+ktwWWWWWWWWWWWWwtk
+ktwWWWWWWWWWWWWwtk
+ktwwwwwwwwwwwwwwtk
+kttttttttttttttttk
+kkkkkkkkkkkkkkkkkk

@@ -1,0 +1,50 @@
+# gen_plant.py 가 만든다 — 손으로 고치지 말 것.
+@size 12x11
+== a
+...kkkkkk...
+..kbbbbbbk..
+.kbbbbbbbbk.
+.kbffffffbk.
+.kfkffffkfk.
+.kffffffffk.
+..kffFFffk..
+...kkkkkk...
+..kWWWWWWk..
+.kWWWWWWWWk.
+.kWWWWWWWWk.
+== b
+...kkkkkk...
+..kkkkkkkk..
+.kkkkkkkkkk.
+.kkffffffkk.
+.kfkffffkfk.
+.kffffffffk.
+..kffFFffk..
+...kkkkkk...
+..kUUWWUUk..
+.kUUUUUUUUk.
+.kUUUUUUUUk.
+== c
+...kkkkkk...
+..kttttttk..
+.kttttttttk.
+.ktfffffftk.
+.kfkffffkfk.
+.kffffffffk.
+..kffFFffk..
+...kkkkkk...
+..kEEWWEEk..
+.kEEEEEEEEk.
+.kEEEEEEEEk.
+== boss
+...kkkkkk...
+..kWWWWWWk..
+.kWWWYWWWWk.
+kGGGGGGGGGGk
+.kbffffffbk.
+.kfkffffkfk.
+..kffFFffk..
+...kkkkkk...
+..knnWWnnk..
+.knnnWRnnnk.
+.knnnnRnnnk.

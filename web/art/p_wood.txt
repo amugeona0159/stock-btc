@@ -1,0 +1,20 @@
+# gen_plant.py 가 만든다 — 손으로 고치지 말 것.
+@size 16x8
+== a
+CCCCCCCCCCCCCCCC
+ccccctCccccccccc
+ccccctcccccccccc
+ccccctcccccccccc
+ccccctcccccccccc
+ccccctcccccccccc
+ccccctcccccccccc
+tttttttttttttttt
+== b
+CCCCCCCCCCCCCCCC
+ccccccccccctCccc
+ccccccccccctcccc
+ccccccccccctcccc
+ccccccccccctcccc
+ccccccccccctcccc
+ccccccccccctcccc
+tttttttttttttttt

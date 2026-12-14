@@ -1,0 +1,48 @@
+# gen_plant.py 가 만든다 — 손으로 고치지 말 것.
+@size 32x22
+== frame
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kllllllllllllllllllllllllllllllk
+kGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGk
+kGGuuuuuuuuuuuuGGuuuuuuuuuuuuGGk
+kGGu..........uGGu..........uGGk
+kGGu..........uGGu..........uGGk
+kGGu...W......uGGu...W......uGGk
+kGGu..W....w..uGGu..W....w..uGGk
+kGGu......w...uGGu......w...uGGk
+kGGuuuuuuuuuuuuGGuuuuuuuuuuuuGGk
+kGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGk
+kGGuuuuuuuuuuuuGGuuuuuuuuuuuuGGk
+kGGu..........uGGu..........uGGk
+kGGu..........uGGu..........uGGk
+kGGu...W......uGGu...W......uGGk
+kGGu..W....w..uGGu..W....w..uGGk
+kGGu......w...uGGu......w...uGGk
+kGGuuuuuuuuuuuuGGuuuuuuuuuuuuGGk
+kddddddddddddddddddddddddddddddk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+.MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM.
+.MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM.
+== glass
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kllllllllllllllllllllllllllllllk
+kGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGk
+kGGuuuuuuuuuuuuGGuuuuuuuuuuuuGGk
+kGGuSSSSSSSSSSuGGuSSSSSSSSSSuGGk
+kGGuSSSSSSSSSSuGGuSSSSSSSSSSuGGk
+kGGuSSSWSSSSSSuGGuSSSWSSSSSSuGGk
+kGGuSSWSSSSwSSuGGuSSWSSSSwSSuGGk
+kGGuSSSSSSwSSSuGGuSSSSSSwSSSuGGk
+kGGuuuuuuuuuuuuGGuuuuuuuuuuuuGGk
+kGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGk
+kGGuuuuuuuuuuuuGGuuuuuuuuuuuuGGk
+kGGuSSSSSSSSSSuGGuSSSSSSSSSSuGGk
+kGGuSSSSSSSSSSuGGuSSSSSSSSSSuGGk
+kGGuSSSWSSSSSSuGGuSSSWSSSSSSuGGk
+kGGuSSWSSSSwSSuGGuSSWSSSSwSSuGGk
+kGGuSSSSSSwSSSuGGuSSSSSSwSSSuGGk
+kGGuuuuuuuuuuuuGGuuuuuuuuuuuuGGk
+kddddddddddddddddddddddddddddddk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+.MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM.
+.MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM.

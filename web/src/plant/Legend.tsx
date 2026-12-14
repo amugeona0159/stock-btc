@@ -24,28 +24,29 @@ const S = (sheet: Sheet, frame: string, scale = 3) => <Sprite sheet={sheet} fram
 export function Legend({ max }: { max: number }) {
   const groups: Array<{ title: string; rows: Row[] }> = [
     { title: "내 돈", rows: [
-      { pic: S("f_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국장 먼저, ${max}개까지)` },
-      { pic: <span className="lg-pile">{S("f_crate", "box")}{S("f_crate", "box")}<i className="lg-line" />{S("f_crate", "up")}</span>,
+      { pic: S("p_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국장 먼저, ${max}개까지)` },
+      { pic: <span className="lg-pile">{S("p_crate", "box")}{S("p_crate", "box")}<i className="lg-line" />{S("p_crate", "up")}</span>,
         real: "지금 가치", plant: "라인 끝 창고 더미의 높이 — 노란 원금선(6상자)까지가 산 값" },
-      { pic: S("f_crate", "up"), real: "번 몫(산 값 위)", plant: "원금선 위 빨간 띠 상자 — 한 상자 = 산 값의 1/6" },
-      { pic: S("f_crate", "ghost"), real: "잃은 몫(산 값 아래)", plant: "원금선 아래 비어 있는 자리(파란 점선)" },
+      { pic: S("p_crate", "up"), real: "번 몫(산 값 위)", plant: "원금선 위 빨간 띠 상자 — 한 상자 = 산 값의 1/6" },
+      { pic: S("p_crate", "ghost"), real: "잃은 몫(산 값 아래)", plant: "원금선 아래 비어 있는 자리(파란 점선)" },
       { pic: <i className="plant-tag lg-inline" data-tag="in">+3주 들임</i>, real: "최근 30일에 더 사거나 판 것", plant: "명판의 납품(들임)·출하(내보냄) 딱지" },
-      { pic: S("f_coin", "coin", 4), real: "이 종목에서 받은 배당", plant: "기계 옆 동전, 금고의 금괴(하나 = ₩1,000 · $1, 통화 따로)" },
+      { pic: S("p_coin", "coin", 4), real: "이 종목에서 받은 배당", plant: "기계 발치 동전, 배당 진열장의 금괴(하나 = ₩1,000 · $1, 통화 따로)" },
     ] },
     { title: "지금 시장", rows: [
-      { pic: <span className="lg-pile">{S("box", "m", 2)}<i className="lg-arrow up">→</i></span>, real: "값이 오른 체결", plant: "기계가 상자를 만들어 더미로 보낸다(오르면 생산이 는다)" },
-      { pic: <span className="lg-pile">{S("f_crate", "down")}<i className="lg-arrow down">↓</i></span>, real: "값이 내린 체결", plant: "더미에서 상자가 빠져 가운데 벨트로 나간다" },
+      { pic: <span className="lg-pile">{S("p_gift", "up_m", 3)}<i className="lg-arrow up">→</i></span>, real: "값이 오른 체결", plant: "기계가 상자를 만들어 더미로 보낸다(오르면 생산이 는다)" },
+      { pic: <span className="lg-pile">{S("p_crate", "down")}<i className="lg-arrow down">↓</i></span>, real: "값이 내린 체결", plant: "더미에서 상자가 빠져 열 끝 세로 벨트로 나간다" },
       { pic: <span className="lg-screen up" />, real: "최근 체결가 흐름", plant: "기계 모니터의 선 — 빨강 오름, 파랑 내림(한국식)" },
-      { pic: S("worker", "down0"), real: "평소보다 거래가 많다(최근 15분)", plant: "작업자 수(1~3명)" },
+      { pic: S("p_worker", "yellow_idle", 2), real: "평소보다 거래가 많다(최근 15분)", plant: "작업자 수(1~3명)" },
       { pic: S("beacon", "b1", 4), real: "VI 발동 · 15분 사이 큰 움직임", plant: "경광등 — VI면 벨트가 멈춘다(비상 정지)" },
       { pic: <i className="plant-full lg-inline">만차</i>, real: "상한가·하한가 근처", plant: "벨트 끝 정체 — 더 들어갈(나갈) 자리가 없다" },
-      { pic: <span className="lg-tape" />, real: "투자경고·과열·정리매매", plant: "발판의 노란 안전 테이프" },
-      { pic: S("f_machine", "off", 2), real: "장 마감 · 장 밖에 체결이 없다", plant: "꺼진 기계, 모두 닫히면 소등 — 시가·종가 단일가엔 켜진 채 벨트만 멈춘다" },
-      { pic: S("f_window", "frame", 2), real: "시장 지수(코스피·QQQ)", plant: "창밖 날씨 — +0.5% 넘게 오르면 맑음, −0.5% 넘게 내리면 비, 그 사이 흐림. 밤엔 밤하늘" },
+      { pic: <span className="lg-tape" />, real: "투자경고·과열·정리매매", plant: "라인 아래 노란 안전 테이프" },
+      { pic: S("p_machine", "off", 2), real: "장 마감 · 장 밖에 체결이 없다", plant: "꺼진 기계, 모두 닫히면 소등 — 시가·종가 단일가엔 켜진 채 벨트만 멈춘다" },
+      { pic: S("p_window", "glass", 2), real: "시장 지수(코스피·QQQ)", plant: "창밖 날씨 — +0.5% 넘게 오르면 맑음, −0.5% 넘게 내리면 비, 그 사이 흐림. 밤엔 밤하늘" },
     ] },
     { title: "사무실", rows: [
-      { pic: S("f_board", "board", 1), real: "시장별 총 수익률", plant: "칠판 둘(국장 ₩ · 미장 $, 더하지 않는다) · 가운데 간판 = 토스 전체" },
-      { pic: S("f_gold", "bar", 4), real: "이달 배당 · 올해 실현수익", plant: "벽 글판과 금고 — 누르면 금고지기가 자세히" },
+      { pic: S("p_board", "board", 1), real: "시장별 총 수익률", plant: "칠판 둘(국장 ₩ · 미장 $, 더하지 않는다) · 가운데 간판 = 토스 전체" },
+      { pic: S("p_gold", "bar", 4), real: "이달 배당 · 올해 실현수익", plant: "가운데 글판 둘과 배당 진열장 — 창고를 누르면 금고지기가 자세히" },
+      { pic: S("p_cash", "stack", 4), real: "계좌 전체 가치(토스 전체 수익률)", plant: "내 금고 진열장의 지폐 묶음 — 노란 선(12묶음)까지가 산 값" },
     ] },
   ];
   return (

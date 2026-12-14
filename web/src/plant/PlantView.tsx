@@ -10,8 +10,8 @@ import { factory } from "../api";
 import type { FactoryOutside, FactoryPulse, OutsideIndex } from "../types";
 import { outsideWords, useVisible } from "../factory/words";
 import { Talk, type TalkView } from "./Talk";
-import { type Phase, PlantScene, type PlantState, type Tick, pileOf } from "./PlantScene";
-import { PILE, type Plan } from "./layout";
+import { type Phase, PlantScene, type PlantState, type Tick, hatOf, pileOf } from "./PlantScene";
+import { CARD, PILE, type Plan } from "./layout";
 import { Legend } from "./Legend";
 import { Away, useAway } from "./Away";
 import "./plant.css";
@@ -66,7 +66,16 @@ const money = (v: number | null | undefined, cur: "KRW" | "USD", sign = false) =
 };
 const rate = (r: number | null | undefined) => (r == null ? "—" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r * 100).toFixed(2)}%`);
 const tone = (r: number | null | undefined) => (r == null || r === 0 ? "flat" : r > 0 ? "up" : "down");
-const qty = (q: number) => `${q.toLocaleString("ko-KR", { maximumFractionDigits: q < 1 ? 6 : 4 })}주`;
+/** 명판용 짧은 돈 — ₩ 는 만 단위(₩123.4만), $ 는 그대로. 자세한 값은 누르면 반장이 말한다. */
+const short = (v: number | null | undefined, cur: "KRW" | "USD") => {
+  if (v == null || !Number.isFinite(v)) return "—";
+  if (cur === "USD" || Math.abs(v) < 1e4) return money(v, cur);
+  const m = Math.abs(v) / 1e4;
+  return `${v < 0 ? "−" : ""}₩${m.toLocaleString("ko-KR", { maximumFractionDigits: m >= 1000 ? 0 : 1 })}만`;
+};
+const rate1 = (r: number | null | undefined) => (r == null ? "—" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r * 100).toFixed(1)}%`);
+/** 수량 — 명판(`brief`)은 소수 넷째 자리까지(소수점 매수 0.000321주 → 0.0003주), 말에서는 그대로. */
+const qty = (q: number, brief = false) => `${q.toLocaleString("ko-KR", { maximumFractionDigits: brief ? 4 : q < 1 ? 6 : 4 })}주`;
 const stampOf = (ms: number) => {
   const d = new Date(ms);
   return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -139,10 +148,11 @@ export default function PlantView() {
     return {
       lines, weather: index?.weather ?? null, night: hour < 7 || hour >= 18,
       vault: { krw: Math.min(18, Math.ceil(Math.max(0, divs.KRW ?? 0) / GOLD_UNIT.krw)), usd: Math.min(18, Math.ceil(Math.max(0, divs.USD ?? 0) / GOLD_UNIT.usd)) },
+      total: account?.all?.pnlRate != null ? 1 + account.all.pnlRate : null,
       dark: lines.length > 0 && lines.every((l) => !l.open && !l.auction),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, floor, pulse, index, hour, divs.KRW, divs.USD, account?.activity]);
+  }, [items, floor, pulse, index, hour, divs.KRW, divs.USD, account?.activity, account?.all?.pnlRate]);
 
   // ── Phaser ──
   const host = useRef<HTMLDivElement>(null);
@@ -208,7 +218,7 @@ export default function PlantView() {
         if (s) lines.push(`${MARKET_NAME[m]} 평가 ${money(s.value, s.currency)} — 산 값보다 ${money(s.pnl, s.currency, true)}(${rate(s.pnlRate)}), 오늘 ${money(s.daily, s.currency, true)}.`);
       }
       if (index) lines.push(`창밖은 ${outsideWords(index)}.`);
-      return { who: "관제 요원 · 사무실", face: { sheet: "worker", frame: "down0" }, lines, extra: ORDER_NOTE };
+      return { who: "관제 요원 · 사무실", face: { sheet: "p_seated", frame: "boss" }, lines, extra: ORDER_NOTE };
     }
     if (talk === "vault") {
       const lines: string[] = [];
@@ -221,7 +231,7 @@ export default function PlantView() {
         if (inc.truncated) lines.push("거래내역이 길어 앞쪽 일부를 못 읽었다.");
         lines.push(`금괴 하나 = 올해 배당 ${money(GOLD_UNIT.krw, "KRW")} · ${money(GOLD_UNIT.usd, "USD")}(왼쪽 원화, 오른쪽 달러 — 통화는 더하지 않는다).`);
       }
-      return { who: "금고지기", face: { sheet: "guard", frame: "down0" }, lines };
+      return { who: "금고지기", face: { sheet: "p_seated", frame: "b" }, lines };
     }
     const it = items[Number(talk.split(":")[1])];
     if (!it) return null;
@@ -249,7 +259,7 @@ export default function PlantView() {
     const warn = (f?.warnings ?? []).map((w) => w.name ?? w.code);
     if (warn.length) lines.push(`유의사항이 붙었다: ${warn.join("·")} — 발판에 노란 테이프를 둘렀다.`);
     if (ph && !(f?.active)) lines.push(`${MARKET_NAME[it.market]}은 ${PHASE_WORDS[ph.phase]}${ph.next ? ` · 다음 ${PHASE_WORDS[ph.next.phase].split(" — ")[0]} ${stampOf(ph.next.at)}` : ""}.`);
-    return { who: `반장 · ${it.name} 라인`, face: { sheet: "worker", frame: "down0" }, lines: lines.slice(0, 7), extra: ORDER_NOTE };
+    return { who: `반장 · ${it.name} 라인`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines: lines.slice(0, 7), extra: ORDER_NOTE };
   })();
 
   const [away, dismissAway] = useAway(account, items, pileOfItem);
@@ -277,7 +287,7 @@ export default function PlantView() {
       <div className="plant-stage">
         <div ref={host} className="plant-canvas" aria-label="내 주식 공장 — 라인·사무실·금고를 누르면 그 자리 사람이 말을 건다. 끌면 화면이 옮겨진다." />
         {plan && (
-          <div className="plant-labels" style={{ transform: `translate(${-cam.x * z}px, ${-cam.y * z}px)`, fontSize: 5.5 * z }}>
+          <div className="plant-labels" style={{ transform: `translate(${-cam.x * z}px, ${-cam.y * z}px)`, fontSize: 4.6 * z }}>
             <div className="plant-banner" title="토스가 원화로 환산해 낸 전체 수익률" style={at(plan.banner.x + 6, plan.banner.y + 25, plan.banner.w - 12)}>
               전체 내 투자 <b className={tone(account?.all?.pnlRate)}>{rate(account?.all?.pnlRate)}</b>
               <small> · 오늘 {rate(account?.all?.dailyRate)}</small>
@@ -286,9 +296,11 @@ export default function PlantView() {
               const it = items[l.i];
               const f = lineOf(it);
               return (
-                <div key={l.i} className="plant-card" data-line={l.i} data-open={state.lines[l.i]?.open ?? false} style={at(l.card.x, l.card.y + 1, l.card.w, 16)}>
-                  <div><b>{it.name}</b><em className={tone(it.dailyRate)}>오늘 {rate(it.dailyRate)}</em></div>
-                  <div><span>{money(it.value, it.currency)} · {qty(it.quantity)}</span><em className={tone(it.pnlRate)}>{rate(it.pnlRate)}</em></div>
+                <div key={l.i} className="plant-card" data-line={l.i} data-open={state.lines[l.i]?.open ?? false} data-hat={hatOf(l.i)}
+                  title={`${it.name} · ${money(it.value, it.currency)} · ${qty(it.quantity)} · 산 값 대비 ${rate(it.pnlRate)} · 오늘 ${rate(it.dailyRate)}`}
+                  style={at(l.card.x, l.card.y, l.card.w, CARD.h)}>
+                  <div><b>{it.name}</b><em className={tone(it.pnlRate)}>{rate1(it.pnlRate)}</em></div>
+                  <div><span>{short(it.value, it.currency)} · {qty(it.quantity, true)}</span><em className={tone(it.dailyRate)}>오늘 {rate1(it.dailyRate)}</em></div>
                   {(f?.vi || f?.limit?.near || f?.warnings?.length) ? <i className="plant-flag" aria-label="알림">!</i> : null}
                   {(() => {
                     const a = account?.activity?.[it.symbol];
@@ -305,7 +317,7 @@ export default function PlantView() {
             {(["kr", "us"] as const).map((m, k) => {
               const s = mk(m), b = plan.boards[k];
               return (
-                <div key={m} className="plant-board" data-market={m} style={at(b.x + 4, b.y + 4, b.w - 8, b.h - 8)}>
+                <div key={m} className="plant-board" data-market={m} style={at(b.x + 4, b.y + 4, b.w - 8, b.h - 9)}>
                   <b>{MARKET_NAME[m]} 총 수익률</b>
                   {s ? (<>
                     <strong className={tone(s.pnlRate)}>{rate(s.pnlRate)}</strong>
@@ -317,13 +329,16 @@ export default function PlantView() {
             <div className="plant-slate" style={at(plan.slate.x, plan.slate.y, plan.slate.w, plan.slate.h)}>
               {inc ? (<>
                 <div><span>{inc.month}월 배당</span><b>{curs.map((c) => money(inc.monthDividends[c] ?? 0, c)).join(" · ")}</b></div>
-                <div><span>{inc.year} 실현수익 (배당+매매차익)</span>
-                  <b>{curs.map((c) => `${money((divs[c] ?? 0) + (inc.realized[c] ?? 0), c, true)}${partial(c)}`).join(" · ")}</b></div>
+                <div data-wide title={curs.map((c) => `${money((divs[c] ?? 0) + (inc.realized[c] ?? 0), c, true)}${partial(c)}`).join(" · ")}><span>{inc.year} 실현수익 (배당+매매차익)</span>
+                  <b>
+                    {curs.map((c) => `${money((divs[c] ?? 0) + (inc.realized[c] ?? 0), c, true)}${partial(c)}`).join(" · ")}</b></div>
               </>) : <div><span>{account?.incomeLoading ? "거래내역을 읽는 중" : account?.available ? "거래내역을 못 읽었다" : "—"}</span></div>}
             </div>
-            <div className="plant-vault" style={at(plan.vault.x - 96, plan.vault.y + 6, 92)}>
-              <b>{inc?.year ?? ""} 금고</b>
-              <span>올해 배당 {inc ? curs.map((c) => money(divs[c] ?? 0, c)).join(" · ") : "—"}</span>
+            <div className="plant-vault" style={at(plan.cases[0].x - 4, plan.cases[0].y - 10, plan.cases[0].w + 8)}>
+              <b>{inc?.year ?? ""} 배당</b> <span>{inc ? curs.map((c) => money(divs[c] ?? 0, c)).join(" · ") : "—"}</span>
+            </div>
+            <div className="plant-vault" style={at(plan.cases[1].x - 4, plan.cases[1].y - 10, plan.cases[1].w + 8)} title="토스가 원화로 환산해 낸 전체 수익률 — 노란 선까지가 산 값">
+              <b>내 금고</b> <span className={tone(account?.all?.pnlRate)}>{rate1(account?.all?.pnlRate)}</span>
             </div>
           </div>
         )}
