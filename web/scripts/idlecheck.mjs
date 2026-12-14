@@ -10,7 +10,7 @@ import { checkMode } from "./checkmode.mjs";
 import { execFileSync } from "node:child_process";
 import { chromium } from "playwright";
 
-const PAGE = "http://localhost:5173/#factory";
+const PAGE = "http://localhost:5173/#factory-old";
 const API = "http://localhost:8000";
 const ROOT = new URL("../../", import.meta.url);
 const FILE = new URL("alerts/game.json", ROOT);

@@ -13,7 +13,7 @@ import { chromium, firefox, webkit } from "playwright";
 const ENGINE = process.env.BROWSER ?? "chromium";
 const engine = { chromium, firefox, webkit }[ENGINE];
 
-const PAGE = "http://localhost:5173/#factory";
+const PAGE = "http://localhost:5173/#factory-old";
 const API = "http://localhost:8000";
 const FOLDER = new URL("../../alerts/", import.meta.url);
 const FILES = ["game.json", "timemachine.json", "timemachine-log.jsonl"].map((n) => new URL(n, FOLDER));

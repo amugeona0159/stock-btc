@@ -95,6 +95,8 @@ try {
   await check("V13", async () => {
     const card = page.locator(".solo-full .visits");
     await card.waitFor({ timeout: 20000 });
+    // 5초 머문 뒤에야 적힌다(`Visits.DWELL_MS`) — 처음 보는 종목이면 그 뒤에 나타난다
+    await card.locator("li[data-here='true']").waitFor({ timeout: 15000 }).catch(() => {});
     const n = await card.locator(".visit-list li").count();
     const here = await card.locator("li[data-here='true']").count();
     const text = await card.innerText();
@@ -179,7 +181,7 @@ try {
       localStorage.setItem("factory.guided", "1"); localStorage.setItem("factory.mode", "game");
       localStorage.setItem("factory.view", "factory"); localStorage.setItem("chart.screen", "chart");
     });
-    await page.goto(PAGE + "#factory", { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.goto(PAGE + "#factory-old", { waitUntil: "domcontentloaded", timeout: 120000 });
     const btn = page.locator(".away-watch").first();
     await btn.waitFor({ timeout: 40000 });
     const line = await page.locator(".away-line").first().innerText();

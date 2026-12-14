@@ -14,7 +14,7 @@
  */
 import { chromium } from "playwright";
 
-const URL = "http://localhost:5173/#factory";
+const URL = "http://localhost:5173/#factory-old";
 const SIZES = [
   { name: "SE", w: 375, h: 667 },
   { name: "12", w: 390, h: 664 },

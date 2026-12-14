@@ -799,6 +799,12 @@
 ## 투자 공장 — 게임 화면
 
 `#factory`. 설계·진행·지킬 것은 **`docs/FACTORY.md`** 가 기준이다. 여기는 요약만.
+- **`#factory` 는 도트 세상 물류센터다**(20단계, `web/src/world/`). 산 종목 = 레인, 체결 = 벨트 위 상자, 호가 = 도로의 트럭, VI·상하한가·유의 = 정지·만차·테이프,
+  지수 = 문 틈의 날씨. 옛 공장(지도·건물·등급·부품·타임머신)은 `#factory-old` 로 접어 두었다 — 옛 검사들은 거기를 잰다.
+  - **크기 규칙은 `docs/WORLD.md` 한 벌**(1칸 16px ≈ 1.5m, 트럭 ≫ 사람). 새 그림은 그 표에 맞춘다 — "택배차가 사람보다 작다" 가 이 단계를 시작하게 한 지적이다.
+  - **그림은 CC0 이거나 직접 그린 것만**(Kenney + `web/art/*.txt` 팔레트 격자 → `scripts/build_sprites.py`). 유료 에셋·유료 생성기는 쓰지 않는다.
+  - **움직임은 근무 단계(`sessions.phase`, 토스 장 운영 달력)가 정한다.** 장 밖 근무는 최근 체결이 난 레인만 — 목록을 손으로 적지 않는다.
+  - 사는/파는 쪽(체결 상자 방향·트럭)은 **추정**이다. 범례가 늘 밝힌다. 캔버스에 한글을 그리지 않고, 배율은 정수만. 고치면 `npm run worldcheck`.
 - **게임 체결은 실제 장부(`positions.json`)에 절대 섞지 않는다.** 파일이 따로다(`alerts/game.json`).
 - **게임 체결가는 서버가 시세로 정한다.** 화면이 값을 보내는 칸을 만들지 말 것.
 - **게임에서 새로 사는 건 토스 종목만**(`game.BUYABLE`). 코인·야후·야후 일본은 팔기만, 크립토 섬·도쿄는 보류(2026-12-14, 토스 기준 먼저).
@@ -962,7 +968,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 647개
+.venv/Scripts/python -m pytest server/tests -q      # 656개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지
@@ -975,6 +981,7 @@ cd web; npm run livecheck  # 살아있는 공장 L1~L10 (L10 휴장일)
 cd web; npm run idlecheck  # 방치형 I1~I7 (I7 부품 상점)
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V13 (V8 다시 보기 · V9 그때 보기 · V10 움직임 줄이기 · V11 일지 · V12 알림 · V13 도감)
 cd web; npm run appcheck   # 앱 화면 #app A1~A8 (아이폰 12)
+cd web; npm run worldcheck # 물류센터 #factory R1~R14 (응답을 끼운다 — 근무 단계·VI·만차·유의·도크 매수·폰 넘침)
 cd web; npm run webcheck   # 웹 완성 W2~W8 (W1 = BROWSER=firefox|webkit npm run gamecheck)
 ```
 

@@ -84,6 +84,8 @@ interface LaneObjs {
   queueTruck: Phaser.GameObjects.Sprite;
   tape: Phaser.GameObjects.Graphics;
   state: LaneState | null;
+  /** 내 트럭이 대 있는 도크 — 그동안 그 자리의 늘 오던 트럭은 빠져 있다. */
+  mine: { buy: number; sell: number };
 }
 
 export class CenterScene extends Phaser.Scene {
@@ -98,6 +100,7 @@ export class CenterScene extends Phaser.Scene {
   private drops: Array<{ x: number; y: number; v: number }> = [];
   private clouds: Array<{ x: number; y: number; r: number; v: number }> = [];
   private ready = false;
+  private mine: Phaser.GameObjects.Image[] = [];
 
   constructor() { super("center"); }
 
@@ -142,9 +145,37 @@ export class CenterScene extends Phaser.Scene {
   }
 
   floorPlan(): Floor { return this.floor; }
+
+  /** 내 게임 체결 — 내 색 트럭이 도로에서 후진해 그 레인 도크에 대고(사면 입고, 팔면 출고), 잠시 뒤 떠난다. */
+  myTruck(index: number, side: "buy" | "sell") {
+    const l = this.lanes[index];
+    if (!l) return;
+    const bay = side === "buy" ? l.box.inBay : l.box.outBay;
+    const t = this.add.image(bay.x, this.floor.H + 4, "truck_v", frame("truck_v", "mine")).setOrigin(0, 0).setDepth(9);
+    this.mine.push(t);
+    l.mine[side]++;
+    if (l.state) this.setLane(l, l.state);
+    this.tweens.chain({ targets: t, tweens: [
+      { y: bay.y, duration: 1600, ease: "Sine.easeOut" },
+      { y: bay.y, duration: 2200 },
+      { y: this.floor.H + 4, duration: 1400, ease: "Sine.easeIn" },
+    ], onComplete: () => {
+      t.destroy();
+      this.mine = this.mine.filter((x) => x !== t);
+      l.mine[side] = Math.max(0, l.mine[side] - 1);
+      if (l.state && this.lanes.includes(l)) this.setLane(l, l.state);
+    } });
+  }
+  /** 고른 레인이 보이게 카메라를 옮긴다(폰). */
+  focus(index: number) {
+    const l = this.lanes[index];
+    if (!l) return;
+    const cm = this.cameras.main;
+    cm.pan(l.box.x + 3 * T, cm.midPoint.y, 400, "Sine.easeInOut");
+  }
   /** 검사용 — 레인마다 지금 그린 것(셔터·사람·트럭·경광등). */
   snapshot() {
-    return { guard: !!this.guard?.sprite.visible, weather: this.world?.weather ?? null, night: !!this.world?.night,
+    return { guard: !!this.guard?.sprite.visible, mine: this.mine.length, weather: this.world?.weather ?? null, night: !!this.world?.night,
              lanes: this.lanes.map((l) => ({ open: l.inDoor.frame.name === "2" || l.inDoor.frame.name === 2 as unknown,
       workers: l.walkers.length, inTruck: l.inTruck.visible, outTruck: l.outTruck.visible, beacon: l.beacon.visible,
       boxes: l.stock.length, parcels: l.parcels.length, door: [l.inDoor.frame.name, l.outDoor.frame.name],
@@ -167,6 +198,7 @@ export class CenterScene extends Phaser.Scene {
     const F = this.floor;
     this.children.removeAll(true);
     this.lanes = [];
+    this.mine = [];
     this.cameras.main.setBounds(0, 0, F.W, F.H);
 
     const rt = this.add.renderTexture(0, 0, F.W, F.H).setOrigin(0, 0).setDepth(0);
@@ -250,7 +282,7 @@ export class CenterScene extends Phaser.Scene {
       walkers: [], forklift: fork, parcels: [], spawnIn: 0, spawnOut: 0, pending: [], seen: 0, gap: 0,
       queueTruck: this.add.sprite(box.x + 4, (ROW.road + 0.2) * T, "truck_h", 0).setOrigin(0, 0).setDepth(8).setVisible(false),
       tape: this.tapeOf(box),
-      state: null,
+      state: null, mine: { buy: 0, sell: 0 },
     };
   }
 
@@ -279,8 +311,8 @@ export class CenterScene extends Phaser.Scene {
     l.inDoor.setFrame(door(inMove));
     l.outDoor.setFrame(door(outMove));
     // 댄 트럭: 입고 쪽은 사는 쪽이 급하거나 고른 때, 출고 쪽은 파는 쪽이 급하거나 고른 때. 만차면 입고 트럭이 대기.
-    l.inTruck.setVisible((run || auction) && (s.flow !== "out" || s.near === "upper"));
-    l.outTruck.setVisible((run || auction) && (s.flow !== "in" || s.near === "lower"));
+    l.inTruck.setVisible(!l.mine.buy && (run || auction) && (s.flow !== "out" || s.near === "upper"));
+    l.outTruck.setVisible(!l.mine.sell && (run || auction) && (s.flow !== "in" || s.near === "lower"));
     // 도로에 줄 선 트럭 — 호가 잔량이 두터운 쪽(2대 이상일 때 한 대를 세운다).
     const q = s.queue;
     const waitIn = !!q && (run || auction) && q.in >= 2 && q.in >= q.out;

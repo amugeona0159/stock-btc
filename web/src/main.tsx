@@ -16,8 +16,10 @@ function Root() {
     return () => window.removeEventListener("hashchange", on);
   }, []);
   if (hash.startsWith("#app")) return <MarketApp />;
-  if (hash.startsWith("#world")) return <WorldView />;     // 도트 세상(20단계) — 완성되면 #factory 를 갈아 끼운다
-  return hash.startsWith("#factory") ? <FactoryApp /> : <App />;
+  // 공장 = 도트 세상 물류센터(20단계). 옛 공장(지도·건물·타임머신)은 접어 두고 `#factory-old` 로만 연다.
+  if (hash.startsWith("#factory-old")) return <FactoryApp />;
+  if (hash.startsWith("#world") || hash.startsWith("#factory")) return <WorldView />;
+  return <App />;
 }
 
 createRoot(document.getElementById("root")!).render(

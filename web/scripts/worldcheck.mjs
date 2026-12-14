@@ -8,14 +8,14 @@
  */
 import { chromium } from "playwright";
 
-const BASE = "http://localhost:5173/#world";
+const BASE = "http://localhost:5173/#factory";   // 공장 = 도트 세상(20단계)
 const SHOTS = new URL("../../screenshots/", import.meta.url);
 const shot = (name) => new URL(`world-${name}.png`, SHOTS).pathname.slice(1);
 const RAW = /Failed to fetch|NetworkError|TypeError|Internal Server Error|ECONNREFUSED|undefined|NaN/;
 const NOW = Date.parse("2026-12-14T10:30:00+09:00");
 
 const HELD = [["005930", "삼성전자", 30], ["000660", "SK하이닉스", 4], ["035420", "NAVER", 12]];
-const wallet = { holdings: HELD.map(([symbol, name, shares]) => ({ provider: "toss_kr", symbol, name, ticker: symbol,
+const wallet = { cash: { KRW: 10_000_000, USD: 0, JPY: 0 }, holdings: HELD.map(([symbol, name, shares]) => ({ provider: "toss_kr", symbol, name, ticker: symbol,
   currency: "KRW", market: "kr", shares, avg: 100 })) };
 const pulse = (open) => ({ pulse: HELD.map(([symbol]) => ({ provider: "toss_kr", symbol, open, workers: open ? 3 : 0,
   flow: "even", alarm: false, nextOpen: NOW + 3600e3, events: [], minutes: [] })) });
@@ -33,6 +33,7 @@ const quotes = { quotes: HELD.map(([symbol, name]) => ({ provider: "toss_kr", sy
 
 const browser = await chromium.launch();
 const rows = [];
+let dump = null;   // 흐름이 멈췄을 때 도크에 무엇이 떠 있었나
 const check = async (id, name, fn) => {
   let ok = false, detail = "";
   try { [ok, detail] = await fn(); } catch (e) { detail = String(e.message ?? e).split("\n")[0]; }
@@ -40,16 +41,28 @@ const check = async (id, name, fn) => {
 };
 
 /** 한 장면을 연다. `floor` 는 바닥 응답, `weather` 는 창밖, `hour` 는 브라우저 벽시계(KST 시). */
-async function open({ floor, weather = "sun", hour = 10, open: isOpen = true, viewport = { width: 1400, height: 900 }, counter }) {
+async function open({ floor, weather = "sun", hour = 10, open: isOpen = true, viewport = { width: 1400, height: 900 }, counter, trades }) {
   const ctx = await browser.newContext({ viewport, timezoneId: "Asia/Seoul" });
   const page = await ctx.newPage();
+  page.on("pageerror", (e) => console.log("페이지 오류:", String(e.message).slice(0, 300)));
   await page.clock.install({ time: new Date(`2026-12-14T${String(hour).padStart(2, "0")}:30:00+09:00`) });
   await page.route("**/api/**", (route) => {
     const url = route.request().url();
     if (counter) counter.n++;
+    if (url.includes("/factory/trade") && trades) {
+      const b = route.request().postDataJSON();
+      trades.push(b);
+      const h = wallet.holdings.find((x) => x.symbol === b.symbol);
+      if (h) h.shares += b.side === "buy" ? b.shares : -b.shares;
+      else wallet.holdings.push({ provider: b.provider, symbol: b.symbol, name: "카카오", ticker: b.symbol, currency: "KRW", market: "kr", shares: b.shares, avg: 100 });
+      return route.fulfill({ json: { trade: { ...b, price: 101, currency: "KRW" }, wallet } });
+    }
+    if (url.includes("/api/search")) return route.fulfill({ json: { groups: [{ provider: "toss_kr", items: [{ symbol: "035720", label: "카카오 035720" }] }] } });
     const body = url.includes("/factory/wallet") ? wallet : url.includes("/factory/pulse") ? pulse(isOpen)
       : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
-      : url.includes("/factory/outside") ? outside(weather) : url.includes("/factory/quotes") ? quotes : {};
+      : url.includes("/factory/outside") ? outside(weather)
+      : url.includes("/factory/quotes") ? { quotes: [...quotes.quotes, { provider: "toss_kr", symbol: "035720", name: "카카오", ticker: "035720", market: "kr", currency: "KRW", price: 101, prevClose: 100, marketOpen: true }].map((q) => ({ marketOpen: true, ...q })) }
+      : {};
     return route.fulfill({ json: body });
   });
   await page.goto(BASE);
@@ -146,8 +159,36 @@ try {
       over <= 0 && counter.n === before && !hit, `넘침 ${over}px · 숨긴 동안 요청 ${counter.n - before} · ${hit ? hit[0] : "오류 글 없음"}`]);
     await ctx.close();
   }
+  // ── 도크: 라인 고르기 → 사기 → 내 트럭 · 찾아서 새 종목 → 레인이 생긴다 ──
+  {
+    const trades = [];
+    const { page, ctx, snap } = await open({ floor: floorOf("regular", HELD.map(([s]) => lane(s))), trades });
+    dump = () => page.$eval(".world-dock", (e) => e.innerText.replace(/\s+/g, " ").slice(0, 300)).catch(() => "");
+    await page.click('.world-tabs button:has-text("라인")');
+    await page.click('.world-lines button[data-symbol="000660"]');
+    await page.waitForSelector('.world-trade[data-trade="000660"] button.buy:not([disabled])', { timeout: 10000 });
+    await page.click(".world-trade button.buy");
+    await page.waitForSelector(".world-note", { timeout: 10000 });
+    await page.waitForTimeout(600);
+    const s1 = await snap();
+    const note = await page.textContent(".world-note");
+    await check("R13", "라인에서 사면 체결(게임) — 내 색 트럭이 그 레인 입고 도크로", async () => [
+      trades.length === 1 && trades[0].side === "buy" && s1.mine === 1 && /샀다/.test(note), `체결 ${trades.length} · 내 트럭 ${s1.mine} · "${note.trim()}"`]);
+    await page.screenshot({ path: shot("mine") });
+    await page.click('.world-tabs button:has-text("사기")');
+    await page.fill(".world-find input", "카카오");
+    await page.click('.world-find button[data-symbol="035720"]', { timeout: 10000 });
+    await page.waitForSelector('.world-trade[data-trade="035720"] button.buy:not([disabled])', { timeout: 10000 });
+    await page.click(".world-trade button.buy");
+    await page.waitForFunction(() => window.__world.snapshot().lanes.length === 4, null, { timeout: 10000 });
+    const labels = await page.$$eval(".world-label b", (els) => els.map((e) => e.textContent));
+    await check("R14", "새 종목을 사면 레인이 하나 생긴다", async () => [labels.length === 4 && labels.includes("카카오"), labels.join(", ")]);
+    wallet.holdings = wallet.holdings.filter((h) => h.symbol !== "035720");
+    wallet.holdings.find((h) => h.symbol === "000660").shares = 4;
+    await ctx.close();
+  }
 } catch (e) {
-  rows.push({ id: "—", name: "검사 흐름이 멈춤", ok: false, detail: String(e.message ?? e).split("\n")[0] });
+  rows.push({ id: "—", name: "검사 흐름이 멈춤", ok: false, detail: String(e.message ?? e).split("\n")[0] + (dump ? ` · 도크: ${await dump()}` : "") });
 } finally {
   await browser.close();
 }

@@ -10,6 +10,7 @@ import type { FactoryOutside, FactoryPulse, FactoryQuote, GameWallet } from "../
 import { closedWords, outsideWords, qtyWords, useVisible } from "../factory/FactoryApp";
 import { CenterScene, type Phase, type Tick, type WorldState } from "./CenterScene";
 import { LANE_W, T, type Floor } from "./layout";
+import { Dock } from "./Dock";
 import "./world.css";
 
 type Market = "kr" | "us";
@@ -47,7 +48,7 @@ function localHour(zone: string): number {
 const pct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
 
 /** 주기 요청 한 벌 — 안 보이면 멈춘다. */
-function usePoll<T>(fn: (() => Promise<T>) | null, ms: number, deps: unknown[]): T | null {
+function usePoll<T>(fn: (() => Promise<T>) | null, ms: number, deps: unknown[]): [T | null, (v: T) => void] {
   const visible = useVisible();
   const [v, setV] = useState<T | null>(null);
   useEffect(() => {
@@ -59,7 +60,7 @@ function usePoll<T>(fn: (() => Promise<T>) | null, ms: number, deps: unknown[]):
     return () => { alive = false; window.clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, ...deps]);
-  return v;
+  return [v, setV];
 }
 
 /** 레인에 붙는 한 줄 — 비상 정지·만차·유의사항. 일어난 일만 적는다. */
@@ -79,18 +80,18 @@ export default function WorldView() {
   useEffect(() => { try { localStorage.setItem(SITE_KEY, site); } catch { /* 무시 */ } }, [site]);
   const provider = SITE[site].provider;
 
-  const wallet = usePoll<GameWallet>(() => factory.wallet(), 20_000, []);
+  const [wallet, setWallet] = usePoll<GameWallet>(() => factory.wallet(), 20_000, []);
   const held = useMemo(() => (wallet?.holdings ?? [])
     .filter((h) => h.provider === provider && h.shares > 0).slice(0, MAX_LANES), [wallet, provider]);
   const items = useMemo(() => held.map((h) => ({ provider: h.provider, symbol: h.symbol })), [held]);
   const sig = items.map((i) => i.symbol).join(",");
-  const pulse = usePoll<{ pulse: FactoryPulse[] }>(items.length ? () => factory.pulse(items) : null, 30_000, [sig]);
-  const quotes = usePoll<{ quotes: FactoryQuote[] }>(items.length ? () => factory.quotes(items) : null, 20_000, [sig]);
+  const [pulse] = usePoll<{ pulse: FactoryPulse[] }>(items.length ? () => factory.pulse(items) : null, 30_000, [sig]);
+  const [quotes] = usePoll<{ quotes: FactoryQuote[] }>(items.length ? () => factory.quotes(items) : null, 20_000, [sig]);
   // 바닥(체결·호가·상하한가·유의사항·근무 단계) — 3초. 빈 공장이어도 근무 단계는 받는다(대표 종목 없이 phase 만).
-  const floorView = usePoll<FloorView>(() => (items.length
+  const [floorView] = usePoll<FloorView>(() => (items.length
     ? factory.floor<FloorView>(items)
     : factory.phase<{ phases: FloorView["phases"] }>([site]).then((p) => ({ lanes: [], phases: p.phases }))), 3_000, [sig, site]);
-  const outside = usePoll<FactoryOutside>(() => factory.outside(items, [site]), 60_000, [sig, site]);
+  const [outside] = usePoll<FactoryOutside>(() => factory.outside(items, [site]), 60_000, [sig, site]);
   // 산 게 없어도 장이 열렸는지는 안다 — 시장 대표 종목 하나의 맥박이 아니라 지역 기본 지수 줄의 `open` 을 쓴다.
   const index = outside ? outside.indexes[
     (items[0] && outside.items[`${items[0].provider}:${items[0].symbol}`]?.index) || outside.defaults[site]] : undefined;
@@ -159,7 +160,28 @@ export default function WorldView() {
     });
     return () => { ro.disconnect(); game.destroy(true); sceneRef.current = null; };
   }, []);
-  useEffect(() => { sceneRef.current?.setWorld(state); }, [state]);
+  // 내 게임 체결 → 그 레인에 내 색 트럭(레인이 새로 생겼으면 장면이 다시 지어진 뒤에 보낸다).
+  const truckRef = useRef<{ symbol: string; side: "buy" | "sell" } | null>(null);
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    scene.setWorld(state);
+    const t = truckRef.current;
+    if (t) {
+      truckRef.current = null;
+      const i = held.findIndex((h) => h.symbol === t.symbol);
+      // 다 팔아 레인이 사라졌으면 트럭을 보낼 레인도 없다.
+      if (i >= 0) scene.myTruck(i, t.side);
+    }
+  }, [state, held]);
+  const onTraded = (w: GameWallet, pair: { symbol: string }, side: "buy" | "sell") => {
+    truckRef.current = { symbol: pair.symbol, side };
+    setWallet(w);
+  };
+  const onFocus = (pair: { symbol: string }) => {
+    const i = held.findIndex((h) => h.symbol === pair.symbol);
+    if (i >= 0) sceneRef.current?.focus(i);
+  };
 
   const allClosed = state.lanes.length > 0 && state.lanes.every((l) => !l.open);
   const anyPulse = pulse?.pulse[0];
@@ -205,6 +227,7 @@ export default function WorldView() {
           </div>
         )}
       </div>
+      <Dock provider={provider} held={held} quotes={quotes?.quotes ?? []} wallet={wallet} onTraded={onTraded} onFocus={onFocus} />
       <p className="world-legend">
         상자 = 가진 수량(상자 하나 단위는 수량에 따라 1·10·100주) · 작업자 = 최근 15분 거래량 · 입고 트럭이 많으면 사는 쪽이, 출고 트럭이 많으면 파는 쪽이 급했다(추정)
         · 벨트 위 상자 하나 = 실제 체결 하나(오른 체결은 입고, 내린 체결은 출고로 추정) · 도로에 선 트럭 = 호가 잔량이 두터운 쪽

@@ -8,7 +8,7 @@ import fs from "node:fs";
 import { checkMode } from "./checkmode.mjs";
 import { chromium } from "playwright";
 
-const PAGE = "http://localhost:5173/#factory";
+const PAGE = "http://localhost:5173/#factory-old";
 const API = "http://localhost:8000";
 const FOLDER = new URL("../../alerts/", import.meta.url);
 const FILES = ["game.json", "timemachine.json", "timemachine-log.jsonl"].map((n) => new URL(n, FOLDER));

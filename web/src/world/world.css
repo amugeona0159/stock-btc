@@ -20,3 +20,30 @@
 .world-label[data-open="false"] { opacity: 0.7; }
 .world-legend { margin: 8px 12px 16px; color: var(--text-dim); font-size: 12px; }
 .world-label .note { color: var(--warn); white-space: normal; }
+/* 도크(라인·사기) — 장면 아래 한 칸. 폰에서도 한 줄로 접힌다. */
+.world-dock { max-width: 720px; margin: 10px auto 0; padding: 0 12px; }
+.world-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.world-tabs button { flex: 1; font: inherit; color: var(--text-dim); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 8px; cursor: pointer; }
+.world-tabs button[aria-selected="true"] { color: var(--text); border-color: var(--warn); }
+.world-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.world-lines button { width: 100%; display: flex; justify-content: space-between; gap: 8px; text-align: left; font: inherit;
+  color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; cursor: pointer; min-width: 0; }
+.world-lines button[aria-pressed="true"] { border-color: var(--warn); }
+.world-lines b { font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.world-lines em { font-style: normal; } .world-lines .up { color: var(--up); } .world-lines .down { color: var(--down); }
+.world-dock .dim { color: var(--text-dim); }
+.world-find input { width: 100%; box-sizing: border-box; font: inherit; color: var(--text); background: var(--panel-2);
+  border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; }
+.world-trade { margin-top: 10px; padding: 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; }
+.world-trade p { margin: 0 0 8px; }
+.world-trade .row { display: flex; gap: 6px; align-items: stretch; }
+.world-trade .qty { display: flex; flex: 1 1 auto; min-width: 0; }
+.world-trade .qty button { flex: 0 0 auto; width: 34px; }
+.world-trade .qty input { flex: 1 1 auto; width: 3em; min-width: 0; text-align: center; font: inherit; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line); }
+.world-trade button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 12px; cursor: pointer; }
+.world-trade button.buy { border-color: var(--up); } .world-trade button.sell { border-color: var(--down); }
+.world-trade button:disabled { opacity: 0.45; cursor: default; }
+.world-note { color: var(--warn); }
