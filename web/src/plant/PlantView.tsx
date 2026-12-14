@@ -10,8 +10,10 @@ import { factory } from "../api";
 import type { FactoryOutside, FactoryPulse, OutsideIndex } from "../types";
 import { outsideWords, useVisible } from "../factory/words";
 import { Talk, type TalkView } from "./Talk";
-import { type Phase, PlantScene, type PlantState, type Tick } from "./PlantScene";
-import type { Plan } from "./layout";
+import { type Phase, PlantScene, type PlantState, type Tick, pileOf } from "./PlantScene";
+import { PILE, type Plan } from "./layout";
+import { Legend } from "./Legend";
+import { Away, useAway } from "./Away";
 import "./plant.css";
 
 type Market = "kr" | "us";
@@ -29,6 +31,8 @@ export interface AccountView {
   income?: { year: number; month: number; dividends: Record<string, number>; monthDividends: Record<string, number>;
     realized: Record<string, number>; partial: string[]; truncated: boolean } | null;
   incomeLoading?: boolean;
+  /** 종목마다 최근 30일 산·판 수량과 올해 받은 배당(`account.activity_of`). */
+  activity?: Record<string, { bought: number; sold: number; lastTrade: string | null; dividends: Record<string, number> }>;
 }
 interface FloorLine {
   provider: string; symbol: string; phase?: Phase; active?: boolean; auction?: boolean; ticks?: Tick[];
@@ -51,6 +55,8 @@ const MAX_LINES = 8;
 /** 금괴 하나 = 올해 받은 배당 ₩1,000 · $1(통화마다 18개까지). 단위가 범례에 그대로 적힌다. */
 const GOLD_UNIT = { krw: 1000, usd: 1 };
 
+/** 라인 옆 동전 — 그 종목 올해 배당, 금괴와 같은 단위(₩1,000·$1)로 4개까지. */
+const coinsOf = (v: number, cur: "KRW" | "USD") => Math.min(4, Math.ceil(Math.max(0, v) / (cur === "KRW" ? GOLD_UNIT.krw : GOLD_UNIT.usd)));
 const money = (v: number | null | undefined, cur: "KRW" | "USD", sign = false) => {
   if (v == null || !Number.isFinite(v)) return "—";
   const s = sign ? (v > 0 ? "+" : v < 0 ? "−" : "") : v < 0 ? "−" : "";
@@ -65,6 +71,17 @@ const stampOf = (ms: number) => {
   const d = new Date(ms);
   return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
+
+const pileOfItem = (it: AccountItem) => pileOf(it.invested ? (it.value ?? 0) / it.invested : null);
+
+/** 더미 말 — "상자 7개, 노란 원금선(6개)보다 1개 위". 한 상자 = 원금의 1/6. */
+function pileWords(it: AccountItem): string {
+  if (!it.invested) return "산 값을 몰라 창고 더미는 원금선까지만 쌓았다.";
+  const n = pileOf((it.value ?? 0) / it.invested), d = n - PILE.principal;
+  const unit = money(it.invested / PILE.principal, it.currency);
+  const where = d > 0 ? `노란 원금선보다 ${d}개 위(빨간 띠 = 번 몫)` : d < 0 ? `노란 원금선보다 ${-d}개 모자람(파란 점선 = 잃은 몫)` : "딱 원금선";
+  return `창고 더미 상자 ${n}개 — ${where}. 한 상자 = 산 값의 1/6(${unit})${n >= 12 ? ", 12개(두 배)가 끝" : ""}.`;
+}
 
 /** 주기 요청 한 벌 — 안 보이면 멈춘다. 앞 요청이 끝나고 `ms` 뒤에 다음을 묻는다(종목이 많아 한 번이 길어져도 겹쳐 쌓이지 않게). */
 function usePoll<T>(fn: (() => Promise<T>) | null, ms: number, deps: unknown[]): [T | null, boolean] {
@@ -115,6 +132,8 @@ export default function PlantView() {
         workers: p?.workers ?? (f?.active ? 1 : 0), alarm: !!p?.alarm, vi: !!f?.vi,
         warned: !!f?.warnings?.length, near: f?.limit?.near ?? null, ticks,
         trace: trace.length >= 2 ? trace.slice(-24) : (p?.minutes ?? []).slice(-24),
+        day: it.dailyRate, worth: it.invested ? (it.value ?? 0) / it.invested : null,
+        coins: coinsOf(account?.activity?.[it.symbol]?.dividends[it.currency] ?? 0, it.currency),
       };
     });
     return {
@@ -123,7 +142,7 @@ export default function PlantView() {
       dark: lines.length > 0 && lines.every((l) => !l.open && !l.auction),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, floor, pulse, index, hour, divs.KRW, divs.USD]);
+  }, [items, floor, pulse, index, hour, divs.KRW, divs.USD, account?.activity]);
 
   // ── Phaser ──
   const host = useRef<HTMLDivElement>(null);
@@ -145,10 +164,10 @@ export default function PlantView() {
     const fit = () => {
       const P = scene.planOf();
       const w = hostEl.parentElement?.parentElement?.clientWidth || 360;
-      // 정수 배율만(docs/WORLD.md). 넓은 화면은 다 들어가는 가장 큰 배율, 폰은 2배로 키우고 끌어서 본다.
-      const room = Math.round(window.innerHeight * 0.88);
-      const zoom = w < 700 ? 2 : Math.max(2, Math.min(4, Math.floor(w / P.W), Math.floor(room / P.H)));
-      const h = Math.min(P.H * zoom, room);
+      // 정수 배율만(docs/WORLD.md). 넓은 화면은 폭에 맞는 가장 큰 배율(세로는 페이지가 스크롤 — 작게 줄이면 더미가 안 읽힌다),
+      // 폰은 2배로 키우고 끌어서 본다.
+      const zoom = w < 700 ? 2 : Math.max(2, Math.min(4, Math.floor(w / P.W)));
+      const h = w < 700 ? Math.min(P.H * zoom, Math.round(window.innerHeight * 0.88)) : P.H * zoom;
       game.scale.resize(Math.min(w, P.W * zoom), h);
       const cm = scene.cameras?.main;
       if (cm) {
@@ -211,6 +230,11 @@ export default function PlantView() {
     const lines: string[] = [];
     lines.push(`${qty(it.quantity)} 가지고 있다 — 평균 ${money(it.avg, it.currency)}에 샀고 지금 ${money(it.last, it.currency)}.`);
     lines.push(`산 값 ${money(it.invested, it.currency)} → 지금 ${money(it.value, it.currency)} (${money(it.pnl, it.currency, true)}, ${rate(it.pnlRate)}). 오늘 ${rate(it.dailyRate)}.`);
+    lines.push(pileWords(it));
+    const act = account?.activity?.[it.symbol];
+    if (act && (act.bought || act.sold)) lines.push(`최근 30일 — ${[act.bought ? `${qty(act.bought)} 더 들였다` : "", act.sold ? `${qty(act.sold)} 내보냈다` : ""].filter(Boolean).join(", ")}(마지막 ${act.lastTrade?.slice(5).replace("-", "/")}).`);
+    const dv = act?.dividends[it.currency];
+    if (dv) lines.push(`올해 이 종목에서 받은 배당 ${money(dv, it.currency)} — 기계 옆 동전으로 놓았다.`);
     if (f?.vi) lines.push("VI가 걸려 라인을 잠시 세웠다 — 2분 동안 단일가로 주문을 모은다.");
     if (f?.auction) lines.push("단일가 시간이라 주문만 모으고 벨트는 세워 뒀다.");
     if (f?.limit?.near === "upper") lines.push("상한가 근처 — 벨트 끝에 상자가 막혀 쌓였다.");
@@ -218,16 +242,17 @@ export default function PlantView() {
     const ticks = f?.ticks ?? [];
     if (ticks.length) {
       const up = ticks.filter((t) => t.side === "up").length, dn = ticks.filter((t) => t.side === "down").length;
-      lines.push(`방금 체결 ${ticks.length}건이 벨트에 올랐다 — 값이 오른 체결 ${up} · 내린 체결 ${dn}(사는 쪽·파는 쪽은 추정).`);
+      lines.push(`방금 체결 ${ticks.length}건 — 값이 오른 체결 ${up}개는 기계가 만들어 더미로, 내린 체결 ${dn}개는 더미에서 빠져 가운데 벨트로 나갔다.`);
     }
-    if (p?.rvol != null && (f?.active ?? p.open)) lines.push(`작업자 ${Math.max(1, Math.min(2, p.workers))}명 — 최근 15분 거래량이 평소의 ${p.rvol.toFixed(1)}배.`);
+    if (p?.rvol != null && (f?.active ?? p.open)) lines.push(`작업자 ${Math.max(1, Math.min(3, p.workers))}명 — 최근 15분 거래량이 평소의 ${p.rvol.toFixed(1)}배.`);
     if (p?.alarm) lines.push("최근 15분 움직임이 평소보다 커서 경광등이 켜졌다.");
     const warn = (f?.warnings ?? []).map((w) => w.name ?? w.code);
     if (warn.length) lines.push(`유의사항이 붙었다: ${warn.join("·")} — 발판에 노란 테이프를 둘렀다.`);
     if (ph && !(f?.active)) lines.push(`${MARKET_NAME[it.market]}은 ${PHASE_WORDS[ph.phase]}${ph.next ? ` · 다음 ${PHASE_WORDS[ph.next.phase].split(" — ")[0]} ${stampOf(ph.next.at)}` : ""}.`);
-    return { who: `반장 · ${it.name} 라인`, face: { sheet: "worker", frame: "down0" }, lines: lines.slice(0, 6), extra: ORDER_NOTE };
+    return { who: `반장 · ${it.name} 라인`, face: { sheet: "worker", frame: "down0" }, lines: lines.slice(0, 7), extra: ORDER_NOTE };
   })();
 
+  const [away, dismissAway] = useAway(account, items, pileOfItem);
   const z = cam.zoom;
   const at = (x: number, y: number, w?: number, h?: number) => ({ left: x * z, top: y * z, width: w != null ? w * z : undefined, height: h != null ? h * z : undefined });
   const placeOf = (spot: string) => {
@@ -246,6 +271,7 @@ export default function PlantView() {
           {index ? ` · 창밖: ${outsideWords(index)}` : ""}
         </p>
       </header>
+      {away && <Away view={away} onClose={dismissAway} />}
       {accDown && <p className="offline plant-offline" role="status">서버와 끊겼다 — 다시 잇는 중이다. 그림은 마지막으로 받은 그대로다.</p>}
       {account && !account.available && <p className="plant-empty" role="status">{account.reason ?? "계좌를 읽지 못했다."}</p>}
       <div className="plant-stage">
@@ -264,9 +290,18 @@ export default function PlantView() {
                   <div><b>{it.name}</b><em className={tone(it.dailyRate)}>오늘 {rate(it.dailyRate)}</em></div>
                   <div><span>{money(it.value, it.currency)} · {qty(it.quantity)}</span><em className={tone(it.pnlRate)}>{rate(it.pnlRate)}</em></div>
                   {(f?.vi || f?.limit?.near || f?.warnings?.length) ? <i className="plant-flag" aria-label="알림">!</i> : null}
+                  {(() => {
+                    const a = account?.activity?.[it.symbol];
+                    if (!a || !(a.bought || a.sold)) return null;
+                    return <i className="plant-tag" data-tag={a.bought >= a.sold ? "in" : "out"}>
+                      {a.bought ? `+${qty(a.bought)} 들임` : ""}{a.bought && a.sold ? " · " : ""}{a.sold ? `−${qty(a.sold)} 내보냄` : ""}</i>;
+                  })()}
                 </div>
               );
             })}
+            {plan.lines.slice(0, items.length).map((l) => (lineOf(items[l.i])?.limit?.near
+              ? <div key={`full${l.i}`} className="plant-full" style={at(l.pile.x - 2, l.pile.y - 2.5 * PILE.h, PILE.cols * PILE.w + 4)}>
+                  {lineOf(items[l.i])?.limit?.near === "upper" ? "만차" : "정체"}</div> : null))}
             {(["kr", "us"] as const).map((m, k) => {
               const s = mk(m), b = plan.boards[k];
               return (
@@ -295,11 +330,7 @@ export default function PlantView() {
         {talk && talkView && <Talk view={talkView} talkKey={talk} place={placeOf(talk)} onClose={() => setTalk(null)} />}
       </div>
       {account?.available && items.length === 0 && <p className="plant-empty">토스 계좌에 가진 종목이 없다 — 사면 이 자리에 라인이 생긴다.</p>}
-      <p className="plant-legend">
-        라인 하나 = 내 토스 계좌의 종목 하나(평가액 순, 국장 먼저 · 최대 {MAX_LINES}개) · 벨트 위 상자 하나 = 실제 체결 하나(상자 크기 = 체결 크기)
-        · 모니터 = 최근 체결가 · 작업자 = 최근 15분 거래량 · 경광등 = VI·큰 움직임 · 노란 테이프 = 유의사항 · 벨트 끝에 쌓인 상자 = 상·하한가 근처
-        · 창밖 = 지금 열린 시장 지수 · 금고 금괴 = 올해 배당(하나 = ₩1,000 · $1). 숫자는 전부 토스 계좌에서 읽은 그대로이고, 이 화면은 주문을 내지 않는다. 라인·사무실·금고를 누르면 그 자리 사람이 말하고, 끌면 화면이 옮겨진다(폰에서는 오른쪽에 사무실·금고).
-      </p>
+      <Legend max={MAX_LINES} />
     </div>
   );
 }

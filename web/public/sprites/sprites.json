@@ -168,6 +168,16 @@
    "coin"
   ]
  },
+ "f_crate": {
+  "frameWidth": 12,
+  "frameHeight": 7,
+  "frames": [
+   "box",
+   "up",
+   "down",
+   "ghost"
+  ]
+ },
  "f_gold": {
   "frameWidth": 8,
   "frameHeight": 5,
@@ -181,7 +191,9 @@
   "frames": [
    "on",
    "off",
-   "alarm"
+   "alarm",
+   "up",
+   "down"
   ]
  },
  "f_outer": {

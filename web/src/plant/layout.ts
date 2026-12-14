@@ -8,7 +8,10 @@ export const TOP = 52;           // 첫 라인 줄의 위
 export const ROW_H = 60;         // 라인 한 줄: 명판 18 + 기계 28 + 발판 6 + 틈
 export const CARD_H = 18;
 export const MACHINE = { w: 32, h: 28 };
-export const BELT_W = 64;
+export const BELT_W = 32;
+/** 창고 더미: 상자(12×7) 3열 × 4단 = 12칸, 원금 = 6칸(2단). 한 칸 = 원금의 1/6. 라인에서 가장 크게 보이는 것(한눈에 '벌었나'). */
+export const PILE = { cols: 3, rows: 4, w: 12, h: 7, principal: 6 };
+const PILE_W = PILE.cols * PILE.w;
 export const TRUNK = { x: 108, w: 10 };
 export const HALL_W = 226;       // 생산동 폭(기둥 앞까지)
 export const PILLAR_X = 226;
@@ -26,6 +29,8 @@ export interface LineBox {
   bx: number; by: number;
   /** 발판 y. */
   wy: number;
+  /** 창고 더미 왼쪽 아래(바닥 = 발판 위). 원금선 y = pile.y − 2단. */
+  pile: { x: number; y: number };
   /** 명판(DOM) 자리 — 기계 위, 라인 폭. */
   card: { x: number; y: number; w: number };
   /** 누르면 말 거는 영역. */
@@ -56,14 +61,16 @@ export function planOf(n: number): Plan {
     const col = (i % 2) as 0 | 1;
     const y = TOP + Math.floor(i / 2) * ROW_H;
     const my = y + CARD_H;
-    // 왼쪽 열: 기계 → 벨트 → 세로 벨트. 오른쪽 열: 세로 벨트 ← 벨트 ← 기계(뒤집어 그린다).
-    const mx = col === 0 ? 4 : TRUNK.x + TRUNK.w + 4 + BELT_W;
-    const bx = col === 0 ? mx + MACHINE.w : TRUNK.x + TRUNK.w + 4;
-    const left = col === 0 ? mx : bx;
+    // 왼쪽 열: 기계 → 벨트 → 더미 → 세로 벨트. 오른쪽 열: 세로 벨트 ← 더미 ← 벨트 ← 기계(뒤집어 그린다).
+    const px = col === 0 ? TRUNK.x - PILE_W : TRUNK.x + TRUNK.w + 2;
+    const bx = col === 0 ? px - BELT_W : px + PILE_W;
+    const mx = col === 0 ? bx - MACHINE.w : bx + BELT_W;
+    const left = col === 0 ? mx : px;
+    const w = MACHINE.w + BELT_W + PILE_W;
     lines.push({
-      i, col, mx, my, bx, by: my + 18, wy: my + MACHINE.h,
-      card: { x: left, y, w: MACHINE.w + BELT_W },
-      hit: { x: left, y, w: MACHINE.w + BELT_W, h: ROW_H - 4 },
+      i, col, mx, my, bx, by: my + 18, wy: my + MACHINE.h, pile: { x: px, y: my + MACHINE.h },
+      card: { x: left, y, w },
+      hit: { x: left, y, w, h: ROW_H - 4 },
     });
   }
   return {

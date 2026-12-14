@@ -806,6 +806,11 @@
   - **계좌번호(`accountNo`)·`accountSeq`·원문 오류를 화면으로 내보내지 않는다.** 실패는 사람 말 한 줄(`reason`).
   - **통화를 더하지 않는다** — 칠판·글판·금고가 원화와 달러를 따로 적는다. 전체 수익률은 토스가 낸 값(`all`)을 그대로.
   - 산 값을 모르는 몫(옮겨 온 주식)이 있으면 **"어림"** 이라 적는다. 금괴는 받은 배당만 — 손익으로 무엇을 늘리거나 꾸미지 않는다(보상 금지).
+  - **현실 ↔ 공장 대응표는 `docs/RESEARCH-PLANT.md` 4장 한 벌**이고 「그림 읽는 법」(`plant/Legend.tsx`)이 그걸 보여준다. 그림에 새 뜻을 붙이면 표와 범례를 같이 고친다 —
+    표에 없는 움직임은 사람이 물리로 읽어(Ziemkiewicz & Kosara, *Implied Dynamics*) 없는 뜻을 만든다. 비유는 공장 한 벌로만.
+  - **더미 = 지금 가치 ÷ 산 값**(원금 6상자, 12상자가 끝). 체결 상자는 흐름만 보여주고 **더미 높이는 계좌 값으로만** 바뀐다 — 체결 수로 쌓으면 거짓 높이가 된다.
+  - **색은 한국식 — 오름 빨강, 내림 파랑**(토스와 같다). 초록 = 오름을 쓰면 한국 사용자는 반대로 읽는다. 실제로 그렇게 그려져 있었다.
+  - 「지난번 본 뒤로」는 보고만 — 축하·보상·재촉 없음(로빈후드 꽃가루가 규제받은 이유).
   - 그림은 `web/art/gen_front.py`(직접 그린 팔레트 격자), 크기·깔끔하게 규칙은 `docs/WORLD.md`. 캔버스에 한글 없음(명판·칠판 글은 DOM), 정수 배율만.
   - 움직임은 근무 단계(`sessions.phase`)와 실제 체결(`factory/floor.py`)이 정한다 — 장 밖은 체결이 난 라인만. 고치면 `npm run plantcheck`.
   - 차트 옆·앱 종목의 공장(`SoloFactory` → `world/LaneStage.tsx`)은 아직 물류센터 레인 하나를 그린다 — 다음에 단면 공장 라인 하나로 옮길 자리다.
@@ -963,7 +968,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 668개
+.venv/Scripts/python -m pytest server/tests -q      # 669개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지
@@ -973,7 +978,7 @@ cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V13 (V9 는 옛 공장과 함께 은퇴)
 cd web; npm run appcheck   # 앱 화면 #app A1~A8 (아이폰 12)
-cd web; npm run plantcheck # 내 주식 공장 #factory P1~P15 (응답을 끼운다 — 라인=보유·칠판·배당·금고·근무 단계·VI·상하한가·유의·끊김·숨김·폰). 다른 엔진: BROWSER=firefox|webkit
+cd web; npm run plantcheck # 내 주식 공장 #factory P1~P22 (응답을 끼운다 — 라인=보유·칠판·배당·금고·근무 단계·VI·상하한가·유의·끊김·숨김·폰·더미·체결 들고남·한국식 색·딱지·범례·지난번 본 뒤로). 다른 엔진: BROWSER=firefox|webkit
 ```
 
 `npm run shot` 은 실제로 질문을 던져 답이 뜰 때까지 기다린다. `chart-predict.png` 에서

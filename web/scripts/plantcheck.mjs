@@ -1,4 +1,4 @@
-/** 단면 공장(`#factory`, docs/FACTORY.md 21단계) 검사 P1~P15.
+/** 단면 공장(`#factory`, docs/FACTORY.md 21단계) 검사 P1~P21. 대응표는 docs/RESEARCH-PLANT.md 4장.
  *
  *  서버 응답(계좌·바닥·맥박·창밖·근무 단계)을 **가짜로 끼워** 장 단계·VI·상하한가·유의·배당을 하나씩 만들고
  *  장면이 그걸 맞게 그리는지 장면 상태(`window.__plant.snapshot()`)와 DOM 글자로 잰다. 실제 계좌는 부르지 않는다.
@@ -36,9 +36,11 @@ const accountOf = (over = {}) => ({
   items: ITEMS.map(item),
   income: { year: 2026, month: 12, dividends: { KRW: 2500, USD: 1.2 }, monthDividends: { KRW: 361 }, realized: { KRW: 120000, USD: -3.5 },
     partial: ["USD"], truncated: false },
+  activity: { "005930": { bought: 3, sold: 0, lastTrade: "2026-12-10", dividends: { KRW: 2500 } }, AAPL: { bought: 0, sold: 1, lastTrade: "2026-12-02", dividends: {} } },
   ...over,
 });
-const tick = (sec, side, size = 1, price = 100) => ({ at: NOW - 60_000 + sec * 1000 + Math.round(Math.random() * 1e6), price, size, side });
+let clock = 0;   // 체결 시각은 늘 앞으로 — 장면은 본 시각 뒤의 체결만 새로 친다(토스 체결도 오래된 것부터 온다)
+const tick = (_sec, side, size = 1, price = 100) => ({ at: NOW - 60_000 + (++clock) * 10, price, size, side });
 const lane = ([provider, symbol], over = {}) => ({ provider, symbol, phase: "regular", active: true, auction: false,
   ticks: [tick(1, "up", 1, 100), tick(2, "up", 2, 101), tick(3, "down", 0, 100.5)], queues: null,
   limit: { upper: "130000", lower: "70000", near: null }, warnings: [], vi: false, estimate: true, errors: {}, ...over });
@@ -113,8 +115,8 @@ async function tapWorld(page, x, y) {
   await page.waitForTimeout(2500);
   const s2 = await snap();
   await check("P3", "정규장: 기계 켜짐·벨트 돎·작업자·체결이 상자가 되어 흐른다", async () =>
-    [s2.lines.every((l) => l.machine === "on" && l.moving && l.workers >= 1) && (s2.parcels + s2.pile) > 0 && !s2.dark,
-     JSON.stringify({ l: s2.lines[0], parcels: s2.parcels, pile: s2.pile })]);
+    [s2.lines.every((l) => l.machine !== "off" && l.moving && l.workers >= 1) && (s2.parcels + s2.moved.in + s2.moved.out) > 0 && !s2.dark,
+     JSON.stringify({ l: s2.lines[0], parcels: s2.parcels, moved: s2.moved })]);
   await check("P4", "금고 = 올해 배당(₩1,000·$1 에 금괴 하나, 통화 따로) — 2500원→3, $1.2→2", async () => [s.gold === 5, `금괴 ${s.gold}`]);
   await check("P5", "라인을 누르면 반장이 수량·평단·손익을 말하고, 주문은 안 낸다고 밝힌다", async () => {
     const P = await page.evaluate(() => window.__plant.planOf());
@@ -132,6 +134,60 @@ async function tapWorld(page, x, y) {
   await ctx.close();
 }
 
+// P16~P21 — 대응 관계: 더미 = 가치, 체결 = 들어오고 나감, 한국식 색, 딱지·동전, 그림 범례, 지난번 본 뒤로
+{
+  const { ctx, page, snap } = await open({ floor: floorOf("regular", allLanes((i) => (i === 0
+    ? { ticks: [tick(1, "up", 1, 100), tick(2, "up", 2, 101), tick(3, "down", 0, 100.5), tick(4, "down", 0, 100.2)] } : { ticks: [] }))) });
+  const s = await snap();
+  await check("P16", "창고 더미 = 지금 가치 ÷ 산 값(원금 6상자): 삼성 +12%→7(빨간 띠 1), 하이닉스 −10%→5(빈 자리 1), 애플 +28%→8", async () =>
+    [s.lines[0].pile === 7 && s.lines[0].gains === 1 && s.lines[1].pile === 5 && s.lines[1].ghosts === 1 && s.lines[3].pile === 8 && s.lines[3].gains === 2,
+     s.lines.map((l) => `${l.pile}(+${l.gains}/-${l.ghosts})`).join(" ")]);
+  await page.waitForTimeout(6000);
+  const s2 = await snap();
+  await check("P17", "오른 체결은 기계 → 더미로 들어가고, 내린 체결은 더미에서 빠져 나간다", async () =>
+    [s2.moved.in >= 2 && s2.moved.out >= 2, JSON.stringify(s2.moved)]);
+  await check("P18", "기계 램프 = 오늘 방향(오늘 +1% → 빨강 램프)", async () => [s.lines[0].machine === "up", s.lines[0].machine]);
+  const colors = await page.evaluate(() => {
+    const up = document.querySelector(".plant-card .up"), down = document.querySelector('.plant-card[data-line="1"] .down');
+    return [up && getComputedStyle(up).color, down && getComputedStyle(down).color];
+  });
+  await check("P19", "한국식 색 — 오름 빨강, 내림 파랑", async () => {
+    const red = /rgb\((\d+), (\d+), (\d+)\)/.exec(colors[0] ?? ""), blue = /rgb\((\d+), (\d+), (\d+)\)/.exec(colors[1] ?? "");
+    return [!!red && +red[1] > +red[3] && !!blue && +blue[3] > +blue[1], colors.join(" / ")];
+  });
+  const tags = await page.$$eval(".plant-tag", (els) => els.map((e) => e.textContent));
+  await check("P20", "최근 30일 매매 = 명판 딱지(+3주 들임 · −1주 내보냄), 종목 배당 = 기계 옆 동전(₩2,500 → 3개)", async () =>
+    [tags.some((t) => t.includes("+3주 들임")) && tags.some((t) => t.includes("−1주 내보냄")) && s.lines[0].coins === 3, `${tags.join(", ")} · 동전 ${s.lines[0].coins}`]);
+  const key = await page.$eval(".plant-key", (e) => e.textContent).catch(() => "");
+  const sprites = await page.$$eval(".plant-key .plant-sprite", (els) => els.length);
+  await check("P21", "그림 범례 — 그림 조각과 한 줄 뜻(더미·원금선·체결·경광등·테이프·창밖·칠판)", async () =>
+    [sprites >= 10 && ["원금선", "값이 오른 체결", "값이 내린 체결", "경광등", "테이프", "창밖", "칠판"].every((w) => key.includes(w)), `그림 ${sprites}개`]);
+  await ctx.close();
+}
+{
+  // 지난번 본 뒤로 — 이 브라우저에 1시간 전 모습을 적어 두고 연다.
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, timezoneId: "Asia/Seoul" });
+  await ctx.addInitScript((seen) => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("plant.seen", JSON.stringify(seen)); sessionStorage.setItem("seeded", "1"); } }, {
+    at: Date.now() - 3600e3,
+    lines: { "toss_kr:005930": { name: "삼성전자", pile: 6 }, "toss_kr:000660": { name: "SK하이닉스", pile: 5 }, "toss_us:TSLA": { name: "테슬라", pile: 6 } },
+    markets: { kr: { value: 7_900_000, currency: "KRW" }, us: { value: 2190, currency: "USD" } }, div: { KRW: 2139 },
+  });
+  const page = await ctx.newPage();
+  await page.route("**/api/**", (route) => {
+    const url = route.request().url();
+    return route.fulfill({ json: url.includes("/factory/account") ? accountOf() : url.includes("/factory/floor") ? floorOf("regular", allLanes())
+      : url.includes("/factory/phase") ? { phases: floorOf("regular", []).phases } : url.includes("/factory/outside") ? outside : url.includes("/factory/pulse") ? pulseOf(true) : {} });
+  });
+  await page.goto(BASE);
+  await page.waitForSelector(".plant-away", { timeout: 15000 }).catch(() => {});
+  const away = await page.$eval(".plant-away", (e) => e.textContent).catch(() => "");
+  await page.screenshot({ path: shot("away") });
+  await check("P22", "지난번 본 뒤로 — 시장별 평가 변화·더미 변화·새/걷어낸 라인·새 배당(보상 없이 보고만)", async () =>
+    [away.includes("국장 평가 +₩70,000") && away.includes("삼성전자 +1상자") && away.includes("새 라인: NAVER") && away.includes("걷어냄: 테슬라")
+      && away.includes("새 배당 ₩361 · $1.20") && !/축하|보상|하세요/.test(away), away.slice(0, 160)]);
+  await ctx.close();
+}
+
 // P7 — 장이 닫혔다: 소등, 기계 꺼짐, 벨트 멈춤
 {
   const { ctx, page, snap } = await open({ floor: floorOf("closed", allLanes(() => ({ phase: "closed", active: false, ticks: [] }))), open: false, hour: 21 });
@@ -146,14 +202,14 @@ async function tapWorld(page, x, y) {
   const { ctx, snap } = await open({ floor: floorOf("after", allLanes((i) => ({ phase: "after", active: i === 1, ticks: i === 1 ? [tick(1, "up")] : [] }))), open: false });
   const s = await snap();
   await check("P8", "장 밖 근무: 실제 체결이 난 라인만 돈다(목록이 아니라 체결로)", async () =>
-    [s.lines[1].moving && s.lines[1].machine === "on" && s.lines.filter((l) => l.moving).length === 1, s.lines.map((l) => (l.moving ? "1" : "0")).join("")]);
+    [s.lines[1].moving && s.lines[1].machine !== "off" && s.lines.filter((l) => l.moving).length === 1, s.lines.map((l) => (l.moving ? "1" : "0")).join("")]);
   await ctx.close();
 }
 // P9 — 단일가: 켜져 있되 벨트는 멈춤
 {
   const { ctx, snap } = await open({ floor: floorOf("open_auction", allLanes(() => ({ phase: "open_auction", active: false, auction: true }))), open: false });
   const s = await snap();
-  await check("P9", "단일가: 기계는 켜지고 벨트는 멈춘다", async () => [s.lines.every((l) => l.machine === "on" && !l.moving), JSON.stringify(s.lines[0])]);
+  await check("P9", "단일가: 기계는 켜지고 벨트는 멈춘다", async () => [s.lines.every((l) => l.machine !== "off" && !l.moving), JSON.stringify(s.lines[0])]);
   await ctx.close();
 }
 // P10·P11·P12 — VI·상한가 근처·유의사항
@@ -164,7 +220,8 @@ async function tapWorld(page, x, y) {
   const s = await snap();
   await check("P10", "VI: 경보등·경광등, 벨트 멈춤, 명판에 ! 표시", async () =>
     [s.lines[0].machine === "alarm" && s.lines[0].beacon && !s.lines[0].moving && !!(await page.$('.plant-card[data-line="0"] .plant-flag')), JSON.stringify(s.lines[0])]);
-  await check("P11", "상한가 근처: 벨트 끝에 상자가 막혀 쌓이고 벨트가 선다", async () => [s.lines[1].jam && !s.lines[1].moving, JSON.stringify(s.lines[1])]);
+  const full = await page.$$eval(".plant-full", (els) => els.map((e) => e.textContent));
+  await check("P11", "상한가 근처: 벨트 끝 정체, 벨트가 서고 더미 위에 '만차'", async () => [s.lines[1].jam && !s.lines[1].moving && full.includes("만차"), `${JSON.stringify(s.lines[1])} ${full}`]);
   await check("P12", "유의사항: 발판에 노란 테이프(라인은 계속 돈다)", async () => [s.lines[2].tape && s.lines[2].moving, JSON.stringify(s.lines[2])]);
   await ctx.close();
 }

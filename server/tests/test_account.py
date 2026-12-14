@@ -110,3 +110,22 @@ def test_view_without_keys(monkeypatch):
     monkeypatch.delenv("TOSS_CLIENT_SECRET", raising=False)
     out = asyncio.run(account.view())
     assert out == {"available": False, "reason": "토스 키가 없어 계좌를 읽지 못했다."}
+
+
+def test_activity_counts_recent_trades_and_this_years_dividends_per_symbol():
+    import datetime as dt
+    from marketlens.factory.account import activity_of
+    now = dt.datetime(2026, 12, 14, 12)
+    txs = [
+        {"transactionType": "BUY", "symbol": "AAPL", "quantity": "3", "transactionTime": "2026-12-01T10:00:00"},
+        {"transactionType": "BUY", "symbol": "AAPL", "quantity": "5", "transactionTime": "2026-10-01T10:00:00"},   # 30일 밖
+        {"transactionType": "SELL", "symbol": "AAPL", "quantity": "1", "transactionTime": "2026-12-10T10:00:00"},
+        {"transactionType": "SELL", "symbol": "AAPL", "quantity": "9", "transactionTime": "2026-12-11T10:00:00", "isCancellation": True},
+        {"transactionType": "DIVIDEND", "symbol": "017670", "currency": "KRW", "netAmount": "1660", "settlementDate": "2026-05-20"},
+        {"transactionType": "DIVIDEND", "symbol": "017670", "currency": "KRW", "netAmount": "999", "settlementDate": "2025-11-20"},  # 작년
+        {"transactionType": "DEPOSIT", "amount": "100000", "transactionTime": "2026-12-12T10:00:00"},
+    ]
+    a = activity_of(txs, now)
+    assert a["AAPL"] == {"bought": 3.0, "sold": 1.0, "lastTrade": "2026-12-10", "dividends": {}}
+    assert a["017670"]["dividends"] == {"KRW": 1660.0} and a["017670"]["bought"] == 0
+    assert set(a) == {"AAPL", "017670"}

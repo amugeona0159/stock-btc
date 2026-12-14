@@ -109,10 +109,14 @@ def machine(state):
     g.rect(27, 4, 1, 19, "g"); g.rect(2, 22, 26, 1, "g")
     g.box(4, 5, 20, 13, "n" if state != "off" else "K", "k")          # 모니터
     g.rect(5, 6, 18, 1, "K")
-    lamp = {"on": "E", "off": "d", "alarm": "R"}[state]
+    lamp = {"on": "E", "up": "R", "down": "U", "off": "d", "alarm": "R"}[state]
     g.box(25, 6, 3, 3, lamp, "k")
     if state == "on":
         g.dot(25, 6, "j")
+    if state == "up":
+        g.dot(25, 6, "Y")
+    if state == "down":
+        g.dot(25, 6, "S")
     if state == "alarm":
         g.dot(25, 6, "Y")
     g.rect(25, 11, 3, 1, "d"); g.rect(25, 13, 3, 1, "d")               # 환기구
@@ -184,6 +188,28 @@ def case():
     return g
 
 
+def crate(kind):
+    """창고 더미 상자 12×7 — 평가액 한 몫(원금의 1/6). box = 원금 안, up = 원금 위(번 몫, 굵은 빨간 띠), down = 빠져나가는 상자(파란 띠),
+    ghost = 원금 아래 빈 자리(어두운 구멍 + 파란 점선 테두리 — 있어야 할 상자가 없다)."""
+    g = Grid(12, 7)
+    if kind == "ghost":
+        g.rect(1, 1, 10, 5, "n")
+        for x in range(0, 12, 2):
+            g.dot(x, 0, "U"); g.dot(x + 1, 6, "U")
+        for y in range(0, 7, 2):
+            g.dot(0, y, "U"); g.dot(11, y + 1, "U")
+        return g
+    g.box(0, 0, 12, 7, "c", "t")
+    g.rect(1, 1, 10, 1, "C"); g.rect(10, 2, 1, 4, "t")
+    band = {"box": "C", "up": "R", "down": "U"}[kind]
+    g.rect(4, 0, 4, 7, band)
+    if kind == "up":
+        g.rect(4, 0, 4, 1, "Y"); g.rect(3, 0, 1, 7, "r"); g.rect(8, 0, 1, 7, "r")
+    if kind == "down":
+        g.rect(4, 0, 4, 1, "S")
+    return g
+
+
 def gold():
     """금괴 8×5 — 윗면 밝게, 앞면 진하게."""
     g = Grid(8, 5)
@@ -212,7 +238,8 @@ if __name__ == "__main__":
     write("f_window", (32, 22), [("frame", window()), ("glass", glass())], "# 창. gen_front.py 가 만든다.")
     write("f_clock", (16, 16), [("face", clock())], "# 시계판. gen_front.py 가 만든다.")
     write("f_banner", (120, 36), [("sign", banner())], "# 간판. gen_front.py 가 만든다.")
-    write("f_machine", (32, 28), [(k, machine(k)) for k in ("on", "off", "alarm")], "# 라인 기계. gen_front.py 가 만든다.")
+    write("f_machine", (32, 28), [(k, machine(k)) for k in ("on", "off", "alarm", "up", "down")], "# 라인 기계. gen_front.py 가 만든다.")
+    write("f_crate", (12, 7), [(k, crate(k)) for k in ("box", "up", "down", "ghost")], "# 창고 더미 상자. gen_front.py 가 만든다.")
     write("f_belt", (16, 10), [(f"b{k}", belt(k)) for k in range(4)], "# 옆에서 본 벨트. gen_front.py 가 만든다.")
     write("f_trunk", (10, 16), [(f"t{k}", trunk(k)) for k in range(4)], "# 세로 벨트. gen_front.py 가 만든다.")
     write("f_catwalk", (16, 6), [("walk", catwalk())], "# 라인 발판. gen_front.py 가 만든다.")

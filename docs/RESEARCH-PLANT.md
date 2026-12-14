@@ -1,0 +1,89 @@
+# 내 주식 공장 — 쓰기 편하게, 누가 봐도 "아하!" (조사와 대응표, 2026-12-14)
+
+사용자: "사용자가 사용하기 편하게 해야돼 … 주식에서 일어나는 모든걸 이 안에 담고 싶은거야. 주식이 오르는건 라인 생산이 많아지는거잖아.
+이런 식으로 현실과 이 공간에서 서로 맞아떨어지는 그 관계성들 전부 구현 … 누가 봐도 아하! 하고 이해할 수 있도록."
+
+## 1. 먼저 해 본 사람들
+
+| 누가 | 무엇을 했나 | 우리가 가져올 것 |
+|---|---|---|
+| Fidelity Labs **StockCity**(2014, VR) | 내 포트폴리오 = 도시. 건물 높이 = 종가, 폭 = 발행 주식 수, 깊이 = 90일 평균 거래량, 동네 = 업종, 날씨 = 그날 시장, 지붕 빨강/초록 = 오늘 등락 | 우리와 같은 발상(실제 보유 → 공간)이 이미 있었다. 날씨 = 시장은 우리와 같다. 다만 **높이 = 주가** 는 "비싼 주식 = 큰 건물" 이라 내 돈과 무관 — 우리는 **내 가치**를 쌓는다. VR 어지럼증·"투자 판단에 도움이 되는지 불확실" 이 한계로 남았다 |
+| Ambient Devices **Ambient Orb**(2002) | 유리구 하나가 다우지수 방향에 따라 색이 바뀐다 — 보지 않아도 곁눈으로 안다 | **한눈 읽기**(glanceable). 켜 둔 화면에서 곁눈으로 "오늘 좋다/나쁘다" 가 읽혀야 한다. 다만 주인들이 "색이 바뀌면 주식을 확인하게 됐다" 고 했다 — 재촉하지 않도록 움직임은 조용하게 |
+| Pousman & Stasko 2006, 앰비언트 정보 분류 | 조용한 환경 변화로 "중요하지만 급하지 않은" 정보를 전한다 | 공장 전체가 조용히 흐르고, **급한 것(VI·상하한가)만 크게**(경광등) |
+| Wattenberg **Map of the Market** | 종목 = 네모, 크기 = 시가총액, 색 = 등락 | 색 하나로 오르내림을 읽게 한다 — 우리는 **한국식 색**으로 |
+| **Factorio**·**Shapez 2** | "벨트만 봐도 공장 상태가 보인다", "막힌 벨트가 한눈에 보인다". Shapez 2 원칙: **멀리서(30m) 봐도 무엇을 하는 건물인지**, 소음·복잡한 움직임 줄이기, 모든 건물이 한 디자인 언어 | 라인마다 **흐름(벨트)과 쌓임(더미)** 두 가지만으로 읽히게. 효과를 늘리지 말 것 |
+| 방치형 게임 "자리 비운 사이" 화면 | 돌아오면 그동안 일어난 일을 한 장으로 보여준다(DragonScape Idle 은 일어난 일을 차례로 다시 보여준다) | **"지난번 본 뒤로"** — 그사이 내 가치·체결·배당이 어떻게 됐나. 보상이 아니라 보고 |
+| **Robinhood** 꽃가루(confetti) | 매매하면 꽃가루 → 매사추세츠 규제당국 제소, $7.5M 합의, SEC 가 "디지털 참여 유도(DEP)" 로 조사. 연구: 주목 유도 매매 증가(Barber 외 2022) | **매매를 축하하지 않는다.** 사고팔기를 부추기는 장치·알림 없음 — 이 저장소의 '보상 금지' 규칙이 맞았다 |
+| 토스 디자인 원칙 **Simplicity** | 단어 하나·버튼 하나까지 줄여 쉽게 | 말은 짧게, 숫자는 실제 그대로 |
+
+## 2. 연구가 말하는 것
+
+- **은유는 머릿속 그림과 맞아야 이해가 빨라진다**(Hiniker 외 2017: 도식 일치 + 구체적 묘사가 이해를 가장 많이 올림).
+  "많을수록 위(MORE IS UP)" 가 가장 강한 도식이다(Risch, *On the Role of Metaphor in InfoVis*). → **내 가치는 쌓인 상자의 높이.**
+- **사람은 그림을 물리 장면으로 시뮬레이션해서 추론한다**(Ziemkiewicz & Kosara, *Implied Dynamics*, 2010).
+  그러니 그림 속 물리가 자료와 어긋나면 틀린 결론을 낸다 — 상자가 들어오면 늘고, 나가면 준다. 그 이외의 의미를 숨겨 두지 않는다.
+- **은유가 많아질수록 이득이 줄고, 묶여 있을 때만 빨라진다**(*An Empirical Study on Using Visual Metaphors*). → 비유를 한 벌(공장)로만, 라인 안에 묶어서.
+- **은유는 잘못 읽힐 수 있다**(문어 지도 연구) → 모든 그림에 **실제 숫자로 답하는 설명**이 붙어야 한다(누르면 그 자리 사람이 숫자로 말한다).
+- 설명 가능한 탐색(Nicky Case·Bret Victor): 결론을 말해 주기보다 **눌러 보며 스스로 알게** — 무엇이든 누르면 "이건 이 숫자다".
+- 게임 UI 원칙(Game UI/UX SKILL, Sunstrike): 정보는 세 층(늘 보임 · 필요할 때 · 물을 때), 가장 중요한 것이 가장 크게, 경고는 가운데·크게, 알림 폭탄 금지.
+
+## 3. 한국식 색
+
+한국(그리고 일본·중국·대만)은 **오르면 빨강, 내리면 파랑**이다. 토스도 그렇다. 미국식(초록 = 오름)을 쓰면
+한국 사용자는 반대로 읽는다 — 지금까지 이 화면이 초록·빨강이라 **거꾸로 읽히고 있었다.** 공장 안 모든 색(명판·칠판·모니터·상자 띠)을 바꾼다.
+
+## 4. 현실 ↔ 공장 대응표 (한 벌, 화면 범례가 이 표를 그대로 보여준다)
+
+| 현실(토스 계좌·시세) | 공장 | 왜 맞아떨어지나 |
+|---|---|---|
+| 종목을 가지고 있다 | 그 종목의 **생산 라인**이 있다 | 가진 만큼만 라인 |
+| 산 값(원금) | 라인 끝 창고의 **노란 원금선** | 기준선 |
+| 지금 가치(평가액) | 원금선까지 쌓인 **상자 더미의 높이** — 원금 6상자, 한 상자 ≈ 원금의 1/6 | 많을수록 위. 위로 넘치면 번 것, 모자라면 잃은 것 |
+| 수익(원금 위) | 원금선 위 상자에 **빨간 띠** | 한국식 오름 색 |
+| 손실(원금 아래) | 원금선 아래 **빈 자리(파란 점선)** | 있어야 할 상자가 없다 |
+| 값이 오른 체결 | 기계가 상자를 **만들어** 벨트로 더미에 보낸다(빨간 띠) | 오르면 생산이 늘어 쌓인다 |
+| 값이 내린 체결 | 더미에서 상자 하나가 **빠져** 가운데 세로 벨트로 나간다(파란 띠) | 내리면 가치가 빠져나간다 |
+| 체결 크기 | 상자 크기(작은·중간·큰) | |
+| 체결이 잦다(거래 활발) | 벨트가 바쁘다, 상자가 연달아 | |
+| 평소보다 거래량이 많다(최근 15분) | **작업자 수**(1~3명) | 일이 많으면 사람이 붙는다 |
+| 최근 체결가 흐름 | 기계 **모니터의 선**(빨강 = 오름, 파랑 = 내림) | |
+| 오늘 등락 | 명판의 오늘 %와 **기계 램프 색**(빨강·파랑) | |
+| 15분 사이 크게 움직임 | **경광등** | 급한 것만 크게 |
+| VI 발동 | **비상 정지** — 경보등·경광등, 벨트 멈춤 | 거래소가 잠깐 멈추는 것 = 라인 일시 정지 |
+| 상한가 근처 | 더미 위에 **'만차'**, 벨트 끝 정체 — 더 들어갈 자리가 없다 | 사려는 사람만 쌓이고 체결이 안 된다 |
+| 하한가 근처 | 벨트 끝 정체 — 팔려는 상자가 줄을 섰다 | |
+| 투자 유의(경고·과열·정리매매) | 발판에 **노란 안전 테이프** | 조심할 곳 |
+| 장 전·장 후·데이마켓 | **야간조** — 체결이 난 라인만 불이 켜진다 | 실제로 거래되는 것만 돈다 |
+| 시가·종가 단일가 | 기계는 켜졌는데 **벨트가 멈춤** — 주문만 모은다 | |
+| 장 마감·휴장 | **소등** | |
+| 시장 지수(코스피·QQQ) | **창밖 날씨**(맑음·흐림·비), 밤에는 밤하늘 | 공장 밖 세상 |
+| 시장별 총 수익률 | 사무실 **칠판**(국장 ₩ · 미장 $ 따로) | |
+| 전체 수익률 | 가운데 **간판** | |
+| 최근 30일 더 산 것·판 것 | 명판의 **납품·출하 딱지**(+3주 들임 · −2주 내보냄) | 실제 거래가 공장의 설비 변화로 |
+| 배당을 받았다 | 그 라인 기계 옆 **동전**, 금고 **금괴**(₩1,000·$1 에 하나) | 들어온 돈 |
+| 판 것의 실현손익 | 사무실 글판 | |
+| 지난번 본 뒤로 바뀐 것 | 들어올 때 **"지난번 본 뒤로"** 한 장 | 방치형의 "자리 비운 사이" |
+
+## 5. 쓰기 편하게 — 적용 목록
+
+1. 한국식 색(빨강 오름·파랑 내림).
+2. 라인마다 **더미 + 원금선** — 숫자를 안 읽어도 "벌었나 잃었나" 가 높이로 보인다.
+3. 체결이 **더미에 들어가고 나가는** 흐름 — 오르면 쌓이고 내리면 빠진다.
+4. **그림 범례**: 문단 대신 작은 그림 + 한 줄 뜻(표 4를 그대로).
+5. **무엇이든 누르면 숫자로 답한다**(라인 = 반장, 사무실, 금고).
+6. **"지난번 본 뒤로"** — 보상 없이 바뀐 것만.
+7. 매매 축하·재촉 없음. 움직임은 조용하게, 경고만 크게.
+
+## 출처
+
+- [CNBC — Fidelity StockCity](https://www.cnbc.com/2014/11/18/coming-soon-a-virtual-world-for-your-real-stock-portfolio.html)
+- [Ambient device (Wikipedia)](https://en.wikipedia.org/wiki/Ambient_device) · [Pousman & Stasko, A Taxonomy of Ambient Information Systems](https://faculty.cc.gatech.edu/~stasko/papers/avi06.pdf)
+- [Risch, On the Role of Metaphor in Information Visualization](https://arxiv.org/pdf/0809.0884) · [Hiniker 외, Toward the Operationalization of Visual Metaphor](https://faculty.washington.edu/aragon/pubs/Hiniker2017_Visual_Metaphor.pdf)
+- [An Empirical Study on Using Visual Metaphors in Visualization](https://philpapers.org/archive/FLOAES-2.pdf) · [Ziemkiewicz & Kosara, Implied Dynamics](https://kosara.net/papers/2010/Ziemkiewicz-AVI-2010.pdf)
+- [The Many Tendrils of the Octopus Map](https://arxiv.org/html/2501.14903) · [Stock Market Visualization (Map of the Market 포함)](https://arxiv.org/pdf/1802.05264)
+- [Shapez 2 Devlog 013 — The visuals](https://steamcommunity.com/games/1318690/announcements/detail/3821928016070944259) · [Factorio Friday Facts #276](https://factorio.com/blog/post/fff-276) · [Factory games where watching the machine run is the point](https://gamefoundry.games/blog/factory-games-most-satisfying-automation)
+- [Idle and Incremental Game Design: The Design of Waiting](https://gamedesign.gg/articles/idle-and-incremental-game-design/) · [DragonScape Idle](https://gapko.itch.io/dragonscape-idle)
+- [Robinhood $7.5M "gamification" 합의](https://www.velaw.com/insights/game-over-robinhood-pays-7-5-million-to-resolve-gamification-securities-violations/) · [Tierney, Gamification and securities regulation](https://am.aals.org/wp-content/uploads/sites/4/2022/02/Tierney-Securities-Regulation.pdf)
+- [Why Korean Stock Charts Use Red Instead of Green](https://rebeccas-korean-note.ghost.io/why-korean-stock-charts-use-red-instead-of-green/)
+- [토스 Simplicity 21](https://toss.im/tossfeed/article/toss-simplicity21) · [Nicky Case, Explorable Explanations design patterns](https://blog.ncase.me/explorable-explanations-4-more-design-patterns/)
+- [Game UI/UX Designer SKILL.md](https://www.thepromptindex.com/skill/1352-game-ui-ux) · [Sunstrike — What Is Game UI](https://sunstrikestudios.com/en/blog/what-is-game-ui/) · [Zap Code — UI & UX through idle games](https://www.zapcode.dev/learn/clicker-idle-games-with-ui-ux-design)

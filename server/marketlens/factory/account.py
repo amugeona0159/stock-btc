@@ -120,6 +120,34 @@ def income_of(txs: list[dict], year: int, month: int) -> dict:
             "realized": r(real), "partial": sorted(partial)}
 
 
+RECENT_DAYS = 30
+
+
+def activity_of(txs: list[dict], now: dt.datetime, days: int = RECENT_DAYS) -> dict:
+    """종목마다 — 최근 `days` 일에 산 수량·판 수량·마지막 매매 시각, 올해 받은 배당(통화별, 세후). 공장의 납품·출하 딱지와 라인 옆 동전.
+
+    취소는 건너뛴다. 날짜는 체결 시각(`transactionTime`), 없으면 결제일."""
+    since = (now - dt.timedelta(days=days)).date().isoformat()
+    out: dict[str, dict] = {}
+    for t in txs:
+        if t.get("isCancellation") or not t.get("symbol"):
+            continue
+        kind, sym = t.get("transactionType"), str(t["symbol"])
+        day = str(t.get("transactionTime") or t.get("settlementDate") or "")[:10]
+        row = out.setdefault(sym, {"bought": 0.0, "sold": 0.0, "lastTrade": None, "dividends": {}})
+        if kind == "DIVIDEND" and day[:4] == str(now.year):
+            net = _f(t.get("netAmount"))
+            if net is None:
+                net = (_f(t.get("amount")) or 0.0) - (_f(t.get("tax")) or 0.0)
+            cur = str(t.get("currency") or "KRW")
+            row["dividends"][cur] = round(row["dividends"].get(cur, 0.0) + net, 4)
+        elif kind in ("BUY", "SELL") and day >= since:
+            row["bought" if kind == "BUY" else "sold"] += _f(t.get("quantity")) or 0.0
+            if not row["lastTrade"] or day > row["lastTrade"]:
+                row["lastTrade"] = day
+    return {k: v for k, v in out.items() if v["bought"] or v["sold"] or v["dividends"]}
+
+
 async def _seq() -> int:
     accs = await _cached("account", "list", SEQ_TTL, toss.accounts)
     if not accs:
@@ -156,6 +184,7 @@ async def view(now: dt.datetime | None = None) -> dict:
         # 거래내역은 쪽이 많아 처음엔 오래 걸린다 — 보유는 바로 내고, 내역은 뒤에서 끝까지 읽어 묵혀 둔다(shield).
         txs, cut = await asyncio.wait_for(asyncio.shield(_history(seq)), FIRST_WAIT)
         out["income"] = {**income_of(txs, now.year, now.month), "truncated": cut}
+        out["activity"] = activity_of(txs, now)
     except asyncio.TimeoutError:
         out["income"] = None
         out["incomeLoading"] = True
