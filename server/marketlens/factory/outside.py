@@ -9,7 +9,7 @@
   뉴욕·아멕스 상장 → SPY(S&P 500). ETF 라는 사실을 `proxy` 로 밝히고 화면도 적는다.
 - 일본·코인: 토스에 데이터가 없다 → **날씨를 안 그린다**(빈 하늘). 다른 출처로 메우지 않는다.
 
-- 어느 시장인지는 **상장 시장**으로 고른다(토스 종목 기본 정보 `/api/v1/stocks` 의 `market`, 야후 심볼은 접미사).
+- 어느 시장인지는 **상장 시장**으로 고른다(토스 종목 기본 정보 — `stockinfo.py` 가 이름과 함께 기억, 야후 심볼은 접미사).
   전체 목록을 기다리지 않고 한 번에 받아서 첫 요청부터 맞는다. 그래도 모르면 지역 기본값 + `guessed`.
 - 일봉의 마지막 두 종가. 장중이면 마지막 봉이 오늘이라 토스 앱의 '오늘 등락' 과 같은 말이고,
   장이 닫혀 있으면 지난 장의 날씨다.
@@ -23,7 +23,7 @@ import pandas as pd
 
 from ..providers import get as get_provider
 from ..providers import toss
-from . import sessions
+from . import sessions, stockinfo
 
 INDEXES: dict[str, dict] = {
     "KOSPI": {"source": "indicator", "symbol": "KOSPI", "name": "코스피", "market": "kr"},
@@ -36,10 +36,8 @@ ZONE = {"kr": "Asia/Seoul", "us": "America/New_York"}
 DEFAULT = {"kr": "KOSPI", "us": "NASDAQ"}
 THRESHOLD = 0.5            # ±0.5%
 TTL = 60.0
-LOOKUP_TIMEOUT = 5.0
 
 _cache: dict[str, tuple[float, dict]] = {}
-_listings: dict[str, str] = {}      # 종목 → 상장 시장. 상장 시장은 거의 안 바뀌어 서버가 떠 있는 동안 들고 있는다
 
 
 def weather_of(change: float | None) -> str | None:
@@ -66,17 +64,6 @@ def _from_listing(listing: str) -> str | None:
     return None
 
 
-async def _learn_listings(symbols: list[str]) -> None:
-    """모르는 종목의 상장 시장을 토스 종목 기본 정보로 한 번에 받는다. 실패하면 이번엔 짐작으로 가고 다음 요청에 다시."""
-    unknown = [x for x in dict.fromkeys(symbols) if x not in _listings]
-    if not unknown:
-        return
-    try:
-        _listings.update(await asyncio.wait_for(toss.stock_markets(unknown), LOOKUP_TIMEOUT))
-    except Exception:                                           # noqa: BLE001
-        pass
-
-
 def _market_of(provider: str) -> str | None:
     try:
         return get_provider(provider).info.market or ""
@@ -85,13 +72,13 @@ def _market_of(provider: str) -> str | None:
 
 
 def index_of(provider: str, symbol: str) -> tuple[str | None, bool]:
-    """(지수 키, 짐작인가). 토스에 그 시장 지수가 없으면 (None, False). `_learn_listings` 뒤에 부른다."""
+    """(지수 키, 짐작인가). 토스에 그 시장 지수가 없으면 (None, False). `stockinfo.learn` 뒤에 부른다."""
     market = _market_of(provider)
     if market is None:
         return None, True
     if market not in DEFAULT:
         return None, False                                      # 일본·코인 — 토스에 없다
-    key = _by_suffix(symbol) or _from_listing(_listings.get(symbol, ""))
+    key = _by_suffix(symbol) or _from_listing(stockinfo.listing(symbol))
     return (key, False) if key else (DEFAULT[market], True)
 
 
@@ -130,7 +117,7 @@ async def _index_quote(key: str) -> dict:
 
 async def outside(pairs: list[tuple[str, str]], markets: list[str]) -> dict:
     """종목마다 어느 지수인지 + 그 지수들(과 지역 기본 지수)의 오늘 날씨."""
-    await _learn_listings([s for p, s in pairs if _market_of(p) in DEFAULT and not _by_suffix(s)])
+    await stockinfo.learn(pairs)
     found = [index_of(p, s) for p, s in pairs]
     items = {f"{p}:{s}": {"index": k, "guessed": g} for (p, s), (k, g) in zip(pairs, found)}
     keys = {v["index"] for v in items.values() if v["index"]} | {DEFAULT[m] for m in markets if m in DEFAULT}

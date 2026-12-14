@@ -16,6 +16,7 @@ from ..events.detectors import detect as detect_daily
 from ..factory import game
 from ..factory import idle
 from ..factory import pulse as pulse_mod
+from ..factory import stockinfo
 from ..factory import timemachine as tm
 from ..positions import quotes
 from ..positions.store import currency_of
@@ -63,7 +64,8 @@ async def _session_state(provider: str) -> dict:
 def _named(provider: str, symbol: str) -> dict:
     return {"provider": provider, "symbol": symbol, "currency": currency_of(provider),
             "market": _market(provider),
-            "name": names.of(symbol), "ticker": names.ticker(symbol)}
+            # 이름 표가 먼저(추천·알림과 같은 이름), 없으면 토스가 쓰는 이름(`factory/stockinfo.py`), 그것도 없으면 None.
+            "name": names.of(symbol) or stockinfo.name(symbol), "ticker": names.ticker(symbol)}
 
 
 @router.get("/quotes")
@@ -72,7 +74,8 @@ async def factory_quotes(items: str = Query("", description="provider:symbol,…
     빠지면 라인이 조용히 사라져 '그 종목을 판 것'으로 읽힌다."""
     pairs = [tuple(part.split(":", 1)) for part in items.split(",") if ":" in part]
     pairs = list(dict.fromkeys(pairs))[:MAX_ITEMS]
-    got = await asyncio.gather(*[_quote(p, s) for p, s in pairs], return_exceptions=True)
+    got, _ = await asyncio.gather(asyncio.gather(*[_quote(p, s) for p, s in pairs], return_exceptions=True),
+                                  stockinfo.learn(pairs))     # 이름표에 없는 종목의 토스 이름 — 시세와 같이 받는다
     states = {p: await _session_state(p) for p in dict.fromkeys(p for p, _ in pairs)}   # 시장마다 한 번
     out = []
     for (provider, symbol), value in zip(pairs, got):

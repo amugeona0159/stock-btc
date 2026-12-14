@@ -212,15 +212,15 @@ async def market_calendar(market: str, date: str) -> dict:
     return await client.get(f"/api/v1/market-calendar/{market}", {"date": date})
 
 
-async def stock_markets(symbols: list[str]) -> dict[str, str]:
-    """종목 → 상장 시장(KOSPI·KOSDAQ·NASDAQ·NYSE·AMEX…). 종목 기본 정보 API 한 번(200건까지).
-    전체 목록(`catalog`)을 기다리지 않아도 돼서 첫 요청부터 맞는다."""
-    out: dict[str, str] = {}
+async def stock_info(symbols: list[str]) -> dict[str, dict]:
+    """종목 → {market, name}. 종목 기본 정보 API(`/api/v1/stocks`) 200건씩.
+    market 은 상장 시장(KOSPI·KOSDAQ·NASDAQ·NYSE·AMEX…), name 은 토스가 쓰는 한글 이름 그대로."""
+    out: dict[str, dict] = {}
     for i in range(0, len(symbols), 200):
         body = await client.get("/api/v1/stocks", {"symbols": ",".join(symbols[i:i + 200])})
         for row in body.get("result") or []:
-            if row.get("symbol") and row.get("market"):
-                out[str(row["symbol"])] = str(row["market"])
+            if row.get("symbol"):
+                out[str(row["symbol"])] = {"market": str(row.get("market") or ""), "name": row.get("name") or None}
     return out
 
 

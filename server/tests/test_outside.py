@@ -5,7 +5,7 @@ import asyncio
 
 import pandas as pd
 
-from marketlens.factory import outside
+from marketlens.factory import outside, stockinfo
 from marketlens.providers import toss
 
 
@@ -33,13 +33,14 @@ def run(monkeypatch, providers, pairs, markets=(), indicators=None, listings=Non
         asked.append(symbol)
         return [(f"2026-12-{10 + i:02d}", c) for i, c in enumerate((indicators or {})[symbol])]
 
-    async def fake_markets(symbols):
+    async def fake_info(symbols):
         looked.append(list(symbols))
-        return {s: m for s, m in (listings or {}).items() if s in symbols}
+        return {s: {"market": m, "name": None} for s, m in (listings or {}).items() if s in symbols}
     monkeypatch.setattr(toss, "indicator_daily", fake_indicator)
-    monkeypatch.setattr(toss, "stock_markets", fake_markets)
+    monkeypatch.setattr(toss, "stock_info", fake_info)
+    monkeypatch.setattr(type(toss.client), "configured", property(lambda self: True))
     outside._cache.clear()
-    outside._listings.clear()
+    stockinfo._info.clear()
     run.looked = looked
     return asyncio.run(outside.outside(pairs, list(markets))), asked
 
@@ -101,7 +102,22 @@ def test_listing_is_asked_once_and_failure_falls_back_to_a_stated_guess(monkeypa
 
     async def down(symbols):
         raise RuntimeError("토스 막힘")
-    monkeypatch.setattr(toss, "stock_markets", down)
-    outside._listings.clear()
+    monkeypatch.setattr(toss, "stock_info", down)
+    stockinfo._info.clear()
     r = asyncio.run(outside.outside([("toss_kr", "247540")], []))
     assert r["items"]["toss_kr:247540"] == {"index": "KOSPI", "guessed": True}
+
+
+def test_factory_names_fall_back_to_toss_name_but_table_wins(monkeypatch):
+    """공장 이름표: 표에 있으면 표, 없으면 토스 이름, 그것도 없으면 None(지어내지 않는다)."""
+    from marketlens.api import factory as api
+
+    async def fake_info(symbols):
+        return {"247540": {"market": "KOSDAQ", "name": "에코프로비엠"}, "005930": {"market": "KOSPI", "name": "토스식 이름"}}
+    monkeypatch.setattr(toss, "stock_info", fake_info)
+    monkeypatch.setattr(type(toss.client), "configured", property(lambda self: True))
+    stockinfo._info.clear()
+    asyncio.run(stockinfo.learn([("toss_kr", "247540"), ("toss_kr", "005930"), ("upbit", "KRW-BTC")]))
+    assert api._named("toss_kr", "247540")["name"] == "에코프로비엠"
+    assert api._named("toss_kr", "005930")["name"] == "삼성전자", "표가 먼저 — 추천·알림과 같은 이름"
+    assert api._named("toss_kr", "999999")["name"] is None

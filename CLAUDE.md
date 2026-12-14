@@ -868,6 +868,9 @@
 - **실행 중에 조회하지 않는다.** Actions 는 토스에 못 닿고(미국주식 추천에 이름이
   안 붙는다), 추천을 읽는 API 는 읽기 전용이며, 조회가 실패한 날 이름이 통째로
   사라진다. 유니버스는 스무 종목 남짓이라 표가 훨씬 싸다.
+  **예외 — 투자 공장 화면**(2026-12-14, 사용자: "규칙은 목적에 맞게 바뀔 수 있다"): 공장은 이 PC 에서 토스로 도는
+  화면이고 아무 종목이나 구경하므로 표만으로는 "247540" 처럼 번호가 뜬다. 그래서 표에 없으면 **토스 종목 기본 정보의
+  이름을 그대로** 쓴다(`factory/stockinfo.py`). 표에 있으면 표가 먼저 — 추천·알림과 같은 종목이 다른 이름이 되지 않게.
 - **유니버스를 늘리면 표도 같이 늘린다.** `test_names.py` 가 "추천에 오를 수 있는
   종목은 전부 이름이 있다"를 잡는다 — 없으면 목록에 티커만 덩그러니 뜨는데,
   그건 화면을 열어 봐야 알게 되는 종류다.
@@ -955,7 +958,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 643개
+.venv/Scripts/python -m pytest server/tests -q      # 644개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지
