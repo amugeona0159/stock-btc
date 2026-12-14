@@ -98,7 +98,7 @@ export interface SceneState {
   currencies: string[];
   /** 라인 뒤에 빈 부지 하나를 그릴까(게임 판 — 사기로 가는 문). 실제 보유는 여기서 안 사므로 없다. */
   spare: boolean;
-  /** 창밖 날씨 — 지도와 **같은 값**(`map.weatherOf`, 평가액 가중 변동 ±0.5%). 없으면 맑은 유리만. */
+  /** 창밖 날씨 — **시장 전체**(상장 시장 지수, `map.outsideOf`·서버 `factory/outside.py`, ±0.5%). 없으면 맑은 유리만. */
   weather?: Weather;
 }
 

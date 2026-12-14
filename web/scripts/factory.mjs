@@ -3,8 +3,9 @@
  *  재는 것 세 가지, 폰 네 폭 + 가로 + 데스크톱에서 화면(지도·공장·타임머신·실제 보유)마다:
  *   1. 페이지가 가로로 밀리는가(장면은 상자 안에서 밀리는 게 정상이고, 페이지가 밀리면 안 된다)
  *   2. 화면 오류(pageerror)가 났는가
- *   3. 지도 명판의 **날씨 말과 % 가 같은 말을 하는가** — 맑음이면 +0.5% 넘게, 비면 −0.5% 넘게.
- *      한때 둘이 다른 평균(단순 · 가중)을 써서 "맑음 · 오늘 −1.2%" 가 나올 수 있었다.
+ *   3. 지도 명판의 **날씨 말이 그 지수 변동과 같은 말을 하는가** — 맑음이면 +0.5% 넘게, 비면 −0.5% 넘게.
+ *      15단계부터 날씨는 시장 지수(코스피 등)다. 명판의 '오늘 %' 는 내 종목이라 날씨와 달라도 맞다 —
+ *      그래서 날씨는 명판 % 가 아니라 `data-index-change`(지수 변동)와 맞춰 본다.
  *
  *  상태를 바꾸지 않는다(사고팔지 않는다). 지갑이 비어 있으면 3 은 잴 것이 없다 —
  *  그건 실패가 아니라 "잴 게 없다" 로 적는다.
@@ -54,15 +55,19 @@ for (const s of SIZES) {
       await page.waitForFunction(() => [...document.querySelectorAll(".lab.region")]
         .filter((e) => /\d+라인/.test(e.textContent))
         .every((e) => /(?:오늘|그날) [+-]?\d+\.\d+%/.test(e.textContent)), null, { timeout: 20000 }).catch(() => {});
+      // 창밖(지수) 날씨가 붙을 때까지 — 열린 지역이면 산 게 없어도 날씨가 있다.
+      if (v.mode !== "time") await page.waitForFunction(() => [...document.querySelectorAll(".lab.region .head .dim")]
+        .some((e) => e.hasAttribute("data-index-change")), null, { timeout: 20000 }).catch(() => {});
     }
     await page.waitForTimeout(800);
 
     const r = await page.evaluate(() => {
       const d = document.documentElement;
       const regions = [...document.querySelectorAll(".lab.region")].map((el) => {
-        const word = el.querySelector(".head .dim")?.textContent ?? "";
-        const m = el.textContent.match(/(?:오늘|그날) ([+-]?\d+\.\d+)%/);
-        return { name: el.querySelector(".name")?.textContent, word, pct: m ? Number(m[1]) : null };
+        const dim = el.querySelector(".head .dim");
+        const word = (dim?.textContent ?? "").trim().split(" ").pop();
+        const idx = dim?.getAttribute("data-index-change");
+        return { name: el.querySelector(".name")?.textContent, word, pct: idx ? Number(idx) : null };
       });
       return { over: d.scrollWidth - d.clientWidth, regions };
     });

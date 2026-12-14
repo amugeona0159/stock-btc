@@ -807,6 +807,16 @@ export interface JournalPage {
   inMinutes: number; outMinutes: number; evenMinutes: number; alarms: number; change: number | null;
   buckets: Array<{ at: number; workers: number }>;
 }
+/** 창밖 날씨 — 상장 시장 지수의 오늘 변동(`factory/outside.py`). */
+export interface OutsideIndex {
+  key: string; name: string; symbol: string; change: number | null;
+  weather: "sun" | "cloud" | "rain" | null; error?: string;
+}
+export interface FactoryOutside {
+  items: Record<string, { index: string | null; guessed: boolean }>;
+  indexes: Record<string, OutsideIndex>;
+  defaults: Record<string, string>;
+}
 /** 남겨 둔 일지를 한 주(월요일 시작)로 더한 것. 일지가 없는 날은 비워 둔다. */
 export interface JournalWeek {
   week: string; days: number; minutes: number; avgWorkers: number;

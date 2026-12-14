@@ -82,6 +82,17 @@ async def factory_quotes(items: str = Query("", description="provider:symbol,…
     return {"quotes": out}
 
 
+@router.get("/outside")
+async def factory_outside(items: str = Query("", description="provider:symbol,…"),
+                          markets: str = Query("", description="kr,us,… — 산 게 없어도 지역 날씨를 그릴 시장")) -> dict:
+    """창밖 날씨 — 종목마다 상장 시장 지수(코스피·코스닥·나스닥·S&P 500·닛케이·비트코인)의 오늘 변동."""
+    from ..factory import outside
+
+    pairs = [tuple(part.split(":", 1)) for part in items.split(",") if ":" in part]
+    pairs = list(dict.fromkeys(pairs))[:MAX_ITEMS]
+    return await outside.outside(pairs, [m for m in markets.split(",") if m])
+
+
 # 등급용 시세는 15초 묵혀 쓴다. 화면이 20초마다 지갑을 다시 받는데, 매번 종목 수만큼
 # 분봉을 받으면 지갑 한 번에 3초가 걸려 첫 화면이 비어 있었다. **체결에는 안 쓴다** —
 # `trade` 는 늘 그 순간 시세를 새로 받는다.

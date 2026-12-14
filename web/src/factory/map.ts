@@ -371,13 +371,12 @@ export function drawMap(ctx: CanvasRenderingContext2D, regions: MapRegion[], t: 
   }
   for (const r of regions) {
     const spot = SP[r.id];
-    if (spot && r.open && r.count > 0) sky(ctx, spot.bx + (r.id === "newyork" ? 96 : 40), spot.by - 26, r.weather, t);
+    if (spot && r.open) sky(ctx, spot.bx + (r.id === "newyork" ? 96 : 40), spot.by - 26, r.weather, t);
   }
 }
 
-/** 그날 지역 보유분의 평가액 가중 평균 변동 → 날씨. 문턱은 ±0.5%. */
-/** 지역 보유분의 그날 변동 — 평가액 가중 평균(%). 날씨와 명판 숫자가 **같은 값**을 쓴다.
- *  둘이 따로 재면 큰 종목이 오르고 작은 종목 여럿이 내린 날 "맑음 · 오늘 −1.2%" 가 된다. */
+/** 지역 보유분의 그날 변동 — 평가액 가중 평균(%). 명판의 '오늘 %' 는 **내 종목**이다.
+ *  날씨는 15단계부터 시장 지수(`outsideOf`)라 "코스피 맑음 · 오늘 −1.2%" 는 이제 맞는 말이다(시장은 올랐고 내 것은 내렸다). */
 export function moveOf(changes: Array<{ change: number | null; value: number | null }>): number | null {
   let sum = 0, weight = 0;
   for (const c of changes) {
@@ -388,8 +387,22 @@ export function moveOf(changes: Array<{ change: number | null; value: number | n
   return weight ? sum / weight : null;
 }
 
-export function weatherOf(changes: Array<{ change: number | null; value: number | null }>): Weather {
-  const avg = moveOf(changes);
-  if (avg === null) return null;
-  return avg > 0.5 ? "sun" : avg < -0.5 ? "rain" : "cloud";
+
+/** 창밖은 시장 전체다(15단계) — 이 라인들이 속한 지수 중 **평가액이 제일 큰 쪽**의 날씨.
+ *  코스피 종목이 대부분이면 코스피, 코스닥이 더 크면 코스닥. 산 게 없으면 그 시장의 기본 지수.
+ *  지수는 서버(`factory/outside.py`)가 고른다 — 상장 시장 표를 화면에 다시 적지 않는다. */
+export function outsideOf(
+  out: import("../types").FactoryOutside | null,
+  lines: Array<{ provider: string; symbol: string; value: number | null }>,
+  market: string | null,
+): import("../types").OutsideIndex | null {
+  if (!out) return null;
+  const weight: Record<string, number> = {};
+  for (const l of lines) {
+    const k = out.items[`${l.provider}:${l.symbol}`]?.index;
+    if (k) weight[k] = (weight[k] ?? 0) + (l.value && l.value > 0 ? l.value : 0) + 1e-9;
+  }
+  const best = Object.entries(weight).sort((a, b) => b[1] - a[1])[0]?.[0] ?? (market ? out.defaults[market] : undefined);
+  return best ? out.indexes[best] ?? null : null;
 }
+

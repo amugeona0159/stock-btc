@@ -3,11 +3,11 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 
 import { api, factory, positions as ledger } from "../api";
 import { formatPrice, pricePrecision } from "../price";
-import type { BuildItem, FactoryPulse, SettleLine, SettleReport, FactoryQuote, GameWallet, Position, RiskSize, TimeFill, TimeState, TimeTrip, TimeWallet } from "../types";
+import type { BuildItem, FactoryOutside, OutsideIndex, FactoryPulse, SettleLine, SettleReport, FactoryQuote, GameWallet, Position, RiskSize, TimeFill, TimeState, TimeTrip, TimeWallet } from "../types";
 import { sizeWords } from "../say";
 import "galmuri/dist/galmuri.css";
 
-import { MAP_SIZE, drawMap, moveOf, spotsOf, weatherOf, type MapRegion } from "./map";
+import { MAP_SIZE, drawMap, moveOf, outsideOf, spotsOf, type MapRegion } from "./map";
 import { LANDSCAPE, MAX_LINES, landscapeLayout, PLATE, capacity, cell, crates, drawScene, portraitLayout, sceneTime, seedOf, slots, type Layout, type SceneState } from "./scene";
 import "./factory.css";
 
@@ -18,6 +18,12 @@ type Tab = "buy" | "lines" | "grow" | "log" | "clock";
 /** 탭바 글리프. 갈무리에 있는 글자만 쓴다(그림 글꼴을 더 들이지 않는다). */
 const TAB_ICON: Record<Tab, string> = { buy: "＋", lines: "≡", grow: "▲", log: "□", clock: "◷" };
 export const WEATHER_WORDS = { sun: "맑음", cloud: "흐림", rain: "비" } as const;
+/** "코스닥 비(−3.53%)" — 날씨 말 뒤에 지수 변동을 붙인다. 내 종목 % 와 헷갈리지 않게 지수 이름이 앞에 온다. */
+export function outsideWords(o: OutsideIndex): string {
+  const c = o.change === null ? "" : `(${o.change >= 0 ? "+" : ""}${o.change.toFixed(2)}%)`;
+  return o.weather ? `${o.name} ${WEATHER_WORDS[o.weather]}${c}` : `${o.name} 시세 없음`;
+}
+const OUTSIDE_MS = 60_000;
 type Currency = "KRW" | "USD" | "JPY";
 const CURRENCIES: Currency[] = ["KRW", "USD", "JPY"];
 const CUR_WORD: Record<Currency, string> = { KRW: "원화", USD: "달러", JPY: "엔화" };
@@ -276,6 +282,20 @@ export default function FactoryApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveKeys, visible]);
 
+  // 창밖 날씨 — 시장 지수(코스피·코스닥·나스닥·S&P 500·닛케이·비트코인). 타임머신은 과거라 안 받는다.
+  const [outside, setOutside] = useState<FactoryOutside | null>(null);
+  const openMarkets = (wallet?.regions ?? []).map((r) => r.market).filter((m): m is string => !!m).join(",");
+  useEffect(() => {
+    if (mode === "time" || !visible) return;
+    let alive = true;
+    const pull = () => factory.outside(items, openMarkets.split(",").filter(Boolean))
+      .then((r) => { if (alive) setOutside(r); }).catch(() => undefined);
+    pull();
+    const id = window.setInterval(pull, OUTSIDE_MS);
+    return () => { alive = false; window.clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveKeys, openMarkets, visible, mode]);
+
   const lines: Line[] = useMemo(() => items.map((i) => {
     const q = quotes[qk(i)] ?? null;
     const price = q?.price ?? null;
@@ -320,10 +340,11 @@ export default function FactoryApp() {
     ? (portrait ? { ...LANDSCAPE, ...MAP_SIZE.portrait, portrait: true } : LANDSCAPE)
     : portrait ? portraitLayout(shown.length, play !== null) : landscapeLayout(shown.length + (play ? 1 : 0));
 
+  const sky = (ls: Line[], market: string | null) => (mode === "time" ? null : outsideOf(outside, ls, market));
   const mapRegions: MapRegion[] = regions.map((r) => {
     const mine = lines.filter((l) => r.market && l.market === r.market);
     return { id: r.id, open: r.market !== null, count: mine.length, level: mode === "time" ? 0 : r.level ?? 0,
-             weather: weatherOf(mine.map((l) => ({ change: l.changePct, value: l.value }))) };
+             weather: r.market ? sky(mine, r.market)?.weather ?? null : null };
   });
   const mapRef = useRef(mapRegions);
   mapRef.current = mapRegions;
@@ -367,6 +388,7 @@ export default function FactoryApp() {
   const slotsAt = slots(shownCur.length, L);
   const tight = shownCur.length > 2;
 
+  const outdoor = sky(local, here?.market ?? null);
   const scene: SceneState = {
     layout: L,
     lines: shown.map((l) => ({
@@ -384,8 +406,8 @@ export default function FactoryApp() {
       b.cash === null || b.total <= 0 ? null : b.cash / b.total])),
     currencies: shownCur,
     spare: play !== null,
-    // 창밖 날씨는 지도 명판과 같은 자(평가액 가중) — 지역 공장이면 그 지역 라인만.
-    weather: weatherOf(local.map((l) => ({ change: l.changePct, value: l.value }))),
+    // 창밖은 시장 전체 — 지역 공장이면 그 지역 지수, '전체' 면 평가액이 제일 큰 지수.
+    weather: outdoor?.weather ?? null,
   };
   const sceneRef = useRef(scene);
   const layoutRef = useRef(L);
@@ -510,7 +532,7 @@ export default function FactoryApp() {
     ? `세계 지도 — ${mapRegions.filter((r) => r.open).map((r) => `${regions.find((x) => x.id === r.id)?.name ?? r.id} ${r.count}종목`).join(", ")}`
     : `공장 그림 — 라인 ${shown.length}개${shown.length ? ": " + shown.map((l) => `${l.label} ${qtyWords(l)} ${today} ${pct(l.changePct)}${l.live && !l.live.open ? " 휴무" : ""}`).join(", ") : ""}. `
       + shownBoards.map((b) => `${CUR_WORD[b.cur]} 공장 가치 ${money(b.total, b.cur, true)}`).join(", ")
-      + (scene.weather ? `. 창밖은 ${WEATHER_WORDS[scene.weather]}` : "");
+      + (outdoor?.weather ? `. 창밖은 ${outsideWords(outdoor)}` : "");
 
   return (
     <div className="factory">
@@ -592,6 +614,7 @@ export default function FactoryApp() {
             const m = mapRegions.find((x) => x.id === r.id)!;
             const mine = lines.filter((l) => r.market && l.market === r.market);
             const avg = moveOf(mine.map((l) => ({ change: l.changePct, value: l.value })));
+            const idx = r.market ? sky(mine, r.market) : null;
             return (
               <button key={r.id} className="lab line region" disabled={!r.market}
                       style={at(L, spot.label[0], spot.label[1], 112, 24)}
@@ -599,7 +622,8 @@ export default function FactoryApp() {
                       title={r.market ? `${r.name} 공장으로` : "아직 데이터가 없는 지역"}>
                 <span className="head">
                   <span className="name">{r.name}</span>
-                  <span className="dim">{r.market ? (m.weather ? WEATHER_WORDS[m.weather] : "빈 땅") : "준비 중"}</span>
+                  <span className="dim" data-index-change={idx?.change ?? undefined}>
+                    {r.market ? (idx?.weather ? `${idx.name} ${WEATHER_WORDS[idx.weather]}` : m.count ? "" : "빈 땅") : "준비 중"}</span>
                 </span>
                 <span>
                   {r.market ? (m.count ? `${r.building} ${m.count}라인 ` : "아직 산 게 없다") : "데이터가 생기면 열린다"}

@@ -6,10 +6,10 @@
 import { useEffect, useRef, useState } from "react";
 
 import { factory, positions as ledger } from "../api";
-import type { FactoryPulse, FactoryQuote, FactoryReplay } from "../types";
-import { WEATHER_WORDS, closedWords, crateWords, liveWords, qtyWords, queueReplay, takeReplay, useVisible } from "./FactoryApp";
+import type { FactoryOutside, FactoryPulse, FactoryQuote, FactoryReplay } from "../types";
+import { closedWords, outsideWords, crateWords, liveWords, qtyWords, queueReplay, takeReplay, useVisible } from "./FactoryApp";
 import { Journal } from "./Journal";
-import { weatherOf } from "./map";
+import { outsideOf } from "./map";
 import { Visits } from "./Visits";
 import { PLATE, SOLO, cell, drawScene, sceneTime, seedOf, type SceneState } from "./scene";
 
@@ -70,6 +70,18 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
     const pull = () => factory.pulse([item]).then((r) => alive && setPulse(r.pulse[0] ?? null)).catch(() => undefined);
     pull();
     const id = window.setInterval(pull, PULSE_MS);
+    return () => { alive = false; window.clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [provider, symbol, visible]);
+  // 창밖 = 그 종목이 상장된 시장 지수(코스피·코스닥·나스닥…). 지수는 천천히 변하니 1분마다.
+  const [outside, setOutside] = useState<FactoryOutside | null>(null);
+  useEffect(() => {
+    setOutside(null);
+    if (!visible) return;
+    let alive = true;
+    const pull = () => factory.outside([item], []).then((r) => alive && setOutside(r)).catch(() => undefined);
+    pull();
+    const id = window.setInterval(pull, 60_000);
     return () => { alive = false; window.clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [provider, symbol, visible]);
@@ -227,6 +239,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
   const changePct = quote?.price != null && quote.prevClose ? (quote.price / quote.prevClose - 1) * 100 : null;
   const market = quote?.market ?? null;
   const label = quote?.name ?? quote?.ticker ?? symbol;
+  const outdoor = outsideOf(outside, [{ provider, symbol, value: 1 }], market);
   const scene: SceneState = {
     layout: SOLO,
     lines: [{
@@ -237,8 +250,8 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
                                     change15: pulse.change15 } : undefined,
     }],
     grade: 1, decor: perks, cashRatio: {}, currencies: [], spare: false,
-    // 한 종목이라 무게는 1 — 지도와 같은 문턱(±0.5%).
-    weather: weatherOf([{ change: changePct, value: 1 }]),
+    // 창밖은 이 종목이 아니라 시장 전체(15단계).
+    weather: outdoor?.weather ?? null,
   };
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
@@ -315,7 +328,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
       )}
       <div className="stage" hidden={folded} data-burst={shaking ? "true" : "false"} data-scale={Math.min(scale, 4)} style={{ width: SOLO.W * scale, height: SOLO.H * scale }}>
         <canvas ref={canvas} width={SOLO.W} height={SOLO.H} role="img"
-                aria-label={`${label} 공장 — ${qty}. ${words.join(" ")}${scene.weather ? ` 창밖은 ${WEATHER_WORDS[scene.weather]}.` : ""}`} />
+                aria-label={`${label} 공장 — ${qty}. ${words.join(" ")}${outdoor?.weather ? ` 창밖은 ${outsideWords(outdoor)}.` : ""}`} />
         <div className="lab line" data-zoom={2} style={pos(PLATE.dx + 3, PLATE.dy, PLATE.w - 7, PLATE.h - 1)}>
           <span className="head">
             <span className="name">{label}</span>
@@ -354,6 +367,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
             <p>작업자 {frame.workers}명 · {frame.flow === "in" ? "입고(사려는 쪽이 급했다)" : frame.flow === "out" ? "출고(팔려는 쪽이 급했다)" : "사고파는 힘이 비슷했다"}
               {frame.change15 !== null && ` · 그 15분 ${frame.change15 >= 0 ? "+" : ""}${frame.change15.toFixed(2)}%`}{frame.alarm && " · 경광등"} (추정)</p>
           ) : words.map((t) => <p key={t}>{t}</p>)}
+          {outdoor?.weather && !frame && <p className="dim outside-words">창밖은 시장 전체 — {outsideWords(outdoor)}.</p>}
           {!replay && <button className="replay-start" onClick={() => void startReplay()}>▶ {replayWord}</button>}
           {replayNote && <p className="dim">{replayNote}</p>}
           {held && <p className="dim">{qty} ({held.from}) — {crateWords({ shares: held.shares, market })}</p>}

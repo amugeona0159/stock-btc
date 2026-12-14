@@ -819,6 +819,7 @@
   공장 일지(`factory/journal.py`)는 다시 보기 프레임을 모으기만 한다 — 규칙을 따로 만들지 말 것. 정산 결과 같은 "한 번뿐인" 응답은 컴포넌트가 내려가도 잃지 않게 한다(`announceAway`). 고치면 `npm run viewcheck`.
 - **탭이 안 보이면 묻지 않는다**(`useVisible`). 새 주기 요청을 만들면 거기에도 건다 — `webcheck` W7 이 숨긴 동안 요청 0 을 잰다.
   서버 오류 글을 화면에 그대로 내지 않는다(끊김 띠 `.offline` 하나).
+- **창밖 날씨는 시장 지수**(`factory/outside.py`, 상장 시장별 표 한 벌), 명판 % 는 내 종목이다. 둘을 다시 한 값으로 묶지 말 것.
 - 라인은 **가진 만큼만** 그린다(빈 라인에 작업자를 세우지 말 것). 수량은 `scene.crates` 한 곳 — 그림과 문장이 같은 단위를 말한다.
 
 ## 일하는 방식 (Karpathy 4규칙, `docs/RESEARCH-TOOLS.md`)
@@ -951,7 +952,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 634개
+.venv/Scripts/python -m pytest server/tests -q      # 637개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지

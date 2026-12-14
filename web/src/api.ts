@@ -282,6 +282,11 @@ export const factory = {
     get<{ pulse: import("./types").FactoryPulse[] }>(
       `/api/factory/pulse?items=${encodeURIComponent(
         items.map((i) => `${i.provider}:${i.symbol}`).join(","))}`),
+  /** 창밖 날씨 — 종목마다 상장 시장 지수 + 지역 기본 지수(산 게 없어도 지도에 날씨). */
+  outside: (items: Array<{ provider: string; symbol: string }>, markets: string[]) =>
+    get<import("./types").FactoryOutside>(
+      `/api/factory/outside?items=${encodeURIComponent(items.map((i) => `${i.provider}:${i.symbol}`).join(","))}`
+      + `&markets=${encodeURIComponent(markets.join(","))}`),
   wallet: () => get<import("./types").GameWallet>("/api/factory/wallet"),
   trade: (body: { provider: string; symbol: string; side: "buy" | "sell"; shares: number }) =>
     post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(
