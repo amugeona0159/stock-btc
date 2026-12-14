@@ -6,6 +6,14 @@
    "window"
   ]
  },
+ "barrier": {
+  "frameWidth": 48,
+  "frameHeight": 16,
+  "frames": [
+   "down",
+   "up"
+  ]
+ },
  "beacon": {
   "frameWidth": 8,
   "frameHeight": 8,
@@ -14,6 +22,13 @@
    "b1",
    "b2",
    "b3"
+  ]
+ },
+ "booth": {
+  "frameWidth": 32,
+  "frameHeight": 40,
+  "frames": [
+   "booth"
   ]
  },
  "box": {
@@ -37,6 +52,16 @@
    "h1",
    "h2",
    "h3"
+  ]
+ },
+ "desk_pc": {
+  "frameWidth": 32,
+  "frameHeight": 24,
+  "frames": [
+   "up",
+   "down",
+   "flat",
+   "off"
   ]
  },
  "dock": {
@@ -144,6 +169,16 @@
    "plain",
    "panel",
    "sign"
+  ]
+ },
+ "wallscreen": {
+  "frameWidth": 48,
+  "frameHeight": 20,
+  "frames": [
+   "up",
+   "down",
+   "flat",
+   "off"
   ]
  },
  "worker": {

@@ -17,7 +17,7 @@
 ## 다음 할 일 (위에서부터)
 
 0. **20단계 마무리**(계획 `~/.claude/plans/abundant-weaving-dream.md`):
-   - 그림 다듬기 — 사무동이 비어 보임, 경비실 모양, 트럭이 도로에서 들어오고 나가는 움직임(지금은 대 있거나 사라짐).
+   - (끝) 관제실·경비실·차단기·트럭 오가기·지나가는 차. 남은 그림 후보: 휴게실, 밤 조명(레인 불빛), 해외공장 간판($).
    - 사무동 게시판: 투자자별 매매(`/investor-trading`, 저녁) · 환율(`/exchange-rate`, 해외공장).
    - 차트 옆 `SoloFactory`·앱 종목 화면의 공장을 새 장면(레인 하나)으로 옮기고, 그 뒤 옛 그림 코드(`scene.ts`·`sprites.ts`·`map.ts`) 지우기(`crates` 는 남김).
      옛 검사(gamecheck·livecheck·idlecheck·viewcheck 의 장면 항목)는 그때 은퇴시키고 `FACTORY-SCORECARD.md` 에 적는다.

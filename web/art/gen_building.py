@@ -143,6 +143,73 @@ def swap(src_name, mapping):
     return "\n".join(lines) + "\n"
 
 
+CHART = {   # 화면 속 선 — 시장 지수 방향(사무동 관제 화면). 색: 오름 초록 · 내림 빨강 · 보합 청록 · 꺼짐 없음
+    "up": ("j", [5, 5, 4, 4, 3, 3, 2, 2, 1, 1]),
+    "down": ("R", [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]),
+    "flat": ("S", [3, 3, 3, 2, 3, 3, 3, 3, 2, 3]),
+}
+
+
+def screen(g, x, y, w, h, mood):
+    """모니터 한 대 — 테두리 먹색, 화면 남색, 안에 꺾은선 하나(꺼지면 짙은 회색)."""
+    g.rect(x, y, w, h, "k")
+    if mood == "off":
+        g.rect(x + 1, y + 1, w - 2, h - 2, "d")
+        return
+    g.rect(x + 1, y + 1, w - 2, h - 2, "n")
+    ch, ys = CHART[mood]
+    inner = w - 2
+    for i in range(inner):
+        yy = ys[int(i * len(ys) / inner)] * (h - 2) / 6
+        g.dot(x + 1 + i, y + 1 + int(yy), ch)
+
+
+def desk_pc(mood):
+    """관제 책상 32×24 — 나무 책상 + 모니터 둘 + 자판. 모니터 선 = 시장 지수 방향."""
+    g = Grid(32, 24)
+    g.rect(0, 9, 32, 12, "k"); g.rect(1, 10, 30, 10, "C"); g.rect(1, 18, 30, 2, "c")   # 책상 윗면·앞 그늘
+    g.rect(1, 20, 2, 4, "t"); g.rect(29, 20, 2, 4, "t")                                 # 다리
+    screen(g, 2, 0, 13, 10, mood); screen(g, 17, 0, 13, 10, mood)
+    g.rect(7, 10, 3, 1, "d"); g.rect(22, 10, 3, 1, "d")                                 # 받침
+    g.rect(8, 13, 16, 3, "g"); g.rect(9, 14, 14, 1, "l")                                # 자판
+    g.rect(26, 13, 3, 4, "w")                                                           # 커피 잔
+    return g
+
+
+def wallscreen(mood):
+    """사무동 벽 큰 화면 48×20 — 그 공장 시장 지수의 오늘 선."""
+    g = Grid(48, 20)
+    screen(g, 0, 0, 48, 18, mood)
+    g.rect(20, 18, 8, 2, "d")
+    return g
+
+
+def booth():
+    """경비실 32×40 — 위에서 본 지붕(8px) + 앞면(창·문). 사람(16px)이 들어갈 크기."""
+    g = Grid(32, 40)
+    g.rect(0, 0, 32, 10, "k"); g.rect(1, 1, 30, 8, "d"); g.rect(1, 1, 30, 2, "g")        # 지붕(처마)
+    g.rect(2, 10, 28, 30, "k"); g.rect(3, 10, 26, 29, "w"); g.rect(3, 10, 26, 2, "l")    # 앞벽
+    g.rect(5, 14, 12, 9, "k"); g.rect(6, 15, 10, 7, "S"); g.rect(6, 15, 4, 2, "W")       # 창
+    g.rect(20, 16, 7, 23, "k"); g.rect(21, 17, 5, 22, "u"); g.dot(25, 28, "y")           # 문
+    g.rect(3, 33, 15, 2, "y")                                                            # 띠
+    return g
+
+
+def barrier(up):
+    """정문 차단기 48×16 — 기둥 + 빨강·흰 막대(내리면 가로, 올리면 짧게 세운 모습)."""
+    g = Grid(48, 16)
+    g.rect(0, 4, 6, 12, "k"); g.rect(1, 5, 4, 10, "y"); g.rect(1, 5, 4, 2, "Y")
+    if up:
+        for k in range(12):
+            g.rect(2, 4 - k // 3, 2, 1, "r" if (k // 3) % 2 else "W")
+        g.rect(2, 0, 2, 4, "W")
+    else:
+        for x in range(6, 48):
+            g.rect(x, 7, 1, 3, "r" if (x // 6) % 2 else "W")
+        g.rect(6, 10, 42, 1, "k")
+    return g
+
+
 if __name__ == "__main__":
     write("floor", (16, 16), [(k, floor(k)) for k in ("plain", "r", "b", "rb", "line")], "# 창고 바닥. gen_building.py 가 만든다.")
     write("wall", (16, 32), [(k, wall(k)) for k in ("plain", "panel", "sign")], "# 남쪽 외벽. gen_building.py 가 만든다.")
@@ -153,6 +220,10 @@ if __name__ == "__main__":
     write("rack", (48, 44), [("empty", rack())], "# 팔레트 랙. gen_building.py 가 만든다.")
     write("box", (12, 10), [(k, box(k)) for k in ("s", "m", "l")], "# 상자 S·M·L. gen_building.py 가 만든다.")
     write("pallet", (16, 8), [("wood", pallet())], "# 팔레트. gen_building.py 가 만든다.")
+    write("desk_pc", (32, 24), [(m, desk_pc(m)) for m in ("up", "down", "flat", "off")], "# 관제 책상. gen_building.py 가 만든다.")
+    write("wallscreen", (48, 20), [(m, wallscreen(m)) for m in ("up", "down", "flat", "off")], "# 벽 큰 화면. gen_building.py 가 만든다.")
+    write("booth", (32, 40), [("booth", booth())], "# 경비실. gen_building.py 가 만든다.")
+    write("barrier", (48, 16), [("down", barrier(False)), ("up", barrier(True))], "# 정문 차단기. gen_building.py 가 만든다.")
     write("beacon", (8, 8), [(f"b{k}", beacon(k)) for k in range(4)], "# 경광등. gen_building.py 가 만든다.")
     # 경비원 — 남색 제복·모자(안전모 노랑→남색, 조끼 주황→파랑, 반사띠→노란 배지)
     (HERE / "guard.txt").write_text(swap("worker", {"y": "n", "Y": "u", "o": "n", "O": "u", "w": "y"})

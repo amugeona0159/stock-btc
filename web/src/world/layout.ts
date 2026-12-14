@@ -10,7 +10,7 @@
 export const T = 16;
 export const LANE_W = 6;
 export const OFFICE_W = 8;
-export const ROW = { back: 0, rack: 1, beltTop: 4, facade: 10, yard: 12, road: 18, total: 21 } as const;
+export const ROW = { back: 0, rack: 1, beltTop: 4, facade: 10, yard: 12, road: 18, total: 23 } as const;
 export const MAX_LANES = 8;
 
 export interface Box { x: number; y: number; w: number; h: number }

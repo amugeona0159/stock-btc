@@ -86,6 +86,8 @@ interface LaneObjs {
   state: LaneState | null;
   /** 내 트럭이 대 있는 도크 — 그동안 그 자리의 늘 오던 트럭은 빠져 있다. */
   mine: { buy: number; sell: number };
+  /** 벨트에 올린 상자 수 — 여섯마다 트럭이 바뀐다. */
+  loads: { in: number; out: number };
 }
 
 export class CenterScene extends Phaser.Scene {
@@ -101,6 +103,13 @@ export class CenterScene extends Phaser.Scene {
   private clouds: Array<{ x: number; y: number; r: number; v: number }> = [];
   private ready = false;
   private mine: Phaser.GameObjects.Image[] = [];
+  /** 사무동 관제 화면(벽 큰 화면 + 책상 셋) — 그 공장 시장 지수의 방향. 다 닫히면 꺼진다. */
+  private screens: Phaser.GameObjects.Image[] = [];
+  private barrier?: Phaser.GameObjects.Image;
+  private staff: Phaser.GameObjects.Sprite[] = [];
+  /** 아래 차로를 지나가는 트럭 — 장이 붐빌수록 자주. */
+  private passers: Array<{ img: Phaser.GameObjects.Sprite; v: number }> = [];
+  private passGap = 2;
 
   constructor() { super("center"); }
 
@@ -124,6 +133,10 @@ export class CenterScene extends Phaser.Scene {
     this.anims.create({ key: "belt-down", frameRate: 8, repeat: -1, frames: [0, 1, 2, 3].map((k) => ({ key: "conveyor", frame: k })) });
     this.anims.create({ key: "belt-up", frameRate: 8, repeat: -1, frames: [3, 2, 1, 0].map((k) => ({ key: "conveyor", frame: k })) });
     this.anims.create({ key: "beacon", frameRate: 8, repeat: -1, frames: [0, 1, 2, 3].map((k) => ({ key: "beacon", frame: k })) });
+    for (const k of ["in", "out", "mine"]) {
+      this.anims.create({ key: `drive-${k}`, frameRate: 6, repeat: -1,
+        frames: [0, 1].map((n) => ({ key: "truck_h", frame: frame("truck_h", `${k}${n}`) })) });
+    }
     this.anims.create({ key: "fork", frameRate: 1, repeat: -1, frames: [0, 1].map((k) => ({ key: "forklift_h", frame: k })) });
 
     // 마우스·손가락으로 끌어 옮기기(폰에서 넓은 센터를 본다).
@@ -175,7 +188,8 @@ export class CenterScene extends Phaser.Scene {
   }
   /** 검사용 — 레인마다 지금 그린 것(셔터·사람·트럭·경광등). */
   snapshot() {
-    return { guard: !!this.guard?.sprite.visible, mine: this.mine.length, weather: this.world?.weather ?? null, night: !!this.world?.night,
+    return { guard: !!this.guard?.sprite.visible, mine: this.mine.length, passers: this.passers.length,
+             screen: this.screens[0]?.frame.name, staff: this.staff.filter((p) => p.visible).length, barrier: this.barrier?.frame.name, weather: this.world?.weather ?? null, night: !!this.world?.night,
              lanes: this.lanes.map((l) => ({ open: l.inDoor.frame.name === "2" || l.inDoor.frame.name === 2 as unknown,
       workers: l.walkers.length, inTruck: l.inTruck.visible, outTruck: l.outTruck.visible, beacon: l.beacon.visible,
       boxes: l.stock.length, parcels: l.parcels.length, door: [l.inDoor.frame.name, l.outDoor.frame.name],
@@ -188,7 +202,12 @@ export class CenterScene extends Phaser.Scene {
     const n = Math.max(1, state.lanes.length);
     if (n !== this.built) this.build(n);
     this.lanes.forEach((l, i) => this.setLane(l, state.lanes[i] ?? { key: "vacant", shares: 0, open: false, workers: 0, flow: "even", alarm: false, vacant: true }));
-    this.setGuard(state.lanes.every((l) => !l.open && !l.auction));
+    const quiet = state.lanes.every((l) => !l.open && !l.auction);
+    this.setGuard(quiet);
+    const mood = quiet ? "off" : state.weather === "sun" ? "up" : state.weather === "rain" ? "down" : "flat";
+    for (const s of this.screens) s.setFrame(frame("desk_pc", mood));
+    this.barrier?.setFrame(frame("barrier", quiet ? "down" : "up"));
+    for (const p of this.staff) p.setVisible(!quiet);
   }
 
   // ── 고정된 것: 레인 수가 바뀔 때만 ──────────────────────────────────────────
@@ -226,16 +245,15 @@ export class CenterScene extends Phaser.Scene {
     g.fillStyle(0x4f4f4f).fillRect(0, 5 * T + 4, ox - 4 - 2 * T, 4);                          // 사무실 | 휴게실
     rt.draw(g); g.clear();
     const put = (c: number, r: number, x: number, y: number) => stamp(INDOOR, indoor(c, r), x * T, y * T);
-    put(0, 0, 1, 2); put(1, 0, 2, 2); put(2, 0, 3, 2);        // 긴 책상
-    put(1, 2, 1, 3); put(1, 2, 2, 3); put(1, 2, 3, 3);        // 의자
-    put(16, 0, 5, 1.5); put(17, 0, 0.5, 1.5);                 // 화분
-    put(18, 0, 4, 1.25);                                      // 게시판(지수·환율은 화면 글자)
+    // 관제실: 벽 큰 화면·책상 셋은 움직이는 것(지수 방향)이라 아래에서 따로 얹는다. 여기는 의자·화분만.
+    for (const x of [1.25, 3.5, 5.75]) put(1, 3, x, 3.9);    // 의자(등받이가 보이게)
+    put(16, 0, 6.6, 1.2); put(17, 0, 0.2, 1.2);               // 화분
     put(0, 12, 0.5, 6.5); put(5, 12, 1.5, 6.5); put(6, 12, 2.5, 6.5); put(11, 15, 3.5, 6.5); put(11, 16, 3.5, 7.5);  // 휴게실 싱크·커피·냉장고
     put(0, 0, 1, 8.5); put(1, 0, 2, 8.5); put(2, 2, 1, 9.25); put(3, 2, 2.5, 9.25);    // 휴게 탁자
     // 마당: 주차 칸 선·도로 가운데 점선·보도 턱
     g.fillStyle(0xdee2e9);
     for (let c = 0; c <= 4; c++) g.fillRect(c * T + 4, (ROW.yard + 1) * T, 1, 3 * T);
-    for (let x = 0; x < F.W; x += 24) g.fillRect(x, (ROW.road + 1.5) * T, 12, 2);
+    for (let x = 0; x < F.W; x += 24) g.fillRect(x, (ROW.road + 2.5) * T - 1, 12, 2);   // 가운데 점선 — 위 차로 = 대기, 아래 = 지나가는 차
     g.fillStyle(0xa6a9ae).fillRect(0, ROW.road * T - 3, F.W, 3);
     g.fillStyle(0x404040).fillRect(F.gate.x, ROW.road * T - 3, 3 * T, 3);       // 정문(턱이 끊긴 곳)
     rt.draw(g); g.destroy();
@@ -243,15 +261,19 @@ export class CenterScene extends Phaser.Scene {
     for (const [cx, c0] of [[0.5, 31], [2.5, 33]] as const) {
       for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 2; dy++) stamp(CITY, city(c0 + dx - (c0 === 33 ? 0 : 0), 18 + dy), (cx + dx) * T, (ROW.yard + 1 + dy) * T);
     }
-    const booth = this.add.graphics();
-    booth.fillStyle(0x33302e).fillRect(5.5 * T, (ROW.yard + 3) * T, 2 * T, 2 * T);
-    booth.fillStyle(0xdee2e9).fillRect(5.5 * T + 1, (ROW.yard + 3) * T + 1, 2 * T - 2, 9);
-    booth.fillStyle(0x37aaa5).fillRect(5.5 * T + 3, (ROW.yard + 3) * T + 14, 2 * T - 6, 8);
-    booth.fillStyle(0xa6a9ae).fillRect(5.5 * T + 1, (ROW.yard + 3) * T + 24, 2 * T - 2, 7);
-    rt.draw(booth); booth.destroy();
+    stamp("booth", 0, 6.2 * T, (ROW.yard + 2.8) * T);         // 경비실(사람이 들어가는 크기)
 
     // ── 움직이는 것 ──
     this.skyGfx = this.add.graphics().setDepth(1);
+    this.screens = [
+      this.add.image(2 * T, 1.05 * T, "wallscreen", 3).setOrigin(0, 0).setDepth(2),
+      ...[0.75, 3, 5.25].map((x) => this.add.image(x * T, 2.3 * T, "desk_pc", 3).setOrigin(0, 0).setDepth(2)),
+    ];
+    // 관제 요원 — 의자에 앉아 화면을 본다(뒷모습). 장이 다 닫히면 퇴근.
+    this.staff = [1.25, 3.5, 5.75].map((x) => this.add.sprite(x * T + 8, 4.55 * T, "worker", frame("worker", "up0")).setOrigin(0.5, 1).setDepth(3).setVisible(false));
+    this.barrier = this.add.image(F.gate.x, ROW.road * T - 15, "barrier", 0).setOrigin(0, 0).setDepth(5);
+    this.passers = [];
+    this.passGap = 2;
     for (const box of F.lanes) this.lanes.push(this.makeLane(box));
     this.weatherGfx = this.add.graphics().setDepth(30);
     // 밤은 바깥(외벽부터 마당·도로)만 어둡다 — 안은 레인마다 불이 켜졌는지(`dim`)로 따로 정한다.
@@ -280,9 +302,9 @@ export class CenterScene extends Phaser.Scene {
       beacon: this.add.sprite(box.rack.x + 44, box.rack.y - 2, "beacon", 0).setOrigin(0.5, 1).setDepth(5).setVisible(false),
       dim: this.add.rectangle(box.x, T, 6 * T, (ROW.facade - 1) * T, 0x0b1026, 0).setOrigin(0, 0).setDepth(20),
       walkers: [], forklift: fork, parcels: [], spawnIn: 0, spawnOut: 0, pending: [], seen: 0, gap: 0,
-      queueTruck: this.add.sprite(box.x + 4, (ROW.road + 0.2) * T, "truck_h", 0).setOrigin(0, 0).setDepth(8).setVisible(false),
+      queueTruck: this.add.sprite(box.x + 4, (ROW.road + 0.1) * T, "truck_h", 0).setOrigin(0, 0).setDepth(8).setVisible(false),
       tape: this.tapeOf(box),
-      state: null, mine: { buy: 0, sell: 0 },
+      state: null, mine: { buy: 0, sell: 0 }, loads: { in: 0, out: 0 },
     };
   }
 
@@ -311,8 +333,8 @@ export class CenterScene extends Phaser.Scene {
     l.inDoor.setFrame(door(inMove));
     l.outDoor.setFrame(door(outMove));
     // 댄 트럭: 입고 쪽은 사는 쪽이 급하거나 고른 때, 출고 쪽은 파는 쪽이 급하거나 고른 때. 만차면 입고 트럭이 대기.
-    l.inTruck.setVisible(!l.mine.buy && (run || auction) && (s.flow !== "out" || s.near === "upper"));
-    l.outTruck.setVisible(!l.mine.sell && (run || auction) && (s.flow !== "in" || s.near === "lower"));
+    this.park(l.inTruck, !l.mine.buy && (run || auction) && (s.flow !== "out" || s.near === "upper"), l.box.inBay.y);
+    this.park(l.outTruck, !l.mine.sell && (run || auction) && (s.flow !== "in" || s.near === "lower"), l.box.outBay.y);
     // 도로에 줄 선 트럭 — 호가 잔량이 두터운 쪽(2대 이상일 때 한 대를 세운다).
     const q = s.queue;
     const waitIn = !!q && (run || auction) && q.in >= 2 && q.in >= q.out;
@@ -365,6 +387,29 @@ export class CenterScene extends Phaser.Scene {
     l.forklift.setVisible(run && !auction && !extended && s.workers >= 3);
   }
 
+  /** 댄 트럭 — 나타나고 사라지는 대신 도로에서 후진해 들어오고, 떠날 때는 도로로 빠진다. */
+  private park(img: Phaser.GameObjects.Image, want: boolean, bayY: number) {
+    if (img.getData("want") === want) return;
+    img.setData("want", want);
+    this.tweens.killTweensOf(img);
+    const away = this.floor.H + 4;
+    if (want) {
+      if (!img.visible) img.setY(away).setVisible(true);
+      this.tweens.add({ targets: img, y: bayY, duration: 1500 * Math.max(0.2, (img.y - bayY) / (away - bayY)), ease: "Sine.easeOut" });
+    } else if (img.visible) {
+      this.tweens.add({ targets: img, y: away, duration: 1300, ease: "Sine.easeIn", onComplete: () => img.setVisible(false) });
+    }
+  }
+  /** 짐을 다 부렸으면(상자 여섯) 그 트럭은 떠나고 다음 트럭이 들어온다. */
+  private swapTruck(img: Phaser.GameObjects.Image, bayY: number) {
+    if (!img.visible || !img.getData("want") || this.tweens.isTweening(img)) return;
+    const away = this.floor.H + 4;
+    this.tweens.chain({ targets: img, tweens: [
+      { y: away, duration: 1300, ease: "Sine.easeIn" },
+      { y: bayY, duration: 1500, ease: "Sine.easeOut", delay: 400 },
+    ] });
+  }
+
   /** 유의사항 테이프 — 레인 입구 바닥에 노랑·검정 사선. */
   private tapeOf(box: LaneBox): Phaser.GameObjects.Graphics {
     const g = this.add.graphics().setDepth(2).setVisible(false);
@@ -399,7 +444,27 @@ export class CenterScene extends Phaser.Scene {
       }
     }
     if (this.guard?.sprite.visible) this.step(this.guard, dt);
+    this.traffic(dt);
     this.drawWeather(dt);
+  }
+
+  /** 아래 차로를 지나가는 트럭. 돌고 있는 레인의 작업자 수만큼 잦아지고, 다 닫히면 가끔 한 대. */
+  private traffic(dt: number) {
+    const F = this.floor;
+    for (const p of [...this.passers]) {
+      p.img.x += p.v * dt;
+      if (p.img.x > F.W + 4) { p.img.destroy(); this.passers.splice(this.passers.indexOf(p), 1); }
+    }
+    const busy = this.lanes.reduce((n, l) => n + (l.state?.open && !l.state.vacant ? Math.max(1, l.state.workers) : 0), 0);
+    this.passGap -= dt * (0.15 + busy * 0.12);
+    if (this.passGap > 0) return;
+    this.passGap = 1 + Math.random();
+    const last = this.passers[this.passers.length - 1];
+    if (last && last.img.x < 40) return;                       // 앞차와 붙지 않게
+    const kind = Math.random() < 0.5 ? "in" : "out";
+    const img = this.add.sprite(-90, (ROW.road + 2.55) * T, "truck_h", frame("truck_h", `${kind}0`)).setOrigin(0, 0).setDepth(8);
+    img.play(`drive-${kind}`);
+    this.passers.push({ img, v: 38 + Math.random() * 10 });
   }
 
   /** 사람 한 명을 다음 점으로. 닿으면 다음 점(왕복). 방향에 맞는 걷기 그림. */
@@ -434,6 +499,9 @@ export class CenterScene extends Phaser.Scene {
       if ((dir < 0 && s.near === "upper") || (dir > 0 && s.near === "lower")) return;     // 만차·막힌 쪽은 안 흐른다
       const belt = dir < 0 ? l.box.inBelt : l.box.outBelt;
       l.parcels.push({ dir, img: this.add.image(belt.x, dir < 0 ? belt.bottom : belt.top + 8, "box", size).setOrigin(0.5, 1).setDepth(3) });
+      if (++l.loads[dir < 0 ? "in" : "out"] % 6 === 0) {
+        if (dir < 0) this.swapTruck(l.inTruck, l.box.inBay.y); else this.swapTruck(l.outTruck, l.box.outBay.y);
+      }
     };
     // 실제 체결이 있으면 그것만 흘린다 — 오름 체결은 입고, 내림 체결은 출고(추정), 같은 값은 번갈아.
     if (s.ticks && s.ticks.length) {

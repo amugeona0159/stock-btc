@@ -86,6 +86,10 @@ try {
     await check("R3", "실제 체결이 벨트 위 상자로 — 오른 체결은 입고 쪽", async () => [
       s.lanes.every((l) => l.inbound >= 1), s.lanes.map((l) => `입고${l.inbound}·출고${l.outbound}`).join(" / ")]);
     await check("R4", "상자 = 가진 수량(30주 → 10주 상자 3)", async () => [s.lanes[0].boxes === 3, `${s.lanes[0].boxes}개`]);
+    await page.waitForTimeout(4000);
+    const s2 = await snap();
+    await check("R15", "사무동 관제 화면 = 지수 방향(맑음 → 오름) · 정문 차단기 올림 · 아래 차로에 지나가는 트럭", async () => [
+      s2.screen === 0 && s2.barrier === 1 && s2.passers >= 1 && s2.staff === 3, `관제 요원 ${s2.staff} · 화면 프레임 ${s2.screen} · 차단기 ${s2.barrier} · 지나가는 트럭 ${s2.passers}`]);
     await page.screenshot({ path: shot("regular") });
     await ctx.close();
   }
@@ -118,9 +122,9 @@ try {
     const lanes = HELD.map(([s]) => lane(s, { phase: "closed", active: false, ticks: [] }));
     const { page, ctx, snap } = await open({ floor: floorOf("closed", lanes), weather: "rain", hour: 22, open: false });
     const s = await snap();
-    await check("R8", "마감 — 전부 셔터, 경비원 순찰, 비", async () => [
-      s.lanes.every((l) => l.door[0] === 0 && l.workers === 0) && s.guard && s.weather === "rain",
-      `경비 ${s.guard} · 날씨 ${s.weather}`]);
+    await check("R8", "마감 — 전부 셔터, 경비원 순찰, 비, 관제 화면 꺼짐·차단기 내림", async () => [
+      s.lanes.every((l) => l.door[0] === 0 && l.workers === 0) && s.guard && s.weather === "rain" && s.screen === 3 && s.barrier === 0 && s.staff === 0,
+      `경비 ${s.guard} · 날씨 ${s.weather} · 화면 ${s.screen} · 차단기 ${s.barrier}`]);
     await page.screenshot({ path: shot("closed-rain") });
     await ctx.close();
   }

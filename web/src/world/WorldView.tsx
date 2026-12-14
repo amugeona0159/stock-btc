@@ -135,7 +135,7 @@ export default function WorldView() {
       const F = scene.floorPlan();
       const w = el.parentElement?.parentElement?.clientWidth || 360;   // 무대 바깥 폭(무대는 캔버스만큼 줄어든다)
       // 정수 배율만(docs/WORLD.md). 넓은 화면은 센터 전체가 들어가는 가장 큰 배율, 폰은 2배로 키우고 끌어서 본다.
-      const room = Math.round(window.innerHeight * 0.8);
+      const room = Math.round(window.innerHeight * 0.85);
       const zoom = w < 700 ? 2 : Math.max(1, Math.min(4, Math.floor(w / F.W), Math.floor(room / F.H)));
       const h = Math.min(F.H * zoom, room);
       game.scale.resize(Math.min(w, F.W * zoom), h);
