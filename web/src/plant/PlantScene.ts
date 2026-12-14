@@ -99,6 +99,8 @@ interface LineObjs {
   machine: Phaser.GameObjects.Image;
   stripe: number;
   belts: Phaser.GameObjects.Sprite[];
+  /** 벨트 밑 구동 모터의 불 — 벨트가 돌면 초록, 멈추면 꺼짐(뜻은 벨트와 같다, 새 뜻 없음). */
+  motor: Phaser.GameObjects.Rectangle;
   screen: Phaser.GameObjects.Graphics;
   beacon: Phaser.GameObjects.Sprite;
   tape: Phaser.GameObjects.Graphics;
@@ -269,6 +271,7 @@ export class PlantScene extends Phaser.Scene {
     const lamp = l.vi || l.alarm ? "alarm" : !(l.open || l.auction) ? "off"
       : (l.day ?? 0) > 0 ? "up" : (l.day ?? 0) < 0 ? "down" : "on";
     o.machine.setFrame(frame("p_machine", lamp));
+    o.motor.setFillStyle(stopped ? 0x262b44 : 0x57b57a);
     for (const b of o.belts) {
       if (stopped && b.anims.isPlaying) b.anims.pause();
       else if (!stopped) { if (b.anims.isPaused) b.anims.resume(); else if (!b.anims.isPlaying) b.play("p-belt"); }
@@ -442,6 +445,22 @@ export class PlantScene extends Phaser.Scene {
         this.moving.push(t);
       }
     }
+    // 세로 벨트 고정 쇠(32px 마다, 벨트를 양쪽에서 잡는 띠) · 아래 벨트 받침다리(24px 마다)
+    const rig = this.add.graphics().setDepth(2.5);
+    for (const tx of P.trunks) {
+      for (let y = P.trunkTop + 12; y < P.floorBelt - 8; y += 32) {
+        rig.fillStyle(0x3f2631, 1).fillRect(tx - 2, y, TRUNK_W + 4, 3);
+        rig.fillStyle(0x8b9bb4, 1).fillRect(tx - 1, y + 1, TRUNK_W + 2, 1);
+        rig.fillStyle(0xc0cbdc, 1).fillRect(tx - 1, y + 1, 1, 1).fillRect(tx + TRUNK_W, y + 1, 1, 1);   // 볼트
+      }
+    }
+    const legY = P.floorBelt + BELT_H, room = Math.min(4, P.H - FRAME - legY);
+    if (room >= 2) {
+      for (let x = P.beltX0 + 8; x < P.beltX1 - 4; x += 24) {
+        rig.fillStyle(0x3f2631, 1).fillRect(x, legY, 4, room).fillRect(x - 1, legY + room - 1, 6, 1);
+        rig.fillStyle(0x8b9bb4, 1).fillRect(x + 1, legY, 2, room - 1);
+      }
+    }
     for (let x = P.beltX0; x < P.beltX1; x += 16) {
       const b = this.add.sprite(x, P.floorBelt, "p_belt", 0).setOrigin(0, 0).setDepth(3);
       if (x + 16 > P.beltX1) b.setCrop(0, 0, P.beltX1 - x, BELT_H);
@@ -476,6 +495,21 @@ export class PlantScene extends Phaser.Scene {
       if (x + 16 > box.bx + BELT_W) b.setCrop(0, 0, box.bx + BELT_W - x, BELT_H);   // 선반 기둥에서 끝난다
       belts.push(b);
     }
+    // 컨베이어 받침(2026-12-15 사용자 "레일 주변에 현실 장비를 달아 깔끔하게") — 다리 둘 + 발판, 가운데 아래 구동 모터.
+    //   Kenney 철판 색 + 자두 외곽선. 뜻은 새로 만들지 않는다(모터 불 = 벨트가 도는지, 벨트와 같은 말).
+    const kit = this.add.graphics().setDepth(2);
+    const yb = box.by + BELT_H;                       // 벨트 밑면
+    for (const lx of [box.bx + 5, box.bx + BELT_W - 9]) {
+      kit.fillStyle(0x3f2631, 1).fillRect(lx, yb, 4, 4).fillRect(lx - 1, yb + 3, 6, 2);   // 다리 외곽 + 발판
+      kit.fillStyle(0x8b9bb4, 1).fillRect(lx + 1, yb, 2, 3);
+      kit.fillStyle(0xc0cbdc, 1).fillRect(lx, yb + 3, 4, 1);
+    }
+    const mx0 = box.bx + Math.floor(BELT_W / 2) - 5;  // 구동 모터 10×5 — 벨트 밑에 매달림
+    kit.fillStyle(0x3f2631, 1).fillRect(mx0, yb, 10, 5);
+    kit.fillStyle(0x5a6988, 1).fillRect(mx0 + 1, yb, 8, 4);
+    kit.fillStyle(0x8b9bb4, 1).fillRect(mx0 + 1, yb, 8, 1);
+    kit.fillStyle(0x3e4e6e, 1).fillRect(mx0 + 2, yb + 2, 1, 1).fillRect(mx0 + 4, yb + 2, 1, 1);   // 냉각 핀
+    const motor = this.add.rectangle(mx0 + 7, yb + 2, 1, 1, 0x57b57a).setOrigin(0, 0).setDepth(2);
     // 창고 선반 — 벨트가 왼쪽 기둥에 닿아 끝난다(상자가 선반으로 들어가는 모습)
     img("p_rack", "rack", box.pile.x - 2, box.pile.y - 26, 3);
     const screen = this.add.graphics().setDepth(4);
@@ -512,7 +546,7 @@ export class PlantScene extends Phaser.Scene {
       const s = img("p_worker", `${hat}_idle`, home, box.wy - 13, 2).setVisible(false);
       return { s, hat, home, blink: 1 + Math.random() * 3, dx: 0 };
     });
-    return { box, machine, stripe, belts, screen, beacon, tape, jam, slots, principal, coins, slipBuy, slipSell, sensor, flash, workers, state: null, filled: -1, pending: [], seen: 0, gap: 0, idle: 1 + Math.random() * 2 };
+    return { box, machine, stripe, belts, motor, screen, beacon, tape, jam, slots, principal, coins, slipBuy, slipSell, sensor, flash, workers, state: null, filled: -1, pending: [], seen: 0, gap: 0, idle: 1 + Math.random() * 2 };
   }
 
   update(_: number, dms: number) {
