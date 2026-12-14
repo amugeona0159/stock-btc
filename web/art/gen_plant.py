@@ -428,6 +428,47 @@ def banner():
     return g
 
 
+def cabinet():
+    """서류함 14×22 — 회색 서랍 셋(손잡이·이름표), 바닥 그림자."""
+    g = Grid(14, 22)
+    g.rect(1, 20, 12, 2, "q")
+    g.box(0, 0, 14, 20, "G", "k"); g.rect(1, 1, 12, 1, "l")
+    for k in range(3):
+        y = 2 + k * 6
+        g.box(2, y, 10, 5, "l", "d"); g.rect(5, y + 2, 4, 1, "k"); g.dot(3, y + 1, "W")
+    return g
+
+
+def cooler():
+    """정수기 12×24 — 위 파란 물통(빛 한 줄), 흰 몸통, 회색 꼭지 둘(빨강·파랑은 오름·내림 뜻이 있어 안 쓴다)."""
+    return art([
+        "...kkkkkk...",
+        "..kSSSSwSk..",
+        "..kSSSSwSk..",
+        "..kSSSSSSk..",
+        "..kuSSSSuk..",
+        "...kkkkkk...",
+        ".kkkkkkkkkk.",
+        ".kWWWWWWWlk.",
+        ".kWkkWWkkWk.",
+        ".kWdkWWkdWk.",
+        ".kWWWWWWWlk.",
+        ".kWWWWWWWlk.",
+        ".kWWWWWWWlk.",
+        ".kWWWWWWWlk.",
+        ".kWWWWWWWlk.",
+        ".kWWWWWWWlk.",
+        ".kWWWWWWWlk.",
+        ".kllllllllk.",
+        ".kkkkkkkkkk.",
+        "..qqqqqqqq..",
+        "............",
+        "............",
+        "............",
+        "............",
+    ])
+
+
 if __name__ == "__main__":
     H = "# gen_plant.py 가 만든다 — 손으로 고치지 말 것."
     write("p_tile", (16, 16), [(k, tile(k)) for k in ("a", "b")], H)
@@ -455,4 +496,6 @@ if __name__ == "__main__":
     write("p_window", (32, 22), [(k, window(k)) for k in ("frame", "glass")], H)
     write("p_clock", (16, 16), [("face", clock())], H)
     write("p_banner", (120, 36), [("sign", banner())], H)
+    write("p_cabinet", (14, 22), [("cab", cabinet())], H)
+    write("p_cooler", (12, 24), [("cool", cooler())], H)
     print("ok")

@@ -22,7 +22,7 @@
 00. **21단계 이어서**:
    - 차트 옆·앱 종목 공장(`SoloFactory` → `world/LaneStage.tsx`, 아직 물류센터 레인)을 단면 공장 라인 하나로 옮기고 `world/` 의 남은 것(CenterScene·boss·layout)을 지운다. `atlas.gen.ts` 자리도 `plant/` 로.
    - 게임 지갑을 쓰는 곳(`#app` 의 사기·팔기, 차트 옆 공장)을 어떻게 할지 — 사용자는 #factory 의 게임 지갑을 지우기로 했다. 나머지는 물어보고.
-   - (끝) 그림 다시(`gen_plant.py`, 참고 그림의 기법). 남은 다듬기 후보: 사무실 빈 바닥(책상 아래), 일할 때 작업자 들기 자세(`carry` 프레임은 있음), 차트 포스터(`p_poster`) 자리, 지난 `gen_front.py` 시트 정리.
+   - (끝) 그림 다시(`gen_plant.py`, 참고 그림의 기법). (끝) 사무실 서류함·정수기, 체결 상자가 나올 때 작업자 들기 자세. 남은 후보: 차트 포스터(`p_poster`) 자리, 폰에서 명판 글자 크기, 지난 `gen_front.py` 시트 정리.
    - **실제 주문**(토스 `POST /api/v1/orders`)은 사용자가 분명히 말할 때만, 확인 단계와 함께.
 
 0. **20단계 마무리**(계획 `~/.claude/plans/abundant-weaving-dream.md`):

@@ -328,6 +328,13 @@
    "pile"
   ]
  },
+ "p_cabinet": {
+  "frameWidth": 14,
+  "frameHeight": 22,
+  "frames": [
+   "cab"
+  ]
+ },
  "p_cart": {
   "frameWidth": 18,
   "frameHeight": 14,
@@ -362,6 +369,13 @@
   "frameHeight": 5,
   "frames": [
    "coin"
+  ]
+ },
+ "p_cooler": {
+  "frameWidth": 12,
+  "frameHeight": 24,
+  "frames": [
+   "cool"
   ]
  },
  "p_crate": {

@@ -309,6 +309,8 @@ export class PlantScene extends Phaser.Scene {
       this.staff.push({ who, screen });
     }
     img("p_plant", "pot", R - 14, P.officeFloor + 26, 4);
+    img("p_cabinet", "cab", OFFICE_X + 4, P.officeFloor + 32, 4);
+    img("p_cooler", "cool", R - 30, P.officeFloor + 30, 4);
     // 창고: 진열장 둘 + 짐
     const [gc, cc] = P.cases;
     img("p_case", "gold", gc.x, gc.y, 2);
@@ -448,7 +450,11 @@ export class PlantScene extends Phaser.Scene {
       if (!w.s.visible) continue;
       // 눈 깜빡임 + 일할 때 한두 칸 몸을 옮긴다(멈춘 라인은 가만히)
       w.blink -= dt;
-      if (w.blink <= 0) { w.blink = 2 + Math.random() * 3; w.s.setFrame(frame("p_worker", `${w.hat}_blink`)); this.time.delayedCall(140, () => w.s.setFrame(frame("p_worker", `${w.hat}_idle`))); }
+      if (w.blink <= 0 && Number(w.s.frame.name) === frame("p_worker", `${w.hat}_idle`)) {
+        w.blink = 2 + Math.random() * 3;
+        w.s.setFrame(frame("p_worker", `${w.hat}_blink`));
+        this.time.delayedCall(140, () => { if (w.s.active) w.s.setFrame(frame("p_worker", `${w.hat}_idle`)); });
+      }
       if (!stopped && Math.random() < dt * 0.4) w.dx = w.dx === 0 ? (Math.random() < 0.5 ? -2 : 2) : 0;
       w.s.x = w.home + (stopped ? 0 : w.dx);
     }
@@ -466,6 +472,12 @@ export class PlantScene extends Phaser.Scene {
       this.moved.out++;
       this.pulse(o, false);
     } else {
+      // 맨 앞 작업자가 잠깐 상자를 들어 벨트에 올린다(들기 자세)
+      const w = o.workers.find((k) => k.s.visible);
+      if (w) {
+        w.s.setFrame(frame("p_worker", `${w.hat}_carry`));
+        this.time.delayedCall(450, () => { if (w.s.active) w.s.setFrame(frame("p_worker", `${w.hat}_idle`)); });
+      }
       const x = o.box.bx + 1, y = o.box.by - 7;
       const img = this.add.image(x, y, "p_gift", frame("p_gift", `${t.side}_${GIFT_SIZE[t.size]}`)).setOrigin(0, 0).setDepth(5);
       this.parcels.push({ img, line: o.box.i, leg: "belt", x, y });
