@@ -807,6 +807,8 @@
   - **그림은 CC0 이거나 직접 그린 것만**(Kenney + `web/art/*.txt` 팔레트 격자 → `scripts/build_sprites.py`). 유료 에셋·유료 생성기는 쓰지 않는다.
   - **움직임은 근무 단계(`sessions.phase`, 토스 장 운영 달력)가 정한다.** 장 밖 근무는 최근 체결이 난 레인만 — 목록을 손으로 적지 않는다.
   - 차트 옆·앱 종목의 공장도 같은 장면의 레인 하나(`world/LaneStage.tsx`) — 그림을 두 벌 두지 않는다. 사무동 게시판(`factory/board.py`)은 숫자만, 점수·따라 사기 말 없음.
+  - **사장 = 플레이어**(`world/boss.ts`·`Talk.tsx`): 누르면 걷고 닿은 자리 사람이 말한다. 말 거는 자리는 **자료에 묶인 곳만** — 보상·점수·퀘스트를 만들지 않는다.
+    걸어야만 살 수 있게 하지 않는다(아래 도크가 늘 바로 된다). 방향키는 캔버스 초점일 때만 — Phaser 키보드를 켜면 창 전체 키를 잡아 입력창 글쓰기가 깨진다.
   - 사는/파는 쪽(체결 상자 방향·트럭)은 **추정**이다. 범례가 늘 밝힌다. 캔버스에 한글을 그리지 않고, 배율은 정수만. 고치면 `npm run worldcheck`.
 - **게임 체결은 실제 장부(`positions.json`)에 절대 섞지 않는다.** 파일이 따로다(`alerts/game.json`).
 - **게임 체결가는 서버가 시세로 정한다.** 화면이 값을 보내는 칸을 만들지 말 것.
@@ -972,7 +974,7 @@ cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V13 (V9 는 옛 공장과 함께 은퇴)
 cd web; npm run appcheck   # 앱 화면 #app A1~A8 (아이폰 12)
-cd web; npm run worldcheck # 물류센터 #factory R1~R20 (응답을 끼운다 — 근무 단계·VI·만차·유의·게시판·도크 매수·끊김·폰 넘침). 다른 엔진: BROWSER=firefox|webkit
+cd web; npm run worldcheck # 물류센터 #factory R1~R26 (응답을 끼운다 — 근무 단계·VI·만차·유의·게시판·도크 매수·끊김·폰 넘침·사장). 다른 엔진: BROWSER=firefox|webkit
 ```
 
 `npm run shot` 은 실제로 질문을 던져 답이 뜰 때까지 기다린다. `chart-predict.png` 에서

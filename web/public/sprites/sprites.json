@@ -31,6 +31,24 @@
    "booth"
   ]
  },
+ "boss": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "down0",
+   "down1",
+   "down2",
+   "up0",
+   "up1",
+   "up2",
+   "right0",
+   "right1",
+   "right2",
+   "left0",
+   "left1",
+   "left2"
+  ]
+ },
  "box": {
   "frameWidth": 12,
   "frameHeight": 10,
@@ -139,6 +157,14 @@
   "frameHeight": 8,
   "frames": [
    "wood"
+  ]
+ },
+ "pdoor": {
+  "frameWidth": 16,
+  "frameHeight": 32,
+  "frames": [
+   "shut",
+   "open"
   ]
  },
  "rack": {

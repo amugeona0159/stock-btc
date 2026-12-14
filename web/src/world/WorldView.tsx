@@ -7,11 +7,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { factory } from "../api";
 import type { FactoryOutside, FactoryPulse, FactoryQuote, GameWallet } from "../types";
-import { closedWords, outsideWords, qtyWords, useVisible } from "../factory/words";
+import { closedWords, liveWords, outsideWords, qtyWords, useVisible } from "../factory/words";
 import { CenterScene, type Phase, type Tick, type WorldState } from "./CenterScene";
 import { LANE_W, T, type Floor } from "./layout";
-import { Board, carriersOf, type BoardView } from "./Board";
-import { Dock } from "./Dock";
+import { Board, carriersOf, words as flowWords, type BoardView } from "./Board";
+import { Dock, Trade } from "./Dock";
+import { Talk, type TalkView } from "./Talk";
+import type { SpotKind } from "./boss";
 import "./world.css";
 
 type Market = "kr" | "us";
@@ -33,7 +35,7 @@ export const PHASE_WORDS: Record<Phase, string> = {
 };
 interface FloorLane {
   provider: string; symbol: string; phase?: Phase; active?: boolean; auction?: boolean; ticks?: Tick[];
-  queues?: { inQueue: number; outQueue: number } | null; limit?: { near: "upper" | "lower" | null } | null;
+  queues?: { bid?: number; ask?: number; inQueue: number; outQueue: number } | null; limit?: { near: "upper" | "lower" | null } | null;
   warnings?: Array<{ code: string; name: string | null }>; vi?: boolean; error?: string;
 }
 interface FloorView { lanes: FloorLane[]; phases: Record<string, { phase: Phase; next: { phase: Phase; at: number } | null }> }
@@ -42,6 +44,9 @@ const stampOf = (ms: number) => {
   return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 const MAX_LANES = 8;
+const CARRIER_NAME = { foreigner: "외국인", institution: "기관", individual: "개인" } as const;
+const big = (n: number) => (n >= 10_000 ? `${(n / 10_000).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}만` : n.toLocaleString("ko-KR"));
+interface TalkAt { kind: SpotKind; lane: number | null; place: "top" | "bottom" }
 
 function localHour(zone: string): number {
   return Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: zone }).format(new Date()));
@@ -126,12 +131,15 @@ export default function WorldView() {
   const sceneRef = useRef<CenterScene | null>(null);
   const [floor, setFloor] = useState<Floor | null>(null);
   const [cam, setCam] = useState({ x: 0, y: 0, zoom: 2 });
+  const [talk, setTalk] = useState<TalkAt | null>(null);
+  const held_keys = useRef<Record<string, boolean>>({});
   useEffect(() => {
     // 마운트마다 새 그릇 — 개발 모드가 이펙트를 두 번 돌릴 때 앞 게임의 캔버스가 늦게 지워져 둘이 겹치지 않게.
     const hostEl = host.current!;
     const el = document.createElement("div");
     hostEl.appendChild(el);
     const scene = new CenterScene();
+    scene.enableBoss();
     sceneRef.current = scene;
     (window as unknown as { __world?: CenterScene }).__world = scene;     // 검사(worldcheck)가 장면 상태를 읽는다
     const game = new Phaser.Game({
@@ -165,6 +173,9 @@ export default function WorldView() {
     game.events.once("ready", () => {
       scene.events.on("camera", onCam);
       scene.events.on("built", (F: Floor) => { setFloor(F); fit(); });
+      scene.events.on("talk", (e: { kind: SpotKind; lane: number | null; y: number }) =>
+        setTalk({ kind: e.kind, lane: e.lane, place: e.y > scene.floorPlan().H * 0.5 ? "top" : "bottom" }));
+      scene.events.on("hush", () => setTalk(null));
     });
     return () => { ro.disconnect(); game.destroy(true); el.remove(); sceneRef.current = null; };
   }, []);
@@ -191,9 +202,101 @@ export default function WorldView() {
     if (i >= 0) sceneRef.current?.focus(i);
   };
 
+  const nameOf = (sym: string) => quotes?.quotes.find((q) => q.symbol === sym);
+  // ── 사장이 말을 건 자리 → 대화. 일어난 일만, 명령형 없이. ──
+  const talkView = ((): TalkView | null => {
+    if (!talk) return null;
+    const i = talk.lane ?? -1;
+    const h = i >= 0 ? held[i] : undefined;
+    const q = h && nameOf(h.symbol);
+    const name = h ? q?.name ?? h.name ?? h.symbol : "";
+    const f = h ? floorView?.lanes.find((x) => x.symbol === h.symbol && !x.error) : undefined;
+    const p = h ? pulse?.pulse.find((x) => x.symbol === h.symbol) : undefined;
+    const row = h ? board?.flows.find((x) => x.symbol === h.symbol && !x.error) : undefined;
+    const ph = phase?.phase;
+    if (talk.kind === "office") {
+      const hasBoard = site === "us" ? !!board?.fx : !!board?.flows.some((r) => !r.error && (r.day || r.today));
+      const lines = [index ? `바깥 날씨는 ${outsideWords(index)}.` : "지수를 아직 못 받았다."];
+      if (ph) lines.push(`지금은 ${PHASE_WORDS[ph]}.`);
+      if (site === "us" && board?.fx) lines.push(`달러는 ${board.fx.rate.toLocaleString("ko-KR")}원${board.fx.change === "up" ? " ▲" : board.fx.change === "down" ? " ▼" : ""} — 해외공장 짐값을 원화로 셀 때의 값이다.`);
+      if (site === "kr" && board?.flows.some((r) => r.day)) lines.push("벽 게시판에 레인마다 외국인·기관·개인이 실어 오고 간 양을 붙여 뒀다.");
+      return { who: "관제 요원", face: { sheet: "worker", frame: "down0" }, lines,
+        extra: hasBoard ? <button onClick={() => document.querySelector(".world-board")?.scrollIntoView({ behavior: "smooth", block: "center" })}>게시판 보기</button> : undefined };
+    }
+    if (talk.kind === "booth") {
+      const lines: string[] = [];
+      if (ph) lines.push(`지금은 ${PHASE_WORDS[ph]}.`);
+      else lines.push("장 운영 시간을 받는 중이다.");
+      if (phase?.next) lines.push(`다음은 ${PHASE_WORDS[phase.next.phase].split(" — ")[0]} — ${stampOf(phase.next.at)}부터.`);
+      if (ph === "holiday") lines.push("휴장일이라 정문에 진입 금지 표지를 세워 뒀다.");
+      lines.push(`${SITE[site].name} 시계는 ${SITE[site].zone === "Asia/Seoul" ? "서울" : "뉴욕"} 시각을 따른다.`);
+      return { who: "경비원", face: { sheet: "guard", frame: "down0" }, lines };
+    }
+    if (!h) {
+      return { who: "반장", face: { sheet: "worker", frame: "down0" },
+        lines: ["아직 빈 레인이다 — 종목을 사면 이 자리에 라인이 생긴다.", "아래 도크의 「사기」에서 토스 종목을 찾을 수 있다."] };
+    }
+    const c = q?.price != null && q.prevClose ? (q.price / q.prevClose - 1) * 100 : null;
+    if (talk.kind === "lane") {
+      const lines: string[] = [];
+      if (f?.vi) lines.push("VI가 걸려 라인을 잠시 세웠다 — 2분 동안 단일가로 주문을 모은 뒤 다시 돈다.");
+      if (f?.auction) lines.push("단일가 시간이라 주문만 모으고 벨트는 세워 뒀다.");
+      if (f?.limit?.near === "upper") lines.push("상한가 근처라 입고 도크가 만차다 — 사려는 주문은 쌓이는데 받을 물건이 없다.");
+      if (f?.limit?.near === "lower") lines.push("하한가 근처라 출고 도크가 막혔다 — 팔려는 주문이 줄을 섰다.");
+      if (p && !p.error && p.open) lines.push(...liveWords(p).slice(0, 2));
+      else if (state.lanes[i] && !state.lanes[i].open && !f?.auction) lines.push(p ? `셔터를 내렸다 — ${closedWords(p.nextOpen, p.holiday)}.` : "셔터를 내렸다.");
+      const ticks = f?.ticks ?? [];
+      if (ticks.length) {
+        const up = ticks.filter((t) => t.side === "up").length, dn = ticks.filter((t) => t.side === "down").length;
+        lines.push(`방금 체결 ${ticks.length}건 — 오른 체결 ${up} · 내린 체결 ${dn}(벨트에 입고·출고로 올렸다, 추정).`);
+      }
+      const warn = (f?.warnings ?? []).map((w) => w.name ?? w.code);
+      if (warn.length) lines.push(`유의사항이 붙었다: ${warn.join("·")} — 입구에 노란 테이프를 둘렀다.`);
+      lines.push(`창고에는 ${qtyWords(h)}${c !== null ? ` — 오늘 ${c >= 0 ? "+" : ""}${c.toFixed(2)}%` : ""}.`);
+      return { who: `반장 · ${name} 레인`, face: { sheet: "worker", frame: "down0" }, lines: lines.slice(0, 5) };
+    }
+    if (talk.kind === "queue") {
+      const qs = f?.queues;
+      const lines = qs && qs.bid != null && qs.ask != null && qs.bid + qs.ask > 0
+        ? [`호가에 걸린 잔량 — 사려는 쪽 ${big(qs.bid)}주 · 팔려는 쪽 ${big(qs.ask)}주.`,
+           `${qs.bid >= qs.ask ? "사려는 쪽이 더 두텁다" : "팔려는 쪽이 더 두텁다"}(${Math.round((Math.max(qs.bid, qs.ask) / (qs.bid + qs.ask)) * 100)}%) — 그쪽 도크 앞에 트럭을 세워 그렸다.`,
+           "잔량은 언제든 빠질 수 있는 주문이라, 체결과는 다르다."]
+        : ["호가 잔량을 아직 못 받았다."];
+      return { who: `대기 트럭 기사 · ${name}`, face: { sheet: "worker", frame: "right0" }, lines };
+    }
+    // 입고·출고 도크 — 운송사(투자자)와 줄, 그리고 이 자리에서 바로 사고판다.
+    const inbound = talk.kind === "in";
+    const cr = carriersOf(row);
+    const who = inbound ? cr.in : cr.out;
+    const lines: string[] = [];
+    if (site === "us") lines.push("해외공장은 투자자별 매매 자료가 없어 기본 트럭이 오간다.");
+    else if (who && row?.day) lines.push(`${inbound ? "지난 거래일에 가장 많이 실어 온 쪽" : "지난 거래일에 가장 많이 실어 간 쪽"}은 ${CARRIER_NAME[who]}이다(${flowWords(row.day)}).`);
+    else lines.push("투자자별 매매 자료가 아직 없다.");
+    if (f?.limit?.near === (inbound ? "upper" : "lower")) lines.push(inbound ? "상한가 근처라 입고 도크가 만차다." : "하한가 근처라 출고 도크가 막혔다.");
+    if (f?.queues) lines.push(`도로에 ${inbound ? "사려는" : "팔려는"} 쪽 트럭 ${inbound ? f.queues.inQueue : f.queues.outQueue}대(호가 잔량으로 그림).`);
+    return { who: `${inbound ? "입고" : "출고"} 도크 · ${name}`, face: { sheet: "worker", frame: "carry_down0" }, lines,
+      extra: <Trade pair={h} wallet={wallet} onTraded={onTraded} /> };
+  })();
+  const closeTalk = () => { sceneRef.current?.hush(); setTalk(null); };
+  // 방향키·Enter — 캔버스에 초점이 있을 때만(입력창 글쓰기와 겹치지 않게).
+  const onKey = (e: React.KeyboardEvent, down: boolean) => {
+    const sc = sceneRef.current;
+    if (!sc) return;
+    const dir: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (dir[e.key]) {
+      e.preventDefault();
+      held_keys.current[e.key] = down;
+      let x = 0, y = 0;
+      for (const [k, v] of Object.entries(held_keys.current)) if (v) { x += dir[k][0]; y += dir[k][1]; }
+      sc.setKeys(x, y);
+    } else if (down && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      sc.interactNearest();
+    }
+  };
+
   const allClosed = state.lanes.length > 0 && state.lanes.every((l) => !l.open);
   const anyPulse = pulse?.pulse[0];
-  const nameOf = (sym: string) => quotes?.quotes.find((q) => q.symbol === sym);
 
   return (
     <div className="world">
@@ -216,7 +319,10 @@ export default function WorldView() {
       {/* 서버 오류 글은 그대로 내지 않는다 — 끊겼다는 사실만 띠 하나로. 다시 이어지면 사라진다. */}
       {down && <p className="offline world-offline" role="status">서버와 끊겼다 — 다시 잇는 중이다. 그림은 마지막으로 받은 그대로다.</p>}
       <div className="world-stage">
-        <div ref={host} className="world-canvas" />
+        <div ref={host} className="world-canvas" tabIndex={0}
+             aria-label="물류센터 — 누른 곳으로 사장이 걸어가고, 레인·도크·사무동·경비실·줄 선 트럭에 닿으면 말을 건다. 방향키로 걷고 Enter 로 말을 건다."
+             onKeyDown={(e) => onKey(e, true)} onKeyUp={(e) => onKey(e, false)}
+             onBlur={() => { held_keys.current = {}; sceneRef.current?.setKeys(0, 0); }} />
         {floor && (
           <div className="world-labels" style={{ transform: `translate(${-cam.x * cam.zoom}px, ${-cam.y * cam.zoom}px)` }}>
             {floor.lanes.map((l, i) => {
@@ -236,6 +342,9 @@ export default function WorldView() {
             })}
           </div>
         )}
+        {talk && talkView && (
+          <Talk view={talkView} talkKey={`${site}:${talk.kind}:${talk.lane ?? ""}`} place={talk.place} onClose={closeTalk} />
+        )}
       </div>
       <Board site={site} board={board}
              names={Object.fromEntries(held.map((h) => [h.symbol, nameOf(h.symbol)?.name ?? h.name ?? h.symbol]))} />
@@ -243,7 +352,7 @@ export default function WorldView() {
       <p className="world-legend">
         상자 = 가진 수량(상자 하나 단위는 수량에 따라 1·10·100주) · 작업자 = 최근 15분 거래량 · 입고 트럭이 많으면 사는 쪽이, 출고 트럭이 많으면 파는 쪽이 급했다(추정)
         · 벨트 위 상자 하나 = 실제 체결 하나(오른 체결은 입고, 내린 체결은 출고로 추정) · 도로에 선 트럭 = 호가 잔량이 두터운 쪽
-        · 마당 날씨 = 시장 지수(±0.5%). 화면을 끌어 옮길 수 있다.
+        · 마당 날씨 = 시장 지수(±0.5%). 누른 곳으로 사장(흰 안전모)이 걸어가고, 레인·도크·사무동·경비실·줄 선 트럭에 닿으면 그 자리 사람이 말을 건다. 끌면 화면이 옮겨진다.
       </p>
     </div>
   );

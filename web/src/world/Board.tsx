@@ -27,7 +27,7 @@ function qty(n: number): string {
   return a >= 10_000 ? `${(a / 10_000).toLocaleString("ko-KR", { maximumFractionDigits: a >= 1e6 ? 0 : 1 })}만주` : `${a.toLocaleString("ko-KR")}주`;
 }
 /** "외국인 581만주 실어 감" — 순매수면 들여옴, 순매도면 실어 감. */
-function words(f: Flow): string {
+export function words(f: Flow): string {
   return WHO.filter(([k]) => typeof f[k] === "number").map(([k, name]) => {
     const n = f[k] as number;
     return n === 0 ? `${name} 그대로` : `${name} ${qty(n)} ${n > 0 ? "들여옴" : "실어 감"}`;

@@ -2,7 +2,8 @@
  *
  *  ┌ 사무동(8칸) ┬ 레인 0(6칸) ┬ 레인 1 … ┐   0행   북쪽 벽머리(창)
  *  │ 사무실       │ 랙(3단)      │           │  1~3   보관 랙 — 상자 = 가진 수량
- *  │ 휴게실       │ 컨베이어 ↑ ↓ │           │  4~9   입고 벨트(위로)·출고 벨트(아래로), 작업자·지게차
+ *  │              │ 보행로 ─────  │           │  4     랙 앞 가로 통로(사장·작업자가 레인 사이를 건넌다)
+ *  │ 휴게실       │ 컨베이어 ↑ ↓ │           │  5~9   입고 벨트(위로)·출고 벨트(아래로), 작업자·지게차
  *  ├ 외벽·문     ┼ 입고문 출고문 ┼           ┤ 10~11  남쪽 외벽 앞면 — 도크 문(열리면 바깥이 보인다)
  *  │ 주차·경비실 │ 댄 트럭       │           │ 12~17  마당(날씨가 내린다)
  *  └ 정문         ┴ 도로 — 줄 선 트럭 ───────┘ 18~20  도로
@@ -10,7 +11,7 @@
 export const T = 16;
 export const LANE_W = 6;
 export const OFFICE_W = 8;
-export const ROW = { back: 0, rack: 1, beltTop: 4, facade: 10, yard: 12, road: 18, total: 23 } as const;
+export const ROW = { back: 0, rack: 1, beltTop: 5, facade: 10, yard: 12, road: 18, total: 23 } as const;
 export const MAX_LANES = 8;
 
 export interface Box { x: number; y: number; w: number; h: number }

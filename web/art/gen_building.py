@@ -245,6 +245,22 @@ def noentry():
     return g
 
 
+def pdoor(open_):
+    """사무동 출입문 16×32 — 외벽(wall) 위에 얹는 유리문. 사장이 드나들 때만 열린다."""
+    g = wall("plain")
+    g.rect(1, 7, 14, 1, "d"); g.rect(1, 6, 14, 1, "G")                                  # 처마
+    g.rect(2, 8, 12, 22, "k")                                                             # 문틀
+    if open_:
+        g.rect(3, 9, 10, 21, "K"); g.rect(3, 26, 10, 4, "d")                             # 안쪽 어둠 + 바닥 빛
+        g.rect(3, 9, 2, 21, "s"); g.rect(3, 9, 1, 6, "S")                                # 옆으로 민 문짝
+    else:
+        g.rect(3, 9, 10, 21, "s"); g.rect(8, 9, 1, 21, "k")                              # 유리 두 짝
+        g.rect(4, 10, 2, 5, "S"); g.rect(9, 10, 1, 4, "S"); g.dot(4, 16, "W")            # 비친 빛(왼쪽 위)
+        g.rect(6, 18, 1, 3, "G"); g.rect(10, 18, 1, 3, "G")                              # 손잡이
+    g.rect(1, 30, 14, 2, "l")                                                             # 문턱
+    return g
+
+
 if __name__ == "__main__":
     write("floor", (16, 16), [(k, floor(k)) for k in ("plain", "r", "b", "rb", "line")], "# 창고 바닥. gen_building.py 가 만든다.")
     write("wall", (16, 32), [(k, wall(k)) for k in ("plain", "panel", "sign")], "# 남쪽 외벽. gen_building.py 가 만든다.")
@@ -259,6 +275,7 @@ if __name__ == "__main__":
     write("wallscreen", (48, 20), [(m, wallscreen(m)) for m in ("up", "down", "flat", "off")], "# 벽 큰 화면. gen_building.py 가 만든다.")
     write("sign", (32, 16), [(k, sign(k)) for k in ("won", "usd")], "# 외벽 간판 ₩·$. gen_building.py 가 만든다.")
     write("noentry", (16, 24), [("sign", noentry())], "# 휴장일 정문 표지. gen_building.py 가 만든다.")
+    write("pdoor", (16, 32), [("shut", pdoor(False)), ("open", pdoor(True))], "# 사무동 출입문. gen_building.py 가 만든다.")
     write("booth", (32, 40), [("booth", booth())], "# 경비실. gen_building.py 가 만든다.")
     write("barrier", (48, 16), [("down", barrier(False)), ("up", barrier(True))], "# 정문 차단기. gen_building.py 가 만든다.")
     write("beacon", (8, 8), [(f"b{k}", beacon(k)) for k in range(4)], "# 경광등. gen_building.py 가 만든다.")

@@ -100,7 +100,7 @@ function Find({ provider, site, onPick }: { provider: string; site: string; onPi
   );
 }
 
-function Trade({ pair, wallet, onTraded }: { pair: Pair; wallet: GameWallet | null; onTraded: Props["onTraded"] }) {
+export function Trade({ pair, wallet, onTraded }: { pair: Pair; wallet: GameWallet | null; onTraded: Props["onTraded"] }) {
   const [q, setQ] = useState<FactoryQuote | null>(null);
   const [shares, setShares] = useState(1);
   const [busy, setBusy] = useState(false);

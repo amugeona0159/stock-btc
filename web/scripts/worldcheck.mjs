@@ -1,4 +1,4 @@
-/** 도트 세상(물류센터, `#world`, docs/FACTORY.md 20단계) 검사 R1~R12.
+/** 도트 세상(물류센터, `#world`, docs/FACTORY.md 20단계) 검사 R1~R26(R21~R26 = 사장: 누르면 걷고 닿은 자리에서 말을 건다).
  *
  *  서버 응답(지갑·맥박·바닥·창밖·시세)을 **가짜로 끼워** 근무 단계·VI·만차·유의사항·날씨를 하나씩 만들고
  *  장면이 그걸 맞게 그리는지 장면 상태(`window.__world.snapshot()`)로 잰다. 실제 지갑은 건드리지 않는다.
@@ -18,7 +18,7 @@ const HELD = [["005930", "삼성전자", 30], ["000660", "SK하이닉스", 4], [
 const wallet = { cash: { KRW: 10_000_000, USD: 0, JPY: 0 }, holdings: HELD.map(([symbol, name, shares]) => ({ provider: "toss_kr", symbol, name, ticker: symbol,
   currency: "KRW", market: "kr", shares, avg: 100 })) };
 const pulse = (open) => ({ pulse: HELD.map(([symbol]) => ({ provider: "toss_kr", symbol, open, workers: open ? 3 : 0,
-  flow: "even", alarm: false, nextOpen: NOW + 3600e3, events: [], minutes: [] })) });
+  flow: "even", alarm: false, nextOpen: NOW + 3600e3, events: [], minutes: [], rvol: open ? 1.8 : null, buyShare: open ? 0.56 : null, change15: open ? 0.4 : null, change60: null, estimate: true, error: null, level: 1 })) });
 const tick = (sec, side, size = 1) => ({ at: NOW - 60_000 + sec * 1000, price: 100, size, side });
 /** 레인 하나의 바닥 — 기본은 정규장, 체결 셋, 고른 호가. */
 const lane = (symbol, over = {}) => ({ provider: "toss_kr", symbol, phase: "regular", active: true, auction: false,
@@ -240,6 +240,104 @@ try {
     await check("R14", "새 종목을 사면 레인이 하나 생긴다", async () => [labels.length === 4 && labels.includes("카카오"), labels.join(", ")]);
     wallet.holdings = wallet.holdings.filter((h) => h.symbol !== "035720");
     wallet.holdings.find((h) => h.symbol === "000660").shares = 4;
+    await ctx.close();
+  }
+  // ── 사장: 누르면 걷고, 닿은 자리에서 말을 건다 ──
+  {
+    const trades = [];
+    const { page, ctx, snap } = await open({ floor: floorOf("regular", HELD.map(([s]) => lane(s, { queues: { bid: 120000, ask: 80000, inQueue: 2, outQueue: 2 } }))), trades });
+    const toScreen = (w) => page.evaluate(([x, y]) => {
+      const sc = window.__world, cm = sc.cameras.main, r = sc.game.canvas.getBoundingClientRect();
+      return { x: r.left + (x - cm.worldView.x) * cm.zoom, y: r.top + (y - cm.worldView.y) * cm.zoom };
+    }, [w.x, w.y]);
+    const tapSpot = async (kind, laneNo) => {
+      const w = await page.evaluate(([k, l]) => window.__world.spotCenter(k, l ?? undefined), [kind, laneNo]);
+      const p = await toScreen(w);
+      await page.mouse.click(p.x, p.y);
+    };
+    const talkOf = (kind, laneNo) => page.waitForFunction(([k, l]) => {
+      const t = window.__world.snapshot().boss?.talking;
+      return t && t.kind === k && (l === null || t.lane === l) && document.querySelector(".talk .talk-extra, .talk p") !== null;
+    }, [kind, laneNo ?? null], { timeout: 15000 });
+    const s0 = await snap();
+    const lost = await page.evaluate(() => window.__world.unreachable());
+    await check("R21", "사장이 있고(흰 안전모) 말 거는 자리 모두에 걸어서 닿는다", async () => [
+      !!s0.boss && lost.length === 0, s0.boss ? `사장 (${s0.boss.x},${s0.boss.y}) · 못 가는 자리 ${lost.length ? lost.join(",") : "없음"}` : "사장 없음"]);
+    await tapSpot("lane", 1);
+    await talkOf("lane", 1);
+    await page.waitForFunction(() => !document.querySelector(".talk-caret"), null, { timeout: 8000 });
+    const laneTalk = await page.textContent(".talk");
+    await check("R22", "레인을 누르면 사장이 걸어가 반장이 말한다 — 거래량·체결(추정)·수량, 명령형 없음", async () => [
+      /반장 · SK하이닉스 레인/.test(laneTalk) && /작업자 3명/.test(laneTalk) && /추정/.test(laneTalk) && /4주/.test(laneTalk) && !/(하세요|사라|팔아라|하라)/.test(laneTalk),
+      laneTalk.replace(/\s+/g, " ").trim().slice(0, 140)]);
+    await page.screenshot({ path: shot("talk-lane") });
+    await tapSpot("in", 0);
+    await talkOf("in", 0);
+    await page.waitForSelector('.talk .world-trade[data-trade="005930"] button.buy:not([disabled])', { timeout: 10000 });
+    const dockTalk = await page.textContent(".talk");
+    await page.screenshot({ path: shot("talk-dock") });
+    await page.click(".talk .world-trade button.buy");
+    await page.waitForSelector(".talk .world-note", { timeout: 10000 });
+    await page.waitForTimeout(500);
+    const s1 = await snap();
+    await check("R23", "입고 도크 — 운송사(개인이 실어 옴)와 그 자리에서 사기 → 내 트럭", async () => [
+      /입고 도크 · 삼성전자/.test(dockTalk) && /개인/.test(dockTalk) && trades.length === 1 && trades[0].symbol === "005930" && s1.mine === 1,
+      `${dockTalk.replace(/\s+/g, " ").trim().slice(0, 90)} · 체결 ${trades.length} · 내 트럭 ${s1.mine}`]);
+    // 빈 바닥 → 그냥 걷는다(대화는 닫힌다) · Esc 로도 닫힌다
+    const floorPt = await page.evaluate(() => { const l = window.__world.floorPlan().lanes[2]; return { x: l.x + 40, y: 130 }; });
+    await page.mouse.click(...Object.values(await toScreen(floorPt)));
+    await page.waitForFunction(() => !window.__world.snapshot().boss.walking, null, { timeout: 10000 });
+    await page.waitForTimeout(200);
+    const s2 = await snap();
+    const closed = !(await page.$(".talk"));
+    await check("R24", "빈 바닥을 누르면 그 자리로 걷고 대화가 닫힌다", async () => [
+      closed && Math.abs(s2.boss.x - floorPt.x) <= 6 && Math.abs(s2.boss.y - floorPt.y) <= 6 && !s2.boss.talking,
+      `사장 (${s2.boss.x},${s2.boss.y}) · 목표 (${floorPt.x},${floorPt.y}) · 대화 ${closed ? "닫힘" : "열림"}`]);
+    // 방향키 — 캔버스에 초점이 있을 때만, 벨트·벽을 뚫지 않는다
+    await page.focus(".world-canvas");
+    await page.keyboard.down("ArrowUp");
+    await page.waitForTimeout(1500);
+    await page.keyboard.up("ArrowUp");
+    const s3 = await snap();
+    await page.keyboard.down("ArrowRight");
+    await page.waitForTimeout(1200);
+    await page.keyboard.up("ArrowRight");
+    const s4 = await snap();
+    await page.focus(".world-find input, .world-tabs button");
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForTimeout(400);
+    const s5 = await snap();
+    await check("R25", "방향키로 걷되 랙을 뚫지 않고, 캔버스 밖 초점에서는 안 움직인다", async () => [
+      s3.boss.y < s2.boss.y && s3.boss.y >= 62 && s4.boss.x > s3.boss.x && s5.boss.x === s4.boss.x,
+      `위로 ${s2.boss.y}→${s3.boss.y} · 오른쪽 ${s3.boss.x}→${s4.boss.x} · 밖 초점 ${s5.boss.x}`]);
+    await ctx.close();
+  }
+  {
+    const { page, ctx, snap } = await open({ floor: floorOf("regular", HELD.map(([s]) => lane(s, { queues: { bid: 120000, ask: 80000, inQueue: 3, outQueue: 1 } }))), viewport: { width: 390, height: 664 } });
+    const tap = async (kind, l) => {
+      const w = await page.evaluate(([k, ln]) => window.__world.spotCenter(k, ln ?? undefined), [kind, l]);
+      // 폰은 센터가 다 안 들어간다 — 그 자리가 보이게 장면을 옮겨 둔 뒤 누른다(사람이 끌어 보는 것과 같다).
+      await page.evaluate(([x, y]) => { const cm = window.__world.cameras.main; cm.centerOn(x, y); }, [w.x, w.y]);
+      await page.waitForTimeout(150);
+      const p = await page.evaluate(([x, y]) => {
+        const sc = window.__world, cm = sc.cameras.main, r = sc.game.canvas.getBoundingClientRect();
+        return { x: r.left + (x - cm.worldView.x) * cm.zoom, y: r.top + (y - cm.worldView.y) * cm.zoom };
+      }, [w.x, w.y]);
+      await page.mouse.click(p.x, p.y);
+    };
+    await tap("queue", 0);
+    await page.waitForFunction(() => window.__world.snapshot().boss?.talking?.kind === "queue", null, { timeout: 15000 });
+    await page.waitForFunction(() => !document.querySelector(".talk-caret"), null, { timeout: 8000 });
+    const q = await page.textContent(".talk");
+    const box = await page.$eval(".talk", (e) => { const r = e.getBoundingClientRect(), s = e.parentElement.getBoundingClientRect(); return { l: r.left - s.left, r: s.right - r.right, t: e.dataset.place }; });
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await page.screenshot({ path: shot("talk-phone") });
+    await tap("booth");
+    await page.waitForFunction(() => window.__world.snapshot().boss?.talking?.kind === "booth", null, { timeout: 15000 });
+    const b = await page.textContent(".talk");
+    await check("R26", "폰 — 줄 선 트럭 기사(호가 잔량, 체결과 다르다는 말)·경비원(다음 단계), 대화창이 무대 안·넘침 0", async () => [
+      /사려는 쪽 12만주 · 팔려는 쪽 8만주/.test(q) && /체결과는 다르다/.test(q) && /경비원/.test(b) && /종가 단일가/.test(b) && box.l >= 0 && box.r >= 0 && box.t === "top" && over <= 0,
+      `${q.replace(/\s+/g, " ").trim().slice(0, 60)} · 창 여백 ${Math.round(box.l)}/${Math.round(box.r)} ${box.t} · 넘침 ${over}`]);
     await ctx.close();
   }
 } catch (e) {
