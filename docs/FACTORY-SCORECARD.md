@@ -1,7 +1,7 @@
 # 투자 공장 — 목표와 평가표
 
 > **은퇴(2026-12-14, 20단계).** 이 평가표는 옛 공장 화면(지도·건물·등급·타임머신)의 것이다. 그 화면을 지우며 `gamecheck`·`webcheck`·
-> `livecheck`·`idlecheck` 도 지웠다(git 태그 `old-factory`). 지금 공장(물류센터)의 기준은 `npm run worldcheck`(R1~R20)다.
+> `livecheck`·`idlecheck` 도 지웠다(git 태그 `old-factory`). 지금 공장(21단계 내 주식 공장)의 기준은 `npm run plantcheck`(P1~P15)다 — 물류센터와 worldcheck 는 태그 `logistics-center`.
 
 ## 목표 (한 문장)
 

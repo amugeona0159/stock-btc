@@ -47,7 +47,7 @@ _cache: dict[tuple[str, str], tuple[float, Any]] = {}
 _flight: dict[tuple[str, str], asyncio.Future] = {}
 
 
-async def _cached(kind: str, symbol: str, ttl: float, fetch: Callable[[], Awaitable[Any]]) -> Any:
+async def _cached(kind: str, symbol: str, ttl: float, fetch: Callable[[], Awaitable[Any]], timeout: float = TIMEOUT) -> Any:
     key = (kind, symbol)
     hit = _cache.get(key)
     if hit and time.monotonic() - hit[0] < ttl:
@@ -57,7 +57,7 @@ async def _cached(kind: str, symbol: str, ttl: float, fetch: Callable[[], Awaita
     fut: asyncio.Future = asyncio.get_running_loop().create_future()
     _flight[key] = fut
     try:
-        value = await asyncio.wait_for(fetch(), TIMEOUT)
+        value = await asyncio.wait_for(fetch(), timeout)
         _cache[key] = (time.monotonic(), value)
         fut.set_result(value)
         return value
@@ -115,12 +115,16 @@ def near_of(price: float | None, limits: dict) -> str | None:
     return None
 
 
-async def lane(symbol: str, phase: str, now_ms: int) -> dict:
-    """한 레인의 지금. 항목마다 따로 실패할 수 있다(`errors`)."""
+async def _none() -> None:
+    return None
+
+
+async def lane(symbol: str, phase: str, now_ms: int, book: bool = True) -> dict:
+    """한 레인의 지금. 항목마다 따로 실패할 수 있다(`errors`). `book=False` 면 호가를 안 부른다(`queues` 가 null)."""
     names = ("trades", "book", "limits", "warnings")
     calls = (
         _cached("trades", symbol, FAST_TTL, lambda: toss.trades(symbol)),
-        _cached("book", symbol, FAST_TTL, lambda: toss.orderbook(symbol)),
+        _cached("book", symbol, FAST_TTL, lambda: toss.orderbook(symbol)) if book else _none(),
         _cached("limits", symbol, SLOW_TTL, lambda: toss.price_limits(symbol)),
         _cached("warnings", symbol, WARN_TTL, lambda: toss.warnings(symbol)),
     )

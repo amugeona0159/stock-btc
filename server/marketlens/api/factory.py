@@ -622,7 +622,8 @@ async def factory_phase(markets: str = Query("kr,us", description="kr,us")) -> d
 
 
 @router.get("/floor")
-async def factory_floor(items: str = Query("", description="provider:symbol,… (토스 종목만)")) -> dict:
+async def factory_floor(items: str = Query("", description="provider:symbol,… (토스 종목만)"),
+                        book: bool = Query(True, description="호가 잔량도 받나 — 단면 공장은 안 그려서 끈다(토스 요청 절반)")) -> dict:
     """물류센터 바닥 — 레인마다 체결·호가 줄·상하한가·유의사항·가동(`factory/floor.py`). 토스 종목이 아니면 `error`."""
     from ..factory import floor, sessions
 
@@ -638,7 +639,7 @@ async def factory_floor(items: str = Query("", description="provider:symbol,… 
             return {**row, "error": "토스 종목만 바닥 시세를 받는다"}
         ph = phases[market]["phase"]
         try:
-            return {**row, "phase": ph, **await floor.lane(symbol, ph, now_ms)}
+            return {**row, "phase": ph, **await floor.lane(symbol, ph, now_ms, book=book)}
         except Exception as exc:                                       # noqa: BLE001
             return {**row, "phase": ph, "error": str(exc)[:80] or type(exc).__name__}
 

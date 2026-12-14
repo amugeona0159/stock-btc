@@ -1,10 +1,10 @@
-/** 대화창 — 사장이 말 거는 자리에 닿으면 장면 위에 뜬다(`CenterScene` "talk" → `WorldView`).
+/** 대화창 — 라인·사무실·금고를 누르면 장면 위에 뜬다(`PlantScene` "talk" → `PlantView`).
  *
  *  도트 창(얼굴 그림 + 이름표 + 한 글자씩 써지는 글). 말은 **일어난 일만**, 명령형 없이. 추정이면 추정이라 적는다.
  *  얼굴은 장면과 같은 스프라이트 시트를 4배로 잘라 쓴다 — 그림을 두 벌 두지 않는다. */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
-import { ATLAS } from "./atlas.gen";
+import { ATLAS } from "../world/atlas.gen";
 
 export interface Face { sheet: keyof typeof ATLAS; frame: string }
 export interface TalkView {

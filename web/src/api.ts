@@ -289,8 +289,8 @@ export const factory = {
       + `&markets=${encodeURIComponent(markets.join(","))}`
       + (indexes.length ? `&indexes=${encodeURIComponent(indexes.join(","))}` : "")),
   /** 물류센터 바닥(`factory/floor.py`) — 레인마다 체결·호가 줄·상하한가·유의사항·가동, 시장마다 근무 단계. */
-  floor: <T>(items: Array<{ provider: string; symbol: string }>) =>
-    get<T>(`/api/factory/floor?items=${encodeURIComponent(items.map((i) => `${i.provider}:${i.symbol}`).join(","))}`),
+  floor: <T>(items: Array<{ provider: string; symbol: string }>, book = true) =>
+    get<T>(`/api/factory/floor?items=${encodeURIComponent(items.map((i) => `${i.provider}:${i.symbol}`).join(","))}${book ? "" : "&book=false"}`),
   phase: <T>(markets: string[]) => get<T>(`/api/factory/phase?markets=${encodeURIComponent(markets.join(","))}`),
   /** 사무동 게시판(`factory/board.py`) — 레인마다 투자자별 순매수(국내), 환율(`fx`). */
   board: <T>(items: Array<{ provider: string; symbol: string }>, fx: boolean) =>
@@ -300,6 +300,8 @@ export const factory = {
     get<{ candles: import("./types").Candle[] }>(
       `/api/candles?provider=${encodeURIComponent(provider)}&symbol=${encodeURIComponent(symbol)}`
       + `&timeframe=${encodeURIComponent(timeframe)}&limit=${limit}`),
+  /** 내 실제 토스 계좌(읽기만, `factory/account.py`) — 보유·시장별 손익·올해 배당·실현손익. 주문은 없다. */
+  account: <T>() => get<T>("/api/factory/account"),
   wallet: () => get<import("./types").GameWallet>("/api/factory/wallet"),
   trade: (body: { provider: string; symbol: string; side: "buy" | "sell"; shares: number }) =>
     post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(

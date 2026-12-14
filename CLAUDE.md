@@ -799,17 +799,16 @@
 ## 투자 공장 — 게임 화면
 
 `#factory`. 설계·진행·지킬 것은 **`docs/FACTORY.md`** 가 기준이다. 여기는 요약만.
-- **`#factory` 는 도트 세상 물류센터다**(20단계, `web/src/world/`). 산 종목 = 레인, 체결 = 벨트 위 상자, 호가 = 도로의 트럭, VI·상하한가·유의 = 정지·만차·테이프,
-  지수 = 문 틈의 날씨. 옛 공장 화면(지도·건물·등급·꾸미기·부품·타임머신)은 **지웠다**(사용자 "냅두는 게 나으면 냅두고 없애는 게 나으면 없애" →
-  두 벌을 유지할 까닭이 없어서). 되살리려면 git 태그 `old-factory`. 서버 쪽(timemachine·idle·builds API 와 테스트)은 지갑 자료와 엮여 있어 남겼다.
-  공장 화면들이 같이 쓰는 말·도구(`qtyWords`·`closedWords`·`liveWords`·`crates`·`useVisible`…)는 `factory/words.ts` 한 곳.
-  - **크기 규칙은 `docs/WORLD.md` 한 벌**(1칸 16px ≈ 1.5m, 트럭 ≫ 사람). 새 그림은 그 표에 맞춘다 — "택배차가 사람보다 작다" 가 이 단계를 시작하게 한 지적이다.
-  - **그림은 CC0 이거나 직접 그린 것만**(Kenney + `web/art/*.txt` 팔레트 격자 → `scripts/build_sprites.py`). 유료 에셋·유료 생성기는 쓰지 않는다.
-  - **움직임은 근무 단계(`sessions.phase`, 토스 장 운영 달력)가 정한다.** 장 밖 근무는 최근 체결이 난 레인만 — 목록을 손으로 적지 않는다.
-  - 차트 옆·앱 종목의 공장도 같은 장면의 레인 하나(`world/LaneStage.tsx`) — 그림을 두 벌 두지 않는다. 사무동 게시판(`factory/board.py`)은 숫자만, 점수·따라 사기 말 없음.
-  - **사장 = 플레이어**(`world/boss.ts`·`Talk.tsx`): 누르면 걷고 닿은 자리 사람이 말한다. 말 거는 자리는 **자료에 묶인 곳만** — 보상·점수·퀘스트를 만들지 않는다.
-    걸어야만 살 수 있게 하지 않는다(아래 도크가 늘 바로 된다). 방향키는 캔버스 초점일 때만 — Phaser 키보드를 켜면 창 전체 키를 잡아 입력창 글쓰기가 깨진다.
-  - 사는/파는 쪽(체결 상자 방향·트럭)은 **추정**이다. 범례가 늘 밝힌다. 캔버스에 한글을 그리지 않고, 배율은 정수만. 고치면 `npm run worldcheck`.
+- **`#factory` 는 내 주식 공장이다**(21단계, `web/src/plant/`). 사용자가 처음 보여 준 '주식 공장' 그림의 구도(앞에서 자른 벽돌 공장 — 왼쪽 종목 라인,
+  오른쪽 칠판·배당·금고)를 우리 그림으로 키운 것이고, **자료는 실제 토스 계좌만**(`factory/account.py`). 사용자: "주식 거래의 모든걸 방치형게임처럼
+  나타내지만 결국 실 거래가 이루어지는거지." 그 전의 물류센터(20단계)는 "이건 내가 말하는 그런게 아니야" 로 바꾸고 지웠다 — 태그 `logistics-center`.
+  - **주문은 아직 만들지 않는다**(사용자: "읽기부터, 주문은 나중에"). 토스 주문 API 를 부르는 코드를 넣으려면 사용자의 분명한 말과 확인 단계가 먼저다.
+  - **계좌번호(`accountNo`)·`accountSeq`·원문 오류를 화면으로 내보내지 않는다.** 실패는 사람 말 한 줄(`reason`).
+  - **통화를 더하지 않는다** — 칠판·글판·금고가 원화와 달러를 따로 적는다. 전체 수익률은 토스가 낸 값(`all`)을 그대로.
+  - 산 값을 모르는 몫(옮겨 온 주식)이 있으면 **"어림"** 이라 적는다. 금괴는 받은 배당만 — 손익으로 무엇을 늘리거나 꾸미지 않는다(보상 금지).
+  - 그림은 `web/art/gen_front.py`(직접 그린 팔레트 격자), 크기·깔끔하게 규칙은 `docs/WORLD.md`. 캔버스에 한글 없음(명판·칠판 글은 DOM), 정수 배율만.
+  - 움직임은 근무 단계(`sessions.phase`)와 실제 체결(`factory/floor.py`)이 정한다 — 장 밖은 체결이 난 라인만. 고치면 `npm run plantcheck`.
+  - 차트 옆·앱 종목의 공장(`SoloFactory` → `world/LaneStage.tsx`)은 아직 물류센터 레인 하나를 그린다 — 다음에 단면 공장 라인 하나로 옮길 자리다.
 - **게임 체결은 실제 장부(`positions.json`)에 절대 섞지 않는다.** 파일이 따로다(`alerts/game.json`).
 - **게임 체결가는 서버가 시세로 정한다.** 화면이 값을 보내는 칸을 만들지 말 것.
 - **게임에서 새로 사는 건 토스 종목만**(`game.BUYABLE`). 코인·야후·야후 일본은 팔기만, 크립토 섬·도쿄는 보류(2026-12-14, 토스 기준 먼저).
@@ -823,8 +822,8 @@
   문장은 일어난 일만 — 명령형 금지. 물류센터·차트 옆 공장이 이 값을 작업자·트럭으로 쓴다.
 - **차트 화면의 [차트][공장][미니]**(`SoloFactory`)는 차트를 숨길 뿐 끄지 않는다 — 언마운트하면 실시간 연결·확대가 날아간다.
   공장 일지(`factory/journal.py`)는 다시 보기 프레임을 모으기만 한다 — 규칙을 따로 만들지 말 것. 그림은 물류센터 레인 하나(`world/LaneStage.tsx`). 고치면 `npm run viewcheck`.
-- **탭이 안 보이면 묻지 않는다**(`useVisible`). 새 주기 요청을 만들면 거기에도 건다 — `worldcheck` R12 가 숨긴 동안 요청 0 을 잰다.
-  서버 오류 글을 화면에 그대로 내지 않는다(끊김 띠 `.offline` 하나, R20).
+- **탭이 안 보이면 묻지 않는다**(`useVisible`). 새 주기 요청을 만들면 거기에도 건다 — `plantcheck` P15a 가 숨긴 동안 요청 0 을 잰다.
+  서버 오류 글을 화면에 그대로 내지 않는다(끊김 띠 `.offline` 하나, P14).
 - **창밖 날씨는 시장 지수**(`factory/outside.py`, 상장 시장별 표 한 벌), 명판 % 는 내 종목이다. 둘을 다시 한 값으로 묶지 말 것.
   시세는 **토스로만**(코스피·코스닥 = 토스 시장 지표, 미국 = QQQ·SPY). 토스에 없는 일본·코인은 날씨를 안 그린다 — 야후로 메우지 말 것.
 - **앱 화면 `#app`**(`web/src/app/`, 19단계)은 토스 Open API 시세 위의 **우리 디자인**이다. 토스 앱의 코드·그림·로고·배치를 베끼지 말 것
@@ -964,7 +963,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 662개
+.venv/Scripts/python -m pytest server/tests -q      # 668개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지
@@ -974,7 +973,7 @@ cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V13 (V9 는 옛 공장과 함께 은퇴)
 cd web; npm run appcheck   # 앱 화면 #app A1~A8 (아이폰 12)
-cd web; npm run worldcheck # 물류센터 #factory R1~R26 (응답을 끼운다 — 근무 단계·VI·만차·유의·게시판·도크 매수·끊김·폰 넘침·사장). 다른 엔진: BROWSER=firefox|webkit
+cd web; npm run plantcheck # 내 주식 공장 #factory P1~P15 (응답을 끼운다 — 라인=보유·칠판·배당·금고·근무 단계·VI·상하한가·유의·끊김·숨김·폰). 다른 엔진: BROWSER=firefox|webkit
 ```
 
 `npm run shot` 은 실제로 질문을 던져 답이 뜰 때까지 기다린다. `chart-predict.png` 에서

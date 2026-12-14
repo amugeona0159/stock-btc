@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 from typing import Any
 
@@ -21,6 +22,8 @@ SEQ_TTL = 3600.0
 HOLD_TTL = 20.0
 TX_TTL = 600.0
 MAX_PAGES = 40          # 100건 × 40쪽 — 그 이상은 잘랐다고 밝힌다
+TX_TIMEOUT = 60.0      # 거래내역 전부 읽기 상한(쪽마다 한 번씩 부른다)
+FIRST_WAIT = 2.5       # 화면 요청이 거래내역을 기다려 주는 최대 시간 — 넘으면 다음 요청에 묵힌 값이 나간다
 PROVIDER = {"KR": "toss_kr", "US": "toss_us"}
 
 
@@ -135,7 +138,7 @@ async def _history(seq: int) -> tuple[list[dict], bool]:
                 return out, False
             cursor = page["nextCursor"]
         return out, True
-    return await _cached("account-tx", str(seq), TX_TTL, pull)
+    return await _cached("account-tx", str(seq), TX_TTL, pull, timeout=TX_TIMEOUT)
 
 
 async def view(now: dt.datetime | None = None) -> dict:
@@ -150,8 +153,12 @@ async def view(now: dt.datetime | None = None) -> dict:
         return {"available": False, "reason": "지금은 토스 계좌에 닿지 않는다 — 잠시 뒤 다시 읽는다."}
     out = {"available": True, **overview_of(h)}
     try:
-        txs, cut = await _history(seq)
+        # 거래내역은 쪽이 많아 처음엔 오래 걸린다 — 보유는 바로 내고, 내역은 뒤에서 끝까지 읽어 묵혀 둔다(shield).
+        txs, cut = await asyncio.wait_for(asyncio.shield(_history(seq)), FIRST_WAIT)
         out["income"] = {**income_of(txs, now.year, now.month), "truncated": cut}
+    except asyncio.TimeoutError:
+        out["income"] = None
+        out["incomeLoading"] = True
     except Exception:  # noqa: BLE001
         out["income"] = None
     return out
