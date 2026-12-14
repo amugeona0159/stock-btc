@@ -12,7 +12,8 @@ import { outsideWords, useVisible } from "../factory/words";
 import { Talk, type TalkView } from "./Talk";
 import { type Phase, PlantScene, type PlantState, type Tick, hatOf, pileOf } from "./PlantScene";
 import { CARD, PILE, type Plan, fitsLandscape, fitsPortrait, planOf } from "./layout";
-import { Legend } from "./Legend";
+import { Legend, Sprite } from "./Legend";
+import { ATLAS } from "./atlas.gen";
 import { Away, useAway } from "./Away";
 import "./plant.css";
 
@@ -46,6 +47,8 @@ export interface Order {
 interface CondLeg { kind: "price" | "rate"; side: "buy" | "sell"; trigger: number | null; rate: number | null; price: number | null; status: string }
 export interface Cond { symbol: string; name?: string | null; market: Market | null; type: string; status: string; quantity: number | null; expire: string | null; legs: CondLeg[] }
 interface Flow { date: string | null; foreigner: number | null; institution: number | null; individual?: number | null }
+/** 도트 로고가 있는 종목(`web/art/gen_plant.py` LOGOS — 토스 로고 판을 13×13 으로 다시 그림). 없으면 글자 배지. */
+const HAS_LOGO = new Set<string>(ATLAS.p_logo.frames as readonly string[]);
 /** 시장 소식(`factory/news.py`). */
 interface MarketNews {
   ranks: Partial<Record<Market, Record<string, number>>>;
@@ -532,7 +535,9 @@ export default function PlantView() {
                 <div key={l.i} className="plant-card" data-line={l.i} data-open={state.lines[l.i]?.open ?? false} data-hat={hatOf(l.i)}
                   title={`${it.name} · ${money(it.value, it.currency)} · ${qty(it.quantity)} · 산 값 대비 ${rate(it.pnlRate)} · 오늘 ${rate(it.dailyRate)}`}
                   style={at(l.card.x, l.card.y, l.card.w, CARD.h)}>
-                  <i className="pc-badge" aria-hidden="true">{it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1)}</i>
+                  {HAS_LOGO.has(it.symbol)
+                    ? <i className="pc-badge" data-logo="true" aria-hidden="true"><Sprite sheet="p_logo" frame={it.symbol} scale={z} /></i>
+                    : <i className="pc-badge" aria-hidden="true">{it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1)}</i>}
                   <div className="pc-l"><b>{it.name}</b><span>{qty(it.quantity, true)}</span></div>
                   <div className="pc-r"><strong>{short(it.value, it.currency)}</strong><em className={tone(it.pnlRate)}>{rate1(it.pnlRate)}</em></div>
                   {(f?.vi || f?.limit?.near || f?.warnings?.length) ? <i className="plant-flag" aria-label="알림">!</i> : null}

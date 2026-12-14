@@ -425,6 +425,18 @@
    "bar"
   ]
  },
+ "p_logo": {
+  "frameWidth": 13,
+  "frameHeight": 13,
+  "frames": [
+   "006360",
+   "017670",
+   "AAPL",
+   "TSLA",
+   "QQQ",
+   "QQQM"
+  ]
+ },
  "p_machine": {
   "frameWidth": 28,
   "frameHeight": 18,

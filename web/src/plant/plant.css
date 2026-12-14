@@ -28,6 +28,9 @@
 .plant-card[data-hat="green"] { --hat: #4ba86d; } .plant-card[data-hat="white"] { --hat: #dee2e9; } .plant-card[data-hat="orange"] { --hat: #da732c; }
 .pc-badge { width: 1.75em; height: 1.75em; border-radius: 50%; background: var(--hat); color: #1f2233; display: grid; place-items: center;
   font-style: normal; font-weight: bold; font-size: 0.95em; box-shadow: inset 0 -0.18em 0 rgba(0, 0, 0, 0.25), 0 0 0 1px #0f0d14; }
+/* 도트 로고(13×13 × 배율) — 배지 칸 가운데에 걸어 명판 위아래로 1px 씩 나온다. 테두리는 그림의 자두 외곽선. */
+.pc-badge[data-logo] { background: none; box-shadow: none; position: relative; overflow: visible; width: 3.07em; margin-left: -0.3em; }
+.pc-badge[data-logo] > .plant-sprite { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .pc-l, .pc-r { display: flex; flex-direction: column; min-width: 0; }
 .pc-l b { font-weight: bold; overflow: hidden; text-overflow: ellipsis; }
 .pc-l span { color: #8d93a8; font-size: 0.88em; overflow: hidden; text-overflow: ellipsis; }
