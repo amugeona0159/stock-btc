@@ -425,6 +425,13 @@
    "bar"
   ]
  },
+ "p_lift": {
+  "frameWidth": 24,
+  "frameHeight": 13,
+  "frames": [
+   "lift"
+  ]
+ },
  "p_logo": {
   "frameWidth": 13,
   "frameHeight": 13,

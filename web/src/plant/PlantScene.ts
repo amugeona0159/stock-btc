@@ -140,6 +140,10 @@ export class PlantScene extends Phaser.Scene {
   private sky?: Phaser.GameObjects.Graphics;
   private hands?: Phaser.GameObjects.Graphics;
   private moving: Phaser.GameObjects.Sprite[] = [];
+  /** 세로 벨트 칸 → 열 번호(아래 벨트는 -1). 세로 벨트는 그 열 라인 중 가장 바쁜 속도, 아래 벨트는 전체에서 가장 바쁜 속도로 돈다(23단계). */
+  private beltCol = new Map<Phaser.GameObjects.Sprite, number>();
+  /** 대량 체결 지게차(23단계) — 창고 바닥에서 더미 ↔ 오른쪽 벽. 일은 줄 세워 하나씩(3개까지). */
+  private lift: { img: Phaser.GameObjects.Image; load: Phaser.GameObjects.Image; busy: boolean; jobs: Array<"up" | "down" | "flat"> } | null = null;
   private shade?: Phaser.GameObjects.Rectangle;
   private gold: Phaser.GameObjects.Image[] = [];
   private cash: Phaser.GameObjects.Image[] = [];
@@ -161,6 +165,7 @@ export class PlantScene extends Phaser.Scene {
   private press: { x: number; y: number; drag: boolean } | null = null;
   /** 검사용 — 지금까지 더미로 들어간·나간 상자 수. */
   private moved = { in: 0, out: 0 };
+  private liftTrips = { in: 0, out: 0 };
 
   /** 빈 라인 자리 구획선 — 라인 하나만 잘라 보는 곳(LineStage)은 끈다(잘린 칸 아래에 걸린다). */
   props = true;
@@ -225,6 +230,7 @@ export class PlantScene extends Phaser.Scene {
   snapshot() {
     const name = (o: LineObjs) => (ATLAS.p_machine.frames as readonly string[])[Number(o.machine.frame.name)];
     return {
+      lift: { ...this.liftTrips, busy: !!this.lift?.busy, speeds: this.lines.map((o) => Math.round(o.speed)) },
       lines: this.lines.map((o) => ({
         machine: name(o),
         moving: o.belts[0]?.anims.isPlaying ?? false,
@@ -344,7 +350,7 @@ export class PlantScene extends Phaser.Scene {
 
   private build(n: number) {
     this.children.removeAll(true);
-    this.lines = []; this.parcels = []; this.moving = []; this.gold = []; this.cash = []; this.pallets = []; this.staff = []; this.lastVault = null;
+    this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.lift = null; this.gold = []; this.cash = []; this.pallets = []; this.staff = []; this.lastVault = null;
     this.plan = planOf(n, this.size ?? undefined);
     const P = this.plan;
     const img = (sheet: keyof typeof ATLAS, name: string, x: number, y: number, depth = 0) =>
@@ -446,6 +452,9 @@ export class PlantScene extends Phaser.Scene {
     if (P.dump) {
       img("p_boxes", "pile", P.dump.x, P.dump.y, 4);   // 아래 벨트 끝 — 나간 상자가 쌓이는 곳
       img("p_cart", "cart", P.dump.x + 32, P.dump.y + 7, 4);
+      // 대량 체결 지게차 — 평소엔 안 보이고, 대량 체결이 나면 오른쪽 벽에서 나와 더미까지 오간다.
+      const fy = P.H - FRAME - 13;
+      this.lift = { img: img("p_lift", "lift", 0, fy, 6).setVisible(false), load: this.add.image(0, fy + 1, "p_gift", frame("p_gift", "up_l")).setOrigin(0, 0).setDepth(6).setVisible(false), busy: false, jobs: [] };
     }
     // 세로 벨트(열마다) → 아래 벨트 → 창고
     for (const tx of P.trunks) {
@@ -453,6 +462,7 @@ export class PlantScene extends Phaser.Scene {
         const t = this.add.sprite(tx, y, "p_trunk", 0).setOrigin(0, 0).setDepth(2);
         t.setCrop(0, 0, TRUNK_W, Math.min(16, P.floorBelt - y));
         this.moving.push(t);
+        this.beltCol.set(t, P.trunks.indexOf(tx));
       }
     }
     // 세로 벨트 고정 쇠(32px 마다, 벨트를 양쪽에서 잡는 띠) · 아래 벨트 받침다리(24px 마다)
@@ -579,7 +589,9 @@ export class PlantScene extends Phaser.Scene {
       st.who.y = st.y + (Math.floor(st.beat * 2) % 2);
     }
     // 상자: 들어오는 것(기계 → 벨트 → 더미), 나가는 것(더미 → 세로 벨트 → 아래 벨트 → 창고)
-    const speed = BASE_SPEED;
+    const colSpeed = (c: number) => Math.max(BASE_SPEED, ...this.lines.filter((o) => c < 0 || o.box.col === c).map((o) => (o.state?.open ? o.speed : BASE_SPEED)));
+    const floorV = colSpeed(-1);
+    for (const t of this.moving) t.anims.timeScale = colSpeed(this.beltCol.get(t) ?? -1) / BASE_SPEED;
     this.parcels = this.parcels.filter((p) => {
       const o = this.lines[p.line];
       const s = o?.state;
@@ -589,10 +601,10 @@ export class PlantScene extends Phaser.Scene {
         p.x += o.speed * dt;
         if (p.x >= o.box.pile.x - 7) { p.img.destroy(); this.moved.in++; if (!s?.watch) this.pulse(o, true); return false; }
       } else if (p.leg === "trunk") {
-        p.y += speed * 1.4 * dt;
+        p.y += colSpeed(o?.box.col ?? -1) * 1.4 * dt;
         if (p.y >= P.floorBelt - 5) { p.y = P.floorBelt - 5; p.leg = "floor"; }
       } else {
-        p.x += speed * 1.4 * dt;
+        p.x += floorV * 1.4 * dt;
         if (p.x >= P.beltX1 - 8) { p.img.destroy(); return false; }
       }
       p.img.setPosition(Math.round(p.x), Math.round(p.y));
@@ -645,6 +657,42 @@ export class PlantScene extends Phaser.Scene {
       const d = this.add.rectangle(o.box.mx + 4 + k * 5, o.box.my + MACHINE.h - 1, 2, 2, 0xdcc7a0, 1).setOrigin(0, 0).setDepth(6);
       this.tweens.add({ targets: d, y: d.y - 4 - (k % 2) * 2, x: d.x + (k - 1.5) * 2, alpha: 0, duration: 520, onComplete: () => d.destroy() });
     }
+  }
+
+  /** 대량 체결 지게차 한 번 — 오른 체결(과 방향 없는 것)은 큰 상자를 싣고 들어와 더미에 내린다(입고),
+   *  내린 체결은 빈 채로 와서 더미의 상자를 싣고 나간다(출고). 벽(오른쪽) ↔ 손수레 옆. */
+  private runLift() {
+    const L = this.lift, P = this.plan;
+    if (!L || L.busy || !P.dump) return;
+    const side = L.jobs.shift();
+    if (!side) return;
+    L.busy = true;
+    this.liftTrips[side === "down" ? "out" : "in"]++;
+    const door = P.W - FRAME - 40, stop = P.dump.x + 52;
+    const inbound = side !== "down";
+    const sit = (x: number, left: boolean) => {   // 몸통 + 포크 위 짐(왼쪽을 볼 때는 포크가 왼쪽)
+      L.img.setPosition(Math.round(x), L.img.y).setFlipX(left);
+      L.load.setPosition(Math.round(left ? x + 1 : x + 15), L.load.y);
+    };
+    const drive = (from: number, to: number, carry: boolean, done: () => void) => {
+      L.load.setVisible(carry);
+      const st = { x: from };
+      this.tweens.add({ targets: st, x: to, duration: Math.abs(to - from) * 28, ease: "Sine.easeInOut",
+        onUpdate: () => sit(st.x, to < from), onComplete: done });
+    };
+    L.load.setFrame(frame("p_gift", `${inbound ? "up" : "down"}_l`));
+    L.img.setVisible(true).setAlpha(0);
+    sit(door, true);
+    this.tweens.add({ targets: [L.img], alpha: 1, duration: 200 });
+    drive(door, stop, inbound, () => {
+      this.time.delayedCall(350, () => {
+        drive(stop, door, !inbound, () => {
+          this.tweens.add({ targets: [L.img, L.load], alpha: 0, duration: 200, onComplete: () => {
+            L.img.setVisible(false).setAlpha(1); L.load.setVisible(false).setAlpha(1); L.busy = false; this.runLift();
+          } });
+        });
+      });
+    });
   }
 
   /** 배당 동전 — 배당 진열장 위에서 금괴 쪽으로 떨어진다. */
@@ -726,6 +774,7 @@ export class PlantScene extends Phaser.Scene {
 
   /** 체결 하나 → 상자 하나. 오른 체결(과 방향 없는 것)은 기계에서 나와 더미로, 내린 체결은 더미에서 빠져 세로 벨트로 나간다. */
   private spawn(o: LineObjs, t: Tick) {
+    if (t.size === 2 && this.lift && this.lift.jobs.length < 3) { this.lift.jobs.push(t.side); this.runLift(); }
     if (t.side === "down" && !o.state?.watch) {
       const k = Math.max(0, Math.min(SLOTS - 1, o.filled - 1));
       const sl = o.slots[k];

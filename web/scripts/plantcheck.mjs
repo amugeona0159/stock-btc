@@ -175,6 +175,8 @@ async function tapWorld(page, x, y) {
   const s2 = await snap();
   await check("P17", "오른 체결은 기계 → 더미로 들어가고, 내린 체결은 더미에서 빠져 나간다", async () =>
     [s2.moved.in >= 2 && s2.moved.out >= 2, JSON.stringify(s2.moved)]);
+  await check("P35", "시장처럼 바쁘게 — 대량 체결이면 지게차가 창고를 오가고(입고), 체결이 있는 라인은 벨트가 빨라진다(체결 없는 라인은 그대로)", async () =>
+    [s2.lift.in >= 1 && s2.lift.speeds[0] > 20 && s2.lift.speeds[1] === 20, JSON.stringify(s2.lift)]);
   await check("P18", "기계 램프 = 오늘 방향(오늘 +1% → 빨강 램프)", async () => [s.lines[0].machine === "up", s.lines[0].machine]);
   const colors = await page.evaluate(() => {
     const up = document.querySelector(".plant-card .up"), down = document.querySelector('.plant-card[data-line="1"] .down');

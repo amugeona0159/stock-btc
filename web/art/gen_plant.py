@@ -797,6 +797,25 @@ def logo(sym):
     return g
 
 
+def forklift():
+    """작은 지게차 24×13(오른쪽을 본다, 왼쪽은 장면이 뒤집는다) — 대량 체결 때 창고 바닥을 오간다(23단계).
+    Kenney 노랑 몸통 + 자두 외곽, 위 안전 지붕 아래 안전모 운전자, 뒤 평형추, 앞 마스트와 포크, 둥근 바퀴 둘. 짐은 장면이 포크 위에 얹는다(x 15, y 1)."""
+    g = Grid(24, 13)
+    g.rect(1, 0, 10, 1, "A"); g.rect(1, 0, 1, 6, "A"); g.rect(10, 0, 1, 6, "A")     # 안전 지붕·기둥
+    g.rect(2, 1, 8, 1, "D")
+    g.rect(5, 2, 4, 1, "A"); g.rect(5, 3, 1, 2, "A"); g.rect(8, 3, 1, 2, "A")       # 운전자: 안전모 + 얼굴
+    g.rect(6, 2, 2, 1, "P"); g.rect(6, 3, 2, 2, "i"); g.dot(7, 4, "I")
+    g.rect(0, 5, 14, 5, "A")                                                          # 몸통
+    g.rect(1, 6, 12, 3, "Q"); g.rect(1, 6, 12, 1, "Z"); g.rect(1, 8, 12, 1, "P")
+    g.rect(1, 6, 3, 3, "D"); g.rect(1, 6, 3, 1, "L")                                  # 평형추
+    g.rect(13, 0, 3, 11, "A"); g.rect(14, 1, 1, 9, "D")                               # 마스트
+    g.rect(15, 9, 9, 2, "A"); g.rect(16, 9, 7, 1, "G")                                # 포크
+    for x0 in (1, 8):                                                                  # 둥근 바퀴(4×4)
+        g.rect(x0 + 1, 9, 2, 1, "A"); g.rect(x0, 10, 4, 2, "A"); g.rect(x0 + 1, 12, 2, 1, "A")
+        g.rect(x0 + 1, 10, 2, 2, "g"); g.dot(x0 + 1, 10, "G")
+    return g
+
+
 if __name__ == "__main__":
     H = "# gen_plant.py 가 만든다 — 손으로 고치지 말 것."
     write("p_tile", (16, 16), [(k, tile(k)) for k in ("a", "b")], H)
@@ -832,5 +851,6 @@ if __name__ == "__main__":
     write("p_sensor", (9, 7), [(k, sensor(k)) for k in ("on", "off")], H)
     write("p_safe", (36, 42), [("safe", safe())], H)
     write("p_pallet", (28, 12), [("wait", pallet())], H)
+    write("p_lift", (24, 13), [("lift", forklift())], H)
     write("p_logo", (13, 13), [(k, logo(k)) for k in LOGOS], H)
     print("ok")
