@@ -38,6 +38,7 @@ REST = "https://openapi.tossinvest.com"
 # 401(토큰 무효)·429(한도)에 물러설 횟수와 대기.
 MAX_RETRIES = 2
 RETRY_WAIT = 2.0
+CONCURRENCY = 4          # 토스에 동시에 나가는 호출 수 — 한꺼번에 쏟으면 429 물러서기가 더 느리다
 WS = "wss://openapi-ws.tossinvest.com/ws/v1"
 
 # 토스가 직접 주는 봉. 나머지는 여기서 접어 만든다.
@@ -58,6 +59,22 @@ class TossClient:
     def __init__(self) -> None:
         self._token: tuple[str, float] | None = None
         self._lock = asyncio.Lock()
+        self._http: httpx.AsyncClient | None = None
+        self._gate: asyncio.Semaphore | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
+
+    # --- 연결은 하나를 계속 쓴다(2026-12-15 "게임 켜지는 게 너무 느려") ---
+    # 부를 때마다 새 연결을 열면 TLS 핸드셰이크가 호출마다 수백 ms 씩 붙었다(거래내역 40쪽이면 그만큼).
+    # 처음 열 때 수십 개가 한꺼번에 나가면 429 → 2·4초 물러서기가 겹쳐 첫 화면이 24초 걸렸다 — 동시 호출을 4개로 묶는다.
+    # 스크립트는 asyncio.run 을 여러 번 부를 수 있어 이벤트 루프가 바뀌면 새로 만든다.
+    def _conn(self) -> tuple[httpx.AsyncClient, asyncio.Semaphore]:
+        loop = asyncio.get_running_loop()
+        if self._http is None or self._loop is not loop:
+            self._http = httpx.AsyncClient(timeout=20.0, limits=httpx.Limits(max_keepalive_connections=8))
+            self._gate = asyncio.Semaphore(CONCURRENCY)
+            self._loop = loop
+        assert self._gate is not None
+        return self._http, self._gate
 
     # --- 토큰을 프로세스끼리 나눠 쓴다 ---
     #
@@ -164,27 +181,28 @@ class TossClient:
         """
         for attempt in range(MAX_RETRIES + 1):
             headers = {"Authorization": f"Bearer {await self.token()}", **(extra or {})}
-            async with httpx.AsyncClient(timeout=20.0) as http:
-                try:
+            http, gate = self._conn()
+            try:
+                async with gate:
                     res = await http.get(f"{REST}{path}", params=params, headers=headers)
-                    res.raise_for_status()
-                    return res.json()
-                except httpx.HTTPStatusError as exc:
-                    code = exc.response.status_code
-                    if code == 404:
-                        raise SymbolNotFound(
-                            f"토스에 그 종목이 없다: {params.get('symbol')}") from exc
-                    if code == 401 and attempt < MAX_RETRIES:
-                        self.forget()               # 죽은 토큰을 버리고 다시 받는다
-                        continue
-                    if code == 429 and attempt < MAX_RETRIES:
-                        await asyncio.sleep(RETRY_WAIT * (attempt + 1))
-                        continue
-                    if code == 429:
-                        raise ProviderError("토스 호출 한도를 넘었다 — 잠시 뒤 다시") from exc
-                    raise ProviderError(f"토스 조회 실패 ({code})") from exc
-                except httpx.HTTPError as exc:
-                    raise ProviderError(f"토스에 연결하지 못했다: {exc}") from exc
+                res.raise_for_status()
+                return res.json()
+            except httpx.HTTPStatusError as exc:
+                code = exc.response.status_code
+                if code == 404:
+                    raise SymbolNotFound(
+                        f"토스에 그 종목이 없다: {params.get('symbol')}") from exc
+                if code == 401 and attempt < MAX_RETRIES:
+                    self.forget()               # 죽은 토큰을 버리고 다시 받는다
+                    continue
+                if code == 429 and attempt < MAX_RETRIES:
+                    await asyncio.sleep(RETRY_WAIT * (attempt + 1))
+                    continue
+                if code == 429:
+                    raise ProviderError("토스 호출 한도를 넘었다 — 잠시 뒤 다시") from exc
+                raise ProviderError(f"토스 조회 실패 ({code})") from exc
+            except httpx.HTTPError as exc:
+                raise ProviderError(f"토스에 연결하지 못했다: {exc}") from exc
         raise ProviderError("토스 조회 실패 — 재시도를 다 썼다")
 
 
