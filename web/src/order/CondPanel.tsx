@@ -87,7 +87,7 @@ export default function CondPanel({ t, edit, skin, onDone, onClose }: {
   };
   if (sheet) {
     return <SheetView sheet={sheet} skin={skin} onBack={() => setSheet(null)} onDone={(ok, msg) => {
-      setSheet(null); setResult({ ok, msg });
+      setSheet(null); setResult(ok && onDone ? null : { ok, msg });
       if (ok) onDone?.(msg);
     }} />;
   }
@@ -158,7 +158,7 @@ export default function CondPanel({ t, edit, skin, onDone, onClose }: {
 }
 
 /** 걸어 둔 조건주문 — 고치기·취소(둘 다 확인표를 거친다). */
-export function CondList({ conds, t, skin, onDone }: { conds: Array<Cond & { ref?: string | null }>; t: OrderTarget; skin: Skin; onDone?: () => void }) {
+export function CondList({ conds, t, skin, onDone }: { conds: Array<Cond & { ref?: string | null }>; t: OrderTarget; skin: Skin; onDone?: (msg: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [sheet, setSheet] = useState<OrderSheet | null>(null);
   const [busy, setBusy] = useState(false);
@@ -166,7 +166,7 @@ export function CondList({ conds, t, skin, onDone }: { conds: Array<Cond & { ref
   const live = conds.filter((c): c is Cond & { ref: string } => !!c.ref);
   if (!live.length) return null;
   if (sheet) {
-    return <SheetView sheet={sheet} skin={skin} onBack={() => setSheet(null)} onDone={(ok, msg) => { setSheet(null); setResult({ ok, msg }); if (ok) onDone?.(); }} />;
+    return <SheetView sheet={sheet} skin={skin} onBack={() => setSheet(null)} onDone={(ok, msg) => { setSheet(null); setResult(ok && onDone ? null : { ok, msg }); if (ok) onDone?.(msg); }} />;
   }
   const cur = t.currency;
   const legWord = (c: Cond) => c.legs.map((l) => `${l.trigger != null ? moneyOf(l.trigger, cur) : l.rate != null ? `${l.rate > 0 ? "+" : ""}${l.rate}%` : "—"}→${SIDE_WORD[l.side]}`).join(" · ");
@@ -190,7 +190,7 @@ export function CondList({ conds, t, skin, onDone }: { conds: Array<Cond & { ref
           </span>
           {open === c.ref && (
             <div className="ord-po-edit">
-              <CondPanel t={t} edit={c} skin={skin} onClose={() => setOpen(null)} onDone={(msg) => { setOpen(null); setResult({ ok: true, msg }); onDone?.(); }} />
+              <CondPanel t={t} edit={c} skin={skin} onClose={() => setOpen(null)} onDone={(msg) => { setOpen(null); if (onDone) onDone(msg); else setResult({ ok: true, msg }); }} />
             </div>
           )}
         </div>

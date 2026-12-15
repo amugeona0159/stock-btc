@@ -56,6 +56,8 @@ export interface AccountView {
   closed?: Order[] | null;
   cash?: Partial<Record<"KRW" | "USD", number>> | null;
   fees?: (Partial<Record<Market, number>> & { period?: Partial<Record<Market, [string | null, string | null]>> }) | null;
+  /** 가상 토스(29단계, `sandbox/vtoss.py`)로 띄웠다 — 보유·현금·주문이 전부 가상 장부다. 화면이 늘 밝힌다. */
+  virtual?: boolean;
 }
 export interface Order {
   symbol: string; name?: string | null; side: "buy" | "sell"; kind: "limit" | "market" | "loc"; price: number | null;
@@ -481,6 +483,13 @@ export default function PlantView() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [cam, setCam] = useState({ x: 0, y: 0, zoom: 2 });
   const [talk, setTalk] = useState<string | null>(null);
+  // 주문이 토스에 들어간 결과는 주문 칸 맨 위 한 줄(29단계) — 목록 안에 두면 취소로 목록이 비는 순간 같이 사라진다. 창을 바꾸면 지운다.
+  const [deskMsg, setDeskMsg] = useState<string | null>(null);
+  useEffect(() => setDeskMsg(null), [talk]);
+  const ordered = (msg: string) => { setDeskMsg(msg); setAgain((n) => n + 1); };
+  // 아래 목록에서 누른 정정·취소의 결과도 눈에 들어오게 — 새 글마다 다시 붙여(key) 그 줄까지 창을 옮긴다.
+  const deskLine = deskMsg ? <p key={deskMsg} ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="ord-result" data-ok="true" role="status">{deskMsg}</p> : null;
+  const acctWord = account?.virtual ? "가상 토스" : "토스 실제 계좌";
   // 라인을 누르면 그때만 묻는다 — 팔 수 있는 수량 + 국내 종목 하루 단위 동향(종목마다 한 번씩이라 주기 요청에 넣지 않는다).
   const [detail, setDetail] = useState<{ key: string; v: StockDetail | null } | null>(null);
   useEffect(() => {
@@ -582,12 +591,13 @@ export default function PlantView() {
       const refs = (ords ?? []).filter((o) => o.ref).map((o) => ({ ...o, name: o.name ?? names.get(o.symbol) ?? null }));
       const condSyms = [...new Set((conds ?? []).filter((c) => c.ref).map((c) => c.symbol))];
       const extra = account?.available ? (
-        <div className="plant-order">
-          <h4>새 종목 사기 <small>토스 실제 계좌 · 확인표를 거쳐야 나간다</small></h4>
-          <NewBuy skin="plant" cash={account.cash} held={heldMap} onDone={() => setAgain((n) => n + 1)} />
+        <div className="plant-order" data-skin="plant">
+          <h4>새 종목 사기 <small>{acctWord} · 확인표를 거쳐야 나간다</small></h4>
+          {deskLine}
+          <NewBuy skin="plant" cash={account.cash} held={heldMap} onDone={ordered} />
           {refs.length > 0 && <>
             <h4>체결 대기 정정·취소 <small>{refs.length}건</small></h4>
-            <PendingOrders orders={refs} skin="plant" onDone={() => setAgain((n) => n + 1)} />
+            <PendingOrders orders={refs} skin="plant" onDone={ordered} />
           </>}
           {condSyms.length > 0 && <>
             <h4>걸어 둔 조건주문 <small>{(conds ?? []).filter((c) => c.ref).length}건</small></h4>
@@ -597,7 +607,7 @@ export default function PlantView() {
               const tt: OrderTarget = it
                 ? { provider: it.provider as "toss_kr" | "toss_us", symbol: sym, name: it.name, currency: it.currency as "KRW" | "USD", last: blind(it) ? null : it.last, held: it.quantity }
                 : { provider: kr ? "toss_kr" : "toss_us", symbol: sym, name: (conds ?? []).find((c) => c.symbol === sym)?.name ?? sym, currency: kr ? "KRW" : "USD", last: null, held: null };
-              return <div key={sym}><p className="ord-hint"><b>{tt.name}</b></p><CondList conds={(conds ?? []).filter((c) => c.symbol === sym)} t={tt} skin="plant" onDone={() => setAgain((n) => n + 1)} /></div>;
+              return <div key={sym}><p className="ord-hint"><b>{tt.name}</b></p><CondList conds={(conds ?? []).filter((c) => c.symbol === sym)} t={tt} skin="plant" onDone={ordered} /></div>;
             })}
           </>}
         </div>
@@ -762,16 +772,17 @@ export default function PlantView() {
     const lineTarget: OrderTarget = { provider: it.provider as "toss_kr" | "toss_us", symbol: it.symbol, name: it.name, currency: it.currency as "KRW" | "USD",
       last: blind(it) ? null : it.last, held: it.quantity, avg: it.avg, cash: account?.cash?.[it.currency as "KRW" | "USD"] ?? null, sellable: dt?.sellable ?? null };
     const extra = tradable && account?.available ? (
-      <div className="plant-order" key={`${it.provider}:${it.symbol}`}>
-        <h4>주문 <small>토스 실제 계좌 · 확인표를 거쳐야 나간다</small></h4>
-        <TradeBox skin="plant" onDone={() => setAgain((n) => n + 1)} t={lineTarget} />
+      <div className="plant-order" data-skin="plant" key={`${it.provider}:${it.symbol}`}>
+        <h4>주문 <small>{acctWord} · 확인표를 거쳐야 나간다</small></h4>
+          {deskLine}
+        <TradeBox skin="plant" onDone={ordered} t={lineTarget} />
         {ordersOf(it.symbol).some((o) => o.ref) && <>
           <h4>체결 대기 정정·취소</h4>
-          <PendingOrders orders={ordersOf(it.symbol).map((o) => ({ ...o, name: o.name ?? it.name }))} skin="plant" onDone={() => setAgain((n) => n + 1)} />
+          <PendingOrders orders={ordersOf(it.symbol).map((o) => ({ ...o, name: o.name ?? it.name }))} skin="plant" onDone={ordered} />
         </>}
         {condsOf(it.symbol).some((c) => c.ref) && <>
           <h4>걸어 둔 조건주문 고치기·취소</h4>
-          <CondList conds={condsOf(it.symbol)} t={lineTarget} skin="plant" onDone={() => setAgain((n) => n + 1)} />
+          <CondList conds={condsOf(it.symbol)} t={lineTarget} skin="plant" onDone={ordered} />
         </>}
       </div>
     ) : undefined;
@@ -846,9 +857,15 @@ export default function PlantView() {
             ))}
           </div>
         )}
+        {account?.virtual ? (
+          <span className="plant-pass" data-on="virtual" role="status"
+            title="가상 토스 — 이 PC 안의 가상 장부다. 보유·현금·주문이 실제 계좌가 아니고, 주문도 실제로 나가지 않는다.">
+            <i aria-hidden="true" /><span>가상 토스</span></span>
+        ) : (
         <button className="plant-pass" data-on={account?.available ?? false} onClick={() => setPass("open")} aria-haspopup="dialog"
           title={account?.available ? "출입 허가 — 토스 계좌가 이어져 있다(키 바꾸기·출입증 반납)" : "출입증 받기 — 토스 키로 내 계좌를 잇는다"}>
           <i aria-hidden="true" /><span>{account?.available ? "출입 허가" : "출입증 받기"}</span></button>
+        )}
         <button className="plant-cur" data-cur={showCur} onClick={nextCur} disabled={!news?.fx}
           title={!news?.fx ? "환율을 아직 못 받아 각자 통화로만 적는다"
             : `돈 적는 통화: ${showCur === "own" ? "각자(국내 ₩ · 미국 $)" : showCur === "KRW" ? "모두 원화" : "모두 달러"} — 누르면 바뀐다. 다른 통화 값은 토스 환율 ${news.fx.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원으로 바꿔 적은 것이다.`}

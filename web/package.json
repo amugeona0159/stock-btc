@@ -11,7 +11,8 @@
     "phone": "node scripts/phone.mjs",
     "viewcheck": "node scripts/viewcheck.mjs",
     "appcheck": "node scripts/appcheck.mjs",
-    "plantcheck": "node scripts/plantcheck.mjs"
+    "plantcheck": "node scripts/plantcheck.mjs",
+    "virtualcheck": "node scripts/virtualcheck.mjs"
   },
   "dependencies": {
     "galmuri": "^2.40.3",

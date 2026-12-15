@@ -96,6 +96,7 @@ export default function MarketApp() {
   return (
     <div className="mapp" data-page={route.page}>
       {offline && <div className="mapp-offline" role="status">서버에 닿지 않는다 — 다시 잇는 중</div>}
+      {acct?.virtual && <div className="mapp-virtual" role="status">가상 토스 — 보유·현금·주문이 실제 계좌가 아니다</div>}
       <main className="mapp-body">
         {route.page === "home" && <Home watch={watch} acct={acct} />}
         {route.page === "search" && <Search />}
@@ -350,7 +351,10 @@ function Trade({ pair, q, acct, onOrder }: { pair: Pair; q: FactoryQuote | undef
     return () => { alive = false; };
   }, [pair.provider, pair.symbol, n]);
   const mine = (acct?.orders ?? []).filter((o) => o.symbol === pair.symbol).map((o) => ({ ...o, name: o.name ?? q?.name ?? null }));
-  const done = () => { onOrder(); setN((x) => x + 1); };
+  // 결과 한 줄은 주문 칸 맨 위(29단계) — 목록 안에 두면 취소로 목록이 비는 순간 같이 사라진다.
+  const [doneMsg, setDoneMsg] = useState<string | null>(null);
+  useEffect(() => setDoneMsg(null), [pair.provider, pair.symbol]);
+  const done = (msg: string) => { setDoneMsg(msg); onOrder(); setN((x) => x + 1); };
   const conds = (acct?.conditional ?? []).filter((c) => c.symbol === pair.symbol && c.ref);
   if (acct && !acct.available) {
     return <section className="mapp-card mapp-trade"><h2>주문</h2><p className="dim">{acct.reason ?? "토스 계좌를 못 읽어 주문할 수 없다"}</p></section>;
@@ -358,8 +362,9 @@ function Trade({ pair, q, acct, onOrder }: { pair: Pair; q: FactoryQuote | undef
   const target: OrderTarget = { provider: pair.provider as "toss_kr" | "toss_us", symbol: pair.symbol, name: q?.name ?? pair.symbol, currency: cur,
     last: q?.price ?? null, held: held?.quantity ?? null, avg: held?.avg ?? null, cash: acct?.cash?.[cur] ?? null, sellable };
   return (
-    <section className="mapp-card mapp-trade">
-      <h2>주문 <span className="dim small">토스증권 실제 계좌 · 확인표를 거쳐야 나간다</span></h2>
+    <section className="mapp-card mapp-trade" data-skin="app">
+      <h2>주문 <span className="dim small">{acct?.virtual ? "가상 토스" : "토스증권 실제 계좌"} · 확인표를 거쳐야 나간다</span></h2>
+      {doneMsg && <p key={doneMsg} ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="ord-result" data-ok="true" role="status">{doneMsg}</p>}
       <TradeBox key={key(pair)} skin="app" onDone={done} t={target} />
       {mine.length > 0 && <>
         <h2 className="mapp-sub">체결 대기 <span className="dim small">{mine.length}건</span></h2>

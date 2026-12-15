@@ -354,8 +354,11 @@ async def factory_stock(provider: str, symbol: str) -> dict:
 async def factory_account() -> dict:
     """내 실제 토스 계좌(읽기만) — 공장의 라인·명판·수익판·배당·금고(`factory/account.py`, 21단계). 계좌번호는 안 준다."""
     from ..factory import account
+    from ..providers import toss
 
-    return await account.view()
+    view = await account.view()
+    # 가상 토스(29단계)면 화면이 「가상」 띠를 단다 — 실제 계좌와 헷갈리면 안 된다.
+    return {**view, "virtual": True} if toss.virtual() else view
 
 
 @router.get("/logo/{symbol}")
@@ -403,7 +406,8 @@ async def _order_call(request, fn):
     if not toss.client.configured:
         raise HTTPException(400, "토스 출입증(키)이 아직 없다")
     try:
-        return await fn(order)
+        out = await fn(order)
+        return _virtual_words(out) if toss.virtual() else out
     except order.OrderProblem as exc:
         return {"ok": False, "problems": [str(exc)], "notes": [], "message": str(exc)}
     except LookupError:
@@ -412,6 +416,16 @@ async def _order_call(request, fn):
         log.exception("주문 처리 실패")
         return {"ok": False, "problems": ["토스에 묻다가 막혔다 — 잠시 뒤 다시 된다"], "notes": [], "message": "토스에 묻다가 막혔다 — 잠시 뒤 다시 된다"}
 
+
+
+def _virtual_words(out: dict) -> dict:
+    """가상 토스(29단계)로 띄웠으면 확인표·결과 말에 그 사실을 적는다 — 「토스에 주문을 넣었다」 만 보면 실제로 들어간 줄 안다."""
+    out = {**out, "virtual": True}
+    if out.get("ticket"):
+        out["notes"] = ["가상 토스 — 실제 계좌로는 아무것도 안 나간다", *(out.get("notes") or [])]
+    if isinstance(out.get("message"), str) and out["message"].startswith("토스"):
+        out["message"] = "가상 " + out["message"]
+    return out
 
 
 @router.post("/order/preview")

@@ -35,6 +35,18 @@ from .base import (CandleAggregator, Provider, ProviderError, ProviderInfo,
                    ProviderUnavailable, SymbolCatalog, SymbolNotFound, register)
 
 REST = "https://openapi.tossinvest.com"
+
+
+# ── 가상 토스(29단계, 사용자 2026-12-15: "일단 가상으로 해야지") ──
+# `TOSS_VIRTUAL=http://127.0.0.1:8100` 이면 이 PC 안의 가상 토스(`sandbox/vtoss.py`)로만 간다 —
+# 주소·키·토큰 파일이 전부 바뀌어 실제 토스에는 한 글자도 안 나간다. 실제 키를 가상 토스로 보내지도 않는다.
+# 토큰 파일을 나누는 건 `forget()` 이 실제 토큰 파일을 지우면 07:30 추천이 새 토큰을 받아야 해서다.
+def virtual() -> str:
+    return os.environ.get("TOSS_VIRTUAL", "").strip().rstrip("/")
+
+
+def _rest() -> str:
+    return virtual() or REST
 # 401(토큰 무효)·429(한도)에 물러설 횟수와 대기.
 MAX_RETRIES = 2
 RETRY_WAIT = 2.0
@@ -86,7 +98,8 @@ class TossClient:
     def _cache_path() -> Path:
         # 저장소 뿌리 기준 절대경로. 상대경로면 서버와 스크립트가 서로 다른 파일을
         # 보게 되어 나눠 쓰는 의미가 없어진다.
-        return Path(__file__).resolve().parents[3] / "store_data" / "toss_token.json"
+        name = "toss_token.virtual.json" if virtual() else "toss_token.json"
+        return Path(__file__).resolve().parents[3] / "store_data" / name
 
     def _read_cache(self) -> tuple[str, float] | None:
         try:
@@ -117,11 +130,11 @@ class TossClient:
 
     @property
     def client_id(self) -> str:
-        return os.environ.get("TOSS_CLIENT_ID", "").strip()
+        return "virtual" if virtual() else os.environ.get("TOSS_CLIENT_ID", "").strip()
 
     @property
     def client_secret(self) -> str:
-        return os.environ.get("TOSS_CLIENT_SECRET", "").strip()
+        return "virtual" if virtual() else os.environ.get("TOSS_CLIENT_SECRET", "").strip()
 
     @property
     def configured(self) -> bool:
@@ -144,7 +157,7 @@ class TossClient:
             async with httpx.AsyncClient(timeout=15.0) as http:
                 try:
                     res = await http.post(
-                        f"{REST}/oauth2/token",
+                        f"{_rest()}/oauth2/token",
                         data={
                             "grant_type": "client_credentials",
                             "client_id": self.client_id,
@@ -184,7 +197,7 @@ class TossClient:
             http, gate = self._conn()
             try:
                 async with gate:
-                    res = await http.get(f"{REST}{path}", params=params, headers=headers)
+                    res = await http.get(f"{_rest()}{path}", params=params, headers=headers)
                 res.raise_for_status()
                 return res.json()
             except httpx.HTTPStatusError as exc:
@@ -222,9 +235,9 @@ class TossClient:
             try:
                 async with gate:
                     if method == "DELETE":
-                        res = await http.request("DELETE", f"{REST}{path}", headers=headers)
+                        res = await http.request("DELETE", f"{_rest()}{path}", headers=headers)
                     else:
-                        res = await http.post(f"{REST}{path}", json=body, headers=headers)
+                        res = await http.post(f"{_rest()}{path}", json=body, headers=headers)
             except httpx.HTTPError as exc:
                 last = TossOrderError(0, "unreachable", "", None)
                 if retry_safe and attempt < MAX_RETRIES:
@@ -651,6 +664,8 @@ class TossProvider(Provider):
         import websockets
 
         self._native(timeframe)                 # 지원 여부를 먼저 거절한다
+        if virtual():
+            raise ProviderUnavailable("가상 토스는 실시간 시세를 주지 않는다 — 시세는 가상 토스의 손잡이로만 움직인다")
         access = await client.token()
         aggregator = CandleAggregator(timeframe)
         # 구독은 **선언형 전체 교체**다. 배열 하나가 곧 지금의 구독 전부고,

@@ -1,0 +1,4384 @@
+{
+ "version": "1.2.32",
+ "examples": {
+  "POST /oauth2/token": {
+   "200": {
+    "_": {
+     "access_token": "eyJraWQiOiIyMDI2LTA0LTAxLWtleSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiJjXzAxSFhZWiJ9...",
+     "token_type": "Bearer",
+     "expires_in": 86400
+    }
+   },
+   "400": {
+    "missingClientSecret": {
+     "error": "invalid_request",
+     "error_description": "OAuth 2.0 Parameter: client_secret"
+    },
+    "missingGrantType": {
+     "error": "invalid_request",
+     "error_description": "OAuth 2.0 Parameter: grant_type"
+    },
+    "malformedCredentials": {
+     "error": "invalid_request",
+     "error_description": "Malformed client authentication: check Authorization header or client_id/client_secret/code_verifier parameters"
+    },
+    "unsupportedGrantType": {
+     "error": "unsupported_grant_type",
+     "error_description": "OAuth 2.0 Parameter: grant_type"
+    }
+   },
+   "401": {
+    "_": {
+     "error": "invalid_client",
+     "error_description": "Client authentication failed."
+    }
+   },
+   "403": {
+    "_": {
+     "error": "access_denied",
+     "error_description": "IP address not allowed"
+    }
+   }
+  },
+  "GET /api/v1/orderbook": {
+   "200": {
+    "krStock": {
+     "result": {
+      "timestamp": "2026-03-25T09:30:00.123+09:00",
+      "currency": "KRW",
+      "asks": [
+       {
+        "price": "72300",
+        "volume": "1200"
+       },
+       {
+        "price": "72200",
+        "volume": "3400"
+       },
+       {
+        "price": "72100",
+        "volume": "8500"
+       }
+      ],
+      "bids": [
+       {
+        "price": "72000",
+        "volume": "5200"
+       },
+       {
+        "price": "71900",
+        "volume": "4100"
+       },
+       {
+        "price": "71800",
+        "volume": "2700"
+       }
+      ]
+     }
+    },
+    "usStock": {
+     "result": {
+      "timestamp": "2026-03-25T22:30:00.456+09:00",
+      "currency": "USD",
+      "asks": [
+       {
+        "price": "185.75",
+        "volume": "250"
+       },
+       {
+        "price": "185.70",
+        "volume": "410"
+       }
+      ],
+      "bids": [
+       {
+        "price": "185.65",
+        "volume": "180"
+       },
+       {
+        "price": "185.60",
+        "volume": "320"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "GET /api/v1/prices": {
+   "200": {
+    "krStock": {
+     "result": [
+      {
+       "symbol": "005930",
+       "timestamp": "2026-03-25T09:30:00.123+09:00",
+       "lastPrice": "72000",
+       "currency": "KRW"
+      }
+     ]
+    },
+    "usStock": {
+     "result": [
+      {
+       "symbol": "AAPL",
+       "timestamp": "2026-03-25T22:30:00.456+09:00",
+       "lastPrice": "185.70",
+       "currency": "USD"
+      }
+     ]
+    }
+   },
+   "400": {
+    "invalidBatchSize": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "symbols",
+       "constraint": {
+        "min": 1,
+        "max": 200
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/trades": {
+   "200": {
+    "krStock": {
+     "result": [
+      {
+       "price": "72000",
+       "volume": "120",
+       "timestamp": "2026-03-25T09:30:42.000+09:00",
+       "currency": "KRW"
+      },
+      {
+       "price": "71900",
+       "volume": "50",
+       "timestamp": "2026-03-25T09:30:41.500+09:00",
+       "currency": "KRW"
+      },
+      {
+       "price": "72000",
+       "volume": "200",
+       "timestamp": "2026-03-25T09:30:40.800+09:00",
+       "currency": "KRW"
+      }
+     ]
+    },
+    "usStock": {
+     "result": [
+      {
+       "price": "185.70",
+       "volume": "15",
+       "timestamp": "2026-03-25T22:30:42.100+09:00",
+       "currency": "USD"
+      },
+      {
+       "price": "185.75",
+       "volume": "8",
+       "timestamp": "2026-03-25T22:30:41.700+09:00",
+       "currency": "USD"
+      }
+     ]
+    }
+   }
+  },
+  "GET /api/v1/price-limits": {
+   "200": {
+    "krStock": {
+     "result": {
+      "timestamp": "2026-03-25T09:30:00.123+09:00",
+      "upperLimitPrice": "93000",
+      "lowerLimitPrice": "50400",
+      "currency": "KRW"
+     }
+    },
+    "usStock": {
+     "result": {
+      "timestamp": "2026-03-25T22:30:00.456+09:00",
+      "upperLimitPrice": null,
+      "lowerLimitPrice": null,
+      "currency": "USD"
+     }
+    }
+   }
+  },
+  "GET /api/v1/candles": {
+   "200": {
+    "dailyCandles": {
+     "result": {
+      "candles": [
+       {
+        "timestamp": "2026-03-25T00:00:00+09:00",
+        "openPrice": "71600",
+        "highPrice": "72300",
+        "lowPrice": "71500",
+        "closePrice": "72000",
+        "volume": "3521000",
+        "currency": "KRW"
+       },
+       {
+        "timestamp": "2026-03-24T00:00:00+09:00",
+        "openPrice": "71200",
+        "highPrice": "71800",
+        "lowPrice": "71000",
+        "closePrice": "71600",
+        "volume": "2984000",
+        "currency": "KRW"
+       }
+      ],
+      "nextBefore": "2026-03-24T00:00:00+09:00"
+     }
+    },
+    "minuteCandles": {
+     "result": {
+      "candles": [
+       {
+        "timestamp": "2026-03-25T09:32:00+09:00",
+        "openPrice": "72000",
+        "highPrice": "72100",
+        "lowPrice": "71950",
+        "closePrice": "72050",
+        "volume": "15200",
+        "currency": "KRW"
+       },
+       {
+        "timestamp": "2026-03-25T09:31:00+09:00",
+        "openPrice": "71950",
+        "highPrice": "72050",
+        "lowPrice": "71900",
+        "closePrice": "72000",
+        "volume": "18400",
+        "currency": "KRW"
+       }
+      ],
+      "nextBefore": "2026-03-25T09:31:00+09:00"
+     }
+    },
+    "lastPage": {
+     "result": {
+      "candles": [
+       {
+        "timestamp": "2026-03-20T00:00:00+09:00",
+        "openPrice": "70800",
+        "highPrice": "71200",
+        "lowPrice": "70500",
+        "closePrice": "71000",
+        "volume": "2112000",
+        "currency": "KRW"
+       }
+      ],
+      "nextBefore": null
+     }
+    }
+   },
+   "400": {
+    "unsupportedCandleInterval": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "지원하지 않는 캔들 주기입니다.",
+      "data": {
+       "field": "interval",
+       "allowedValues": [
+        "1m",
+        "1d"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/stocks": {
+   "200": {
+    "multiple": {
+     "result": [
+      {
+       "symbol": "005930",
+       "name": "삼성전자",
+       "englishName": "SamsungElec",
+       "isinCode": "KR7005930003",
+       "market": "KOSPI",
+       "securityType": "STOCK",
+       "isCommonShare": true,
+       "status": "ACTIVE",
+       "currency": "KRW",
+       "listDate": "1975-06-11",
+       "delistDate": null,
+       "sharesOutstanding": "5919637922",
+       "leverageFactor": null,
+       "koreanMarketDetail": {
+        "liquidationTrading": false,
+        "nxtSupported": true,
+        "krxTradingSuspended": false,
+        "nxtTradingSuspended": false
+       }
+      },
+      {
+       "symbol": "AAPL",
+       "name": "애플",
+       "englishName": "APPLE INC",
+       "isinCode": "US0378331005",
+       "market": "NASDAQ",
+       "securityType": "STOCK",
+       "isCommonShare": true,
+       "status": "ACTIVE",
+       "currency": "USD",
+       "listDate": "1980-12-12",
+       "delistDate": null,
+       "sharesOutstanding": "14702703000",
+       "leverageFactor": null,
+       "koreanMarketDetail": null
+      }
+     ]
+    },
+    "krxStock": {
+     "result": [
+      {
+       "symbol": "005930",
+       "name": "삼성전자",
+       "englishName": "SamsungElec",
+       "isinCode": "KR7005930003",
+       "market": "KOSPI",
+       "securityType": "STOCK",
+       "isCommonShare": true,
+       "status": "ACTIVE",
+       "currency": "KRW",
+       "listDate": "1975-06-11",
+       "delistDate": null,
+       "sharesOutstanding": "5919637922",
+       "leverageFactor": null,
+       "koreanMarketDetail": {
+        "liquidationTrading": false,
+        "nxtSupported": true,
+        "krxTradingSuspended": false,
+        "nxtTradingSuspended": false
+       }
+      }
+     ]
+    },
+    "usStock": {
+     "result": [
+      {
+       "symbol": "AAPL",
+       "name": "애플",
+       "englishName": "APPLE INC",
+       "isinCode": "US0378331005",
+       "market": "NASDAQ",
+       "securityType": "STOCK",
+       "isCommonShare": true,
+       "status": "ACTIVE",
+       "currency": "USD",
+       "listDate": "1980-12-12",
+       "delistDate": null,
+       "sharesOutstanding": "14702703000",
+       "leverageFactor": null,
+       "koreanMarketDetail": null
+      }
+     ]
+    },
+    "etf": {
+     "result": [
+      {
+       "symbol": "069500",
+       "name": "KODEX 200",
+       "isinCode": "KR7069500007",
+       "market": "KOSPI",
+       "securityType": "ETF",
+       "isCommonShare": true,
+       "status": "ACTIVE",
+       "currency": "KRW",
+       "listDate": "2002-10-14",
+       "delistDate": null,
+       "sharesOutstanding": "208050000",
+       "leverageFactor": "1",
+       "koreanMarketDetail": {
+        "liquidationTrading": false,
+        "nxtSupported": false,
+        "krxTradingSuspended": false,
+        "nxtTradingSuspended": null
+       }
+      }
+     ]
+    }
+   },
+   "400": {
+    "tooManySymbols": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "symbols",
+       "constraint": {
+        "min": 1,
+        "max": 200
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/stocks/all": {
+   "200": {
+    "kospi": {
+     "result": [
+      {
+       "symbol": "005930",
+       "name": "삼성전자",
+       "securityType": "STOCK",
+       "isCommonShare": true,
+       "isinCode": "KR7005930003"
+      },
+      {
+       "symbol": "069500",
+       "name": "KODEX 200",
+       "securityType": "ETF",
+       "isCommonShare": true,
+       "isinCode": "KR7069500007"
+      }
+     ]
+    },
+    "nasdaq": {
+     "result": [
+      {
+       "symbol": "AAPL",
+       "name": "애플",
+       "securityType": "STOCK",
+       "isCommonShare": true,
+       "isinCode": "US0378331005"
+      }
+     ]
+    }
+   },
+   "400": {
+    "invalidMarket": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "유효하지 않은 market 입니다. KOSPI, KOSDAQ, NYSE, NASDAQ, AMEX, KR_ETC, US_ETC 만 허용됩니다.",
+      "data": {
+       "field": "market",
+       "allowedValues": [
+        "KOSPI",
+        "KOSDAQ",
+        "NYSE",
+        "NASDAQ",
+        "AMEX",
+        "KR_ETC",
+        "US_ETC"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/stocks/{symbol}/warnings": {
+   "200": {
+    "withWarnings": {
+     "result": [
+      {
+       "warningType": "OVERHEATED",
+       "exchange": "KRX",
+       "startDate": "2026-03-20",
+       "endDate": "2026-03-27"
+      },
+      {
+       "warningType": "VI_STATIC",
+       "exchange": "KRX",
+       "startDate": "2026-03-26",
+       "endDate": null
+      }
+     ]
+    },
+    "noWarnings": {
+     "result": []
+    }
+   }
+  },
+  "GET /api/v1/stocks/{symbol}/investor-trading": {
+   "200": {
+    "daily": {
+     "result": {
+      "nextUntil": "2026-07-15",
+      "records": [
+       {
+        "date": "2026-07-17",
+        "updatedAt": "2026-07-17T14:35:08+09:00",
+        "individual": null,
+        "foreigner": {
+         "buyVolume": "2105300",
+         "sellVolume": "1985400",
+         "netBuyVolume": "119900"
+        },
+        "institution": {
+         "buyVolume": "910200",
+         "sellVolume": "1023400",
+         "netBuyVolume": "-113200",
+         "breakdown": null
+        },
+        "otherCorporation": null,
+        "foreignerHolding": null,
+        "cfd": null
+       },
+       {
+        "date": "2026-07-16",
+        "updatedAt": "2026-07-17T09:12:43+09:00",
+        "individual": {
+         "buyVolume": "8412300",
+         "sellVolume": "8120450",
+         "netBuyVolume": "291850"
+        },
+        "foreigner": {
+         "buyVolume": "4210500",
+         "sellVolume": "4530200",
+         "netBuyVolume": "-319700"
+        },
+        "institution": {
+         "buyVolume": "1953200",
+         "sellVolume": "1915300",
+         "netBuyVolume": "37900",
+         "breakdown": {
+          "financialInvestment": {
+           "buyVolume": "1203400",
+           "sellVolume": "1150200",
+           "netBuyVolume": "53200"
+          },
+          "insurance": {
+           "buyVolume": "45000",
+           "sellVolume": "52300",
+           "netBuyVolume": "-7300"
+          },
+          "trust": {
+           "buyVolume": "120500",
+           "sellVolume": "98700",
+           "netBuyVolume": "21800"
+          },
+          "privateEquityFund": {
+           "buyVolume": "210300",
+           "sellVolume": "187600",
+           "netBuyVolume": "22700"
+          },
+          "bank": {
+           "buyVolume": "15200",
+           "sellVolume": "12400",
+           "netBuyVolume": "2800"
+          },
+          "otherFinancialInstitution": {
+           "buyVolume": "8700",
+           "sellVolume": "11300",
+           "netBuyVolume": "-2600"
+          },
+          "pensionFund": {
+           "buyVolume": "350100",
+           "sellVolume": "402800",
+           "netBuyVolume": "-52700"
+          }
+         }
+        },
+        "otherCorporation": {
+         "buyVolume": "98200",
+         "sellVolume": "112400",
+         "netBuyVolume": "-14200"
+        },
+        "foreignerHolding": {
+         "holdingQuantity": "3012456789",
+         "limitQuantity": "5919637922",
+         "holdingRate": "0.5089"
+        },
+        "cfd": {
+         "buyBalanceQuantity": "1250000",
+         "buyBalanceRate": "0.0002",
+         "sellBalanceQuantity": "890000",
+         "sellBalanceRate": "0.0001"
+        }
+       }
+      ]
+     }
+    },
+    "noData": {
+     "result": {
+      "nextUntil": null,
+      "records": []
+     }
+    }
+   },
+   "400": {
+    "unsupportedMarket": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "unsupported-market",
+      "message": "지원하지 않는 시장의 종목입니다.",
+      "data": {
+       "field": "symbol",
+       "allowedConditions": {
+        "marketCountry": [
+         "KR"
+        ]
+       }
+      }
+     }
+    },
+    "invalidCount": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "count",
+       "constraint": {
+        "min": 1,
+        "max": 100
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/stocks/{symbol}/program-trades": {
+   "200": {
+    "daily": {
+     "result": {
+      "nextUntil": "2026-07-15",
+      "records": [
+       {
+        "date": "2026-07-17",
+        "arbitrage": {
+         "buyVolume": "152300",
+         "sellVolume": "183400",
+         "netBuyVolume": "-31100"
+        },
+        "nonArbitrage": {
+         "buyVolume": "1210500",
+         "sellVolume": "1105200",
+         "netBuyVolume": "105300"
+        }
+       },
+       {
+        "date": "2026-07-16",
+        "arbitrage": {
+         "buyVolume": "98700",
+         "sellVolume": "120400",
+         "netBuyVolume": "-21700"
+        },
+        "nonArbitrage": {
+         "buyVolume": "1350200",
+         "sellVolume": "1298400",
+         "netBuyVolume": "51800"
+        }
+       }
+      ]
+     }
+    },
+    "noData": {
+     "result": {
+      "nextUntil": null,
+      "records": []
+     }
+    }
+   },
+   "400": {
+    "unsupportedMarket": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "unsupported-market",
+      "message": "지원하지 않는 시장의 종목입니다.",
+      "data": {
+       "field": "symbol",
+       "allowedConditions": {
+        "marketCountry": [
+         "KR"
+        ]
+       }
+      }
+     }
+    },
+    "invalidCount": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "count",
+       "constraint": {
+        "min": 1,
+        "max": 100
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/stocks/{symbol}/short-selling": {
+   "200": {
+    "daily": {
+     "result": {
+      "nextUntil": "2026-07-14",
+      "records": [
+       {
+        "date": "2026-07-16",
+        "updatedAt": "2026-07-16T17:25:43+09:00",
+        "shortSellingVolume": "512300",
+        "shortSellingAmount": "41250000000",
+        "shortSellingVolumeRate": "0.03215",
+        "shortSellingAmountRate": "0.0318"
+       },
+       {
+        "date": "2026-07-15",
+        "updatedAt": "2026-07-15T17:26:02+09:00",
+        "shortSellingVolume": "423100",
+        "shortSellingAmount": "33980000000",
+        "shortSellingVolumeRate": "0.02871",
+        "shortSellingAmountRate": "0.0281"
+       }
+      ]
+     }
+    },
+    "rateUnavailable": {
+     "result": {
+      "nextUntil": null,
+      "records": [
+       {
+        "date": "2026-07-15",
+        "updatedAt": "2026-07-15T17:26:02+09:00",
+        "shortSellingVolume": "423100",
+        "shortSellingAmount": "33980000000",
+        "shortSellingVolumeRate": null,
+        "shortSellingAmountRate": null
+       }
+      ]
+     }
+    },
+    "noData": {
+     "result": {
+      "nextUntil": null,
+      "records": []
+     }
+    }
+   },
+   "400": {
+    "unsupportedMarket": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "unsupported-market",
+      "message": "지원하지 않는 시장의 종목입니다.",
+      "data": {
+       "field": "symbol",
+       "allowedConditions": {
+        "marketCountry": [
+         "KR"
+        ]
+       }
+      }
+     }
+    },
+    "invalidCount": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "count",
+       "constraint": {
+        "min": 1,
+        "max": 100
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/stocks/{symbol}/credit-trades": {
+   "200": {
+    "daily": {
+     "result": {
+      "nextUntil": "2026-07-14",
+      "records": [
+       {
+        "date": "2026-07-16",
+        "updatedAt": "2026-07-17T02:35:00+09:00",
+        "marginLoan": {
+         "newQuantity": "125300",
+         "returnQuantity": "98200",
+         "balanceQuantity": "2513400",
+         "balanceRate": "0.0042",
+         "tradingRate": "0.09"
+        },
+        "stockLoan": {
+         "newQuantity": "5200",
+         "returnQuantity": "3100",
+         "balanceQuantity": "45200",
+         "balanceRate": "0.0001",
+         "tradingRate": "0.0004"
+        }
+       },
+       {
+        "date": "2026-07-15",
+        "updatedAt": "2026-07-16T02:34:12+09:00",
+        "marginLoan": {
+         "newQuantity": "110200",
+         "returnQuantity": "132400",
+         "balanceQuantity": "2486300",
+         "balanceRate": "0.0042",
+         "tradingRate": "0.085"
+        },
+        "stockLoan": {
+         "newQuantity": "4100",
+         "returnQuantity": "5300",
+         "balanceQuantity": "43100",
+         "balanceRate": "0.0001",
+         "tradingRate": "0.0003"
+        }
+       }
+      ]
+     }
+    },
+    "noData": {
+     "result": {
+      "nextUntil": null,
+      "records": []
+     }
+    }
+   },
+   "400": {
+    "unsupportedMarket": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "unsupported-market",
+      "message": "지원하지 않는 시장의 종목입니다.",
+      "data": {
+       "field": "symbol",
+       "allowedConditions": {
+        "marketCountry": [
+         "KR"
+        ]
+       }
+      }
+     }
+    },
+    "invalidCount": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "count",
+       "constraint": {
+        "min": 1,
+        "max": 100
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/stocks/{symbol}/securities-lending": {
+   "200": {
+    "daily": {
+     "result": {
+      "nextUntil": "2026-07-15",
+      "records": [
+       {
+        "date": "2026-07-17",
+        "updatedAt": "2026-07-17T19:03:21+09:00",
+        "executionQuantity": "210500",
+        "repaymentQuantity": "185300",
+        "balanceQuantity": "15234000",
+        "balanceAmount": "1218720000000"
+       },
+       {
+        "date": "2026-07-16",
+        "updatedAt": "2026-07-16T19:02:45+09:00",
+        "executionQuantity": "198200",
+        "repaymentQuantity": "201400",
+        "balanceQuantity": "15208800",
+        "balanceAmount": "1216704000000"
+       }
+      ]
+     }
+    },
+    "noData": {
+     "result": {
+      "nextUntil": null,
+      "records": []
+     }
+    }
+   },
+   "400": {
+    "unsupportedMarket": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "unsupported-market",
+      "message": "지원하지 않는 시장의 종목입니다.",
+      "data": {
+       "field": "symbol",
+       "allowedConditions": {
+        "marketCountry": [
+         "KR"
+        ]
+       }
+      }
+     }
+    },
+    "invalidCount": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "count",
+       "constraint": {
+        "min": 1,
+        "max": 100
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/exchange-rate": {
+   "200": {
+    "usdToKrwUp": {
+     "result": {
+      "baseCurrency": "USD",
+      "quoteCurrency": "KRW",
+      "rate": "1380.5",
+      "midRate": "1375",
+      "basisPoint": "40",
+      "rateChangeType": "UP",
+      "validFrom": "2026-03-25T09:30:00+09:00",
+      "validUntil": "2026-03-25T09:31:00+09:00"
+     }
+    },
+    "usdToKrwDown": {
+     "result": {
+      "baseCurrency": "USD",
+      "quoteCurrency": "KRW",
+      "rate": "1372.3",
+      "midRate": "1375",
+      "basisPoint": "-19.6",
+      "rateChangeType": "DOWN",
+      "validFrom": "2026-03-25T09:30:00+09:00",
+      "validUntil": "2026-03-25T09:31:00+09:00"
+     }
+    }
+   },
+   "400": {
+    "unsupportedCurrency": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "지원하지 않는 통화입니다.",
+      "data": {
+       "field": "baseCurrency",
+       "allowedValues": [
+        "KRW",
+        "USD"
+       ]
+      }
+     }
+    },
+    "sameCurrency": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "기준 통화와 상대 통화가 같을 수 없습니다.",
+      "data": {
+       "field": "baseCurrency,quoteCurrency"
+      }
+     }
+    }
+   },
+   "404": {
+    "exchangeRateNotFound": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "exchange-rate-not-found",
+      "message": "요청한 시점의 환율 정보가 없습니다."
+     }
+    }
+   }
+  },
+  "GET /api/v1/market-calendar/KR": {
+   "200": {
+    "businessDay": {
+     "result": {
+      "today": {
+       "date": "2026-03-25",
+       "integrated": {
+        "preMarket": {
+         "startTime": "2026-03-25T08:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-03-25T08:50:00+09:00",
+         "endTime": "2026-03-25T09:00:00+09:00"
+        },
+        "regularMarket": {
+         "startTime": "2026-03-25T09:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-03-25T15:20:00+09:00",
+         "endTime": "2026-03-25T15:30:00+09:00"
+        },
+        "afterMarket": {
+         "startTime": "2026-03-25T15:30:00+09:00",
+         "singlePriceAuctionEndTime": "2026-03-25T15:40:00+09:00",
+         "endTime": "2026-03-25T20:00:00+09:00"
+        }
+       }
+      },
+      "previousBusinessDay": {
+       "date": "2026-03-24",
+       "integrated": {
+        "preMarket": {
+         "startTime": "2026-03-24T08:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-03-24T08:50:00+09:00",
+         "endTime": "2026-03-24T09:00:00+09:00"
+        },
+        "regularMarket": {
+         "startTime": "2026-03-24T09:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-03-24T15:20:00+09:00",
+         "endTime": "2026-03-24T15:30:00+09:00"
+        },
+        "afterMarket": {
+         "startTime": "2026-03-24T15:30:00+09:00",
+         "singlePriceAuctionEndTime": "2026-03-24T15:40:00+09:00",
+         "endTime": "2026-03-24T20:00:00+09:00"
+        }
+       }
+      },
+      "nextBusinessDay": {
+       "date": "2026-03-26",
+       "integrated": {
+        "preMarket": {
+         "startTime": "2026-03-26T08:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-03-26T08:50:00+09:00",
+         "endTime": "2026-03-26T09:00:00+09:00"
+        },
+        "regularMarket": {
+         "startTime": "2026-03-26T09:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-03-26T15:20:00+09:00",
+         "endTime": "2026-03-26T15:30:00+09:00"
+        },
+        "afterMarket": {
+         "startTime": "2026-03-26T15:30:00+09:00",
+         "singlePriceAuctionEndTime": "2026-03-26T15:40:00+09:00",
+         "endTime": "2026-03-26T20:00:00+09:00"
+        }
+       }
+      }
+     }
+    },
+    "holidayToday": {
+     "result": {
+      "today": {
+       "date": "2026-05-05",
+       "integrated": null
+      },
+      "previousBusinessDay": {
+       "date": "2026-05-04",
+       "integrated": {
+        "preMarket": {
+         "startTime": "2026-05-04T08:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-05-04T08:50:00+09:00",
+         "endTime": "2026-05-04T09:00:00+09:00"
+        },
+        "regularMarket": {
+         "startTime": "2026-05-04T09:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-05-04T15:20:00+09:00",
+         "endTime": "2026-05-04T15:30:00+09:00"
+        },
+        "afterMarket": {
+         "startTime": "2026-05-04T15:30:00+09:00",
+         "singlePriceAuctionEndTime": "2026-05-04T15:40:00+09:00",
+         "endTime": "2026-05-04T20:00:00+09:00"
+        }
+       }
+      },
+      "nextBusinessDay": {
+       "date": "2026-05-06",
+       "integrated": {
+        "preMarket": {
+         "startTime": "2026-05-06T08:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-05-06T08:50:00+09:00",
+         "endTime": "2026-05-06T09:00:00+09:00"
+        },
+        "regularMarket": {
+         "startTime": "2026-05-06T09:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-05-06T15:20:00+09:00",
+         "endTime": "2026-05-06T15:30:00+09:00"
+        },
+        "afterMarket": {
+         "startTime": "2026-05-06T15:30:00+09:00",
+         "singlePriceAuctionEndTime": "2026-05-06T15:40:00+09:00",
+         "endTime": "2026-05-06T20:00:00+09:00"
+        }
+       }
+      }
+     }
+    },
+    "nxtPreMarketHoliday": {
+     "result": {
+      "today": {
+       "date": "2026-03-25",
+       "integrated": {
+        "preMarket": null,
+        "regularMarket": {
+         "startTime": "2026-03-25T09:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-03-25T15:20:00+09:00",
+         "endTime": "2026-03-25T15:30:00+09:00"
+        },
+        "afterMarket": {
+         "startTime": "2026-03-25T15:30:00+09:00",
+         "singlePriceAuctionEndTime": "2026-03-25T15:40:00+09:00",
+         "endTime": "2026-03-25T20:00:00+09:00"
+        }
+       }
+      },
+      "previousBusinessDay": {
+       "date": "2026-03-24",
+       "integrated": {
+        "preMarket": {
+         "startTime": "2026-03-24T08:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-03-24T08:50:00+09:00",
+         "endTime": "2026-03-24T09:00:00+09:00"
+        },
+        "regularMarket": {
+         "startTime": "2026-03-24T09:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-03-24T15:20:00+09:00",
+         "endTime": "2026-03-24T15:30:00+09:00"
+        },
+        "afterMarket": {
+         "startTime": "2026-03-24T15:30:00+09:00",
+         "singlePriceAuctionEndTime": "2026-03-24T15:40:00+09:00",
+         "endTime": "2026-03-24T20:00:00+09:00"
+        }
+       }
+      },
+      "nextBusinessDay": {
+       "date": "2026-03-26",
+       "integrated": {
+        "preMarket": {
+         "startTime": "2026-03-26T08:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-03-26T08:50:00+09:00",
+         "endTime": "2026-03-26T09:00:00+09:00"
+        },
+        "regularMarket": {
+         "startTime": "2026-03-26T09:00:00+09:00",
+         "singlePriceAuctionStartTime": "2026-03-26T15:20:00+09:00",
+         "endTime": "2026-03-26T15:30:00+09:00"
+        },
+        "afterMarket": {
+         "startTime": "2026-03-26T15:30:00+09:00",
+         "singlePriceAuctionEndTime": "2026-03-26T15:40:00+09:00",
+         "endTime": "2026-03-26T20:00:00+09:00"
+        }
+       }
+      }
+     }
+    }
+   },
+   "400": {
+    "unsupportedDate": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "unsupported-date",
+      "message": "요청한 조회 일자를 지원하지 않습니다.",
+      "data": {
+       "field": "date"
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/market-calendar/US": {
+   "200": {
+    "businessDay": {
+     "result": {
+      "today": {
+       "date": "2026-03-25",
+       "dayMarket": {
+        "startTime": "2026-03-25T09:00:00+09:00",
+        "endTime": "2026-03-25T16:50:00+09:00"
+       },
+       "preMarket": {
+        "startTime": "2026-03-25T17:00:00+09:00",
+        "endTime": "2026-03-25T22:30:00+09:00"
+       },
+       "regularMarket": {
+        "startTime": "2026-03-25T22:30:00+09:00",
+        "endTime": "2026-03-26T05:00:00+09:00"
+       },
+       "afterMarket": {
+        "startTime": "2026-03-26T05:00:00+09:00",
+        "endTime": "2026-03-26T07:00:00+09:00"
+       }
+      },
+      "previousBusinessDay": {
+       "date": "2026-03-24",
+       "dayMarket": {
+        "startTime": "2026-03-24T09:00:00+09:00",
+        "endTime": "2026-03-24T16:50:00+09:00"
+       },
+       "preMarket": {
+        "startTime": "2026-03-24T17:00:00+09:00",
+        "endTime": "2026-03-24T22:30:00+09:00"
+       },
+       "regularMarket": {
+        "startTime": "2026-03-24T22:30:00+09:00",
+        "endTime": "2026-03-25T05:00:00+09:00"
+       },
+       "afterMarket": {
+        "startTime": "2026-03-25T05:00:00+09:00",
+        "endTime": "2026-03-25T07:00:00+09:00"
+       }
+      },
+      "nextBusinessDay": {
+       "date": "2026-03-26",
+       "dayMarket": {
+        "startTime": "2026-03-26T09:00:00+09:00",
+        "endTime": "2026-03-26T16:50:00+09:00"
+       },
+       "preMarket": {
+        "startTime": "2026-03-26T17:00:00+09:00",
+        "endTime": "2026-03-26T22:30:00+09:00"
+       },
+       "regularMarket": {
+        "startTime": "2026-03-26T22:30:00+09:00",
+        "endTime": "2026-03-27T05:00:00+09:00"
+       },
+       "afterMarket": {
+        "startTime": "2026-03-27T05:00:00+09:00",
+        "endTime": "2026-03-27T07:00:00+09:00"
+       }
+      }
+     }
+    },
+    "holidayToday": {
+     "result": {
+      "today": {
+       "date": "2026-07-03",
+       "dayMarket": null,
+       "preMarket": null,
+       "regularMarket": null,
+       "afterMarket": null
+      },
+      "previousBusinessDay": {
+       "date": "2026-07-02",
+       "dayMarket": {
+        "startTime": "2026-07-02T09:00:00+09:00",
+        "endTime": "2026-07-02T16:50:00+09:00"
+       },
+       "preMarket": {
+        "startTime": "2026-07-02T17:00:00+09:00",
+        "endTime": "2026-07-02T22:30:00+09:00"
+       },
+       "regularMarket": {
+        "startTime": "2026-07-02T22:30:00+09:00",
+        "endTime": "2026-07-03T05:00:00+09:00"
+       },
+       "afterMarket": {
+        "startTime": "2026-07-03T05:00:00+09:00",
+        "endTime": "2026-07-03T07:00:00+09:00"
+       }
+      },
+      "nextBusinessDay": {
+       "date": "2026-07-06",
+       "dayMarket": {
+        "startTime": "2026-07-06T09:00:00+09:00",
+        "endTime": "2026-07-06T16:50:00+09:00"
+       },
+       "preMarket": {
+        "startTime": "2026-07-06T17:00:00+09:00",
+        "endTime": "2026-07-06T22:30:00+09:00"
+       },
+       "regularMarket": {
+        "startTime": "2026-07-06T22:30:00+09:00",
+        "endTime": "2026-07-07T05:00:00+09:00"
+       },
+       "afterMarket": {
+        "startTime": "2026-07-07T05:00:00+09:00",
+        "endTime": "2026-07-07T07:00:00+09:00"
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/rankings": {
+   "200": {
+    "marketTradingAmount": {
+     "result": {
+      "rankedAt": "2026-06-10T14:30:00+09:00",
+      "rankings": [
+       {
+        "rank": 1,
+        "symbol": "005930",
+        "currency": "KRW",
+        "price": {
+         "lastPrice": "56500",
+         "basePrice": "55800",
+         "changeRate": "0.0125"
+        },
+        "tradingVolume": "18432100",
+        "tradingAmount": "1041436650000"
+       },
+       {
+        "rank": 2,
+        "symbol": "000660",
+        "currency": "KRW",
+        "price": {
+         "lastPrice": "192500",
+         "basePrice": "190000",
+         "changeRate": "0.0131"
+        },
+        "tradingVolume": "4821300",
+        "tradingAmount": "927910250000"
+       }
+      ]
+     }
+    },
+    "tossSecuritiesTradingVolume": {
+     "result": {
+      "rankedAt": "2026-06-10T14:30:00+09:00",
+      "rankings": [
+       {
+        "rank": 1,
+        "symbol": "NVDA",
+        "currency": "USD",
+        "price": {
+         "lastPrice": "131.38",
+         "basePrice": "128.45",
+         "changeRate": "0.0228"
+        },
+        "tradingVolume": "342100",
+        "tradingAmount": "44942580"
+       },
+       {
+        "rank": 2,
+        "symbol": "MSFT",
+        "currency": "USD",
+        "price": {
+         "lastPrice": "248.5",
+         "basePrice": "251.2",
+         "changeRate": "-0.0107"
+        },
+        "tradingVolume": "218500",
+        "tradingAmount": "54296250"
+       }
+      ]
+     }
+    },
+    "topGainers": {
+     "result": {
+      "rankedAt": "2026-06-10T14:30:00+09:00",
+      "rankings": [
+       {
+        "rank": 1,
+        "symbol": "247540",
+        "currency": "KRW",
+        "price": {
+         "lastPrice": "87400",
+         "basePrice": "71200",
+         "changeRate": "0.2275"
+        },
+        "tradingVolume": "3241800",
+        "tradingAmount": "283333320000"
+       }
+      ]
+     }
+    },
+    "emptyRankings": {
+     "result": {
+      "rankedAt": null,
+      "rankings": []
+     }
+    }
+   },
+   "400": {
+    "invalidType": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "type",
+       "allowedValues": [
+        "MARKET_TRADING_AMOUNT",
+        "MARKET_TRADING_VOLUME",
+        "TOP_GAINERS",
+        "TOP_LOSERS",
+        "TOSS_SECURITIES_TRADING_AMOUNT",
+        "TOSS_SECURITIES_TRADING_VOLUME"
+       ]
+      }
+     }
+    },
+    "invalidCount": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "count",
+       "constraint": {
+        "min": 1,
+        "max": 100
+       }
+      }
+     }
+    },
+    "unsupportedRankingDuration": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "unsupported-ranking-duration",
+      "message": "지원하지 않는 랭킹 기간입니다.",
+      "data": {
+       "field": "duration",
+       "allowedValues": [
+        "1d",
+        "1w",
+        "1mo",
+        "3mo",
+        "6mo",
+        "1y"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/rankings/investor-trading": {
+   "200": {
+    "afterRegularSession": {
+     "result": {
+      "foreigner": {
+       "rankedAt": "2026-10-20T15:41:19+09:00",
+       "netBuyRankings": [
+        {
+         "rank": 1,
+         "symbol": "005930",
+         "currency": "KRW",
+         "netBuyAmount": "386487682000"
+        },
+        {
+         "rank": 2,
+         "symbol": "402340",
+         "currency": "KRW",
+         "netBuyAmount": "43100000000"
+        }
+       ],
+       "netSellRankings": [
+        {
+         "rank": 1,
+         "symbol": "000660",
+         "currency": "KRW",
+         "netSellAmount": "391201805000"
+        },
+        {
+         "rank": 2,
+         "symbol": "009150",
+         "currency": "KRW",
+         "netSellAmount": "139536061500"
+        }
+       ]
+      },
+      "institution": {
+       "rankedAt": "2026-10-20T15:37:30+09:00",
+       "netBuyRankings": [
+        {
+         "rank": 1,
+         "symbol": "353200",
+         "currency": "KRW",
+         "netBuyAmount": "29200000000"
+        },
+        {
+         "rank": 2,
+         "symbol": "068270",
+         "currency": "KRW",
+         "netBuyAmount": "28500000000"
+        }
+       ],
+       "netSellRankings": [
+        {
+         "rank": 1,
+         "symbol": "000660",
+         "currency": "KRW",
+         "netSellAmount": "93376868000"
+        },
+        {
+         "rank": 2,
+         "symbol": "005930",
+         "currency": "KRW",
+         "netSellAmount": "87898296000"
+        }
+       ]
+      },
+      "individual": {
+       "rankedAt": "2026-10-20T15:41:19+09:00",
+       "netBuyRankings": [
+        {
+         "rank": 1,
+         "symbol": "005930",
+         "currency": "KRW",
+         "netBuyAmount": "189300000000"
+        },
+        {
+         "rank": 2,
+         "symbol": "233740",
+         "currency": "KRW",
+         "netBuyAmount": "79000000000"
+        }
+       ],
+       "netSellRankings": [
+        {
+         "rank": 1,
+         "symbol": "005380",
+         "currency": "KRW",
+         "netSellAmount": "41200000000"
+        },
+        {
+         "rank": 2,
+         "symbol": "034020",
+         "currency": "KRW",
+         "netSellAmount": "31500000000"
+        }
+       ]
+      }
+     }
+    },
+    "duringRegularSession": {
+     "result": {
+      "foreigner": {
+       "rankedAt": "2026-10-20T10:34:28+09:00",
+       "netBuyRankings": [
+        {
+         "rank": 1,
+         "symbol": "005930",
+         "currency": "KRW",
+         "netBuyAmount": "65951120500"
+        }
+       ],
+       "netSellRankings": [
+        {
+         "rank": 1,
+         "symbol": "000660",
+         "currency": "KRW",
+         "netSellAmount": "243714573500"
+        }
+       ]
+      },
+      "institution": {
+       "rankedAt": "2026-10-20T10:00:00+09:00",
+       "netBuyRankings": [
+        {
+         "rank": 1,
+         "symbol": "105560",
+         "currency": "KRW",
+         "netBuyAmount": "2103023000"
+        }
+       ],
+       "netSellRankings": [
+        {
+         "rank": 1,
+         "symbol": "000660",
+         "currency": "KRW",
+         "netSellAmount": "93376868000"
+        }
+       ]
+      },
+      "individual": {
+       "rankedAt": "2026-10-19T20:17:53+09:00",
+       "netBuyRankings": [
+        {
+         "rank": 1,
+         "symbol": "122630",
+         "currency": "KRW",
+         "netBuyAmount": "86500000000"
+        }
+       ],
+       "netSellRankings": [
+        {
+         "rank": 1,
+         "symbol": "005930",
+         "currency": "KRW",
+         "netSellAmount": "120400000000"
+        }
+       ]
+      }
+     }
+    },
+    "rankedAtUnavailable": {
+     "result": {
+      "foreigner": {
+       "rankedAt": "2026-10-20T15:41:19+09:00",
+       "netBuyRankings": [
+        {
+         "rank": 1,
+         "symbol": "005930",
+         "currency": "KRW",
+         "netBuyAmount": "386487682000"
+        }
+       ],
+       "netSellRankings": [
+        {
+         "rank": 1,
+         "symbol": "000660",
+         "currency": "KRW",
+         "netSellAmount": "391201805000"
+        }
+       ]
+      },
+      "institution": {
+       "rankedAt": null,
+       "netBuyRankings": [],
+       "netSellRankings": []
+      },
+      "individual": {
+       "rankedAt": "2026-10-20T15:41:19+09:00",
+       "netBuyRankings": [
+        {
+         "rank": 1,
+         "symbol": "005930",
+         "currency": "KRW",
+         "netBuyAmount": "189300000000"
+        }
+       ],
+       "netSellRankings": [
+        {
+         "rank": 1,
+         "symbol": "005380",
+         "currency": "KRW",
+         "netSellAmount": "41200000000"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "400": {
+    "invalidCount": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "count",
+       "constraint": {
+        "min": 1,
+        "max": 100
+       }
+      }
+     }
+    },
+    "countTypeMismatch": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청 필드가 올바르지 않습니다.",
+      "data": {
+       "field": "count",
+       "rule": "typeMismatch"
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/market-indicators/prices": {
+   "200": {
+    "indices": {
+     "result": [
+      {
+       "symbol": "KOSPI",
+       "timestamp": "2026-06-11T15:30:00+09:00",
+       "lastPrice": "2812.45"
+      },
+      {
+       "symbol": "KOSDAQ",
+       "timestamp": "2026-06-11T15:30:00+09:00",
+       "lastPrice": "845.32"
+      }
+     ]
+    },
+    "bonds": {
+     "result": [
+      {
+       "symbol": "KR_BOND_10Y",
+       "timestamp": "2026-06-11T15:29:58+09:00",
+       "lastPrice": "3.25"
+      },
+      {
+       "symbol": "KR_BOND_2Y",
+       "timestamp": "2026-06-11T15:29:55+09:00",
+       "lastPrice": "2.98"
+      }
+     ]
+    }
+   },
+   "400": {
+    "unsupportedSymbol": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "unsupported-symbol",
+      "message": "지원하지 않는 심볼입니다.",
+      "data": {
+       "field": "symbols",
+       "allowedValues": [
+        "KOSPI",
+        "KOSDAQ",
+        "KR_BOND_2Y",
+        "KR_BOND_3Y",
+        "KR_BOND_5Y",
+        "KR_BOND_10Y",
+        "KR_BOND_20Y",
+        "KR_BOND_30Y"
+       ]
+      }
+     }
+    },
+    "invalidBatchSize": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "symbols",
+       "constraint": {
+        "min": 1,
+        "max": 200
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/market-indicators/{symbol}/candles": {
+   "200": {
+    "dailyCandles": {
+     "result": {
+      "candles": [
+       {
+        "timestamp": "2026-06-11T09:00:00+09:00",
+        "openPrice": "2798.32",
+        "highPrice": "2820.15",
+        "lowPrice": "2790.1",
+        "closePrice": "2812.45",
+        "volume": "542000000"
+       },
+       {
+        "timestamp": "2026-06-10T09:00:00+09:00",
+        "openPrice": "2785.6",
+        "highPrice": "2801.22",
+        "lowPrice": "2779.85",
+        "closePrice": "2798.1",
+        "volume": "498000000"
+       }
+      ],
+      "nextBefore": "2026-06-10T09:00:00+09:00"
+     }
+    },
+    "lastPage": {
+     "result": {
+      "candles": [
+       {
+        "timestamp": "2026-06-05T09:00:00+09:00",
+        "openPrice": "2750.4",
+        "highPrice": "2772.3",
+        "lowPrice": "2748.15",
+        "closePrice": "2768.9",
+        "volume": "471000000"
+       }
+      ],
+      "nextBefore": null
+     }
+    }
+   },
+   "400": {
+    "unsupportedSymbol": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "unsupported-symbol",
+      "message": "지원하지 않는 심볼입니다.",
+      "data": {
+       "field": "symbol",
+       "allowedValues": [
+        "KOSPI",
+        "KOSDAQ",
+        "KR_BOND_2Y",
+        "KR_BOND_3Y",
+        "KR_BOND_5Y",
+        "KR_BOND_10Y",
+        "KR_BOND_20Y",
+        "KR_BOND_30Y"
+       ]
+      }
+     }
+    },
+    "unsupportedCandleInterval": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "지원하지 않는 캔들 주기입니다.",
+      "data": {
+       "field": "interval",
+       "allowedValues": [
+        "1m",
+        "1d"
+       ]
+      }
+     }
+    },
+    "bondMinuteNotSupported": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "지원하지 않는 캔들 주기입니다.",
+      "data": {
+       "field": "interval",
+       "allowedValues": [
+        "1d"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/market-indicators/{symbol}/investor-trading": {
+   "200": {
+    "daily": {
+     "result": {
+      "nextUntil": "2026-06-09",
+      "records": [
+       {
+        "date": "2026-06-11",
+        "updatedAt": "2026-06-11T18:10:00+09:00",
+        "individual": {
+         "buyAmount": "5200000000000",
+         "sellAmount": "5350000000000"
+        },
+        "foreigner": {
+         "buyAmount": "3800000000000",
+         "sellAmount": "3600000000000"
+        },
+        "institution": {
+         "buyAmount": "2100000000000",
+         "sellAmount": "2180000000000",
+         "breakdown": {
+          "financialInvestment": {
+           "buyAmount": "900000000000",
+           "sellAmount": "950000000000"
+          },
+          "insurance": {
+           "buyAmount": "150000000000",
+           "sellAmount": "140000000000"
+          },
+          "trust": {
+           "buyAmount": "280000000000",
+           "sellAmount": "300000000000"
+          },
+          "privateEquityFund": {
+           "buyAmount": "120000000000",
+           "sellAmount": "130000000000"
+          },
+          "bank": {
+           "buyAmount": "50000000000",
+           "sellAmount": "60000000000"
+          },
+          "otherFinancialInstitution": {
+           "buyAmount": "100000000000",
+           "sellAmount": "110000000000"
+          },
+          "pensionFund": {
+           "buyAmount": "500000000000",
+           "sellAmount": "490000000000"
+          }
+         }
+        },
+        "otherCorporation": {
+         "buyAmount": "450000000000",
+         "sellAmount": "420000000000"
+        }
+       },
+       {
+        "date": "2026-06-10",
+        "updatedAt": "2026-06-10T18:10:00+09:00",
+        "individual": {
+         "buyAmount": "4900000000000",
+         "sellAmount": "4800000000000"
+        },
+        "foreigner": {
+         "buyAmount": "3500000000000",
+         "sellAmount": "3700000000000"
+        },
+        "institution": {
+         "buyAmount": "2300000000000",
+         "sellAmount": "2250000000000",
+         "breakdown": {
+          "financialInvestment": {
+           "buyAmount": "1000000000000",
+           "sellAmount": "980000000000"
+          },
+          "insurance": {
+           "buyAmount": "160000000000",
+           "sellAmount": "150000000000"
+          },
+          "trust": {
+           "buyAmount": "300000000000",
+           "sellAmount": "290000000000"
+          },
+          "privateEquityFund": {
+           "buyAmount": "130000000000",
+           "sellAmount": "125000000000"
+          },
+          "bank": {
+           "buyAmount": "60000000000",
+           "sellAmount": "55000000000"
+          },
+          "otherFinancialInstitution": {
+           "buyAmount": "110000000000",
+           "sellAmount": "105000000000"
+          },
+          "pensionFund": {
+           "buyAmount": "540000000000",
+           "sellAmount": "545000000000"
+          }
+         }
+        },
+        "otherCorporation": {
+         "buyAmount": "400000000000",
+         "sellAmount": "350000000000"
+        }
+       }
+      ]
+     }
+    },
+    "noData": {
+     "result": {
+      "nextUntil": null,
+      "records": []
+     }
+    }
+   },
+   "400": {
+    "unsupportedSymbol": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "unsupported-symbol",
+      "message": "지원하지 않는 심볼입니다.",
+      "data": {
+       "field": "symbol",
+       "allowedValues": [
+        "KOSPI",
+        "KOSDAQ"
+       ]
+      }
+     }
+    },
+    "invalidInterval": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "interval",
+       "allowedValues": [
+        "1d",
+        "1w",
+        "1mo",
+        "1y"
+       ]
+      }
+     }
+    },
+    "invalidCount": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "count",
+       "constraint": {
+        "min": 1,
+        "max": 100
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/sectors": {
+   "200": {
+    "sectors": {
+     "result": {
+      "sectors": [
+       {
+        "sectorId": "10",
+        "name": "IT 하드웨어",
+        "depth": 0,
+        "parentSectorId": null
+       },
+       {
+        "sectorId": "42",
+        "name": "스마트폰 부품",
+        "depth": 1,
+        "parentSectorId": "10"
+       },
+       {
+        "sectorId": "100",
+        "name": "반도체",
+        "depth": 1,
+        "parentSectorId": "10"
+       },
+       {
+        "sectorId": "103",
+        "name": "스마트폰 카메라",
+        "depth": 2,
+        "parentSectorId": "42"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "GET /api/v1/sectors/rankings": {
+   "200": {
+    "topGainers": {
+     "result": {
+      "rankings": [
+       {
+        "rank": 1,
+        "sectorId": "100",
+        "name": "반도체",
+        "changeRate": "0.0179",
+        "tradingAmount": "2411000000000",
+        "marketCapitalization": "612000000000000",
+        "currency": "KRW"
+       },
+       {
+        "rank": 2,
+        "sectorId": "42",
+        "name": "스마트폰 부품",
+        "changeRate": "0.0123",
+        "tradingAmount": null,
+        "marketCapitalization": "9800000000000",
+        "currency": "KRW"
+       },
+       {
+        "rank": 3,
+        "sectorId": "10",
+        "name": "IT 하드웨어",
+        "changeRate": "0.0098",
+        "tradingAmount": "3105000000000",
+        "marketCapitalization": "998000000000000",
+        "currency": "KRW"
+       }
+      ]
+     }
+    },
+    "marketTradingAmount": {
+     "result": {
+      "rankings": [
+       {
+        "rank": 1,
+        "sectorId": "100",
+        "name": "반도체",
+        "changeRate": "0.0412",
+        "tradingAmount": "184200000000000",
+        "marketCapitalization": "9120000000000000",
+        "currency": "KRW"
+       }
+      ]
+     }
+    },
+    "emptyRankings": {
+     "result": {
+      "rankings": []
+     }
+    }
+   },
+   "400": {
+    "unsupportedType": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "type",
+       "allowedValues": [
+        "TOP_GAINERS",
+        "MARKET_TRADING_AMOUNT"
+       ]
+      }
+     }
+    },
+    "unsupportedMarketCountry": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "marketCountry",
+       "allowedValues": [
+        "KR",
+        "US"
+       ]
+      }
+     }
+    },
+    "unsupportedDuration": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "duration",
+       "allowedValues": [
+        "1d",
+        "1w",
+        "1mo",
+        "3mo",
+        "6mo",
+        "1y"
+       ]
+      }
+     }
+    },
+    "missingRequiredParameter": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청 필드가 올바르지 않습니다.",
+      "data": {
+       "field": "type"
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/sectors/{sectorId}": {
+   "200": {
+    "sector": {
+     "result": {
+      "sectorId": "100",
+      "name": "반도체",
+      "depth": 1,
+      "parentSectorId": "10",
+      "summary": "반도체 설계·제조 전문 회사들",
+      "performance": {
+       "changeRates": [
+        {
+         "duration": "1d",
+         "changeRate": "0.0179"
+        },
+        {
+         "duration": "1w",
+         "changeRate": "0.0412"
+        },
+        {
+         "duration": "1mo",
+         "changeRate": "-0.0231"
+        },
+        {
+         "duration": "3mo",
+         "changeRate": "0.1188"
+        },
+        {
+         "duration": "6mo",
+         "changeRate": null
+        },
+        {
+         "duration": "1y",
+         "changeRate": "0.3542"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "400": {
+    "unsupportedMarketCountry": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "marketCountry",
+       "allowedValues": [
+        "KR",
+        "US"
+       ]
+      }
+     }
+    },
+    "missingMarketCountry": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청 필드가 올바르지 않습니다.",
+      "data": {
+       "field": "marketCountry"
+      }
+     }
+    },
+    "invalidSectorId": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청 필드가 올바르지 않습니다.",
+      "data": {
+       "field": "sectorId",
+       "rule": "Pattern",
+       "pattern": "^[A-Za-z0-9_-]{1,40}$"
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/sectors/{sectorId}/stocks": {
+   "200": {
+    "krStocks": {
+     "result": {
+      "stocks": [
+       {
+        "symbol": "005930",
+        "name": "삼성전자",
+        "volume": "18432100",
+        "tradingAmount": "1041436650000",
+        "marketCapitalization": "388035900000000",
+        "currency": "KRW"
+       },
+       {
+        "symbol": "000660",
+        "name": "SK하이닉스",
+        "volume": "4821300",
+        "tradingAmount": "927910250000",
+        "marketCapitalization": "140150000000000",
+        "currency": "KRW"
+       }
+      ]
+     }
+    },
+    "usStocks": {
+     "result": {
+      "stocks": [
+       {
+        "symbol": "NVDA",
+        "name": "엔비디아",
+        "volume": "182400500",
+        "tradingAmount": "31204500000000",
+        "marketCapitalization": "4703000000000000",
+        "currency": "KRW"
+       }
+      ]
+     }
+    },
+    "emptyStocks": {
+     "result": {
+      "stocks": []
+     }
+    }
+   },
+   "400": {
+    "unsupportedMarketCountry": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "marketCountry",
+       "allowedValues": [
+        "KR",
+        "US"
+       ]
+      }
+     }
+    },
+    "missingMarketCountry": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청 필드가 올바르지 않습니다.",
+      "data": {
+       "field": "marketCountry"
+      }
+     }
+    },
+    "invalidSectorId": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청 필드가 올바르지 않습니다.",
+      "data": {
+       "field": "sectorId",
+       "rule": "Pattern",
+       "pattern": "^[A-Za-z0-9_-]{1,40}$"
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/sectors/{sectorId}/etfs": {
+   "200": {
+    "krEtfs": {
+     "result": {
+      "etfs": [
+       {
+        "symbol": "091160",
+        "name": "KODEX 반도체"
+       },
+       {
+        "symbol": "396500",
+        "name": "TIGER Fn반도체TOP10"
+       }
+      ]
+     }
+    },
+    "emptyEtfs": {
+     "result": {
+      "etfs": []
+     }
+    }
+   },
+   "400": {
+    "unsupportedMarketCountry": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "marketCountry",
+       "allowedValues": [
+        "KR",
+        "US"
+       ]
+      }
+     }
+    },
+    "missingMarketCountry": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청 필드가 올바르지 않습니다.",
+      "data": {
+       "field": "marketCountry"
+      }
+     }
+    },
+    "invalidSectorId": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청 필드가 올바르지 않습니다.",
+      "data": {
+       "field": "sectorId",
+       "rule": "Pattern",
+       "pattern": "^[A-Za-z0-9_-]{1,40}$"
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/accounts": {
+   "200": {
+    "brokerageAccount": {
+     "result": [
+      {
+       "accountNo": "12345678901",
+       "accountSeq": 1,
+       "accountType": "BROKERAGE"
+      }
+     ]
+    },
+    "emptyAccounts": {
+     "result": []
+    }
+   }
+  },
+  "GET /api/v1/holdings": {
+   "200": {
+    "withHoldings": {
+     "result": {
+      "totalPurchaseAmount": {
+       "krw": "6500000",
+       "usd": "1553"
+      },
+      "marketValue": {
+       "amount": {
+        "krw": "7200000",
+        "usd": "1785"
+       },
+       "amountAfterCost": {
+        "krw": "7050000",
+        "usd": "1771.43"
+       }
+      },
+      "profitLoss": {
+       "amount": {
+        "krw": "700000",
+        "usd": "232"
+       },
+       "amountAfterCost": {
+        "krw": "550000",
+        "usd": "218.43"
+       },
+       "rate": "0.1179",
+       "rateAfterCost": "0.0983"
+      },
+      "dailyProfitLoss": {
+       "amount": {
+        "krw": "100000",
+        "usd": "25"
+       },
+       "rate": "0.0141"
+      },
+      "items": [
+       {
+        "symbol": "005930",
+        "name": "삼성전자",
+        "marketCountry": "KR",
+        "currency": "KRW",
+        "quantity": "100",
+        "lastPrice": "72000",
+        "averagePurchasePrice": "65000",
+        "marketValue": {
+         "purchaseAmount": "6500000",
+         "amount": "7200000",
+         "amountAfterCost": "7050000"
+        },
+        "profitLoss": {
+         "amount": "700000",
+         "amountAfterCost": "550000",
+         "rate": "0.1077",
+         "rateAfterCost": "0.0846"
+        },
+        "dailyProfitLoss": {
+         "amount": "100000",
+         "rate": "0.0141"
+        },
+        "cost": {
+         "commission": "14400",
+         "tax": "135600"
+        }
+       },
+       {
+        "symbol": "AAPL",
+        "name": "Apple Inc.",
+        "marketCountry": "US",
+        "currency": "USD",
+        "quantity": "10",
+        "lastPrice": "178.5",
+        "averagePurchasePrice": "155.3",
+        "marketValue": {
+         "purchaseAmount": "1553",
+         "amount": "1785",
+         "amountAfterCost": "1771.43"
+        },
+        "profitLoss": {
+         "amount": "232",
+         "amountAfterCost": "218.43",
+         "rate": "0.1494",
+         "rateAfterCost": "0.1406"
+        },
+        "dailyProfitLoss": {
+         "amount": "25",
+         "rate": "0.0142"
+        },
+        "cost": {
+         "commission": "3.57",
+         "tax": "10"
+        }
+       }
+      ]
+     }
+    },
+    "filteredBySymbol": {
+     "result": {
+      "totalPurchaseAmount": {
+       "krw": "6500000",
+       "usd": null
+      },
+      "marketValue": {
+       "amount": {
+        "krw": "7200000",
+        "usd": null
+       },
+       "amountAfterCost": {
+        "krw": "7050000",
+        "usd": null
+       }
+      },
+      "profitLoss": {
+       "amount": {
+        "krw": "700000",
+        "usd": null
+       },
+       "amountAfterCost": {
+        "krw": "550000",
+        "usd": null
+       },
+       "rate": "0.1077",
+       "rateAfterCost": "0.0846"
+      },
+      "dailyProfitLoss": {
+       "amount": {
+        "krw": "100000",
+        "usd": null
+       },
+       "rate": "0.0141"
+      },
+      "items": [
+       {
+        "symbol": "005930",
+        "name": "삼성전자",
+        "marketCountry": "KR",
+        "currency": "KRW",
+        "quantity": "100",
+        "lastPrice": "72000",
+        "averagePurchasePrice": "65000",
+        "marketValue": {
+         "purchaseAmount": "6500000",
+         "amount": "7200000",
+         "amountAfterCost": "7050000"
+        },
+        "profitLoss": {
+         "amount": "700000",
+         "amountAfterCost": "550000",
+         "rate": "0.1077",
+         "rateAfterCost": "0.0846"
+        },
+        "dailyProfitLoss": {
+         "amount": "100000",
+         "rate": "0.0141"
+        },
+        "cost": {
+         "commission": "14400",
+         "tax": "135600"
+        }
+       }
+      ]
+     }
+    },
+    "filteredByUsSymbol": {
+     "result": {
+      "totalPurchaseAmount": {
+       "krw": "0",
+       "usd": "1500.00"
+      },
+      "marketValue": {
+       "amount": {
+        "krw": "0",
+        "usd": "1700.00"
+       },
+       "amountAfterCost": {
+        "krw": "0",
+        "usd": "1650.00"
+       }
+      },
+      "profitLoss": {
+       "amount": {
+        "krw": "0",
+        "usd": "200.00"
+       },
+       "amountAfterCost": {
+        "krw": "0",
+        "usd": "150.00"
+       },
+       "rate": "0.1333",
+       "rateAfterCost": "0.1000"
+      },
+      "dailyProfitLoss": {
+       "amount": {
+        "krw": "0",
+        "usd": "20.00"
+       },
+       "rate": "0.0119"
+      },
+      "items": [
+       {
+        "symbol": "AAPL",
+        "name": "Apple Inc.",
+        "marketCountry": "US",
+        "currency": "USD",
+        "quantity": "10",
+        "lastPrice": "170.00",
+        "averagePurchasePrice": "150.00",
+        "marketValue": {
+         "purchaseAmount": "1500.00",
+         "amount": "1700.00",
+         "amountAfterCost": "1650.00"
+        },
+        "profitLoss": {
+         "amount": "200.00",
+         "amountAfterCost": "150.00",
+         "rate": "0.1333",
+         "rateAfterCost": "0.10"
+        },
+        "dailyProfitLoss": {
+         "amount": "20.00",
+         "rate": "0.012"
+        },
+        "cost": {
+         "commission": "2.15",
+         "tax": null
+        }
+       }
+      ]
+     }
+    },
+    "filteredBySymbolNotFound": {
+     "result": {
+      "totalPurchaseAmount": {
+       "krw": "0",
+       "usd": null
+      },
+      "marketValue": {
+       "amount": {
+        "krw": "0",
+        "usd": null
+       },
+       "amountAfterCost": {
+        "krw": "0",
+        "usd": null
+       }
+      },
+      "profitLoss": {
+       "amount": {
+        "krw": "0",
+        "usd": null
+       },
+       "amountAfterCost": {
+        "krw": "0",
+        "usd": null
+       },
+       "rate": "0",
+       "rateAfterCost": "0"
+      },
+      "dailyProfitLoss": {
+       "amount": {
+        "krw": "0",
+        "usd": null
+       },
+       "rate": "0"
+      },
+      "items": []
+     }
+    },
+    "emptyHoldings": {
+     "result": {
+      "totalPurchaseAmount": {
+       "krw": "0",
+       "usd": null
+      },
+      "marketValue": {
+       "amount": {
+        "krw": "0",
+        "usd": null
+       },
+       "amountAfterCost": {
+        "krw": "0",
+        "usd": null
+       }
+      },
+      "profitLoss": {
+       "amount": {
+        "krw": "0",
+        "usd": null
+       },
+       "amountAfterCost": {
+        "krw": "0",
+        "usd": null
+       },
+       "rate": "0",
+       "rateAfterCost": "0"
+      },
+      "dailyProfitLoss": {
+       "amount": {
+        "krw": "0",
+        "usd": null
+       },
+       "rate": "0"
+      },
+      "items": []
+     }
+    }
+   }
+  },
+  "GET /api/v1/transactions": {
+   "200": {
+    "trades": {
+     "result": {
+      "transactions": [
+       {
+        "transactionType": "BUY",
+        "marketCountry": "US",
+        "currency": "USD",
+        "symbol": "AAPL",
+        "assetClass": "STOCK",
+        "isinCode": "US0378331005",
+        "quantity": "3",
+        "filledPrice": "189.12",
+        "amount": "567.36",
+        "commission": "0.57",
+        "tax": "0",
+        "netAmount": "567.93",
+        "exchangeRate": "1386",
+        "settlementDate": "2026-10-01",
+        "settled": true,
+        "transactionTime": "2026-10-01T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "SELL",
+        "marketCountry": "KR",
+        "currency": "KRW",
+        "symbol": "005930",
+        "assetClass": "STOCK",
+        "isinCode": "KR7005930003",
+        "quantity": "10",
+        "filledPrice": "71000",
+        "amount": "710000",
+        "commission": "1420",
+        "tax": "1420",
+        "netAmount": "707160",
+        "exchangeRate": null,
+        "settlementDate": "2026-09-30",
+        "settled": true,
+        "transactionTime": "2026-09-30T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "SELL",
+        "marketCountry": "US",
+        "currency": "USD",
+        "symbol": "AAPL261218C00150000",
+        "assetClass": "OPTION",
+        "isinCode": null,
+        "quantity": "2",
+        "filledPrice": "1.35",
+        "amount": "270",
+        "commission": "0.27",
+        "tax": "0",
+        "netAmount": "269.73",
+        "exchangeRate": "1386",
+        "settlementDate": "2026-09-17",
+        "settled": true,
+        "transactionTime": "2026-09-17T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "BUY",
+        "marketCountry": "KR",
+        "currency": "KRW",
+        "symbol": "005930",
+        "assetClass": "STOCK",
+        "isinCode": "KR7005930003",
+        "quantity": "10",
+        "filledPrice": "70000",
+        "amount": "700000",
+        "commission": "1400",
+        "tax": "0",
+        "netAmount": "701400",
+        "exchangeRate": null,
+        "settlementDate": "2026-09-15",
+        "settled": true,
+        "transactionTime": "2026-09-15T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "BUY",
+        "marketCountry": "US",
+        "currency": "USD",
+        "symbol": null,
+        "assetClass": "BOND",
+        "isinCode": "US912810TV08",
+        "quantity": "1",
+        "filledPrice": "985",
+        "amount": "985",
+        "commission": "0",
+        "tax": "0",
+        "netAmount": "985",
+        "exchangeRate": "1382.1",
+        "settlementDate": "2026-09-02",
+        "settled": true,
+        "transactionTime": "2026-09-02T06:30:00+09:00",
+        "isCancellation": false
+       }
+      ],
+      "nextCursor": "D_Db56Cn9XadbOqBlwMKiiQbyDDRNM8KICIwZjRiXFNQedvrqps-NTYE_5cmoP6L",
+      "hasNext": true
+     }
+    },
+    "unsettledAndSettled": {
+     "result": {
+      "transactions": [
+       {
+        "transactionType": "BUY",
+        "marketCountry": "US",
+        "currency": "USD",
+        "symbol": "AAPL",
+        "assetClass": "STOCK",
+        "isinCode": "US0378331005",
+        "quantity": "3",
+        "filledPrice": null,
+        "amount": "567.36",
+        "commission": "0.57",
+        "tax": "0",
+        "netAmount": "567.93",
+        "exchangeRate": null,
+        "settlementDate": "2026-10-02",
+        "settled": false,
+        "transactionTime": null,
+        "isCancellation": false
+       },
+       {
+        "transactionType": "BUY",
+        "marketCountry": "US",
+        "currency": "USD",
+        "symbol": "AAPL",
+        "assetClass": "STOCK",
+        "isinCode": "US0378331005",
+        "quantity": "3",
+        "filledPrice": "189.12",
+        "amount": "567.36",
+        "commission": "0.57",
+        "tax": "0",
+        "netAmount": "567.93",
+        "exchangeRate": null,
+        "settlementDate": "2026-10-01",
+        "settled": true,
+        "transactionTime": "2026-10-01T06:30:00+09:00",
+        "isCancellation": false
+       }
+      ],
+      "nextCursor": null,
+      "hasNext": false
+     }
+    },
+    "cash": {
+     "result": {
+      "transactions": [
+       {
+        "transactionType": "WITHDRAWAL",
+        "marketCountry": "KR",
+        "currency": "KRW",
+        "symbol": null,
+        "assetClass": null,
+        "isinCode": null,
+        "quantity": null,
+        "filledPrice": null,
+        "amount": "500000",
+        "commission": "0",
+        "tax": "0",
+        "netAmount": "500000",
+        "exchangeRate": null,
+        "settlementDate": "2026-09-20",
+        "settled": true,
+        "transactionTime": "2026-09-20T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "DEPOSIT",
+        "marketCountry": "US",
+        "currency": "USD",
+        "symbol": null,
+        "assetClass": "BOND",
+        "isinCode": "US912810TV08",
+        "quantity": null,
+        "filledPrice": null,
+        "amount": "1000",
+        "commission": "0",
+        "tax": "0",
+        "netAmount": "1000",
+        "exchangeRate": "1385.2",
+        "settlementDate": "2026-09-16",
+        "settled": true,
+        "transactionTime": "2026-09-16T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "EXCHANGE_IN",
+        "marketCountry": "US",
+        "currency": "USD",
+        "symbol": null,
+        "assetClass": null,
+        "isinCode": null,
+        "quantity": null,
+        "filledPrice": null,
+        "amount": "1000",
+        "commission": "0",
+        "tax": "0",
+        "netAmount": "1000",
+        "exchangeRate": "1385.2",
+        "settlementDate": "2026-09-16",
+        "settled": true,
+        "transactionTime": "2026-09-16T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "EXCHANGE_OUT",
+        "marketCountry": "KR",
+        "currency": "KRW",
+        "symbol": null,
+        "assetClass": null,
+        "isinCode": null,
+        "quantity": null,
+        "filledPrice": null,
+        "amount": "1385200",
+        "commission": "0",
+        "tax": "0",
+        "netAmount": "1385200",
+        "exchangeRate": null,
+        "settlementDate": "2026-09-16",
+        "settled": true,
+        "transactionTime": "2026-09-16T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "WITHDRAWAL",
+        "marketCountry": "KR",
+        "currency": "KRW",
+        "symbol": null,
+        "assetClass": "BOND",
+        "isinCode": "KR103501GA34",
+        "quantity": null,
+        "filledPrice": null,
+        "amount": "180",
+        "commission": "0",
+        "tax": "180",
+        "netAmount": "180",
+        "exchangeRate": null,
+        "settlementDate": "2026-09-14",
+        "settled": true,
+        "transactionTime": "2026-09-14T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "FEE",
+        "marketCountry": "US",
+        "currency": "USD",
+        "symbol": null,
+        "assetClass": null,
+        "isinCode": null,
+        "quantity": null,
+        "filledPrice": null,
+        "amount": "0.5",
+        "commission": "0",
+        "tax": "0",
+        "netAmount": "0.5",
+        "exchangeRate": "1384.5",
+        "settlementDate": "2026-09-12",
+        "settled": true,
+        "transactionTime": "2026-09-12T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "DEPOSIT",
+        "marketCountry": "KR",
+        "currency": "KRW",
+        "symbol": null,
+        "assetClass": null,
+        "isinCode": null,
+        "quantity": null,
+        "filledPrice": null,
+        "amount": "4000000",
+        "commission": "0",
+        "tax": "0",
+        "netAmount": "4000000",
+        "exchangeRate": null,
+        "settlementDate": "2026-09-10",
+        "settled": true,
+        "transactionTime": "2026-09-10T06:30:00+09:00",
+        "isCancellation": false
+       }
+      ],
+      "nextCursor": null,
+      "hasNext": false
+     }
+    },
+    "dividendAndInterest": {
+     "result": {
+      "transactions": [
+       {
+        "transactionType": "DIVIDEND",
+        "marketCountry": "KR",
+        "currency": "KRW",
+        "symbol": "005930",
+        "assetClass": "STOCK",
+        "isinCode": "KR7005930003",
+        "quantity": null,
+        "filledPrice": null,
+        "amount": "3610",
+        "commission": "0",
+        "tax": "556",
+        "netAmount": "3054",
+        "exchangeRate": null,
+        "settlementDate": "2026-09-15",
+        "settled": true,
+        "transactionTime": "2026-09-15T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "INTEREST",
+        "marketCountry": "KR",
+        "currency": "KRW",
+        "symbol": null,
+        "assetClass": null,
+        "isinCode": null,
+        "quantity": null,
+        "filledPrice": null,
+        "amount": "1230",
+        "commission": "0",
+        "tax": "180",
+        "netAmount": "1050",
+        "exchangeRate": null,
+        "settlementDate": "2026-09-14",
+        "settled": true,
+        "transactionTime": "2026-09-14T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "DIVIDEND",
+        "marketCountry": "US",
+        "currency": "USD",
+        "symbol": "AAPL",
+        "assetClass": "STOCK",
+        "isinCode": "US0378331005",
+        "quantity": null,
+        "filledPrice": null,
+        "amount": "12.5",
+        "commission": "0",
+        "tax": "0",
+        "netAmount": "12.5",
+        "exchangeRate": "1384.8",
+        "settlementDate": "2026-09-13",
+        "settled": true,
+        "transactionTime": "2026-09-13T06:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "INTEREST",
+        "marketCountry": "US",
+        "currency": "USD",
+        "symbol": null,
+        "assetClass": "BOND",
+        "isinCode": "US912810TV08",
+        "quantity": null,
+        "filledPrice": null,
+        "amount": "21.25",
+        "commission": "0",
+        "tax": "0",
+        "netAmount": "21.25",
+        "exchangeRate": "1384.5",
+        "settlementDate": "2026-09-12",
+        "settled": true,
+        "transactionTime": "2026-09-12T06:30:00+09:00",
+        "isCancellation": false
+       }
+      ],
+      "nextCursor": null,
+      "hasNext": false
+     }
+    },
+    "transfer": {
+     "result": {
+      "transactions": [
+       {
+        "transactionType": "SECURITIES_TRANSFER_IN",
+        "marketCountry": "KR",
+        "currency": "KRW",
+        "symbol": "005930",
+        "assetClass": "STOCK",
+        "isinCode": "KR7005930003",
+        "quantity": "10",
+        "filledPrice": null,
+        "amount": null,
+        "commission": "0",
+        "tax": "0",
+        "netAmount": null,
+        "exchangeRate": null,
+        "settlementDate": "2026-09-18",
+        "settled": true,
+        "transactionTime": "2026-09-18T10:30:00+09:00",
+        "isCancellation": false
+       },
+       {
+        "transactionType": "SECURITIES_TRANSFER_OUT",
+        "marketCountry": "US",
+        "currency": "USD",
+        "symbol": "AAPL261218C00150000",
+        "assetClass": "OPTION",
+        "isinCode": null,
+        "quantity": "1",
+        "filledPrice": null,
+        "amount": null,
+        "commission": "0",
+        "tax": "0",
+        "netAmount": null,
+        "exchangeRate": null,
+        "settlementDate": "2026-09-17",
+        "settled": true,
+        "transactionTime": "2026-09-17T06:30:00+09:00",
+        "isCancellation": false
+       }
+      ],
+      "nextCursor": null,
+      "hasNext": false
+     }
+    },
+    "empty": {
+     "result": {
+      "transactions": [],
+      "nextCursor": null,
+      "hasNext": false
+     }
+    }
+   },
+   "400": {
+    "invalidTransactionType": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다.",
+      "data": {
+       "field": "transactionTypes",
+       "allowedValues": [
+        "BUY",
+        "SELL",
+        "SECURITIES_TRANSFER_IN",
+        "SECURITIES_TRANSFER_OUT",
+        "DEPOSIT",
+        "WITHDRAWAL",
+        "EXCHANGE_IN",
+        "EXCHANGE_OUT",
+        "DIVIDEND",
+        "INTEREST",
+        "FEE"
+       ]
+      }
+     }
+    },
+    "invalidLimit": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청 필드가 올바르지 않습니다.",
+      "data": {
+       "field": "limit",
+       "rule": "Max",
+       "max": 100
+      }
+     }
+    },
+    "invalidCursor": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청 필드가 올바르지 않습니다.",
+      "data": {
+       "field": "cursor",
+       "rule": "Pattern",
+       "pattern": "^[A-Za-z0-9_\\-]+$"
+      }
+     }
+    },
+    "cursorQueryMismatch": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청 필드가 올바르지 않습니다."
+     }
+    },
+    "invalidDateRange": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청 필드가 올바르지 않습니다."
+     }
+    },
+    "accountHeaderRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-header-required",
+      "message": "x-tossinvest-account 헤더가 필요합니다."
+     }
+    }
+   },
+   "404": {
+    "_": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-not-found",
+      "message": "계좌를 찾을 수 없습니다."
+     }
+    }
+   }
+  },
+  "GET /api/v1/orders": {
+   "200": {
+    "pendingMixed": {
+     "result": {
+      "orders": [
+       {
+        "orderId": "bAGzNvMOOTa5Uy0xVzYNbxDJ3Qpobwau4jDF3hyZZGWbpHm7wha8CFZc7aXVOWAl",
+        "symbol": "005930",
+        "side": "BUY",
+        "orderType": "LIMIT",
+        "timeInForce": "DAY",
+        "status": "PENDING",
+        "price": "70000",
+        "quantity": "10",
+        "orderAmount": null,
+        "currency": "KRW",
+        "orderedAt": "2026-03-29T09:30:00+09:00",
+        "canceledAt": null,
+        "execution": {
+         "filledQuantity": "0",
+         "averageFilledPrice": null,
+         "filledAmount": null,
+         "commission": null,
+         "tax": null,
+         "filledAt": null,
+         "settlementDate": null
+        }
+       },
+       {
+        "orderId": "RpP3_wtsiKe9btBvdendaHoBqOIY_Zb_xPkRfYaqCIvf2FXtMDv_mo7VnD7KB-ia",
+        "symbol": "AAPL",
+        "side": "SELL",
+        "orderType": "LIMIT",
+        "timeInForce": "DAY",
+        "status": "PARTIAL_FILLED",
+        "price": "185.5",
+        "quantity": "5",
+        "orderAmount": null,
+        "currency": "USD",
+        "orderedAt": "2026-03-29T10:00:00+09:00",
+        "canceledAt": null,
+        "execution": {
+         "filledQuantity": "2",
+         "averageFilledPrice": "185.25",
+         "filledAmount": "370.5",
+         "commission": "0.66",
+         "tax": "0",
+         "filledAt": "2026-03-29T10:00:05+09:00",
+         "settlementDate": null
+        }
+       }
+      ],
+      "nextCursor": null,
+      "hasNext": false
+     }
+    },
+    "completedWithNextPage": {
+     "result": {
+      "orders": [
+       {
+        "orderId": "0d5QIHjmtksbsmM-hBRAgP-ExI8iodGm9fAR5txelPfnMM8XQ_swoJdwL5RpGWMo",
+        "symbol": "005930",
+        "side": "BUY",
+        "orderType": "LIMIT",
+        "timeInForce": "DAY",
+        "status": "FILLED",
+        "price": "70000",
+        "quantity": "10",
+        "orderAmount": null,
+        "currency": "KRW",
+        "orderedAt": "2026-03-28T09:30:00+09:00",
+        "canceledAt": null,
+        "execution": {
+         "filledQuantity": "10",
+         "averageFilledPrice": "70000",
+         "filledAmount": "700000",
+         "commission": "1400",
+         "tax": "0",
+         "filledAt": "2026-03-28T09:31:15+09:00",
+         "settlementDate": "2026-03-30"
+        }
+       }
+      ],
+      "nextCursor": "eyJvcmRlcmVkQXQiOiIyMDI2LTAzLTI4VDA5OjMwOjAwKzA5OjAwIiwib3JkZXJJZCI6Ik9SRDIwMjYwMzI4MDAxIn0=",
+      "hasNext": true
+     }
+    },
+    "empty": {
+     "result": {
+      "orders": [],
+      "nextCursor": null,
+      "hasNext": false
+     }
+    }
+   },
+   "400": {
+    "invalidStatus": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "유효하지 않은 주문 상태 필터입니다. OPEN 또는 CLOSED 만 허용됩니다.",
+      "data": {
+       "field": "status",
+       "allowedValues": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    },
+    "accountHeaderRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-header-required",
+      "message": "x-tossinvest-account 헤더가 필요합니다."
+     }
+    }
+   }
+  },
+  "POST /api/v1/orders": {
+   "200": {
+    "_": {
+     "result": {
+      "orderId": "0d5QIHjmtksbsmM-hBRAgP-ExI8iodGm9fAR5txelPfnMM8XQ_swoJdwL5RpGWMo",
+      "clientOrderId": "my-order-001"
+     }
+    }
+   },
+   "400": {
+    "invalidOrderType": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "호가 유형이 올바르지 않습니다.",
+      "data": {
+       "field": "orderType",
+       "allowedValues": [
+        "LIMIT",
+        "MARKET"
+       ]
+      }
+     }
+    },
+    "invalidTimeInForce": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "주문 유효 조건이 올바르지 않습니다.",
+      "data": {
+       "field": "timeInForce",
+       "allowedValues": [
+        "DAY",
+        "CLS"
+       ]
+      }
+     }
+    },
+    "clsConditionNotMet": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "종가 주문(CLS)은 미국 주식 지정가 주문에만 사용할 수 있습니다.",
+      "data": {
+       "field": "timeInForce",
+       "allowedConditions": {
+        "marketCountry": "US",
+        "orderType": "LIMIT"
+       }
+      }
+     }
+    },
+    "invalidSide": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "주문 방향이 올바르지 않습니다.",
+      "data": {
+       "field": "side",
+       "allowedValues": [
+        "BUY",
+        "SELL"
+       ]
+      }
+     }
+    },
+    "quantityOrAmountRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "주문 수량 또는 금액 중 하나를 지정해야 합니다.",
+      "data": {
+       "field": "quantity,orderAmount"
+      }
+     }
+    },
+    "limitPriceRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "지정가 주문 시 가격을 지정해야 합니다.",
+      "data": {
+       "field": "price"
+      }
+     }
+    },
+    "invalidTickSize": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "주문 가격이 호가 단위에 맞지 않습니다.",
+      "data": {
+       "field": "price",
+       "tickSize": "100",
+       "nearestPrices": [
+        "50100",
+        "50200"
+       ]
+      }
+     }
+    },
+    "confirmHighValueRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "confirm-high-value-required",
+      "message": "1억원 이상 주문은 확인이 필요합니다.",
+      "data": {
+       "field": "confirmHighValueOrder",
+       "limits": {
+        "threshold": "100000000",
+        "currency": "KRW"
+       }
+      }
+     }
+    },
+    "amountUsMarketOnly": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "금액 주문은 미국 주식 시장가 주문에만 사용할 수 있습니다.",
+      "data": {
+       "field": "orderAmount",
+       "allowedConditions": {
+        "marketCountry": "US",
+        "orderType": "MARKET"
+       }
+      }
+     }
+    },
+    "invalidQuantityFormat": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "주문 수량이 유효한 숫자가 아닙니다.",
+      "data": {
+       "field": "quantity",
+       "format": "decimal",
+       "pattern": "^-?\\d+(\\.\\d+)?$",
+       "maxLength": 30
+      }
+     }
+    },
+    "fractionalQuantityUsSellOnly": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "소수점 수량 주문은 미국 주식 시장가 매도 주문에만 사용할 수 있습니다. 소수점 매수는 orderAmount(금액) 주문을 사용해 주세요.",
+      "data": {
+       "field": "quantity",
+       "allowedConditions": {
+        "marketCountry": "US",
+        "orderType": "MARKET",
+        "side": "SELL"
+       }
+      }
+     }
+    },
+    "fractionalQuantityScaleExceeded": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "소수점 수량은 소수점 6자리까지 지원합니다.",
+      "data": {
+       "field": "quantity",
+       "constraint": {
+        "maxScale": 6
+       }
+      }
+     }
+    },
+    "accountHeaderRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-header-required",
+      "message": "x-tossinvest-account 헤더가 필요합니다."
+     }
+    }
+   },
+   "409": {
+    "requestInProgress": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "request-in-progress",
+      "message": "동일 주문 키에 대해 처리 중인 요청이 있습니다. 잠시 후 다시 시도해 주세요."
+     }
+    },
+    "oppositePendingOrderExists": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "opposite-pending-order-exists",
+      "message": "동일 종목에 반대 방향의 체결 대기 주문이 있습니다."
+     }
+    },
+    "oppositePendingOrderCancelInProgress": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "opposite-pending-order-exists",
+      "message": "동일 종목에 취소 처리 중인 반대 방향 주문이 있습니다. 취소가 완료된 뒤 다시 시도해 주세요."
+     }
+    }
+   },
+   "422": {
+    "insufficientBuyingPower": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "insufficient-buying-power",
+      "message": "주문 가능 금액이 부족합니다."
+     }
+    },
+    "outsideOrderHours": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "order-hours-closed",
+      "message": "현재 해당 주문을 접수할 수 없는 시간입니다.",
+      "data": {
+       "retryAfterAt": "2026-01-02T09:00:00+09:00"
+      }
+     }
+    },
+    "stockRestricted": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "stock-restricted",
+      "message": "해당 종목은 현재 주문이 제한되어 있습니다."
+     }
+    },
+    "priceOutOfRange": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "price-out-of-range",
+      "message": "주문 가격이 허용 범위를 벗어났습니다."
+     }
+    },
+    "orderTypeNotAllowed": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "order-type-not-allowed",
+      "message": "현재 사용할 수 없는 호가 유형입니다."
+     }
+    },
+    "prerequisiteRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "prerequisite-required",
+      "message": "주문 전 필요한 사전 자격 요건이 충족되지 않았습니다."
+     }
+    },
+    "marketNotSupportedForStock": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "market-not-supported-for-stock",
+      "message": "해당 종목은 이 시장에서 거래할 수 없습니다."
+     }
+    },
+    "investorExchangeNotIntegrated": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "investor-exchange-not-integrated",
+      "message": "투자자지시 거래소가 통합(SOR) 으로 설정되어 있어야 주문할 수 있습니다."
+     }
+    },
+    "amountOrderOutsideRegularHours": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "amount-order-outside-regular-hours",
+      "message": "미국 주식 금액 주문은 정규장 종료 1시간 전까지만 접수할 수 있습니다.",
+      "data": {
+       "field": "orderAmount",
+       "regularHours": {
+        "start": "2026-03-30T09:30:00-04:00",
+        "end": "2026-03-30T16:00:00-04:00"
+       },
+       "orderableHours": {
+        "start": "2026-03-30T09:30:00-04:00",
+        "end": "2026-03-30T15:00:00-04:00"
+       }
+      }
+     }
+    },
+    "fractionalQuantityOutsideRegularHours": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "fractional-quantity-outside-regular-hours",
+      "message": "미국 주식 소수점 수량 주문은 정규장 종료 1시간 전까지만 접수할 수 있습니다.",
+      "data": {
+       "field": "quantity",
+       "regularHours": {
+        "start": "2026-03-30T09:30:00-04:00",
+        "end": "2026-03-30T16:00:00-04:00"
+       },
+       "orderableHours": {
+        "start": "2026-03-30T09:30:00-04:00",
+        "end": "2026-03-30T15:00:00-04:00"
+       }
+      }
+     }
+    },
+    "accountRestricted": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-restricted",
+      "message": "계좌 상태가 주문을 허용하지 않습니다."
+     }
+    },
+    "maxOrderAmountExceeded": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "max-order-amount-exceeded",
+      "message": "최대 주문가능금액을 초과하였습니다.",
+      "data": {
+       "limits": {
+        "maxAmount": "3000000000",
+        "currency": "KRW"
+       }
+      }
+     }
+    },
+    "idempotencyKeyConflict": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "idempotency-key-conflict",
+      "message": "동일한 clientOrderId 로 다른 내용의 주문을 요청할 수 없습니다."
+     }
+    }
+   },
+   "500": {
+    "internalError": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "internal-error",
+      "message": "처리 중 문제가 생겼어요. 잠시 후 다시 시도해주세요."
+     }
+    },
+    "maintenance": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "maintenance",
+      "message": "점검 중입니다. 잠시 후 다시 시도해 주세요.",
+      "data": {
+       "retryAfterSeconds": 600
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/orders/{orderId}": {
+   "200": {
+    "krLimitFilled": {
+     "result": {
+      "orderId": "0d5QIHjmtksbsmM-hBRAgP-ExI8iodGm9fAR5txelPfnMM8XQ_swoJdwL5RpGWMo",
+      "symbol": "005930",
+      "side": "BUY",
+      "orderType": "LIMIT",
+      "timeInForce": "DAY",
+      "status": "FILLED",
+      "price": "70000",
+      "quantity": "10",
+      "orderAmount": null,
+      "currency": "KRW",
+      "orderedAt": "2026-03-28T09:30:00+09:00",
+      "canceledAt": null,
+      "execution": {
+       "filledQuantity": "10",
+       "averageFilledPrice": "70000",
+       "filledAmount": "700000",
+       "commission": "1400",
+       "tax": "0",
+       "filledAt": "2026-03-28T09:31:15+09:00",
+       "settlementDate": "2026-03-30"
+      }
+     }
+    },
+    "usMarketPartialFilled": {
+     "result": {
+      "orderId": "J4lDkgVA-pMiRPOqXd2nBjxTj8hsTVhzOhIth7i1Izq14XYxIg1r_QTDEH7RTL8d",
+      "symbol": "AAPL",
+      "side": "BUY",
+      "orderType": "MARKET",
+      "timeInForce": "DAY",
+      "status": "PARTIAL_FILLED",
+      "price": null,
+      "quantity": "5",
+      "orderAmount": null,
+      "currency": "USD",
+      "orderedAt": "2026-03-28T23:30:00+09:00",
+      "canceledAt": null,
+      "execution": {
+       "filledQuantity": "3",
+       "averageFilledPrice": "185.25",
+       "filledAmount": "555.75",
+       "commission": "0.99",
+       "tax": "0",
+       "filledAt": "2026-03-28T23:30:05+09:00",
+       "settlementDate": null
+      }
+     }
+    },
+    "rejected": {
+     "result": {
+      "orderId": "Oqqsu76YSdwKZsdKbPwy-D7buUwy-RH2xZYbYSzAyAnlPy48Al5Lb7FyMKwibw4i",
+      "symbol": "AAPL",
+      "side": "BUY",
+      "orderType": "MARKET",
+      "timeInForce": "DAY",
+      "status": "REJECTED",
+      "price": null,
+      "quantity": "0.5",
+      "orderAmount": null,
+      "currency": "USD",
+      "orderedAt": "2026-03-28T23:30:00+09:00",
+      "canceledAt": null,
+      "execution": {
+       "filledQuantity": "0",
+       "averageFilledPrice": null,
+       "filledAmount": null,
+       "commission": null,
+       "tax": null,
+       "filledAt": null,
+       "settlementDate": null
+      }
+     }
+    }
+   }
+  },
+  "POST /api/v1/orders/{orderId}/modify": {
+   "200": {
+    "_": {
+     "result": {
+      "orderId": "5nfzdqmzfnAw3LFXWHPRy0UNi7y_WZlphJh5hRIsi25-NIfm_GtQgXima5QD2hUz"
+     }
+    }
+   },
+   "400": {
+    "invalidPrice": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "지정가 주문에는 가격이 필요합니다.",
+      "data": {
+       "field": "price"
+      }
+     }
+    },
+    "invalidQuantityKr": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "주문 수량이 유효하지 않습니다.",
+      "data": {
+       "field": "quantity",
+       "constraint": {
+        "min": 1,
+        "integerOnly": true
+       }
+      }
+     }
+    },
+    "invalidTickSize": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "주문 가격이 호가 단위에 맞지 않습니다.",
+      "data": {
+       "field": "price",
+       "tickSize": "100",
+       "nearestPrices": [
+        "50100",
+        "50200"
+       ]
+      }
+     }
+    },
+    "invalidParameter": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "요청이 올바르지 않습니다."
+     }
+    },
+    "usModifyQuantityNotSupported": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "us-modify-quantity-not-supported",
+      "message": "미국 주식 주문 정정은 가격만 지원합니다.",
+      "data": {
+       "field": "quantity"
+      }
+     }
+    },
+    "confirmHighValueRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "confirm-high-value-required",
+      "message": "1억원 이상 주문은 확인이 필요합니다.",
+      "data": {
+       "field": "confirmHighValueOrder",
+       "limits": {
+        "threshold": "100000000",
+        "currency": "KRW"
+       }
+      }
+     }
+    },
+    "accountHeaderRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-header-required",
+      "message": "x-tossinvest-account 헤더가 필요합니다."
+     }
+    }
+   },
+   "404": {
+    "orderNotFound": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "order-not-found",
+      "message": "주문을 찾을 수 없습니다."
+     }
+    },
+    "accountNotFound": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-not-found",
+      "message": "계좌를 찾을 수 없습니다."
+     }
+    }
+   },
+   "409": {
+    "alreadyFilled": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "already-filled",
+      "message": "이미 체결된 주문입니다."
+     }
+    },
+    "alreadyCanceled": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "already-canceled",
+      "message": "이미 취소된 주문입니다."
+     }
+    },
+    "alreadyModified": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "already-modified",
+      "message": "이미 정정된 주문입니다."
+     }
+    },
+    "rejectedOrder": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "already-rejected",
+      "message": "거부된 주문은 정정/취소할 수 없습니다."
+     }
+    },
+    "alreadyProcessing": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "already-processing",
+      "message": "주문이 처리 중입니다. 잠시 후 다시 시도해 주세요.",
+      "data": {
+       "retryAfterSeconds": 1
+      }
+     }
+    },
+    "oppositePendingOrderExists": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "opposite-pending-order-exists",
+      "message": "동일 종목에 반대 방향의 체결 대기 주문이 있습니다."
+     }
+    },
+    "oppositePendingOrderCancelInProgress": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "opposite-pending-order-exists",
+      "message": "동일 종목에 취소 처리 중인 반대 방향 주문이 있습니다. 취소가 완료된 뒤 다시 시도해 주세요."
+     }
+    }
+   },
+   "422": {
+    "modifyRestricted": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "modify-restricted",
+      "message": "해당 주문은 정정할 수 없습니다."
+     }
+    },
+    "outsideOrderHours": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "order-hours-closed",
+      "message": "현재 해당 주문을 접수할 수 없는 시간입니다.",
+      "data": {
+       "retryAfterAt": "2026-01-02T09:00:00+09:00"
+      }
+     }
+    },
+    "investorExchangeNotIntegrated": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "investor-exchange-not-integrated",
+      "message": "투자자지시 거래소가 통합(SOR) 으로 설정되어 있어야 주문할 수 있습니다."
+     }
+    },
+    "prerequisiteRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "prerequisite-required",
+      "message": "주문 전 필요한 사전 자격 요건이 충족되지 않았습니다."
+     }
+    },
+    "accountRestricted": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-restricted",
+      "message": "계좌 상태가 주문을 허용하지 않습니다."
+     }
+    },
+    "maxOrderAmountExceeded": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "max-order-amount-exceeded",
+      "message": "최대 주문가능금액을 초과하였습니다.",
+      "data": {
+       "limits": {
+        "maxAmount": "3000000000",
+        "currency": "KRW"
+       }
+      }
+     }
+    }
+   }
+  },
+  "POST /api/v1/orders/{orderId}/cancel": {
+   "200": {
+    "_": {
+     "result": {
+      "orderId": "Kx9mTqR2vLwE7oPn3YhBjCf1dAsU6gZi8rNk4bWcXeJtMlSyDuQaHp5oVzI0FvRw"
+     }
+    }
+   },
+   "409": {
+    "alreadyFilled": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "already-filled",
+      "message": "이미 체결된 주문입니다."
+     }
+    },
+    "alreadyCanceled": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "already-canceled",
+      "message": "이미 취소된 주문입니다."
+     }
+    },
+    "alreadyModified": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "already-modified",
+      "message": "이미 정정된 주문입니다."
+     }
+    },
+    "rejectedOrder": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "already-rejected",
+      "message": "거부된 주문은 정정/취소할 수 없습니다."
+     }
+    },
+    "alreadyProcessing": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "already-processing",
+      "message": "주문이 처리 중입니다. 잠시 후 다시 시도해 주세요.",
+      "data": {
+       "retryAfterSeconds": 1
+      }
+     }
+    }
+   },
+   "422": {
+    "cancelRestricted": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "cancel-restricted",
+      "message": "해당 주문은 취소할 수 없습니다."
+     }
+    },
+    "outsideOrderHours": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "order-hours-closed",
+      "message": "현재 해당 주문을 접수할 수 없는 시간입니다."
+     }
+    }
+   }
+  },
+  "POST /api/v1/conditional-orders": {
+   "200": {
+    "_": {
+     "result": {
+      "conditionalOrderId": "gaZIG-dYMWil8AAXyPmlRg",
+      "clientOrderId": "my-order-001"
+     }
+    }
+   },
+   "400": {
+    "invalidOrderSide": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "매매 유형이 올바르지 않습니다. (BUY 또는 SELL)",
+      "data": {
+       "field": "first.orderSide"
+      }
+     }
+    },
+    "invalidTriggerPrice": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "감시 가격이 유효한 숫자가 아닙니다.",
+      "data": {
+       "field": "first.triggerPrice",
+       "format": "decimal"
+      }
+     }
+    },
+    "invalidTickSize": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "주문 가격이 호가 단위에 맞지 않습니다.",
+      "data": {
+       "field": "first.orderPrice",
+       "tickSize": "50",
+       "nearestPrices": [
+        "24500",
+        "24550"
+       ]
+      }
+     }
+    }
+   },
+   "404": {
+    "_": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "stock-not-found",
+      "message": "종목을 찾을 수 없습니다."
+     }
+    }
+   }
+  },
+  "GET /api/v1/conditional-orders": {
+   "200": {
+    "_": {
+     "result": {
+      "conditionalOrders": [
+       {
+        "conditionalOrderId": "gaZIG-dYMWil8AAXyPmlRg",
+        "type": "OCO",
+        "status": "WATCHING",
+        "symbol": "005930",
+        "market": "KR",
+        "quantity": "100",
+        "orderType": "LIMIT",
+        "expireDate": "2026-09-10",
+        "first": {
+         "type": "STOP",
+         "status": "WATCHING",
+         "orderSide": "SELL",
+         "triggerPrice": "305",
+         "targetProfitRate": null,
+         "orderPrice": "305",
+         "triggeredOrderId": null
+        },
+        "second": {
+         "type": "STOP",
+         "status": "WATCHING",
+         "orderSide": "SELL",
+         "triggerPrice": "295",
+         "targetProfitRate": null,
+         "orderPrice": "294.5",
+         "triggeredOrderId": null
+        },
+        "createdAt": "2026-06-12T09:00:00+09:00"
+       }
+      ],
+      "nextCursor": "bmV4dC1rZXk",
+      "hasNext": true
+     }
+    }
+   },
+   "400": {
+    "invalidStatus": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "유효하지 않은 주문 상태 필터입니다. OPEN 또는 CLOSED 만 허용됩니다.",
+      "data": {
+       "field": "status",
+       "allowedValues": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "GET /api/v1/conditional-orders/{conditionalOrderId}": {
+   "200": {
+    "_": {
+     "result": {
+      "conditionalOrderId": "gaZIG-dYMWil8AAXyPmlRg",
+      "type": "OCO",
+      "status": "WATCHING",
+      "symbol": "005930",
+      "market": "KR",
+      "quantity": "100",
+      "orderType": "LIMIT",
+      "expireDate": "2026-09-10",
+      "first": {
+       "type": "STOP",
+       "status": "WATCHING",
+       "orderSide": "SELL",
+       "triggerPrice": "305",
+       "targetProfitRate": null,
+       "orderPrice": "305",
+       "triggeredOrderId": null
+      },
+      "second": {
+       "type": "STOP",
+       "status": "WATCHING",
+       "orderSide": "SELL",
+       "triggerPrice": "295",
+       "targetProfitRate": null,
+       "orderPrice": "294.5",
+       "triggeredOrderId": null
+      },
+      "createdAt": "2026-06-12T09:00:00+09:00"
+     }
+    }
+   }
+  },
+  "DELETE /api/v1/conditional-orders/{conditionalOrderId}": {
+   "409": {
+    "alreadyProcessing": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "already-processing",
+      "message": "조건주문 상태가 바뀌어 변경하지 못했어요. 최신 상태를 확인하고 다시 시도해 주세요.",
+      "data": {
+       "retryAfterSeconds": 1
+      }
+     }
+    }
+   }
+  },
+  "POST /api/v1/conditional-orders/{conditionalOrderId}/modify": {
+   "200": {
+    "_": {
+     "result": {
+      "conditionalOrderId": "2lEct1uiAwlDtVA5KmgNcA"
+     }
+    }
+   },
+   "400": {
+    "invalidTickSize": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "주문 가격이 호가 단위에 맞지 않습니다.",
+      "data": {
+       "field": "first.orderPrice",
+       "tickSize": "50",
+       "nearestPrices": [
+        "24500",
+        "24550"
+       ]
+      }
+     }
+    }
+   },
+   "404": {
+    "_": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "conditional-order-not-found",
+      "message": "조건주문을 찾을 수 없습니다."
+     }
+    }
+   },
+   "409": {
+    "alreadyProcessing": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "already-processing",
+      "message": "조건주문 상태가 바뀌어 변경하지 못했어요. 최신 상태를 확인하고 다시 시도해 주세요.",
+      "data": {
+       "retryAfterSeconds": 1
+      }
+     }
+    }
+   },
+   "422": {
+    "modifyRestricted": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "modify-restricted",
+      "message": "해당 주문은 정정할 수 없습니다."
+     }
+    }
+   }
+  },
+  "GET /api/v1/buying-power": {
+   "200": {
+    "krw": {
+     "result": {
+      "currency": "KRW",
+      "cashBuyingPower": "5000000"
+     }
+    },
+    "usd": {
+     "result": {
+      "currency": "USD",
+      "cashBuyingPower": "3500.5"
+     }
+    }
+   },
+   "400": {
+    "unsupportedCurrency": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "invalid-request",
+      "message": "지원하지 않는 통화입니다.",
+      "data": {
+       "field": "currency",
+       "allowedValues": [
+        "KRW",
+        "USD"
+       ]
+      }
+     }
+    },
+    "accountHeaderRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-header-required",
+      "message": "x-tossinvest-account 헤더가 필요합니다."
+     }
+    }
+   },
+   "404": {
+    "accountNotFound": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-not-found",
+      "message": "계좌를 찾을 수 없습니다."
+     }
+    }
+   }
+  },
+  "GET /api/v1/sellable-quantity": {
+   "200": {
+    "kr": {
+     "result": {
+      "sellableQuantity": "100"
+     }
+    },
+    "us": {
+     "result": {
+      "sellableQuantity": "5.5"
+     }
+    }
+   },
+   "400": {
+    "accountNotFound": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-not-found",
+      "message": "계좌를 찾을 수 없습니다."
+     }
+    },
+    "accountHeaderRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-header-required",
+      "message": "x-tossinvest-account 헤더가 필요합니다."
+     }
+    }
+   }
+  },
+  "GET /api/v1/commissions": {
+   "200": {
+    "standard": {
+     "result": [
+      {
+       "marketCountry": "KR",
+       "commissionRate": "0.00015",
+       "startDate": "2026-01-01",
+       "endDate": "2026-12-31"
+      },
+      {
+       "marketCountry": "US",
+       "commissionRate": "0.001",
+       "startDate": null,
+       "endDate": "2026-06-30"
+      }
+     ]
+    },
+    "unlimited": {
+     "result": [
+      {
+       "marketCountry": "KR",
+       "commissionRate": "0.00015",
+       "startDate": "2026-01-01",
+       "endDate": null
+      },
+      {
+       "marketCountry": "US",
+       "commissionRate": "0.0025",
+       "startDate": null,
+       "endDate": null
+      }
+     ]
+    }
+   },
+   "400": {
+    "accountNotFound": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-not-found",
+      "message": "계좌를 찾을 수 없습니다."
+     }
+    },
+    "accountHeaderRequired": {
+     "error": {
+      "requestId": "01HXYZABCDEFG123456789",
+      "code": "account-header-required",
+      "message": "x-tossinvest-account 헤더가 필요합니다."
+     }
+    }
+   }
+  }
+ }
+}

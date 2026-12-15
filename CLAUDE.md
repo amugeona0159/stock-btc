@@ -812,6 +812,11 @@
     조건주문 표지는 `desk.cref_of`(앞에 `c:` 를 붙여 잰다) — 조건주문 번호로 일반 주문 취소가 나가지 않게 두 표지를 섞지 말 것. 취소만 DELETE(204).
     **실계좌 확인표로 잡은 것**: `toss.stock_info` 가 `securityType` 을 버려 국내 호가 단위 검사가 꺼져 있었다 — 테스트의 가짜 함수가 그 키를 지어내 넣어 줘서 몰랐다.
     그래서 `test_order.py` 는 토스 **원문 모양**을 진짜 `stock_info` 에 통과시킨다(「픽스처는 생산 코드가 만드는 것만 흉내낸다」 그대로).
+    **가상 토스**(29단계, 사용자: "일단 가상으로 해야지", `sandbox/vtoss.py` · `docs/FACTORY.md` 29단계): `TOSS_VIRTUAL=http://127.0.0.1:8100` 이면 토스 주소·키·토큰 파일이 전부 가상으로 바뀐다.
+    응답은 토스 명세 예시 그대로(`toss_examples.json`) + 장부 값만 끼우고, 검사 코드(호가·판매 가능·매수 가능)는 **우리 것을 가져다 쓰지 않는다** — 같이 틀리면 못 잡는다.
+    화면은 `virtual: true` 를 보고 늘 밝힌다(머리줄 「가상 토스」 도장·앱 띠·확인표·단추 말). 가상 동안 출입증 바꾸기는 409 — 실제 `.env` 를 덮지 않는다.
+    `npm run virtualcheck` 는 주문 길을 **끼우지 않는 유일한 검사**다 — 대신 서버가 가상이 아니면 첫 줄에서 멈추고 누를 때마다 다시 묻는다. 실제 토스로 나가는 검사는 여전히 만들지 않는다.
+    주문 결과(성공)는 주문 칸 맨 위 한 줄 — 대기 목록 안에 두면 취소로 목록이 비는 순간 같이 사라진다(가상으로 돌려 잡았다).
   - **계좌번호(`accountNo`)·`accountSeq`·원문 오류를 화면으로 내보내지 않는다.** 실패는 사람 말 한 줄(`reason`).
   - **통화를 더하지 않는다** — 칠판·글판·금고가 원화와 달러를 따로 적는다. 전체 수익률은 토스가 낸 값(`all`)을 그대로.
   - 산 값을 모르는 몫(옮겨 온 주식)이 있으면 **"어림"** 이라 적는다. 금괴는 받은 배당만 — 손익으로 무엇을 늘리거나 꾸미지 않는다(보상 금지).
@@ -1003,7 +1008,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 673개
+.venv/Scripts/python -m pytest server/tests -q      # 684개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지
@@ -1013,6 +1018,7 @@ cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V13 (V9 는 옛 공장과 함께 은퇴)
 cd web; npm run appcheck   # 앱 화면 #app A1~A9 (아이폰 12 — A9 장 밖 체결이면 휴무라 안 쓴다)
+cd web; npm run virtualcheck # 가상 토스(8100) + TOSS_VIRTUAL 서버로 주문 길 끝까지 V0~V7 — 가상이 아니면 첫 줄에서 멈춘다
 cd web; npm run plantcheck # 내 주식 공장 #factory P1~P48 (호가 막대·결제 봉투·기송관·거래정지 사슬·장외 종목·공장 출입증 포함, 응답을 끼운다 — 라인=보유·칠판·배당·금고·근무 단계·VI(전화)·상하한가·유의·끊김·숨김·폰·더미·체결 들고남·한국식 색·딱지·「?」 범례·지난번 본 뒤로·전광판 지수·넓은 공장 끌어 넘기기·장 단계 종·실시간 시계·대기 주문·조건주문·현금 금고·전광판 넘김·라인 상세·라인 창 주문(확인표 두 걸음)·사무실 새 종목 사기·조건주문(익절·손절)·창 크기별 스크롤 0). 다른 엔진: BROWSER=firefox|webkit
 ```
 

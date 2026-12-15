@@ -102,7 +102,7 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
         <button type="button" className="ord-back" onClick={onBack} disabled={busy}>고치기</button>
         {sheet.ok && sheet.ticket && (
           <button type="button" className="ord-go" data-side={s?.side} disabled={!can} onClick={go}>
-            {busy ? "보내는 중…" : left > 0 ? goWord(sheet) : "확인표가 지났다"}
+            {busy ? "보내는 중…" : left > 0 ? `${sheet.virtual ? "가상 " : ""}${goWord(sheet)}` : "확인표가 지났다"}
           </button>
         )}
       </div>
@@ -150,7 +150,7 @@ export default function OrderPanel({ t, skin, side0 = "buy", onDone }: { t: Orde
   };
   if (sheet) {
     return <SheetView sheet={sheet} skin={skin} onBack={() => setSheet(null)}
-      onDone={(ok, msg) => { setSheet(null); setResult({ ok, msg }); if (ok) onDone?.(msg); }} />;
+      onDone={(ok, msg) => { setSheet(null); setResult(ok && onDone ? null : { ok, msg }); if (ok) onDone?.(msg); }} />;
   }
   const qOk = kind === "amount" ? Number(amount) > 0 : Number(qty) > 0;
   const pOk = !(kind === "limit" || kind === "loc") || pNum > 0;
@@ -231,7 +231,7 @@ export function PendingOrders({ orders, skin, onDone }: { orders: PendingOrder[]
   if (!live.length && !result) return null;
   if (sheet) {
     return <SheetView sheet={sheet} skin={skin} onBack={() => setSheet(null)}
-      onDone={(ok, msg) => { setSheet(null); setOpen(null); setResult({ ok, msg }); if (ok) onDone?.(msg); }} />;
+      onDone={(ok, msg) => { setSheet(null); setOpen(null); setResult(ok && onDone ? null : { ok, msg }); if (ok) onDone?.(msg); }} />;
   }
   const ask = (p: Promise<OrderSheet>) => {
     setBusy(true); setResult(null);

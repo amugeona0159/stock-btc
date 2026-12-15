@@ -91,7 +91,15 @@ async def _probe() -> dict:
 
 @router.get("/status")
 async def status() -> dict:
-    return await _probe()
+    from ..providers import toss
+    return {**await _probe(), "virtual": bool(toss.virtual())}
+
+
+def _not_virtual() -> None:
+    """가상 토스로 띄운 동안에는 실제 `.env` 의 키를 바꾸지 않는다(29단계) — 가상 화면에서 누른 것이 실제 설정을 덮으면 안 된다."""
+    from ..providers import toss
+    if toss.virtual():
+        raise HTTPException(409, "가상 토스로 띄운 동안에는 출입증을 바꾸지 않는다")
 
 
 class Keys(BaseModel):
@@ -102,6 +110,7 @@ class Keys(BaseModel):
 @router.post("/keys")
 async def save_keys(body: Keys, request: Request) -> dict:
     _local_only(request)
+    _not_virtual()
     cid, sec = body.clientId.strip(), body.clientSecret.strip()
     if not KEY_RE.match(cid) or not KEY_RE.match(sec):
         return {"ok": False, "problem": "format", "accounts": 0, "chosen": None}
@@ -126,6 +135,7 @@ class Pick(BaseModel):
 @router.post("/account")
 async def pick(body: Pick, request: Request) -> dict:
     _local_only(request)
+    _not_virtual()
     from ..providers import toss
     accs = await toss.accounts()
     usable = [a for a in accs if str(a.get("accountType") or "BROKERAGE") == "BROKERAGE"]
@@ -141,6 +151,7 @@ async def pick(body: Pick, request: Request) -> dict:
 @router.delete("/keys")
 async def forget_keys(request: Request) -> dict:
     _local_only(request)
+    _not_virtual()
     from ..providers import toss
     _apply({"TOSS_CLIENT_ID": None, "TOSS_CLIENT_SECRET": None, "TOSS_ACCOUNT_SEQ": None})
     write_env(ENV, {"TOSS_CLIENT_ID": None, "TOSS_CLIENT_SECRET": None, "TOSS_ACCOUNT_SEQ": None})

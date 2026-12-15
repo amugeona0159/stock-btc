@@ -382,6 +382,8 @@ export interface CondBody { type: "SINGLE" | "OCO" | "OTO"; kind: "limit" | "mar
 export interface OrderSheet {
   ok: boolean; ticket?: string; ttl?: number; message?: string; highValue?: boolean;
   problems: string[]; notes: string[];
+  /** 가상 토스(29단계)로 띄운 서버가 붙인다 — 단추 말도 「가상 토스에…」 로 바뀐다. */
+  virtual?: boolean;
   summary?: {
     what: string; symbol: string; name: string; currency: "KRW" | "USD"; side?: "buy" | "sell"; kind?: string;
     /** 조건주문(28단계) — 종류 말·조건 문장들·만료일. 취소 확인표는 `conditional: true`. */

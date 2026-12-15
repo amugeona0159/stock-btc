@@ -90,7 +90,7 @@ def test_order_writing_goes_through_one_door():
         text = f.read_text(encoding="utf-8")
         if f.name == "toss.py":
             # 쓰기는 send 하나를 거친다 — 주문 셋 + 조건주문 셋(28단계). 다른 데서 http.post·DELETE 를 직접 하지 않는다.
-            assert text.count("client.send(") == 6 and "http.post(f\"{REST}{path}\"" in text
+            assert text.count("client.send(") == 6 and "http.post(f\"{_rest()}{path}\"" in text
             assert text.count("http.request(\"DELETE\"") == 1 and "http.delete" not in text
             continue
         if f.name == "order.py" and f.parent.name == "factory":

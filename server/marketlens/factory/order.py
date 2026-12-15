@@ -484,9 +484,10 @@ def _forget_account() -> None:
 
 
 def _log(row: dict) -> None:
+    path = LOG.with_name("orders.virtual.jsonl") if toss.virtual() else LOG    # 가상 주문을 실제 주문 기록에 섞지 않는다
     try:
-        LOG.parent.mkdir(parents=True, exist_ok=True)
-        with LOG.open("a", encoding="utf-8") as f:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
     except OSError:
         pass

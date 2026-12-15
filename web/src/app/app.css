@@ -75,6 +75,8 @@
 .mapp-factory { padding: 14px 0 0; overflow: hidden; }
 .mapp-factory h2 { padding: 0 14px; }
 
+/* 가상 토스(29단계) — 늘 위에 붙는다. 오름·내림 색을 쓰지 않는다 */
+.mapp-virtual { position: sticky; top: 0; z-index: 5; padding: 4px 12px; background: #fdbe53; color: #33302e; font-size: 12px; text-align: center; }
 .mapp-offline { position: sticky; top: 0; z-index: 5; background: var(--down); color: var(--bg);
   text-align: center; padding: 6px; font-size: 13px; }
 
