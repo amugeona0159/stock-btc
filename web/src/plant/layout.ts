@@ -96,7 +96,10 @@ export interface Plan {
   /** 현금 금고(주문 가능 현금, 22단계) — 진열장 오른쪽. */
   safe: Rect;
   /** 아래 벨트 끝 — 나간 상자 더미와 손수레(세운 배치에는 없다). */
+  /** 하역 더미 왼끝 x 와 바닥 선 y(26단계 4차 — 낱개 상자 3열×2단) */
   dump: { x: number; y: number } | null;
+  /** 하역 문(오른쪽 벽 아래) — 지게차가 드나드는 곳 */
+  door: { x: number; y: number } | null;
   /** 꾸밈(뜻 없음 — 화분·서랍장·정수기·휴지통). */
   decor: Array<{ sheet: "p_plant" | "p_cabinet" | "p_cooler" | "p_bin"; x: number; y: number }>;
 }
@@ -225,15 +228,19 @@ function landscape(n: number, Wd: number, Hd: number): Plan {
     vault,
     cases: vx.slice(0, 2).map((x) => ({ x, y: caseY, w: 64, h: 56 })),
     safe: { x: vx[2], y: caseY + 14, w: 36, h: 42 },
-    dump: { x: OX + 26, y: B - 23 },
-    decor: flat ? [{ sheet: "p_bin", x: R - 12, y: B - 14 }] : [
+    dump: { x: OX + 26, y: B },
+    door: { x: R - 26, y: B - 26 },
+    // 휴지통은 금고 오른쪽 옆(자리가 있을 때만) — 오른쪽 벽 아래는 하역 문 자리다(예전엔 거기서 지게차가 나와 휴지통을 드나드는 것처럼 보였다)
+    decor: flat ? binBy(vx[2] + 38, caseY + 14 + 42 - 15, R) : [
       { sheet: "p_plant", x: R - 14, y: officeFloor + 26 - lift }, // 서랍장은 첫 두 책상 사이 벽 앞(바닥을 책상과 맞춘다) — 예전엔 첫 책상 앞에 반쯤 겹쳐 있었다(25단계)
       { sheet: "p_cabinet", x: Math.round((desks[0].x + 36 + desks[1].x) / 2) - 8, y: officeFloor + 12 },
       { sheet: "p_cooler", x: R - 30, y: officeFloor + 30 - lift }, { sheet: "p_plant", x: R - 14, y: vault.y + 4 },
-      { sheet: "p_bin", x: R - 12, y: B - 14 },
+      ...binBy(vx[2] + 38, caseY + 14 + 42 - 15, R),
     ],
   };
 }
+
+const binBy = (x: number, y: number, R: number): Plan["decor"] => (x + 11 <= R - 2 ? [{ sheet: "p_bin", x, y }] : []);
 
 /** 세운 배치(폰) — 위 벽 → 생산동(한두 열) → 가로 보 → 사무실(칠판 둘 → 글판 → 진열장 둘). 책상 줄은 뺀다(전화는 진열장 옆). */
 function portrait(n: number, Wd: number, Hd: number): Plan {
@@ -269,7 +276,7 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
     vault,
     cases: vx.slice(0, 2).map((x) => ({ x, y: vault.y + caseTop, w: 64, h: 56 })),
     safe: { x: vx[2], y: vault.y + caseTop + 14, w: 36, h: 42 },
-    dump: null,
+    dump: null, door: null,
     decor: [],
   };
 }

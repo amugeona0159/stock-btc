@@ -110,7 +110,6 @@
 .plant-glass { display: flex; justify-content: flex-end; pointer-events: none; transform: translateY(-50%); }
 .plant-glass > span { font-size: 0.72em; line-height: 1.3; color: #f6f6f6; background: #1f2233; border: 1px solid #5d6680;
   border-radius: 0.3em; padding: 0 0.3em; white-space: nowrap; }
-.plant-glass[data-mid] > span { color: #fff4c9; border-color: #e0b23a; }
 
 .plant-tag { position: absolute; right: -1px; top: -1.05em; font-style: normal; font-size: 0.8em; line-height: 1.2; padding: 0 0.35em;
   border: 1px solid #33302e; border-radius: 0.3em; white-space: nowrap; }
@@ -474,3 +473,21 @@
 .plant-labels .pc-under { left: calc(9 * var(--u)); right: 0; top: 100%; gap: var(--u); line-height: 1.25; }
 .plant-labels .pc-under > * { padding: 0 var(--u); }
 .plant-labels .pc-sector { max-width: calc(28 * var(--u)); gap: var(--u); }
+/* 로고·글자 배지 자리는 그림 칸으로(26단계 4차) — em(3.07em·0.3em)으로 두면 13×13 로고가 배율마다 명판 왼끝에서 0.06~0.23칸 밀려 다시 그려졌다(번짐).
+   명판 왼끝 = 로고 왼끝, 명판 위끝 = 로고 위끝. 배지 칸 폭은 13칸에서 명판 테(1px)를 뺀 것 — 뒤 글 칸의 자리는 예전과 같다. */
+.plant-labels .plant-card { padding-left: 0; }
+.plant-labels .pc-badge { position: relative; align-self: stretch; width: calc(13 * var(--u) - 1px); height: auto; margin: 0; }
+.plant-labels .pc-badge[data-logo] > :is(.plant-sprite, .pc-auto) { left: -1px; top: -1px; transform: none; }
+.plant-labels .pc-badge:not([data-logo])::before { left: -1px; top: -1px; transform: none; }
+.plant-labels .pc-ch { position: absolute; left: -1px; top: -1px; width: calc(13 * var(--u)); height: calc(13 * var(--u)); display: grid; place-items: center; line-height: 1; }
+/* 현금은 금고 문의 잔고 창(그림 안 16×9칸) 안에 — 딱지 틀 없이 창 글씨(노랑)로. 예전엔 딱지 둘이 다이얼을 덮었다(26단계 4차). */
+.plant-labels .plant-cash { justify-content: center; gap: 0; overflow: hidden; }
+.plant-labels .plant-cash span { border: 0; border-image: none; background: none; padding: 0; color: #fdbe53; line-height: 1; max-width: 100%; overflow: hidden; }
+/* 게시판 쪽지(26단계 4차) — 먹 테 두른 판 대신 종이 틀(`ui/note.png`: 밝은 위·왼쪽, 종이 그늘, 접힌 귀)과 둥근 압정(`ui/pin.png`).
+   그림자는 코르크 짙은 색으로 한 칸 오른쪽 아래. 셋은 같은 폭·같은 사이(2칸)로 코르크 안에 — 예전엔 판 끝까지 꽉 차 코르크가 안 보였다. */
+.plant-labels .plant-notice-board { padding: calc(2 * var(--u)) calc(3 * var(--u)); gap: calc(2 * var(--u)); align-items: stretch; }
+.plant-labels .pn-note { flex: 1 1 0; max-width: none; border: 0; border-image: url(/sprites/ui/note.png) 3 fill / calc(3 * var(--u)) stretch;
+  background: none; box-shadow: var(--u) var(--u) 0 #8f673f; padding: calc(2 * var(--u)) var(--u) var(--u); line-height: 1.15; image-rendering: pixelated; }
+.plant-labels .pn-note > i { top: calc(-1 * var(--u)); width: calc(4 * var(--u)); height: calc(4 * var(--u)); margin-left: calc(-2 * var(--u));
+  background: url(/sprites/ui/pin.png) 0 0 / 100% 100%; box-shadow: none; image-rendering: pixelated; }
+.plant-labels .pn-note:nth-child(3) { transform: none; }

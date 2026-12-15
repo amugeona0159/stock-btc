@@ -300,12 +300,17 @@ def seated(kind):
 # ── 사무실·창고 소품 ─────────────────────────────────────
 
 def desk():
-    """사무 책상 앞모습 36×14 — 나무 상판(밝은 윗면), 앞판, 다리 사이 그늘."""
+    """책상 36×14 — 상판 윗면(밝은 나무 + 빛 한 토막 + 앞 모서리 그늘), 앞판(서랍장 둘·서랍 나눔·손잡이), 가운데 다리 사이 짙은 틈, 바닥 그림자."""
     g = Grid(36, 14)
-    g.rect(1, 12, 34, 2, "q")
-    g.box(0, 0, 36, 4, "c", "k"); g.rect(1, 1, 34, 1, "C")
-    g.box(2, 3, 32, 9, "t", "k"); g.rect(3, 4, 30, 1, "c")
-    g.rect(14, 6, 8, 1, "b")                                    # 서랍 손잡이
+    g.rect(2, 12, 33, 2, "q")
+    g.rect(0, 0, 36, 4, "k")
+    g.rect(1, 1, 34, 1, "C"); g.rect(1, 2, 34, 1, "t")
+    g.rect(3, 1, 6, 1, "Z")
+    g.rect(1, 3, 34, 9, "k")
+    for x0 in (2, 23):
+        g.rect(x0, 4, 11, 7, "c"); g.rect(x0, 4, 11, 1, "C"); g.rect(x0, 7, 11, 1, "k")
+        g.rect(x0 + 4, 5, 3, 1, "b"); g.rect(x0 + 4, 9, 3, 1, "b")
+    g.rect(14, 4, 8, 7, "b"); g.rect(14, 4, 8, 1, "t")
     return g
 
 
@@ -387,7 +392,7 @@ def _rivet(g, x, y):
 
 def case(kind):
     """유리 진열장 64×56 — Kenney 철판 틀(`_plate`), 리벳은 일부러 고르지 않은 간격, 짙은 유리(안쪽 오른쪽·아래가 빛 받는 턱),
-    유리 빛은 길이가 다른 짧은 줄 둘, 오른쪽 눈금은 길고 짧게 번갈아. 안의 금괴·지폐 묶음은 장면이 쌓는다(유리 안 = x 5..58, y 7..49).
+    유리 빛은 길이가 다른 짧은 줄 둘(26단계 4차: 오른쪽 눈금은 뺐다 — 「2배」 글과 짝이었고 글 없이는 뜻이 없다). 안의 금괴·지폐 묶음은 장면이 쌓는다(유리 안 = x 5..58, y 7..49).
     kind: gold(배당) · cash(내 금고) — 그림은 같고 이름판(DOM)이 다르다."""
     g = Grid(64, 56)
     g.rect(2, 53, 60, 3, "q")                                   # 바닥 그림자
@@ -405,15 +410,21 @@ def case(kind):
     for k in range(3):
         g.dot(12 + k, 21 - k, "L")
     g.dot(54, 9, "N"); g.dot(55, 9, "N"); g.dot(55, 10, "N")    # 오른쪽 위 구석 반사
-    for y, n in ((14, 3), (22, 2), (30, 3), (38, 2)):            # 눈금
-        g.rect(57 - n, y, n, 1, "L")
     return g
 
 
-def cash():
-    """지폐 묶음 8×5 — 초록 묶음, 가운데 띠."""
+def cash(kind="stack"):
+    """지폐 묶음 8×5 — 초록 묶음, 가운데 띠. 26단계 4차: 라인 선반 상자와 같은 말로 — gain 산 값 위(번 몫, 빨간 띠),
+    ghost 산 값까지 모자란 몫(파란 점선 빈 자리, 짙은 유리 위라 밝은 파랑 U). 글(「산 값」「2배」) 없이 그림만으로 읽히게."""
     g = Grid(8, 5)
-    g.box(0, 0, 8, 5, "E", "e"); g.rect(1, 1, 6, 1, "j"); g.rect(3, 0, 2, 5, "Y")
+    if kind == "ghost":
+        for x in range(0, 8, 2):
+            g.dot(x, 0, "U"); g.dot(x + 1, 4, "U")
+        g.dot(0, 2, "U"); g.dot(7, 2, "U")
+        return g
+    g.box(0, 0, 8, 5, "E", "e"); g.rect(1, 1, 6, 1, "j"); g.rect(3, 0, 2, 5, "R" if kind == "gain" else "Y")
+    if kind == "gain":
+        g.dot(3, 1, "Y")
     return g
 
 
@@ -436,50 +447,65 @@ def coin():
     ])
 
 
-def boxes():
-    """창고 상자 더미 26×22 — 아래 둘, 위 하나."""
-    g = Grid(26, 22)
-    g.rect(1, 20, 24, 2, "q")
-    for x, y in ((0, 10), (13, 10), (6, 0)):
-        g.box(x, y, 13, 11, "c", "k"); g.rect(x + 1, y + 1, 11, 1, "C"); g.rect(x + 5, y + 1, 3, 9, "C")
+def box(g, x, y, w=14, h=14, label=None, cross=False, tape="Z"):
+    """골판지 상자 3/4 — 윗면(V, 가운데 테이프 Z), 앞면(T, 테이프 이음 V), 아래 그늘(1), 자두 테 1칸."""
+    top = 4
+    g.rect(x + 1, y, w - 2, h, "A"); g.rect(x, y + 1, w, h - 2, "A")
+    g.rect(x + 1, y + 1, w - 2, top, "V")
+    g.rect(x + 1, y + 1 + top, w - 2, h - 3 - top, "T")
+    g.rect(x + 1, y + h - 2, w - 2, 1, "1")
+    m = x + w // 2 - 1
+    g.rect(m, y + 1, 2, top, tape)                    # 윗면 테이프(색 = 오른·내린 대량 체결)
+    g.rect(m, y + 1 + top, 2, 2, "V")                 # 앞 날개 이음 테이프
+    g.dot(x + 1, y + 1, "T"); g.dot(x + w - 2, y + 1, "T")   # 윗면 모서리 그늘(Kenney 상자)
+    g.rect(x + 1, y + 1 + top, w - 2, 1, "t")         # 윗면·앞면 꺾임
+    g.rect(m, y + 1 + top, 2, 1, tape)
+    if label:
+        lx, ly = label
+        g.rect(x + lx, y + ly, 4, 3, "2"); g.rect(x + lx + 1, y + ly + 1, 2, 1, "z")
+    if cross:
+        g.rect(x + 2, y + h - 5, w - 4, 1, "V")
+
+
+def dock_box(kind):
+    """하역 더미의 낱개 상자 14×12(26단계 4차) — 지게차가 한 개씩 싣고 내린다. 윗면 테이프 색이 뜻: 보통(골판지)·오른 대량 체결(빨강)·내린 대량 체결(파랑)."""
+    g = Grid(14, 12)
+    box(g, 0, 0, w=14, h=12, label=(2, 6) if kind == "plain" else None, tape={"plain": "Z", "up": "R", "down": "U"}[kind])
     return g
 
 
-def cart():
-    """손수레 18×14."""
-    return art([
-        "...............kk.",
-        "..............k.k.",
-        ".............k....",
-        "kkkkkkkkkkkkk.....",
-        "kGGGGGGGGGGGk.....",
-        "kGllllllllllk.....",
-        "kGGGGGGGGGGGk.....",
-        "kkkkkkkkkkkkk.....",
-        "..kk......kk......",
-        ".kddk....kddk.....",
-        ".kdgk....kdgk.....",
-        "..kk......kk......",
-        "..................",
-        ".qqqqqqqqqqqq.....",
-    ])
+def dock():
+    """하역 문 26×26(오른쪽 벽 아래) — 자두 먹 문틀, 반쯤 올린 철 셔터(살 B/D, 아래 손잡이), 그 아래 어두운 입구, 노랑·먹 빗금 문턱.
+    지게차가 여기서 드나든다(26단계 4차 — 예전엔 문 없이 휴지통 옆 빈 바닥에서 나타났다)."""
+    g = Grid(26, 26)
+    g.rect(0, 0, 26, 24, "A")
+    g.rect(2, 2, 22, 22, "J")                                   # 입구 속
+    g.rect(2, 2, 22, 12, "B")                                   # 셔터
+    for y in range(3, 14, 2):
+        g.rect(2, y, 22, 1, "D")
+    g.rect(2, 2, 22, 1, "L")
+    g.rect(2, 13, 22, 1, "A"); g.rect(11, 12, 4, 1, "N")         # 셔터 아래 끝 + 손잡이
+    g.rect(2, 14, 22, 2, "N")                                   # 입구 속 그늘
+    g.rect(1, 1, 1, 23, "z"); g.rect(24, 1, 1, 23, "z")          # 문틀 빛
+    for x in range(0, 26):                                      # 문턱 빗금
+        g.rect(x, 24, 1, 2, "Q" if (x // 3) % 2 == 0 else "A")
+    return g
 
 
 def bin_():
-    """휴지통 9×11."""
-    return art([
-        "kkkkkkkkk",
-        "kGGGGGGGk",
-        "kkkkkkkkk",
-        ".kglglgk.",
-        ".kglglgk.",
-        ".kglglgk.",
-        ".kglglgk.",
-        ".kglglgk.",
-        ".kkkkkkk.",
-        "..qqqqq..",
-        ".........",
-    ])
+    """휴지통 11×15 — 위 테(밝은 L·그늘 z), 열린 입(J) 위로 구긴 종이 한 뭉치, 몸통 세로 골(B 사이 D), 왼쪽 빛·오른쪽 그늘, 아래 띠, 바닥 그림자."""
+    g = Grid(11, 15)
+    g.rect(1, 13, 10, 2, "q")
+    g.rect(0, 2, 11, 3, "A"); g.rect(1, 3, 9, 1, "L"); g.rect(1, 4, 9, 1, "z")      # 테
+    g.rect(2, 2, 7, 1, "J")                                                          # 입
+    g.rect(4, 0, 3, 1, "A"); g.rect(3, 1, 5, 2, "A"); g.rect(4, 1, 3, 1, "2"); g.dot(6, 1, "w"); g.rect(4, 2, 2, 1, "w")   # 구긴 종이 뭉치
+    g.rect(1, 5, 9, 8, "A")
+    g.rect(2, 5, 7, 7, "B")
+    for x in (4, 6):
+        g.rect(x, 6, 1, 5, "D")
+    g.rect(2, 5, 1, 7, "L"); g.rect(8, 5, 1, 7, "z")
+    g.rect(2, 11, 7, 1, "D")
+    return g
 
 
 # ── 위 띠: 창·시계·전광판 ────────────────────────────────
@@ -595,33 +621,21 @@ def cabinet():
 
 
 def cooler():
-    """정수기 12×24 — 위 파란 물통(빛 한 줄), 흰 몸통, 가운데 꼭지 하나와 아래 물받이(꼭지 둘은 눈처럼 읽혔다; 빨강·파랑은 오름·내림이라 안 쓴다)."""
-    return art([
-        "...kkkkkk...",
-        "..kSSSSwSk..",
-        "..kSSSSwSk..",
-        "..kSSSSSSk..",
-        "..kuSSSSuk..",
-        "...kkkkkk...",
-        ".kkkkkkkkkk.",
-        ".kWWWWWWWlk.",
-        ".kWWWWWWWlk.",
-        ".kWWkkkkWlk.",
-        ".kWWkddkWlk.",
-        ".kWWWkkWWlk.",
-        ".kWWWWWWWlk.",
-        ".kWkkkkkkWk.",
-        ".kWkggggkWk.",
-        ".kWWWWWWWlk.",
-        ".kWWWWWWWlk.",
-        ".kllllllllk.",
-        ".kkkkkkkkkk.",
-        "..qqqqqqqq..",
-        "............",
-        "............",
-        "............",
-        "............",
-    ])
+    """정수기 12×24 — 물통(둥근 어깨·빛 한 줄·물 높이 줄), 목, 흰 몸통(오른쪽 그늘 w), 꼭지 홈(짙음) 안 꼭지 하나 + 물받이 살, 발판."""
+    g = Grid(12, 24)
+    g.rect(1, 22, 10, 2, "q")
+    # 물통
+    g.rect(3, 0, 6, 1, "A"); g.rect(2, 1, 8, 6, "A")
+    g.rect(3, 1, 6, 5, "S"); g.rect(3, 1, 6, 1, "2"); g.rect(3, 4, 6, 2, "s"); g.rect(4, 2, 1, 2, "2")
+    g.rect(4, 6, 4, 2, "A"); g.rect(5, 6, 2, 1, "s")             # 목
+    # 몸통
+    g.rect(1, 8, 10, 14, "A")
+    g.rect(2, 9, 8, 12, "2"); g.rect(9, 9, 1, 12, "w"); g.rect(2, 9, 7, 1, "W")
+    g.rect(3, 11, 6, 6, "A"); g.rect(4, 12, 4, 4, "J")            # 꼭지 홈
+    g.rect(5, 12, 2, 2, "B"); g.dot(5, 12, "L"); g.dot(6, 14, "s")   # 꼭지 + 물방울
+    g.rect(4, 15, 4, 1, "D")                                      # 물받이 살
+    g.rect(2, 19, 8, 1, "w"); g.rect(2, 20, 8, 1, "z")
+    return g
 
 
 # ── 22단계: 토스 계좌의 나머지(대기 주문·조건주문·주문 가능 현금) ─────────────
@@ -687,37 +701,43 @@ def sensor(state):
 
 
 def safe():
-    """현금 금고(주문 가능 현금) 36×42 — Kenney 철판 몸통(`_plate`), 한 칸 들어간 문(밝은 위·왼쪽 = 튀어나온 문), 경첩 둘, 고른 원 다이얼(`_disc`),
-    손잡이, 발, 바닥 그림자. 리벳 간격은 일부러 고르지 않다. 돈이 얼마인지는 그림이 아니라 글(DOM)이 말한다."""
+    """현금 금고(주문 가능 현금) 36×42 — Kenney 철판 몸통(`_plate`), 한 칸 들어간 문(밝은 위·왼쪽 = 튀어나온 문), 경첩 둘, 바닥 그림자.
+    26단계 4차: 문 위쪽에 **잔고 창**(자두 테 + 짙은 화면 + 위 그늘 한 줄 + 왼쪽 위 빛 두 점)을 둔다 — 금액 글(DOM)이 그 창 안에 앉는다.
+    예전엔 금액 딱지 둘이 다이얼을 덮었다. 다이얼(지름 9)과 손잡이(가로 레버)는 창 아래 나란히. 리벳 간격은 일부러 고르지 않다."""
     g = Grid(36, 42)
     g.rect(2, 39, 34, 3, "q")                                   # 바닥 그림자
     g.rect(3, 37, 6, 2, "A"); g.rect(27, 37, 6, 2, "A")          # 발
     _plate(g, 0, 0, 36, 38)
-    for x, y in ((4, 3), (31, 3), (4, 33), (31, 33)):
+    for x, y in ((4, 3), (31, 3), (4, 34), (31, 33)):
         _rivet(g, x, y)
     # 문 — 자두 먹 홈 한 줄, 그 안 문판(위·왼쪽 밝음, 아래·오른쪽 그늘)
     g.rect(6, 5, 24, 28, "A")
     g.rect(7, 6, 22, 26, "z")
     g.rect(7, 6, 22, 1, "B"); g.rect(7, 6, 1, 26, "B")
     g.rect(8, 31, 21, 1, "D"); g.rect(28, 7, 1, 25, "D")
-    for y in (9, 25):                                           # 경첩
+    for y in (9, 24):                                           # 경첩
         g.rect(5, y, 3, 4, "A"); g.dot(6, y + 1, "L"); g.dot(6, y + 2, "B")
-    cx, cy = 15, 19                                             # 다이얼
-    _disc(g, cx, cy, 11, "A")
-    _disc(g, cx, cy, 9, "B")
-    for i, h in enumerate(_spans(9)):                           # 왼쪽 위 빛
-        y = cy - 4 + i
+    # 잔고 창 x 9..26, y 8..19(문 7..28 의 가운데) — 안쪽 16×10 이 글 자리(PlantView 가 같은 칸에 금액을 놓는다)
+    g.rect(9, 8, 18, 12, "A")
+    g.rect(10, 9, 16, 10, "J")
+    g.rect(10, 9, 16, 1, "N")                                   # 창 위 그늘(문판 턱)
+    g.dot(11, 11, "D"); g.dot(12, 10, "D")                      # 유리 빛 두 점
+    g.rect(10, 20, 16, 1, "D")                                  # 창 아래 턱 그늘
+    cx, cy = 13, 26                                             # 다이얼(지름 9)
+    _disc(g, cx, cy, 9, "A")
+    _disc(g, cx, cy, 7, "B")
+    for i, h in enumerate(_spans(7)):                           # 왼쪽 위 빛
+        y = cy - 3 + i
         for x in range(cx - h, cx + h + 1):
-            if (x - cx) + (y - cy) < -3:
+            if (x - cx) + (y - cy) < -2:
                 g.dot(x, y, "L")
-            elif (x - cx) + (y - cy) > 3:
+            elif (x - cx) + (y - cy) > 2:
                 g.dot(x, y, "D")
-    _disc(g, cx, cy, 3, "N")
-    for dx, dy in ((0, -3), (3, 0), (0, 3), (-3, 0)):
-        g.dot(cx + dx, cy + dy, "A")
-    g.dot(cx, cy - 4, "Q")                                      # 눈금 표시
-    g.rect(23, 13, 4, 13, "A"); g.rect(24, 14, 1, 11, "L"); g.rect(25, 14, 1, 11, "D")   # 손잡이
-    g.rect(24, 18, 2, 3, "Q"); g.dot(24, 18, "Y")
+    g.dot(cx, cy, "N"); g.dot(cx + 1, cy, "N"); g.dot(cx, cy + 1, "N"); g.dot(cx + 1, cy + 1, "A")
+    g.dot(cx, cy - 3, "Q")                                      # 눈금 표시
+    g.rect(19, 24, 9, 4, "A")                                   # 손잡이 — 가로 레버 + 둥근 축
+    g.rect(20, 25, 7, 1, "L"); g.rect(20, 26, 7, 1, "D")
+    g.rect(18, 23, 3, 6, "A"); g.dot(19, 24, "Q"); g.rect(19, 25, 1, 3, "P")
     return g
 
 
@@ -781,16 +801,17 @@ LOGOS = {
         ".....W.....",
         "...........",
     ]),
-    # 나스닥100(QQQ·QQQM) — 토스도 글자 판이라 "100"
+    # 나스닥100(QQQ·QQQM) — 토스도 글자 판이라 "100". 1·0·0 = 1+3+3칸, 사이 한 칸 = 9칸 → 양옆 한 칸씩 남아 가운데(26단계 4차 —
+    # 예전 판은 1에 깃을 달아 10칸이 되면서 오른쪽 0 이 테에 붙었다)
     "QQQ": ("7", [
         "...........",
         "...........",
         "...........",
-        "..W.WWW.WWW",
-        ".WW.W.W.W.W",
-        "..W.W.W.W.W",
-        "..W.W.W.W.W",
-        "..W.WWW.WWW",
+        ".W.WWW.WWW.",
+        ".W.W.W.W.W.",
+        ".W.W.W.W.W.",
+        ".W.W.W.W.W.",
+        ".W.WWW.WWW.",
         "...........",
         "...........",
         "...........",
@@ -817,21 +838,31 @@ def logo(sym):
 
 
 def forklift():
-    """작은 지게차 24×13(오른쪽을 본다, 왼쪽은 장면이 뒤집는다) — 대량 체결 때 창고 바닥을 오간다(23단계).
-    Kenney 노랑 몸통 + 자두 외곽, 위 안전 지붕 아래 안전모 운전자, 뒤 평형추, 앞 마스트와 포크, 둥근 바퀴 둘. 짐은 장면이 포크 위에 얹는다(x 15, y 1)."""
-    g = Grid(24, 13)
-    g.rect(1, 0, 10, 1, "A"); g.rect(1, 0, 1, 6, "A"); g.rect(10, 0, 1, 6, "A")     # 안전 지붕·기둥
-    g.rect(2, 1, 8, 1, "D")
-    g.rect(5, 2, 4, 1, "A"); g.rect(5, 3, 1, 2, "A"); g.rect(8, 3, 1, 2, "A")       # 운전자: 안전모 + 얼굴
-    g.rect(6, 2, 2, 1, "P"); g.rect(6, 3, 2, 2, "i"); g.dot(7, 4, "I")
-    g.rect(0, 5, 14, 5, "A")                                                          # 몸통
-    g.rect(1, 6, 12, 3, "Q"); g.rect(1, 6, 12, 1, "Z"); g.rect(1, 8, 12, 1, "P")
-    g.rect(1, 6, 3, 3, "D"); g.rect(1, 6, 3, 1, "L")                                  # 평형추
-    g.rect(13, 0, 3, 11, "A"); g.rect(14, 1, 1, 9, "D")                               # 마스트
-    g.rect(15, 9, 9, 2, "A"); g.rect(16, 9, 7, 1, "G")                                # 포크
-    for x0 in (1, 8):                                                                  # 둥근 바퀴(4×4)
-        g.rect(x0 + 1, 9, 2, 1, "A"); g.rect(x0, 10, 4, 2, "A"); g.rect(x0 + 1, 12, 2, 1, "A")
-        g.rect(x0 + 1, 10, 2, 2, "g"); g.dot(x0 + 1, 10, "G")
+    """지게차 30×20(오른쪽을 본다) — 안전 지붕·기둥 둘, 안전모 운전자, Kenney 노랑 몸통(위 빛·아래 주황 띠), 뒤 평형추, 앞 마스트(레일 둘), 포크, 바퀴 둘(뒤 작음·앞 큼).
+    짐(8×8)은 장면이 포크 위 x 22, y 9 에 얹는다."""
+    g = Grid(30, 20)
+    g.rect(1, 18, 27, 2, "q")
+    # 안전 지붕
+    g.rect(4, 0, 14, 2, "A"); g.rect(5, 0, 12, 1, "B")
+    g.rect(5, 1, 1, 8, "A"); g.rect(15, 1, 2, 8, "A"); g.rect(16, 2, 1, 6, "D")
+    # 운전자 — 안전모(Q 위·P 챙, 빛 한 점), 얼굴(i, 눈 한 점, 그늘 I), 작업복(u)
+    g.rect(8, 1, 5, 1, "A")
+    g.rect(7, 2, 7, 1, "A"); g.rect(8, 2, 5, 1, "Q"); g.dot(9, 2, "Y")
+    g.rect(7, 3, 8, 1, "A"); g.rect(8, 3, 6, 1, "P")
+    g.rect(8, 4, 5, 3, "A"); g.rect(9, 4, 3, 2, "i"); g.dot(11, 4, "A"); g.dot(9, 5, "I")
+    g.rect(7, 7, 7, 2, "A"); g.rect(8, 7, 5, 2, "u"); g.dot(8, 7, "U")
+    # 몸통 + 평형추
+    g.rect(0, 9, 19, 7, "A")
+    g.rect(1, 10, 17, 1, "Y"); g.rect(1, 11, 17, 2, "Q"); g.rect(1, 13, 17, 2, "P")
+    g.rect(0, 8, 6, 8, "A"); g.rect(1, 9, 4, 6, "z"); g.rect(1, 9, 4, 1, "L"); g.rect(1, 14, 4, 1, "N")
+    g.rect(13, 11, 3, 1, "A")                                   # 계기판 홈
+    # 마스트(레일 둘) + 포크
+    g.rect(19, 0, 4, 18, "A"); g.rect(20, 1, 1, 16, "B"); g.rect(21, 1, 1, 16, "D")
+    g.rect(20, 6, 2, 1, "A")
+    g.rect(22, 16, 8, 2, "A"); g.rect(23, 16, 6, 1, "G")
+    # 바퀴 — 뒤(지름 5) 앞(지름 7)
+    _disc(g, 4, 16, 5, "A"); _disc(g, 4, 16, 3, "N"); g.dot(4, 16, "z")
+    _disc(g, 14, 15, 7, "A"); _disc(g, 14, 15, 5, "N"); g.dot(13, 14, "z"); g.dot(14, 15, "D")
     return g
 
 
@@ -854,12 +885,12 @@ if __name__ == "__main__":
     write("p_poster", (18, 22), [("chart", kc(poster()))], H)
     write("p_board", (84, 38), [("board", kc(board()))], H)
     write("p_case", (64, 56), [(k, kc(case(k))) for k in ("gold", "cash")], H)
-    write("p_cash", (8, 5), [("stack", kc(cash()))], H)
+    write("p_cash", (8, 5), [(k, kc(cash(k))) for k in ("stack", "gain", "ghost")], H)
     write("p_gold", (8, 5), [("bar", kc(gold()))], H)
     write("p_coin", (6, 5), [("coin", kc(coin()))], H)
-    write("p_boxes", (26, 22), [("pile", kc(boxes()))], H)
-    write("p_cart", (18, 14), [("cart", kc(cart()))], H)
-    write("p_bin", (9, 11), [("bin", kc(bin_()))], H)
+    write("p_crate14", (14, 12), [(k, kc(dock_box(k))) for k in ("plain", "up", "down")], H)
+    write("p_dock", (26, 26), [("door", dock())], H)
+    write("p_bin", (11, 15), [("bin", kc(bin_()))], H)
     write("p_window", (34, 26), [(k, window(k)) for k in ("frame", "glass")], H)
     write("p_clock", (CLOCK["w"], CLOCK["h"]), [("face", clock())], H)
     write("p_banner", (120, 36), [("sign", kc(banner()))], H)
@@ -874,6 +905,6 @@ if __name__ == "__main__":
     write("p_sensor", (9, 7), [(k, sensor(k)) for k in ("on", "off")], H)
     write("p_safe", (36, 42), [("safe", safe())], H)
     write("p_pallet", (28, 12), [("wait", pallet())], H)
-    write("p_lift", (24, 13), [("lift", forklift())], H)
+    write("p_lift", (30, 20), [("lift", forklift())], H)
     write("p_logo", (13, 13), [(k, logo(k)) for k in LOGOS], H)
     print("ok")

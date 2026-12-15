@@ -133,6 +133,35 @@ XMARK = ["XX...XX", "XXX.XXX", ".XXXXX.", "..XXX..", ".XXXXX.", "XXX.XXX", "XX..
 XCOLS = {"x-white": "W", "x-grey": "G", "x-yellow": "Y"}
 
 
+# 게시판 쪽지(26단계 4차) — 종이에는 먹 테를 두르지 않는다(먹 테를 두르면 화면 판처럼 읽혔다). 왼쪽·위 밝은 종이(Y), 면(m), 오른쪽·아래 종이 그늘(M),
+# 오른쪽 아래 귀가 접힌다(접힌 날개 M + 접힌 금 c, 그 너머는 비어 코르크가 보인다). 자르는 폭 3.
+def _note():
+    rows = []
+    for y in range(9):
+        r = ""
+        for x in range(9):
+            if x + y >= 15:
+                ch = "."
+            elif x + y == 14:
+                ch = "M"
+            elif x + y == 13:
+                ch = "c"
+            elif x == 8 or y == 8:
+                ch = "M"
+            elif x == 0 or y == 0:
+                ch = "Y"
+            else:
+                ch = "m"
+            r += ch
+        rows.append(r)
+    return rows
+
+
+FRAMES["note"] = _note()
+# 압정 4×4 — 둥근 머리(짙은 빨강 테 r, 면 R, 빛 한 점 Y)
+PIN = [".rr.", "rYRr", "rRRr", ".rr."]
+
+
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, rows in FRAMES.items():
@@ -162,6 +191,13 @@ def build():
                 if v == "X":
                     im.putpixel((x, y), (int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16), 255))
         im.save(OUT / f"{name}.png")
+    im = Image.new("RGBA", (4, 4), (0, 0, 0, 0))
+    for y, r in enumerate(PIN):
+        for x, ch in enumerate(r):
+            if ch != ".":
+                c = PAL[ch]
+                im.putpixel((x, y), (int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16), 255))
+    im.save(OUT / "pin.png")
     print(len(FRAMES), "틀 ·", len(BADGES), "배지 ·", len(XCOLS), "X →", OUT)
 
 

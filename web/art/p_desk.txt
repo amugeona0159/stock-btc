@@ -2,16 +2,16 @@
 @size 36x14
 == desk
 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-ACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCA
-AccccccccccccccccccccccccccccccccccA
+ACCZZZZZZCCCCCCCCCCCCCCCCCCCCCCCCCCA
+AttttttttttttttttttttttttttttttttttA
 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-..AccccccccccccccccccccccccccccccA..
-..AttttttttttttttttttttttttttttttA..
-..AtttttttttttbbbbbbbbtttttttttttA..
-..AttttttttttttttttttttttttttttttA..
-..AttttttttttttttttttttttttttttttA..
-..AttttttttttttttttttttttttttttttA..
-..AttttttttttttttttttttttttttttttA..
-..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA..
-.qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.
-.qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.
+.ACCCCCCCCCCCAttttttttACCCCCCCCCCCA.
+.AccccbbbccccAbbbbbbbbAccccbbbccccA.
+.AcccccccccccAbbbbbbbbAcccccccccccA.
+.AAAAAAAAAAAAAbbbbbbbbAAAAAAAAAAAAA.
+.AcccccccccccAbbbbbbbbAcccccccccccA.
+.AccccbbbccccAbbbbbbbbAccccbbbccccA.
+.AcccccccccccAbbbbbbbbAcccccccccccA.
+.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.
+..qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.
+..qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.

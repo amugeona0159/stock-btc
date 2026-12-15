@@ -57,16 +57,37 @@ const HAS_LOGO = new Set<string>(ATLAS.p_logo.frames as readonly string[]);
 
 /** 라인 명판의 로고(25단계) — 손그림이 있으면 그것, 없으면 서버가 토스 로고를 13×13 도트로 줄인 것, 그것도 없으면 이름 첫 글자.
  *  다른 사람 계좌의 아무 종목이나 같은 동그라미 꼴로 보이게 한다. 못 받으면 조용히 글자로 내려간다. */
+interface AutoLogo { url: string; word: boolean; ink: string }
+/** 자동 로고는 한 번만 받는다(종목마다 Promise 하나). 글자 로고(삼성·카카오…)는 서버가 판 색 동그라미만 주고 `X-Logo-Kind: word` 로 알린다 —
+ *  11칸으로는 글자가 줄·점이 되어서, 그 위에 이름 첫 글자를 무늬 색(`X-Logo-Ink`)으로 얹는다(26단계 4차). */
+const AUTO = new Map<string, Promise<AutoLogo | null>>();
+const autoLogo = (sym: string) => {
+  let got = AUTO.get(sym);
+  if (!got) {
+    got = fetch(`/api/factory/logo/${encodeURIComponent(sym)}`).then(async (r) => r.ok
+      ? { url: URL.createObjectURL(await r.blob()), word: r.headers.get("X-Logo-Kind") === "word", ink: /^#[0-9a-f]{6}$/i.test(r.headers.get("X-Logo-Ink") ?? "") ? r.headers.get("X-Logo-Ink")! : "#ffffff" }
+      : null).catch(() => null);
+    AUTO.set(sym, got);
+  }
+  return got;
+};
 function Badge({ it, z }: { it: { provider: string; symbol: string; name: string }; z: number }) {
-  const [miss, setMiss] = useState(false);
-  const letter = <i className="pc-badge" aria-hidden="true"><span className="pc-ch">{it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1)}</span></i>;
+  const auto = !HAS_LOGO.has(it.symbol) && (it.provider === "toss_kr" || it.provider === "toss_us");
+  const [got, setGot] = useState<AutoLogo | null | undefined>(undefined);
+  useEffect(() => {
+    if (!auto) return;
+    let live = true;
+    autoLogo(it.symbol).then((v) => { if (live) setGot(v); });
+    return () => { live = false; };
+  }, [auto, it.symbol]);
+  const ch = it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1);
   if (HAS_LOGO.has(it.symbol))
     return <i className="pc-badge" data-logo="true" aria-hidden="true"><Sprite sheet="p_logo" frame={it.symbol} scale={z} /></i>;
-  if (miss || !(it.provider === "toss_kr" || it.provider === "toss_us")) return letter;
+  if (!auto || got === null) return <i className="pc-badge" aria-hidden="true"><span className="pc-ch">{ch}</span></i>;
   return (
-    <i className="pc-badge" data-logo="auto" aria-hidden="true">
-      <img className="pc-auto" src={`/api/factory/logo/${encodeURIComponent(it.symbol)}`} alt="" width={13 * z} height={13 * z}
-        onError={() => setMiss(true)} draggable={false} />
+    <i className="pc-badge" data-logo="auto" data-word={got?.word ? "true" : undefined} aria-hidden="true">
+      {got && <img className="pc-auto" src={got.url} alt="" width={13 * z} height={13 * z} draggable={false} />}
+      {got?.word && <span className="pc-ch" style={{ color: got.ink }}>{ch}</span>}
     </i>
   );
 }
@@ -136,6 +157,8 @@ export function typeOf(z: number): Record<string, string> {
   const fam = (f: string) => `"${f}", "Galmuri9", "Galmuri11", sans-serif`;
   return { "--fs-s": `${s.px}px`, "--ff-s": fam(s.f), "--fs-m": `${m.px}px`, "--ff-m": fam(m.f), "--fs-x": `${12 * Math.max(1, Math.round((1.45 * base) / 12))}px` };
 }
+/** 호가 막대 칸 수 — 명판 폭에서 양옆 4칸씩 뺀 것. */
+const BOOK_U = CARD.w - 8;
 /** 금괴 하나 = 올해 받은 배당 ₩1,000 · $1(통화마다 18개까지). 단위가 범례에 그대로 적힌다. */
 const GOLD_UNIT = { krw: 1000, usd: 1 };
 
@@ -670,8 +693,11 @@ export default function PlantView() {
                     // 호가 잔량 막대(24단계) — 토스 호가창 아래 '구매 대기 | 판매 대기' 막대 그대로: 왼쪽 빨강 = 사려는 잔량, 오른쪽 파랑 = 팔려는 잔량.
                     const bk = bookView?.books?.[it.symbol];
                     if (!bk || bk.bid + bk.ask <= 0) return null;
+                    // 26단계 4차: 가운데 눈금을 뺐다 — 눈금이 막대를 '사려는 칸 | 팔려는 칸' 두 칸으로 보이게 해, 사려는 쪽이 반을 넘으면 두 칸이 다 빨갛게 읽혔다.
+                    // 빨강·파랑이 갈리는 자리 하나만 남기고, 그 자리는 그림 칸(명판 폭 − 양옆 4칸 = BOOK_U 칸) 단위로 끊는다.
                     const share = bk.bid / (bk.bid + bk.ask);
-                    return <i className="pc-book" style={{ ["--bid" as string]: `${(share * 100).toFixed(1)}%` }}
+                    const red = Math.min(BOOK_U - 1, Math.max(1, Math.round(share * BOOK_U)));
+                    return <i className="pc-book" style={{ ["--bid" as string]: `${(share * 100).toFixed(1)}%`, ["--bidu" as string]: red }}
                       title={`호가 잔량(5호가) — 사려는 ${qty(bk.bid, true)} · 팔려는 ${qty(bk.ask, true)}`} aria-hidden="true" />;
                   })()}
                   {(() => {
@@ -753,7 +779,7 @@ export default function PlantView() {
             {/* 현금 금고 — 주문 가능 현금(통화 따로, 더하지 않는다) */}
             <div className="plant-tab" data-tone="steel" title="미수 없이 지금 주문에 쓸 수 있는 현금(토스 매수 가능 금액)"
               style={at(plan.safe.x + 8, plan.safe.y - 10, plan.safe.w - 16)}>현금</div>
-            <div className="plant-cash" style={at(plan.safe.x + 4, plan.safe.y + 6, plan.safe.w - 8)}>
+            <div className="plant-cash" style={at(plan.safe.x + 10, plan.safe.y + 10, 16, 9)}>
               {account?.cash ? (["KRW", "USD"] as const).filter((c) => account.cash?.[c] != null).map((c) => <span key={c}>{short(account.cash?.[c], c)}</span>)
                 : <span>{account?.available ? "—" : ""}</span>}
             </div>
@@ -765,11 +791,10 @@ export default function PlantView() {
             <div className="plant-glass" style={at(plan.cases[0].x + 6, plan.cases[0].y + 9, plan.cases[0].w - 12)}>
               <span>{inc ? curs.map((c) => money(divs[c] ?? 0, c)).join(" · ") : "—"}</span></div>
             <div className="plant-tab" data-tone="green"
-              title={`토스가 원화로 환산해 낸 전체 수익률 — 노란 선까지가 산 값 · 오늘 ${rate1(account?.all?.dailyRate)}`}
+              title={`토스가 원화로 환산해 낸 전체 수익률 — 노란 선까지가 산 값, 위 빨간 띠 묶음 = 번 몫, 아래 파란 점선 빈 묶음 = 잃은 몫 · 오늘 ${rate1(account?.all?.dailyRate)}`}
               style={at(plan.cases[1].x + 6, plan.cases[1].y - 2, plan.cases[1].w - 12)}>
               내 금고 <b className={tone(account?.all?.pnlRate)}>{rate(account?.all?.pnlRate)}</b></div>
-            <div className="plant-glass" style={at(plan.cases[1].x + 6, plan.cases[1].y + 9, plan.cases[1].w - 12)}><span>2배</span></div>
-            <div className="plant-glass" data-mid style={at(plan.cases[1].x + 6, plan.cases[1].y + 30, plan.cases[1].w - 12)}><span>산 값</span></div>
+
           </div>
         )}
         {talk && talkView && <Talk view={talkView} talkKey={talk} place={placeOf(talk)} onClose={() => setTalk(null)} />}

@@ -751,7 +751,10 @@ async def factory_logo(symbol: str):
     """종목 도트 로고(25단계) — 손그림이 없는 종목도 같은 13×13 동그라미로. 토스에 로고가 없으면 404(화면은 글자 배지)."""
     from fastapi import Response
     from ..factory import logos
-    png = await logos.logo_png(symbol)
-    if png is None:
+    got = await logos.logo_entry(symbol)
+    if got is None:
         raise HTTPException(404, "로고 없음")
-    return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=604800"})
+    png, info = got
+    # 글자 로고(삼성·카카오…)는 판 색 동그라미만 — 화면이 이름 첫 글자를 `X-Logo-Ink` 색으로 얹는다(26단계 4차)
+    return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=604800",
+                                                          "X-Logo-Kind": info.get("kind", "mark"), "X-Logo-Ink": info.get("ink", "#ffffff")})

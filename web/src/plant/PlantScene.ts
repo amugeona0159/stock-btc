@@ -174,8 +174,9 @@ export class PlantScene extends Phaser.Scene {
   /** 검사용 — 지금까지 더미로 들어간·나간 상자 수. */
   private moved = { in: 0, out: 0 };
   private liftTrips = { in: 0, out: 0 };
+  private dockPile: { slots: Array<{ x: number; y: number }>; boxes: Phaser.GameObjects.Image[]; n: number } | null = null;
   /** 기송관(24단계) — 은행 ↔ 현금 금고. 관이 없으면(자리 모자람) 캡슐도 없다. */
-  private tube: { x: number; top: number; bend: number; end: number; cap: Phaser.GameObjects.Image; busy: boolean; jobs: Array<{ dir: 1 | -1; cur: "krw" | "usd" }> } | null = null;
+  private tube: { x: number; top: number; bend: number; end: number; cap: Phaser.GameObjects.Image; pipe: Phaser.GameObjects.Graphics[]; busy: boolean; jobs: Array<{ dir: 1 | -1; cur: "krw" | "usd" }> } | null = null;
   private envelope: Phaser.GameObjects.Image | null = null;
   private posted = 0;
   private postTrips = { in: 0, out: 0 };
@@ -258,7 +259,7 @@ export class PlantScene extends Phaser.Scene {
         slips: { buy: o.slipBuy.visible, sell: o.slipSell.visible }, sensor: o.sensor.visible ? (Number(o.sensor.frame.name) === frame("p_sensor", "off") ? "off" : "on") : null,
       })),
       parcels: this.parcels.length, moved: { ...this.moved }, gold: this.gold.filter((g) => g.visible).length,
-      cash: this.cash.filter((c) => c.visible).length, pallets: this.pallets.filter((p) => p.visible).length, safe: !!this.plan.safe,
+      cash: this.cash.filter((c) => c.visible && String(c.frame.name) !== String(frame("p_cash", "ghost"))).length, cashGhosts: this.cash.filter((c) => c.visible && String(c.frame.name) === String(frame("p_cash", "ghost"))).length, pallets: this.pallets.filter((p) => p.visible).length, safe: !!this.plan.safe,
       ringing: this.ringing(), bells: this.rung, tv: this.plant?.tv?.closes.length ?? 0,
       dark: (this.shade?.alpha ?? 0) > 0.05, W: this.plan.W, H: this.plan.H,
     };
@@ -289,7 +290,14 @@ export class PlantScene extends Phaser.Scene {
     // 가진 종목이 없으면(키 없음·빈 계좌) 비운다 — 수익률을 모르는 몫을 원금 높이로 그리는 건 라인 더미의 어림이지, 없는 돈을 그리는 게 아니다.
     const n = s.lines.length === 0 ? 0 : pileOf(s.total, CASH.principal, CASH.cols * CASH.rows);
     const rows = n === 0 ? 0 : Math.max(1, Math.round(n / CASH.cols));
-    this.cash.forEach((c, k) => c.setVisible(Math.floor(k / CASH.cols) < rows));
+    // 산 값 아래 모자란 단은 파란 점선 빈 묶음(잃은 몫), 산 값 위 단은 빨간 띠 묶음(번 몫) — 라인 선반과 같은 말(26단계 4차).
+    const base = CASH.principal / CASH.cols;
+    this.cash.forEach((c, k) => {
+      const r = Math.floor(k / CASH.cols);
+      if (r < rows) c.setFrame(frame("p_cash", r >= base ? "gain" : "stack")).setVisible(true);
+      else if (rows && r < base) c.setFrame(frame("p_cash", "ghost")).setVisible(true);
+      else c.setVisible(false);
+    });
     const cc = this.plan.cases[1], fg = this.cashFill!;
     fg.clear();
     if (rows) {
@@ -376,7 +384,7 @@ export class PlantScene extends Phaser.Scene {
   private build(n: number) {
     this.children.removeAll(true);
     this.tube = null; this.envelope = null;
-    this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.lift = null; this.gold = []; this.cash = []; this.pallets = []; this.staff = []; this.lastVault = null;
+    this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.lift = null; this.dockPile = null; this.gold = []; this.cash = []; this.pallets = []; this.staff = []; this.lastVault = null;
     this.plan = planOf(n, this.size ?? undefined);
     const P = this.plan;
     const img = (sheet: keyof typeof ATLAS, name: string, x: number, y: number, depth = 0) =>
@@ -486,29 +494,36 @@ export class PlantScene extends Phaser.Scene {
     const gapL = P.cases[1].x + P.cases[1].w, gap = P.safe.x - gapL;
     if (gap >= 9) {
       const tx = gapL + Math.floor((gap - 7) / 2), top = P.vault.y + 1, bend = P.safe.y + 20, end = P.safe.x + 2;
-      const g = this.add.graphics().setDepth(1.5);
+      // 26단계 4차: 관은 돈이 드나들 때만 보인다(사용자: "현금 왼쪽 굴뚝 같은 건 뭐야") — 평소엔 뜻 없이 서 있는 굴뚝으로 읽혔다.
+      const g = this.add.graphics().setDepth(1.5).setVisible(false);
       g.fillStyle(0x3f2631, 1).fillRect(tx, top, 7, bend - top + 7).fillRect(tx, bend, end - tx, 7);          // 외곽선
       g.fillStyle(0xc0cbdc, 1).fillRect(tx + 1, top, 5, bend - top + 5).fillRect(tx + 1, bend + 1, end - tx - 1, 5);   // 유리
       g.fillStyle(0xebf3f6, 1).fillRect(tx + 2, top, 1, bend - top + 1).fillRect(tx + 2, bend + 2, end - tx - 2, 1);   // 빛
       g.fillStyle(0x8b9bb4, 1).fillRect(tx + 5, top, 1, bend - top + 5);
       for (let y = top + 6; y < bend - 2; y += 10) g.fillStyle(0x3f2631, 1).fillRect(tx - 1, y, 9, 3).fillStyle(0x5a6988, 1).fillRect(tx, y + 1, 7, 1);   // 죔쇠
       g.fillStyle(0x3f2631, 1).fillRect(tx - 2, top - 1, 11, 4).fillStyle(0x5a6988, 1).fillRect(tx - 1, top, 9, 2);    // 천장 구멍 테
-      const sh = this.add.graphics().setDepth(-2).fillStyle(SHADE, 1);
+      const sh = this.add.graphics().setDepth(-2).setVisible(false).fillStyle(SHADE, 1);
       sh.fillRect(tx + 7, top + 2, 2, bend - top + 5);
       // 캡슐은 관 안에서만 보인다(천장 위·금고 속은 가린다) — 가운데 기준으로 움직이고, 굽이에서 눕는다.
       const cap = this.add.image(0, 0, "p_capsule", frame("p_capsule", "krw")).setOrigin(0.5, 0.5).setDepth(1.6).setVisible(false);
       const m = this.make.graphics({}, false).fillStyle(0xffffff, 1).fillRect(tx + 1, top + 3, 5, bend - top + 3).fillRect(tx + 1, bend + 1, end - tx - 1, 5);
       cap.setMask(m.createGeometryMask());
-      this.tube = { x: tx + 3.5, top: top - 5, bend: bend + 3.5, end: end + 5, cap, busy: false, jobs: [] };
+      this.tube = { x: tx + 3.5, top: top - 5, bend: bend + 3.5, end: end + 5, cap, pipe: [g, sh], busy: false, jobs: [] };
     }
     // 결제 대기 봉투 — 금고 문 아래 왼쪽에 꽂는다(지붕 위는 '현금' 이름표 자리).
     this.envelope = img("p_envelope", "env", P.safe.x + 4, P.safe.y + P.safe.h - 11, 3).setVisible(false);
     if (P.dump) {
-      img("p_boxes", "pile", P.dump.x, P.dump.y, 4);   // 아래 벨트 끝 — 나간 상자가 쌓이는 곳
-      img("p_cart", "cart", P.dump.x + 32, P.dump.y + 7, 4);
+      // 하역 더미(26단계 4차) — 낱개 상자 3열×2단(14×12, 열 간격 13·단 간격 9). 처음엔 셋, 지게차가 오른 대량 체결 상자를 싣고 와 빈 칸에 내리고
+      // 내린 대량 체결이면 맨 나중 상자를 싣고 나간다. 채우는 순서는 왼쪽 열부터 아래·위 — 지게차가 닿는 칸이 늘 맨 오른쪽 열이다(뒤에 놓인 상자를 뚫지 않는다).
+      const base = P.dump.y;
+      this.add.graphics().setDepth(-2).fillStyle(SHADE, 1).fillRect(P.dump.x + 2, base - 2, 40, 2);
+      const dx = P.dump.x;
+      const slots = [0, 1, 2].flatMap((c) => [0, 1].map((r) => ({ x: dx + c * 13, y: base - 14 - r * 9 })));
+      this.dockPile = { slots, boxes: slots.map((o, k) => img("p_crate14", "plain", o.x, o.y, 4 + k * 0.01).setVisible(k < 3)), n: 3 };
+      if (P.door) img("p_dock", "door", P.door.x, P.door.y, 3);
       // 대량 체결 지게차 — 평소엔 안 보이고, 대량 체결이 나면 오른쪽 벽에서 나와 더미까지 오간다.
-      const fy = P.H - FRAME - 13;
-      this.lift = { img: img("p_lift", "lift", 0, fy, 6).setVisible(false), load: this.add.image(0, fy + 1, "p_gift", frame("p_gift", "up_l")).setOrigin(0, 0).setDepth(6).setVisible(false), busy: false, jobs: [] };
+      const fy = P.H - FRAME - 20;   // 지게차 30×20 — 포크 윗면 y 16, 짐(상자 14×12)은 그 위(fy + 4)
+      this.lift = { img: img("p_lift", "lift", 0, fy, 6).setVisible(false), load: this.add.image(0, fy + 4, "p_crate14", frame("p_crate14", "up")).setOrigin(0, 0).setDepth(6.1).setVisible(false), busy: false, jobs: [] };
     }
     // 세로 벨트(열마다) → 아래 벨트 → 창고
     for (const tx of P.trunks) {
@@ -635,7 +650,8 @@ export class PlantScene extends Phaser.Scene {
     principal.fillStyle(0x3f2631, 1).fillRect(box.pile.x - 2, ly - 2, 1, 4).fillRect(box.pile.x + pw + 1, ly - 2, 1, 4);
     const flash = this.add.rectangle(0, 0, PILE.w + 2, PILE.h + 2, UP, 0.8).setOrigin(0, 0).setDepth(6).setVisible(false);
     // 배당 동전 — 기계 발치
-    const coins = [0, 1, 2, 3].map((k) => img("p_coin", "coin", box.mx + 1 + k * 5, box.my + MACHINE.h - 3 - (k % 2), 5).setVisible(false));
+    // 배당 동전은 기계 발치 바닥에(26단계 4차) — 예전엔 기계 왼쪽 아래 모서리 테 위에 걸쳐 테가 지저분해 보였다.
+    const coins = [0, 1, 2, 3].map((k) => img("p_coin", "coin", box.mx + 2 + k * 6, box.my + MACHINE.h + (k % 2), 5).setVisible(false));
     // 대기 주문 지시서 — 사는 주문은 기계 왼쪽 위에 꽂고, 파는 주문은 선반 왼쪽 기둥에 건다. 조건주문 센서는 선반 지붕 위.
     const slipBuy = img("p_slip", "buy", box.mx + 1, box.my - 6, 6).setVisible(false);
     const slipSell = img("p_slip", "sell", box.pile.x - 5, box.pile.y - 20, 6).setVisible(false);
@@ -756,7 +772,12 @@ export class PlantScene extends Phaser.Scene {
     this.postTrips[job.dir > 0 ? "in" : "out"]++;
     const cap = T.cap.setFrame(frame("p_capsule", job.cur)).setAngle(0);
     const down = (Math.max(1, T.bend - T.top)) * 18, side = Math.max(1, T.end - T.x) * 30;
-    const done = () => { cap.setVisible(false); T.busy = false; this.runTube(); };
+    T.pipe.forEach((o) => o.setVisible(true));
+    const done = () => {
+      cap.setVisible(false); T.busy = false;
+      if (T.jobs.length) { this.runTube(); return; }
+      this.time.delayedCall(600, () => { if (!T.busy) T.pipe.forEach((o) => o.setVisible(false)); });   // 다 보낸 뒤 관을 걷는다
+    };
     const lie = () => cap.setAngle(90), stand = () => cap.setAngle(0);
     if (job.dir > 0) {
       cap.setPosition(T.x, T.top).setVisible(true);
@@ -774,17 +795,20 @@ export class PlantScene extends Phaser.Scene {
   }
 
   private runLift() {
-    const L = this.lift, P = this.plan;
-    if (!L || L.busy || !P.dump) return;
+    const L = this.lift, P = this.plan, D = this.dockPile;
+    if (!L || L.busy || !P.dump || !D) return;
     const side = L.jobs.shift();
     if (!side) return;
     L.busy = true;
     this.liftTrips[side === "down" ? "out" : "in"]++;
-    const door = P.W - FRAME - 40, stop = P.dump.x + 52;
     const inbound = side !== "down";
+    // 들어옴: 다음 빈 칸(다 찼으면 맨 위 칸에 갈아 얹는다) · 나감: 맨 나중 칸(비었으면 벨트 끝 첫 칸에서 집는다)
+    const k = inbound ? Math.min(D.n, D.slots.length - 1) : Math.max(0, D.n - 1);
+    const slot = D.slots[k], carryY = L.img.y + 4;
+    const door = (P.door?.x ?? P.W - FRAME - 30) - 2, stop = slot.x + 7;   // 짐 왼끝 = 지게차 x − 7(왼쪽을 볼 때)
     const sit = (x: number, left: boolean) => {   // 몸통 + 포크 위 짐(왼쪽을 볼 때는 포크가 왼쪽)
       L.img.setPosition(Math.round(x), L.img.y).setFlipX(left);
-      L.load.setPosition(Math.round(left ? x + 1 : x + 15), L.load.y);
+      L.load.setPosition(Math.round(left ? x - 7 : x + 23), L.load.y);
     };
     const drive = (from: number, to: number, carry: boolean, done: () => void) => {
       L.load.setVisible(carry);
@@ -792,18 +816,33 @@ export class PlantScene extends Phaser.Scene {
       this.tweens.add({ targets: st, x: to, duration: Math.abs(to - from) * 28, ease: "Sine.easeInOut",
         onUpdate: () => sit(st.x, to < from), onComplete: done });
     };
-    L.load.setFrame(frame("p_gift", `${inbound ? "up" : "down"}_l`));
+    const fork = (y: number, done: () => void) => this.tweens.add({ targets: L.load, y, duration: 120 + Math.abs(L.load.y - y) * 40, ease: "Sine.easeInOut", onComplete: done });
+    const leave = (carry: boolean) => drive(stop, door, carry, () => {
+      this.tweens.add({ targets: [L.img, L.load], alpha: 0, duration: 200, onComplete: () => {
+        L.img.setVisible(false).setAlpha(1); L.load.setVisible(false).setAlpha(1).setY(carryY); L.busy = false; this.runLift();
+      } });
+    });
+    L.load.setFrame(frame("p_crate14", inbound ? "up" : "down")).setY(carryY);
     L.img.setVisible(true).setAlpha(0);
     sit(door, true);
     this.tweens.add({ targets: [L.img], alpha: 1, duration: 200 });
     drive(door, stop, inbound, () => {
-      this.time.delayedCall(350, () => {
-        drive(stop, door, !inbound, () => {
-          this.tweens.add({ targets: [L.img, L.load], alpha: 0, duration: 200, onComplete: () => {
-            L.img.setVisible(false).setAlpha(1); L.load.setVisible(false).setAlpha(1); L.busy = false; this.runLift();
-          } });
+      if (inbound) {                                   // 포크를 칸 높이로 → 상자를 칸에 내려놓는다 → 포크 내림
+        fork(slot.y, () => {
+          D.boxes[k].setFrame(frame("p_crate14", "up")).setVisible(true);
+          D.n = Math.min(D.slots.length, D.n + 1);
+          L.load.setVisible(false).setY(carryY);
+          this.time.delayedCall(250, () => leave(false));
         });
-      });
+      } else {                                         // 포크를 칸 높이로 → 상자를 집는다(출고 표 = 파랑) → 내려 싣고 나간다
+        L.load.setY(slot.y).setVisible(false);
+        fork(slot.y, () => {
+          D.boxes[k].setVisible(false);
+          D.n = Math.max(0, D.n - 1);
+          L.load.setVisible(true);
+          fork(carryY, () => leave(true));
+        });
+      }
     });
   }
 

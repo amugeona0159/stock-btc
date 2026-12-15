@@ -308,8 +308,8 @@
   ]
  },
  "p_bin": {
-  "frameWidth": 9,
-  "frameHeight": 11,
+  "frameWidth": 11,
+  "frameHeight": 15,
   "frames": [
    "bin"
   ]
@@ -319,13 +319,6 @@
   "frameHeight": 38,
   "frames": [
    "board"
-  ]
- },
- "p_boxes": {
-  "frameWidth": 26,
-  "frameHeight": 22,
-  "frames": [
-   "pile"
   ]
  },
  "p_cabinet": {
@@ -343,13 +336,6 @@
    "usd"
   ]
  },
- "p_cart": {
-  "frameWidth": 18,
-  "frameHeight": 14,
-  "frames": [
-   "cart"
-  ]
- },
  "p_case": {
   "frameWidth": 64,
   "frameHeight": 56,
@@ -362,7 +348,9 @@
   "frameWidth": 8,
   "frameHeight": 5,
   "frames": [
-   "stack"
+   "stack",
+   "gain",
+   "ghost"
   ]
  },
  "p_clock": {
@@ -396,6 +384,15 @@
    "ghost"
   ]
  },
+ "p_crate14": {
+  "frameWidth": 14,
+  "frameHeight": 12,
+  "frames": [
+   "plain",
+   "up",
+   "down"
+  ]
+ },
  "p_cream": {
   "frameWidth": 16,
   "frameHeight": 16,
@@ -409,6 +406,13 @@
   "frameHeight": 14,
   "frames": [
    "desk"
+  ]
+ },
+ "p_dock": {
+  "frameWidth": 26,
+  "frameHeight": 26,
+  "frames": [
+   "door"
   ]
  },
  "p_envelope": {
@@ -441,8 +445,8 @@
   ]
  },
  "p_lift": {
-  "frameWidth": 24,
-  "frameHeight": 13,
+  "frameWidth": 30,
+  "frameHeight": 20,
   "frames": [
    "lift"
   ]
