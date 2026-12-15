@@ -21,7 +21,7 @@ const ITEMS = [
   ["toss_kr", "000660", "SK하이닉스", "kr", "KRW", 4, 180000, 200000],
   ["toss_kr", "035420", "NAVER", "kr", "KRW", 12, 190000, 210000],
   ["toss_us", "AAPL", "애플", "us", "USD", 5, 230, 180],
-  ["toss_us", "QQQ", "QQQ", "us", "USD", 2, 520, 480],
+  ["toss_us", "SPY", "SPY", "us", "USD", 2, 520, 480],
 ];
 const item = ([provider, symbol, name, market, currency, quantity, last, avg]) => ({
   provider, symbol, name, market, currency, quantity, last, avg, invested: quantity * avg, value: quantity * last,
