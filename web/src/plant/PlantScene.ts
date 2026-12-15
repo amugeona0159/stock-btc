@@ -177,7 +177,8 @@ export class PlantScene extends Phaser.Scene {
   /** 검사용 — 지금까지 더미로 들어간·나간 상자 수. */
   private moved = { in: 0, out: 0 };
   /** 하역장 — 팔레트(상자 쌓임) · 지게차들 · 실어 간 팔레트 수 · 최근 상자 도착 시각(몰림 재기). */
-  private dock: { pallets: Pallet[]; lifts: Lift[]; base: number; hauled: number; recent: number[]; hand: Phaser.GameObjects.Sprite; chute: { x: number; y: number } } | null = null;
+  private dock: { pallets: Pallet[]; lifts: Lift[]; base: number; hauled: number; recent: number[]; hand: Phaser.GameObjects.Sprite; chute: { x: number; y: number };
+    queue: Phaser.GameObjects.Image[]; working: boolean } | null = null;
   /** 기송관(24단계) — 은행 ↔ 현금 금고. 관이 없으면(자리 모자람) 캡슐도 없다. */
   private tube: { x: number; top: number; bend: number; end: number; cap: Phaser.GameObjects.Image; pipe: Phaser.GameObjects.Graphics[]; busy: boolean; jobs: Array<{ dir: 1 | -1; cur: "krw" | "usd" }> } | null = null;
   private envelope: Phaser.GameObjects.Image | null = null;
@@ -196,6 +197,8 @@ export class PlantScene extends Phaser.Scene {
 
   create() {
     this.anims.create({ key: "p-belt", frameRate: 10, repeat: -1, frames: [0, 1, 2, 3].map((k) => ({ key: "p_belt", frame: k })) });
+    for (const w of ["walk", "cwalk"]) if (!this.anims.exists(`dock-${w}`))
+      this.anims.create({ key: `dock-${w}`, frameRate: 6, repeat: -1, frames: [0, 1].map((k) => ({ key: "p_worker", frame: frame("p_worker", `orange_${w}${k}`) })) });
     this.anims.create({ key: "p-trunk", frameRate: 10, repeat: -1, frames: [0, 1, 2, 3].map((k) => ({ key: "p_trunk", frame: k })) });
     this.anims.create({ key: "p-beacon", frameRate: 8, repeat: -1, frames: [0, 1, 2, 3].map((k) => ({ key: "beacon", frame: k })) });
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { this.press = { x: p.x, y: p.y, drag: false, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY }; });
@@ -554,7 +557,7 @@ export class PlantScene extends Phaser.Scene {
       }
       // 하역 작업자 — 미끄럼판 끝에서 상자를 집어 채우는 팔레트에 얹는다(상자가 혼자 날아가 붙지 않게)
       const hand = this.add.sprite(dx + 2, base - 16, "p_worker", frame("p_worker", "orange_idle")).setOrigin(0, 0).setDepth(4.5);
-      this.dock = { pallets: [], lifts: [], base, hauled: 0, recent: [], hand, chute: { x: sx0 + len, y: base - 6 } };
+      this.dock = { pallets: [], lifts: [], base, hauled: 0, recent: [], hand, chute: { x: sx0 + len, y: base - 6 }, queue: [], working: false };
       for (let k = 0; k < DOCK.pallets; k++) this.dock.pallets.push(this.newPallet(dx + 10 + k * DOCK.step, base));
       if (P.door) img("p_dock", "door", P.door.x, P.door.y, 3);
     }
@@ -846,30 +849,53 @@ export class PlantScene extends Phaser.Scene {
     return { c, boxes, wrap, n: 0, claimed: false, home: x };
   }
 
-  /** 벨트 끝에 닿은 상자 → 미끄럼판을 타고 채우는 중인 팔레트로(왼쪽부터). 다 찼으면(지게차가 늦으면) 벨트 끝에서 사라진다. */
+  /** 벨트 끝에 닿은 상자 → 미끄럼판을 타고 내려와 끝에서 기다린다(몰리면 줄을 선다, 여덟까지 — 그 넘은 건 벨트 끝에서 사라진다).
+   *  작업자가 하나씩 집어 들고 걸어가 채우는 팔레트(왼쪽부터)에 얹는다. */
   private toDock(img: Phaser.GameObjects.Image) {
     const D = this.dock;
-    const p = D?.pallets.find((q) => !q.claimed && q.n < DOCK.per);
-    if (!D || !p) { img.destroy(); return; }
-    const k = p.n++;
-    const t = p.boxes[k];
+    if (!D || D.queue.length >= 8) { img.destroy(); return; }
     D.recent.push(this.time.now);
-    // ① 미끄럼판을 따라 내려온다 → ② 작업자가 그 팔레트 왼쪽으로 가서 집어 → ③ 한 번 들어 올렸다가 제 칸에 내려놓는다(살짝 눌림)
-    const H = D.hand, stand = p.c.x - 13;
-    this.tweens.add({ targets: img, x: D.chute.x - 6, y: D.chute.y - 5, duration: 320, ease: "Linear", onComplete: () => {
-      this.tweens.add({ targets: H, x: stand, duration: Math.abs(H.x - stand) * 25, onStart: () => H.setFlipX(false), onComplete: () => {
-        H.setFrame(frame("p_worker", "orange_carry"));
+    const q = D.queue.length;
+    D.queue.push(img);
+    this.tweens.add({ targets: img, x: D.chute.x - 8 - (q % 2) * 2, y: D.chute.y - 5 - Math.floor(q / 2) * 2, duration: 320, ease: "Linear",
+      onComplete: () => { img.setDepth(4.2); this.work(); } });
+  }
+
+  /** 하역 작업자 한 바퀴 — 미끄럼판 끝으로 걸어가 상자를 집고(들기 자세), 든 채 걸어 팔레트 옆에 서서 제 칸에 얹는다(살짝 눌림). */
+  private work() {
+    const D = this.dock;
+    if (!D || D.working) return;
+    const p = D.pallets.find((q) => !q.claimed && q.n < DOCK.per);
+    const img = D.queue[0];
+    if (!img || !p) return;
+    D.working = true;
+    const H = D.hand;
+    const walk = (to: number, carry: boolean, done: () => void) => {
+      if (Math.abs(H.x - to) < 1) { done(); return; }
+      H.setFlipX(to < H.x).play(carry ? "dock-cwalk" : "dock-walk");
+      this.tweens.add({ targets: H, x: to, duration: Math.abs(H.x - to) * 45, ease: "Linear", onComplete: () => { H.stop(); done(); } });
+    };
+    walk(D.chute.x - 14, false, () => {
+      D.queue.shift()?.destroy();                                  // 집었다 — 상자는 이제 작업자 품(들기 그림)에
+      D.queue.forEach((b, i) => b.setPosition(D.chute.x - 8 - (i % 2) * 2, D.chute.y - 5 - Math.floor(i / 2) * 2));
+      H.setFrame(frame("p_worker", "orange_carry"));
+      const k = p.n, t = p.boxes[k], stand = p.c.x - 12;
+      walk(stand, true, () => {
+        // 품에서 제 칸으로 — 위 칸이면 들어 올렸다가 내려놓는다
+        H.setFlipX(false).setFrame(frame("p_worker", "orange_idle"));
+        const box = this.add.image(H.x + 4, H.y + 10, "p_crate", frame("p_crate", "down")).setOrigin(0, 0).setDepth(4.6);
         const tx = p.c.x + t.x, ty = p.c.y + t.y;
-        this.tweens.add({ targets: img, x: stand + 6, y: Math.min(ty, D.base - 18) - 6, duration: 180, ease: "Quad.easeOut", onComplete: () => {
-          this.tweens.add({ targets: img, x: tx, y: ty, duration: 200, ease: "Quad.easeIn", onComplete: () => {
-            img.destroy(); t.setVisible(true);
+        this.tweens.add({ targets: box, x: tx, y: Math.min(ty, H.y + 8) - 2, duration: 160, ease: "Quad.easeOut", onComplete: () => {
+          this.tweens.add({ targets: box, y: ty, duration: 120, ease: "Quad.easeIn", onComplete: () => {
+            box.destroy(); t.setVisible(true);
             this.tweens.add({ targets: t, y: t.y + 1, duration: 60, yoyo: true });
-            H.setFrame(frame("p_worker", "orange_idle"));
+            p.n++;
+            if (p.n >= DOCK.per) { p.claimed = true; this.time.delayedCall(300, () => { p.wrap.setVisible(true); this.haul(p); }); }
+            this.time.delayedCall(120, () => { D.working = false; this.work(); });
           } });
         } });
-      } });
-    } });
-    if (p.n >= DOCK.per) { p.claimed = true; this.time.delayedCall(1600, () => { p.wrap.setVisible(true); this.haul(p); }); }
+      });
+    });
   }
 
   /** 다 찬 팔레트를 지게차가 실어 간다. 놀고 있는 차가 없으면 새 차를 부른다(셋까지) — 최근 20초에 상자가 몰렸으면 차가 둘·셋이 된다. */
@@ -931,7 +957,7 @@ export class PlantScene extends Phaser.Scene {
                 // 실어 간 자리에 새 빈 팔레트 — 같은 자리에서 다시 쌓인다
                 p.c.setPosition(p.home, D.base).setAlpha(1).setDepth(4);
                 p.boxes.forEach((b) => b.setVisible(false)); p.wrap.setVisible(false); p.n = 0; p.claimed = false;
-                D.hauled++; lift.busy = false;
+                D.hauled++; lift.busy = false; this.work();
               } });
             } });
           });
@@ -940,13 +966,19 @@ export class PlantScene extends Phaser.Scene {
     });
   }
 
-  /** 검사용 — 하역장에 상자 n 개를 바로 떨군다(벨트를 기다리지 않고 팔레트·지게차만 본다). */
+  /** 검사용 — 하역장 팔레트에 상자 n 개를 바로 얹는다(작업자 걸음을 기다리지 않고 팔레트·지게차만 본다). */
   dropToDock(n: number) {
+    const D = this.dock;
+    if (!D) return;
     for (let k = 0; k < n; k++) {
-      const img = this.add.image(this.plan.beltX1 - 8, this.plan.floorBelt - 5, "p_crate", frame("p_crate", "down")).setOrigin(0, 0).setDepth(3.2);
-      this.time.delayedCall(k * 60, () => this.toDock(img));
+      const p = D.pallets.find((q) => !q.claimed && q.n < DOCK.per);
+      if (!p) break;
+      D.recent.push(this.time.now);
+      p.boxes[p.n++].setVisible(true);
+      if (p.n >= DOCK.per) { p.claimed = true; p.wrap.setVisible(true); this.time.delayedCall(200 + k * 40, () => this.haul(p)); }
     }
   }
+
 
   /** 배당 동전 — 배당 진열장 위에서 금괴 쪽으로 떨어진다. */
   private dropCoin() {

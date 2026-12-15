@@ -245,9 +245,15 @@ def worker(hat, pose):
             if g.px[8][x] == "J":
                 g.px[8][x] = "I"
         g.rect(6, 8, 1, 1, "A"); g.rect(10, 8, 1, 1, "A")
-    if pose == "carry":
+    if pose.startswith("carry") or pose.startswith("cwalk"):
         g.box(4, 10, 8, 5, "T", "A"); g.rect(5, 11, 6, 1, "V"); g.rect(7, 11, 2, 3, "Z")
         g.dot(3, 12, "i"); g.dot(12, 12, "i")
+    if pose[-1] in "01" and ("walk" in pose):
+        # 걷기 두 박자(26단계 5차) — 한 발을 들어 정강이 자리에 신발(T), 디딘 발은 그대로. 박자마다 반대 발.
+        fx = (5, 6) if pose[-1] == "0" else (9, 10)
+        for x in fx:
+            g.px[15][x] = "A"
+            g.px[14][x] = "T"
     return g
 
 
@@ -883,7 +889,7 @@ if __name__ == "__main__":
     write("p_gift", (8, 8), [(f"{k}_{s}", gift(k, s)) for k in ("up", "down", "flat") for s in ("s", "m", "l")], H)
     write("p_rack", (28, 28), [("rack", rack())], H)
     write("p_crate", (8, 6), [(k, crate(k)) for k in ("box", "up", "down", "ghost")], H)
-    write("p_worker", (16, 16), [(f"{h}_{p}", worker(h, p)) for h in KHATS for p in ("idle", "blink", "carry")], H)
+    write("p_worker", (16, 16), [(f"{h}_{p}", worker(h, p)) for h in KHATS for p in ("idle", "blink", "carry", "walk0", "walk1", "cwalk0", "cwalk1")], H)
     write("p_seated", (16, 12), [(k, seated(k)) for k in ("a", "b", "c", "boss")], H)
     write("p_desk", (36, 14), [("desk", kc(desk()))], H)
     write("p_monitor", (14, 11), [(k, kc(monitor(k))) for k in ("up", "down", "flat", "off")], H)

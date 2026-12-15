@@ -531,7 +531,8 @@
 .plant-modal:has(> .rk) { align-items: center; }
 .plant-key.rk { width: min(440px, 100%); padding: 12px 14px 16px; background: url(/sprites/ui/cork.png) 0 0 / calc(12 * var(--u)) repeat; background-clip: padding-box; }
 .plant-key.rk header { margin-bottom: 10px; }
-.plant-key.rk header p { color: #fff4c9; text-shadow: var(--u) var(--u) 0 #725839; }
+.plant-key.rk header p { display: inline-block; margin-top: 4px; padding: 2px 8px; font: 12px/1.5 "Galmuri11", sans-serif; color: #33302e; background: #f4e6c8;
+  box-shadow: var(--u) var(--u) 0 #8f673f; }
 .rk-tabs { display: flex; gap: calc(2 * var(--u)); margin: 0 0 calc(2 * var(--u)); flex-wrap: wrap; }
 .rk-tabs button { font: 12px/1 "Galmuri11", sans-serif; color: #33302e; padding: 6px 10px 4px; cursor: pointer; background: none;
   border-style: solid; border-color: transparent; border-width: var(--u) var(--u) calc(3 * var(--u));
@@ -546,12 +547,13 @@
 .rk-list::before, .rk-none::before { content: ""; position: absolute; top: calc(-2 * var(--u)); left: 50%; width: calc(8 * var(--u)); height: calc(8 * var(--u));
   margin-left: calc(-4 * var(--u)); background: url(/sprites/ui/pin.png) 0 0 / 100% 100%; image-rendering: pixelated; }
 .rk-list li { display: grid; grid-template-columns: calc(11 * var(--u)) 1fr auto; align-items: baseline; gap: calc(3 * var(--u));
-  padding: calc(2 * var(--u)) 0; border-bottom: var(--u) solid #dcc7a0; font-size: 12px; line-height: 1.5; }
+  padding: calc(2 * var(--u)) 0; border-bottom: var(--u) solid #dcc7a0; font: 12px/1.5 "Galmuri11", sans-serif; }
 .rk-list li:last-child { border-bottom: 0; }
 .rk-n { color: #8f673f; text-align: right; }
 .rk-list li:nth-child(-n + 3) .rk-n { color: #33302e; font-family: "Galmuri11", sans-serif; font-weight: bold; }
-.rk-list li:nth-child(-n + 3) b { font-weight: bold; }
-.rk-list b { font-weight: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plant-key.rk { border-image: url(/sprites/ui/wood.png) 4 / calc(4 * var(--u)) stretch; }   /* 채움(fill) 없이 — 안쪽은 코르크 */
+.plant-key .rk-list b { color: #33302e; font-weight: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plant-key .rk-list li:nth-child(-n + 3) b { font-weight: bold; }
 .rk-list b small { margin-left: calc(2 * var(--u)); padding: 0 calc(2 * var(--u)); font-size: 10px; font-family: "Galmuri9", sans-serif; color: #33302e; background: #fdbe53; vertical-align: 1px; }
 .rk-list em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
 .rk-list em.up { color: #d0342c; } .rk-list em.down { color: #2f62c8; } .rk-list em.flat { color: #725839; }
