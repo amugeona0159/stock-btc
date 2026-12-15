@@ -864,25 +864,25 @@ export default function PlantView() {
                 </div>
               );
             })}
-            {/* 사장실 문패 — 칸막이 아래 왼쪽 벽에 건 놋쇠 판(왼쪽 벽이 좁으면 현금 금고 위) */}
-            <div className="plant-boss-sign" style={plan.cases[0].x - plan.vault.x >= 26 ? at(plan.vault.x + 4, plan.vault.y + 3) : at(plan.safe.x + 6, plan.vault.y + 2)}>사장실</div>
+            {/* 사장실 문패 — 사장 책상 뒤 판벽에 건 놋쇠 판 */}
+            <div className="plant-boss-sign" style={at(plan.bossDesk.x + 12, plan.bossDesk.y - 10)}>사장실</div>
             {/* 현금 금고 — 주문 가능 현금(통화 따로, 더하지 않는다) */}
             <div className="plant-tab" data-tone="steel" title="미수 없이 지금 주문에 쓸 수 있는 현금(토스 매수 가능 금액)"
-              style={at(plan.safe.x + 8, plan.safe.y - 10, plan.safe.w - 16)}>현금</div>
-            <div className="plant-cash" style={at(plan.safe.x + 10, plan.safe.y + 10, 16, 9)}>
+              style={at(plan.safe.x + 3, plan.safe.y - 10, plan.safe.w - 6)}>현금</div>
+            <div className="plant-cash" style={at(plan.safe.x + 6, plan.safe.y + 5, 18, 10)}>
               {account?.cash ? (["KRW", "USD"] as const).filter((c) => account.cash?.[c] != null).map((c) => <span key={c}>{short(account.cash?.[c], c)}</span>)
                 : <span>{account?.available ? "—" : ""}</span>}
             </div>
-            {(flows?.unsettled.length ?? 0) > 0 && <div className="pc-settle" style={at(plan.safe.x + 3, plan.safe.y + plan.safe.h - 1)}
+            {(flows?.unsettled.length ?? 0) > 0 && <div className="pc-settle" style={at(plan.safe.x + 1, plan.safe.y + plan.safe.h - 1)}
               title="산·판 돈이 아직 결제되지 않았다(국내 D+2) — 사장실을 누르면 날짜와 금액">결제 대기 {flows!.unsettled.length}</div>}
             {/* 진열장 이름표 — 유리장 위 틀에 걸린 탭, 안쪽 눈금 글자 */}
             {/* 참고 그림처럼 숫자는 유리장 위 탭에, 눈금은 유리 안 오른쪽 딱지에. */}
-            <div className="plant-tab" style={at(plan.cases[0].x + 6, plan.cases[0].y - 2, plan.cases[0].w - 12)}>{inc?.year ?? ""} 배당</div>
-            <div className="plant-glass" style={at(plan.cases[0].x + 6, plan.cases[0].y + 9, plan.cases[0].w - 12)}>
+            <div className="plant-tab" style={at(plan.cases[0].x - 2, plan.cases[0].y - 10, plan.cases[0].w + 4)}>{inc?.year ?? ""} 배당</div>
+            <div className="plant-glass" style={at(plan.cases[0].x + 3, plan.cases[0].y + 6, plan.cases[0].w - 6)}>
               <span>{inc ? curs.map((c) => money(divs[c] ?? 0, c)).join(" · ") : "—"}</span></div>
             <div className="plant-tab" data-tone="green"
               title={`토스가 원화로 환산해 낸 전체 수익률 — 노란 선까지가 산 값, 위 빨간 띠 묶음 = 번 몫, 아래 파란 점선 빈 묶음 = 잃은 몫 · 오늘 ${rate1(account?.all?.dailyRate)}`}
-              style={at(plan.cases[1].x + 6, plan.cases[1].y - 2, plan.cases[1].w - 12)}>
+              style={at(plan.cases[1].x - 8, plan.cases[1].y - 10, plan.cases[1].w + 16)}>
               내 금고 <b className={tone(account?.all?.pnlRate)}>{rate(account?.all?.pnlRate)}</b></div>
 
           </div>

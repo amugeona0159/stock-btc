@@ -107,11 +107,8 @@ interface Hand { s: Phaser.GameObjects.Sprite; busy: boolean }
 interface Lift { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Rectangle; busy: boolean }
 interface Parcel { img: Phaser.GameObjects.Image; line: number; leg: "belt" | "trunk" | "floor"; x: number; y: number }
 interface Boss {
-  s: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Rectangle;
-  /** 발 위치(x 는 그림 왼쪽, y 는 발 줄). `feet` = 앞줄 발 높이. */
-  x: number; y: number; feet: number; path: Array<{ x: number; y: number }>;
-  t: number; act: "stand" | "walk" | "sit"; spots: number[]; blink: number; moves: number;
-  desk: { sit: Phaser.GameObjects.Image; chair: { x: number; y: number }; side: number } | null;
+  /** 사장 책상 뒤에 앉은 사장(머리·어깨). */
+  sit: Phaser.GameObjects.Image; y: number; blink: number; beat: number;
 }
 interface Worker { s: Phaser.GameObjects.Image; hat: string; home: number; blink: number; dx: number; act: "stand" | "walk" | "look" | "lift"; t: number; to: number }
 interface LineObjs {
@@ -289,8 +286,8 @@ export class PlantScene extends Phaser.Scene {
     const name = (o: LineObjs) => (ATLAS.p_machine.frames as readonly string[])[Number(o.machine.frame.name)];
     return {
       tube: !!this.tube, post: { ...this.postTrips }, envelope: !!this.envelope?.visible,
-      boss: this.boss ? { act: this.boss.act, x: Math.round(this.boss.x), y: Math.round(this.boss.y), shown: this.boss.s.visible || !!this.boss.desk?.sit.visible,
-        desk: !!this.boss.desk, inVault: this.boss.x >= this.plan.vault.x && this.boss.x + 16 <= this.plan.vault.x + this.plan.vault.w } : null,
+      boss: this.boss ? { shown: this.boss.sit.visible, x: this.boss.sit.x, y: this.boss.sit.y, desk: { ...this.plan.bossDesk },
+        inVault: this.boss.sit.x >= this.plan.vault.x && this.boss.sit.x + 16 <= this.plan.vault.x + this.plan.vault.w } : null,
       lift: { hauled: this.dock?.hauled ?? 0, out: this.dock?.lifts.filter((l) => l.busy).length ?? 0, fleet: this.dock?.lifts.length ?? 0,
         boxes: this.dock?.pallets.map((p) => p.n) ?? [], speeds: this.lines.map((o) => Math.round(o.speed)) },
       lines: this.lines.map((o) => ({
@@ -346,8 +343,8 @@ export class PlantScene extends Phaser.Scene {
     const cc = this.plan.cases[1], fg = this.cashFill!;
     fg.clear();
     if (rows) {
-      fg.fillStyle(0x307e4d, 0.6).fillRect(cc.x + 5, cc.y + 50 - rows * 5 - 1, 54, rows * 5 + 1);
-      fg.fillStyle(0x57b57a, 1).fillRect(cc.x + 5, cc.y + 50 - rows * 5 - 1, 54, 1);
+      fg.fillStyle(0x307e4d, 0.6).fillRect(cc.x + 3, cc.y + 35 - rows * 3, 38, rows * 3);
+      fg.fillStyle(0x57b57a, 1).fillRect(cc.x + 3, cc.y + 35 - rows * 3, 38, 1);
     }
     const desk = s.dark ? "off" : s.weather === "sun" ? "up" : s.weather === "rain" ? "down" : "flat";
     // 장이 다 닫히면 직원은 퇴근 — 사장(플레이어)은 사장실에 남는다.
@@ -442,18 +439,30 @@ export class PlantScene extends Phaser.Scene {
     };
     tile(P.hall.x, P.hall.y, P.hall.x + P.hall.w, P.hall.y + P.hall.h);
     if (P.slate.y - 3 > P.officeFloor) tile(O.x, P.officeFloor, OR, P.slate.y);
-    // 사장실(26단계 5차, 사용자: "배당 금고 현금도 저기가 제일 중요한 곳 … 사장실이라고 하고 플레이어 캐릭터 하나") — 타일 대신 나무 마루.
-    //   널은 4칸 높이, 이음매는 줄마다 엇갈리게(고르지 않게). 아래 출하 통로가 그 위를 덮는다.
+    // 사장실(26단계 5차, 사용자: "사장실 다시 만들고") — 위는 호두나무 판벽(판 사이 홈·허리 몰딩·걸레받이), 아래는 나무 마루.
+    //   가구는 판벽과 마루가 만나는 줄 바로 아래에 나란히 선다. 아래 출하 통로가 마루 끝을 덮는다.
     {
-      const wg = this.add.graphics().setDepth(-3), y0 = P.vault.y, y1 = B;
-      wg.fillStyle(0xb48355, 1).fillRect(O.x, y0, O.w, y1 - y0);
-      for (let y = y0, r = 0; y < y1; y += 4, r++) {
-        wg.fillStyle(0xc8a480, 1).fillRect(O.x, y, O.w, 1);
-        wg.fillStyle(0x8f673f, 1).fillRect(O.x, y + 3, O.w, 1);
-        const len = [37, 29, 43, 33][r % 4];
-        for (let x = O.x + ((r * 17) % len); x < OR; x += len) wg.fillStyle(0x8f673f, 1).fillRect(x, y, 1, 3);
-        if (r % 3 === 1) wg.fillStyle(0xa8703f, 1).fillRect(O.x + ((r * 23) % Math.max(8, O.w - 10)), y + 2, 3, 1);   // 나뭇결 — 띄엄띄엄
+      const wg = this.add.graphics().setDepth(-3), y0 = P.vault.y, fl = P.roomFloor;
+      wg.fillStyle(0x6b3f2c, 1).fillRect(O.x, y0, O.w, fl - y0);                               // 판벽
+      wg.fillStyle(0x4a2c25, 1).fillRect(O.x, y0, O.w, 2);                                     // 위 몰딩 그늘
+      wg.fillStyle(0x8f5a3a, 1).fillRect(O.x, y0 + 2, O.w, 1);
+      const rail = y0 + Math.max(6, Math.floor((fl - y0) * 0.35));                            // 허리 몰딩
+      for (let x = O.x + 9 + ((O.w * 7) % 5); x < OR - 2; x += 22) {                           // 판 사이 홈(왼쪽 빛·오른쪽 그늘)
+        wg.fillStyle(0x4a2c25, 1).fillRect(x, y0 + 3, 1, fl - y0 - 3);
+        wg.fillStyle(0x8f5a3a, 1).fillRect(x + 1, y0 + 3, 1, fl - y0 - 3);
       }
+      wg.fillStyle(0x4a2c25, 1).fillRect(O.x, rail, O.w, 1);
+      wg.fillStyle(0x8f5a3a, 1).fillRect(O.x, rail + 1, O.w, 1);
+      wg.fillStyle(0x4a2c25, 1).fillRect(O.x, fl - 3, O.w, 3);                                 // 걸레받이
+      wg.fillStyle(0x6b3f2c, 1).fillRect(O.x, fl - 2, O.w, 1);
+      wg.fillStyle(0xb48355, 1).fillRect(O.x, fl, O.w, B - fl);                                // 마루 — 널 3칸, 이음매 엇갈리게
+      for (let y = fl, r = 0; y < B; y += 3, r++) {
+        wg.fillStyle(0xc8a480, 1).fillRect(O.x, y, O.w, 1);
+        if (y + 2 < B) wg.fillStyle(0x8f673f, 1).fillRect(O.x, y + 2, O.w, 1);
+        const len = [37, 29, 43, 33][r % 4];
+        for (let x = O.x + ((r * 17) % len); x < OR; x += len) wg.fillStyle(0x8f673f, 1).fillRect(x, y, 1, 2);
+      }
+      wg.fillStyle(0x8f673f, 1).fillRect(O.x, fl, O.w, 1);                                     // 벽 밑 그늘 한 줄
     }
     // 벽·틀(그래픽 한 장)
     const g = this.add.graphics().setDepth(-1);
@@ -522,30 +531,40 @@ export class PlantScene extends Phaser.Scene {
     for (const d of P.decor) img(d.sheet, DECOR[d.sheet], d.x, d.y, 4);
     const decoShade = this.add.graphics().setDepth(-2).fillStyle(SHADE, 1);   // 서랍장도 책상처럼 바닥 그림자(오른쪽 아래로 2px)
     for (const d of P.decor) if (d.sheet === "p_cabinet") decoShade.fillRect(d.x + 2, d.y + 16, 15, 2).fillRect(d.x + 16, d.y + 2, 1, 14);
-    // 창고: 진열장 둘 + 짐
+    // 사장실 가구(26단계 5차 다시): 배당 진열장(호두나무, 왼쪽 ₩ · 오른쪽 $ — 통화를 더하지 않는다) · 내 금고(쇠 유리장) · 현금 금고 · 사장 책상
     const [gc, cc] = P.cases;
-    img("p_case", "gold", gc.x, gc.y, 2);
-    img("p_case", "cash", cc.x, cc.y, 2);
-    // 배당 진열장 칸막이(25단계) — 왼쪽 원화·오른쪽 달러 금괴(통화를 더하지 않는다). 칸막이가 없으면 한쪽이 빈 자리가 '빠진 금괴'로 읽힌다.
-    const wall = this.add.graphics().setDepth(2.5);
-    wall.fillStyle(0x5a6988, 1).fillRect(gc.x + 32, gc.y + 14, 1, 35);
-    wall.fillStyle(0x8b9bb4, 1).fillRect(gc.x + 32, gc.y + 14, 1, 1);
+    const standShade = (r: { x: number; y: number; w: number; h: number }) => this.add.graphics().setDepth(-2).fillStyle(0x8f673f, 1).fillRect(r.x + 2, r.y + r.h - 1, r.w - 1, 2);
+    img("p_trophy", "case", gc.x, gc.y, 2); standShade(gc);
+    img("p_vault", "case", cc.x, cc.y, 2); standShade(cc);
     for (let side = 0; side < 2; side++) {
-      for (let k = 0; k < 18; k++) {
-        const c = k % 3, r = Math.floor(k / 3);
-        this.gold.push(img("p_gold", "bar", gc.x + 6 + side * 27 + c * 9, gc.y + 45 - r * 5, 3).setVisible(false));
+      for (let k = 0; k < 18; k++) {   // 한쪽 18개 = 2열 × 9단, 바닥 선반(y+35)부터
+        const c = k % 2, r = Math.floor(k / 2);
+        this.gold.push(img("p_gold", "bar", gc.x + 3 + side * 18 + c * 8, gc.y + 35 - 3 * (r + 1), 3).setVisible(false));
       }
     }
     this.cashFill = this.add.graphics().setDepth(3);
     for (let k = 0; k < CASH.cols * CASH.rows; k++) {
       const c = k % CASH.cols, r = Math.floor(k / CASH.cols);
-      this.cash.push(img("p_cash", "stack", cc.x + 6 + c * 9, cc.y + 45 - r * 5, 4).setVisible(false));
+      this.cash.push(img("p_cash", "stack", cc.x + 4 + c * 6, cc.y + 35 - 3 * (r + 1), 4).setVisible(false));
     }
     const pl = this.add.graphics().setDepth(5);   // 내 금고 원금선(4단 = 가운데)
-    const ly = cc.y + 50 - (CASH.principal / CASH.cols) * 5;
-    pl.fillStyle(0x3f2631, 1).fillRect(cc.x + 4, ly, 56, 1);
-    pl.fillStyle(GOLD, 1).fillRect(cc.x + 4, ly - 1, 56, 1);
-    img("p_safe", "safe", P.safe.x, P.safe.y, 2);   // 현금 금고(주문 가능 현금) — 액수는 DOM 글이 말한다
+    const ly = cc.y + 35 - (CASH.principal / CASH.cols) * 3 - 1;
+    pl.fillStyle(GOLD, 1).fillRect(cc.x + 3, ly, 38, 1);
+    pl.fillStyle(0x3e4e6e, 1).fillRect(cc.x + 2, ly, 1, 1).fillRect(cc.x + 41, ly, 1, 1);
+    // 사장 책상 — 사장(플레이어)이 늘 앉아 있다(사용자: "사장 그냥 책상 하나 만들고 거기 앉게 해"). 앞에 붉은 양탄자.
+    {
+      const d = P.bossDesk, rg = this.add.graphics().setDepth(-2.8);
+      const ry = d.y + 22, rh = Math.min(10, P.H - FRAME - ry);
+      if (rh >= 4) {
+        rg.fillStyle(0x6b2a22, 1).fillRect(d.x - 4, ry, 52, rh);
+        rg.fillStyle(0x8a3b2b, 1).fillRect(d.x - 3, ry + 1, 50, rh - 2);
+        rg.fillStyle(0xe0b23a, 1).fillRect(d.x - 1, ry + 2, 46, 1).fillRect(d.x - 1, ry + rh - 3, 46, 1);
+      }
+      const sit = img("p_seated", "boss", d.x + 16, d.y + 1, 3.5);
+      img("p_bdesk", "desk", d.x, d.y, 4);
+      this.boss = { sit, y: d.y + 1, blink: 2, beat: 0 };
+    }
+    img("p_strongbox", "box", P.safe.x, P.safe.y, 2); standShade(P.safe);   // 현금 금고(주문 가능 현금) — 액수는 DOM 글이 잔고 창에
     // 기송관(24단계) — 금고방 천장(은행 쪽)에서 내려와 현금 금고 왼쪽 옆구리로 들어가는 유리관. 입금·이자·환전으로 들어온 돈은 캡슐이 내려오고,
     // 출금·수수료·환전으로 나간 돈은 올라간다. 진열장과 금고 사이 틈이 좁으면 관을 놓지 않는다(겹치게 그리지 않기).
     const gapL = P.cases[1].x + P.cases[1].w, gap = P.safe.x - gapL;
@@ -567,40 +586,8 @@ export class PlantScene extends Phaser.Scene {
       cap.setMask(m.createGeometryMask());
       this.tube = { x: tx + 3.5, top: top - 5, bend: bend + 3.5, end: end + 5, cap, pipe: [g, sh], busy: false, jobs: [] };
     }
-    // 결제 대기 봉투 — 금고 문 아래 왼쪽에 꽂는다(지붕 위는 '현금' 이름표 자리).
-    this.envelope = img("p_envelope", "env", P.safe.x + 4, P.safe.y + P.safe.h - 11, 3).setVisible(false);
-    // 사장(플레이어) — 사장실 바닥 앞줄을 오가며 진열장·현금 금고 사이에 서서 둘러보고, 책상이 있으면 가끔 돌아가 앉는다.
-    {
-      const roomBottom = Math.max(P.safe.y + P.safe.h, ...P.cases.map((c) => c.y + c.h));
-      const laneTop = P.dump ? P.dump.y - 28 : B;
-      const feet = P.dump ? (roomBottom <= laneTop - 9 ? laneTop - 9 : laneTop - 2) : B - 2;
-      // 설 자리 = 진열장·금고·화분·휴지통 사이 빈 틈(16칸 이상)의 가운데. 틈이 모자라면(좁은 창) 진열장 옆 틀 앞.
-      const lo = P.vault.x + 2, hi = R - 2;
-      const things = [...P.cases, P.safe, ...P.decor.filter((d) => d.y >= P.vault.y).map((d) => ({ x: d.x, w: 12 }))].sort((a, b) => a.x - b.x);
-      const gaps: Array<[number, number]> = [];
-      let at = lo;
-      for (const t of [...things, { x: hi, w: 0 }]) { gaps.push([at, t.x]); at = Math.max(at, t.x + t.w); }
-      let spots = gaps.filter(([a, z]) => z - a >= 16).map(([a, z]) => Math.round((a + z) / 2) - 8);
-      // 틈이 모자라면(폰) 틈 가운데에 걸쳐 선다 — 양쪽 틀만 가리고 금괴·지폐 칸(틀 안 6칸부터)은 거의 안 가린다.
-      if (spots.length < 2) spots = gaps.slice(1, -1).map(([a, z]) => Math.max(lo, Math.min(hi - 16, Math.round((a + z) / 2) - 8)));
-      let desk: Boss["desk"] = null;
-      if (P.bossDesk) {
-        // 사장 책상 — 붉은 양탄자 위 넓은 책상 + 모니터. 앉은 사장(머리·어깨)은 책상 뒤.
-        const d = P.bossDesk, rg = this.add.graphics().setDepth(-2.8);
-        rg.fillStyle(0x3f2631, 1).fillRect(d.x - 8, d.y - 14, 52, 32);
-        rg.fillStyle(0x8a3b2b, 1).fillRect(d.x - 7, d.y - 13, 50, 30);
-        rg.fillStyle(0xe0b23a, 1).fillRect(d.x - 5, d.y - 11, 46, 1).fillRect(d.x - 5, d.y + 14, 46, 1).fillRect(d.x - 5, d.y - 11, 1, 26).fillRect(d.x + 40, d.y - 11, 1, 26);
-        rg.fillStyle(0xb2412c, 1);
-        for (let y = d.y - 9; y < d.y + 13; y += 4) for (let x = d.x - 3 + ((y >> 2) % 2) * 2; x < d.x + 39; x += 4) rg.fillRect(x, y, 1, 1);
-        const sit = img("p_seated", "boss", d.x + 17, d.y - 11, 2).setVisible(false);
-        img("p_monitor", "flat", d.x + 2, d.y - 10, 3);
-        img("p_desk", "desk", d.x, d.y, 4);
-        desk = { sit, chair: { x: d.x + 17, y: d.y + 3 }, side: Math.min(hi - 16, d.x + 40) };
-      }
-      const shadow = this.add.rectangle(0, feet, 10, 1, 0x8f673f).setOrigin(0, 0).setDepth(5.9);
-      const s = this.add.image(spots[0], feet - 16, "p_boss", frame("p_boss", "idle")).setOrigin(0, 0).setDepth(6);
-      this.boss = { s, shadow, x: spots[spots.length - 1], y: feet, feet, path: [], t: 2, act: "stand", spots, blink: 1.5, moves: 1, desk };
-    }
+    // 결제 대기 봉투 — 금고 문 손잡이 아래 틈에 꽂는다(다이얼·잔고 창을 가리지 않게).
+    this.envelope = img("p_envelope", "env", P.safe.x + 17, P.safe.y + 24, 3).setVisible(false);
     if (P.dump) {
       const base = P.dump.y;
       // 출하 통로(26단계 5차, 사용자: "금고랑 있는게 안어울리잖아, 현실성은 갖춰야지") — 하역 더미·지게차·셔터가 금고 방 바닥에 그냥 놓여 있었다.
@@ -809,7 +796,7 @@ export class PlantScene extends Phaser.Scene {
       if (any && !t.anims.isPlaying) t.play(key); else if (!any && t.anims.isPlaying) t.anims.stop();
     }
     for (const o of this.lines) this.tickLine(o, dt);
-    this.tickBoss(dt);
+    this.tickBoss(dt, any);
     // 사무실 — 도는 라인이 있으면 직원이 자판을 두드린다(1px 까딱). 빠르기 = 전체 체결 속도(초당 건수), 사장은 가만히.
     const tps = this.lines.reduce((n, o) => n + (o.state?.open && !o.state.auction ? o.tps : 0), 0);
     for (const st of this.staff) {
@@ -843,53 +830,18 @@ export class PlantScene extends Phaser.Scene {
     this.drawFx();
   }
 
-  /** 사장 — 한 자리에 몇 초 서서(가끔 눈 깜빡) 둘러보고, 다른 자리로 걸어간다(발 번갈아, 가는 쪽을 본다).
-   *  책상이 있으면 가끔 책상 옆으로 돌아 의자에 앉아 한동안 일하고(모니터 앞에서 1px 까딱) 다시 일어난다. */
-  private tickBoss(dt: number) {
+  /** 사장 — 책상에 앉아 있다. 가끔 눈을 깜빡이고, 도는 라인이 있으면 직원처럼 1px 까딱(일하는 중). */
+  private tickBoss(dt: number, busy: boolean) {
     const b = this.boss;
     if (!b) return;
-    const F = (pose: string) => frame("p_boss", pose);
-    b.t -= dt;
-    if (b.act === "walk") {
-      const p = b.path[0];
-      const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy), v = Math.min(d, dt * 12);
-      if (d > 0) { b.x += (dx / d) * v; b.y += (dy / d) * v; }
-      if (Math.abs(dx) > 0.05) b.s.setFlipX(dx < 0);
-      b.s.setFrame(F(Math.floor(this.time.now / 170) % 2 ? "walk0" : "walk1"));
-      if (d - v < 0.1) {
-        b.x = p.x; b.y = p.y; b.path.shift();
-        if (!b.path.length) {
-          if (b.desk && b.x === b.desk.chair.x && b.y === b.desk.chair.y) { b.act = "sit"; b.t = 8 + Math.random() * 8; b.s.setVisible(false); b.shadow.setVisible(false); b.desk.sit.setVisible(true); }
-          else { b.act = "stand"; b.t = 3 + Math.random() * 5; b.s.setFrame(F("idle")); }
-        }
-      }
-    } else if (b.act === "sit") {
-      const st = b.desk!.sit;
-      st.y = b.desk!.chair.y - 14 + (Math.floor(this.time.now / 260) % 2);
-      if (b.t <= 0) {   // 일어나 책상 옆으로 나와 앞줄로
-        st.setVisible(false); b.s.setVisible(true); b.shadow.setVisible(true);
-        b.act = "walk"; b.path = [{ x: b.desk!.side, y: b.desk!.chair.y }, { x: b.desk!.side, y: b.feet }];
-      }
-    } else {
-      b.blink -= dt;
-      if (b.blink <= 0) {
-        b.blink = 2 + Math.random() * 3; b.s.setFrame(F("blink"));
-        this.time.delayedCall(140, () => { if (b.s.active && b.act === "stand") b.s.setFrame(F("idle")); });
-      }
-      if (b.t <= 0) {
-        if (b.desk && ++b.moves % 3 === 0) {   // 세 번 옮길 때 한 번은 책상으로
-          b.path = [{ x: b.desk.side, y: b.feet }, { x: b.desk.side, y: b.desk.chair.y }, { ...b.desk.chair }];
-        } else {
-          const others = b.spots.filter((x) => x !== b.x);
-          b.path = others.length ? [{ x: others[Math.floor(Math.random() * others.length)], y: b.feet }] : [];
-        }
-        if (b.path.length) b.act = "walk"; else b.t = 4;
-      }
+    b.blink -= dt;
+    if (b.blink <= 0) {
+      b.blink = 2.5 + Math.random() * 3;
+      b.sit.setFrame(frame("p_seated", "boss_blink"));
+      this.time.delayedCall(150, () => { if (b.sit.active) b.sit.setFrame(frame("p_seated", "boss")); });
     }
-    b.s.setPosition(Math.round(b.x), Math.round(b.y) - 16);
-    // 책상 줄보다 뒤(위)에 있으면 책상 뒤로 — 다리가 책상에 가린다
-    b.s.setDepth(b.desk && b.y <= b.desk.chair.y + 1 ? 2 : 6);
-    b.shadow.setPosition(b.s.x + 3, Math.round(b.y)).setDepth(b.s.depth - 0.1);
+    b.beat += dt * 1.2;
+    b.sit.y = b.y + (busy ? Math.floor(b.beat * 2) % 2 : 0);
   }
 
   /** VI·경보가 하나라도 있으면 가운데 책상 전화가 울린다(비상 연락). */
@@ -1161,8 +1113,8 @@ export class PlantScene extends Phaser.Scene {
   /** 배당 동전 — 배당 진열장 위에서 금괴 쪽으로 떨어진다. */
   private dropCoin() {
     const c = this.plan.cases[0];
-    const coin = this.add.image(c.x + 28, c.y - 8, "p_coin", 0).setOrigin(0, 0).setDepth(6);
-    this.tweens.add({ targets: coin, y: c.y + 40, duration: 700, ease: "Bounce.easeOut", onComplete: () => this.time.delayedCall(500, () => coin.destroy()) });
+    const coin = this.add.image(c.x + 7, c.y - 8, "p_coin", 0).setOrigin(0, 0).setDepth(6);
+    this.tweens.add({ targets: coin, y: c.y + 30, duration: 700, ease: "Bounce.easeOut", onComplete: () => this.time.delayedCall(500, () => coin.destroy()) });
   }
 
   /** 전광판 — 지금 열린 시장 지수의 최근 종가 선(오늘 오르면 빨강·내리면 파랑). 끝점은 밝은 점. */

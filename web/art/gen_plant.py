@@ -235,6 +235,20 @@ HATS = {"yellow": ("y", "o"), "green": ("j", "e"), "white": ("W", "G"), "orange"
 KHATS = {"orange": {}, "yellow": {"P": "Q", "Q": "Y"}, "green": {"P": "e", "Q": "E"}, "white": {"P": "L", "Q": "W"}}
 
 
+def thin(g, ink="A"):
+    """사람 외곽선을 1칸으로(26단계 5차, 사용자: "픽셀 주변 테두리 꼭 저렇게 있어야 해?") — Kenney 사람은 자두 먹 테가 2칸이라 작은 그림에서
+    몸보다 테가 먼저 보였다. 바깥 테 줄을 걷어 내고, 걷은 자리 바로 안이 테가 아니면(원래 1칸이던 곳) 그 칸만 되살린다."""
+    H, W = g.h, g.w
+    empty = lambda x, y: not (0 <= x < W and 0 <= y < H) or g.px[y][x] in (".", None)
+    outer = [(x, y) for y in range(H) for x in range(W) if g.px[y][x] == ink and any(empty(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    for x, y in outer:
+        g.px[y][x] = "."
+    for x, y in outer:
+        if any(0 <= x + dx < W and 0 <= y + dy < H and g.px[y + dy][x + dx] not in (".", ink) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            g.px[y][x] = ink
+    return g
+
+
 def worker(hat, pose):
     """16×16 — idle · blink(눈 감음) · carry(상자를 가슴 앞에 든다: 체결 상자가 나올 때)."""
     g = kenney(120, KHATS[hat])
@@ -254,7 +268,7 @@ def worker(hat, pose):
         for x in fx:
             g.px[15][x] = "A"
             g.px[14][x] = "T"
-    return g
+    return thin(g)
 
 
 def boss(pose):
@@ -332,8 +346,8 @@ BOSS = [
 def seated(kind):
     """책상 뒤 사람 16×12 — Kenney 작업자(칸 120)의 머리·어깨만. 직원은 안전모를 머리카락 색으로, 옷 색을 바꾼다.
     사장은 걷는 사장 그림의 위 12줄(머리·양복·넥타이)."""
-    if kind == "boss":   # 사장실 책상의 사장 = 걷는 사장(플레이어)과 같은 사람의 머리·어깨(26단계 5차) — 앉았다 일어나도 같은 얼굴
-        src, g = boss("idle"), Grid(16, 12)
+    if kind in ("boss", "boss_blink"):   # 사장실 책상의 사장 = 걷는 사장(플레이어)과 같은 사람의 머리·어깨(26단계 5차) — 앉았다 일어나도 같은 얼굴
+        src, g = boss("blink" if kind == "boss_blink" else "idle"), Grid(16, 12)
         for y in range(12):
             for x in range(16):
                 if src.px[y][x] not in (None, "."):
@@ -341,7 +355,7 @@ def seated(kind):
         return g
     hair, dark, shirt, shade = {"a": ("b", "1", "W", "2"), "b": ("A", "A", "U", "u"), "c": ("t", "b", "E", "e"),
                                 "boss": ("W", "L", "N", "J")}[kind]
-    k = kenney(120, {"Q": hair, "P": dark, "L": shirt, "B": shade})
+    k = thin(kenney(120, {"Q": hair, "P": dark, "L": shirt, "B": shade}))
     g = Grid(16, 12)
     for y in range(12):
         for x in range(16):
@@ -446,50 +460,114 @@ def _rivet(g, x, y):
     g.dot(x, y, "N"); g.dot(x - 1, y - 1, "L")
 
 
-def case(kind):
-    """유리 진열장 64×56 — Kenney 철판 틀(`_plate`), 리벳은 일부러 고르지 않은 간격, 짙은 유리(안쪽 오른쪽·아래가 빛 받는 턱),
-    유리 빛은 길이가 다른 짧은 줄 둘(26단계 4차: 오른쪽 눈금은 뺐다 — 「2배」 글과 짝이었고 글 없이는 뜻이 없다). 안의 금괴·지폐 묶음은 장면이 쌓는다(유리 안 = x 5..58, y 7..49).
-    kind: gold(배당) · cash(내 금고) — 그림은 같고 이름판(DOM)이 다르다."""
-    g = Grid(64, 56)
-    g.rect(2, 53, 60, 3, "q")                                   # 바닥 그림자
-    _plate(g, 0, 0, 64, 54)
-    for x in (6, 15, 49, 58):                                   # 위 리벳 — 가운데는 이름판 자리
-        _rivet(g, x, 3)
-    for x in (8, 27, 40, 56):
-        g.dot(x, 51, "N")                                       # 아래 띠 리벳
-    g.rect(4, 6, 56, 44, "A")                                   # 유리 테
-    g.rect(5, 7, 54, 42, "J")
-    g.rect(5, 48, 54, 1, "N"); g.rect(58, 7, 1, 42, "N")        # 안쪽 턱(빛 받는 쪽)
-    g.rect(4, 50, 56, 1, "L")                                   # 받침 턱
-    for k in range(6):                                          # 유리 빛 — 긴 줄 하나, 떨어진 짧은 줄 하나
-        g.dot(9 + k, 19 - k, "W")
-    for k in range(3):
-        g.dot(12 + k, 21 - k, "L")
-    g.dot(54, 9, "N"); g.dot(55, 9, "N"); g.dot(55, 10, "N")    # 오른쪽 위 구석 반사
+# ── 사장실(26단계 5차 다시, 사용자: "사장 그냥 책상 하나 만들고 거기 앉게 해 … 사장실 다시 만들고 배당·금고·현금 디자인 다시") ──
+# 두꺼운 자두 테를 두르지 않는다 — 나무는 짙은 호두(+), 쇠는 짙은 철판(N) 1칸이 테다. 빛은 왼쪽 위(밝은 줄), 그늘은 오른쪽·아래.
+
+def trophy():
+    """배당 진열장 40×42 — 호두나무 장, 위 처마(밝은 윗줄), 유리 둘(왼쪽 ₩ · 오른쪽 $ — 통화를 더하지 않는다), 가운데 나무 칸막이,
+    아래 받침 서랍 + 놋쇠 이름판. 유리 안 = 왼쪽 x 3..18 · 오른쪽 x 21..36, y 4..34(바닥 선반 35). 금괴는 장면이 쌓는다."""
+    g = Grid(40, 42)
+    g.rect(1, 0, 38, 4, "!"); g.rect(0, 1, 40, 2, "!")             # 처마(양옆 1칸 튀어나옴)
+    g.rect(1, 0, 38, 1, "%"); g.rect(0, 3, 40, 1, "+")
+    g.rect(1, 4, 38, 32, "!")                                      # 몸통
+    g.rect(1, 4, 1, 32, "%"); g.rect(38, 4, 1, 32, "+")
+    for x0 in (3, 21):                                             # 유리 둘 — 안쪽은 짙은 남색, 위 그늘 한 줄, 아래 선반
+        g.rect(x0 - 1, 4, 18, 31, "+")
+        g.rect(x0, 4, 16, 31, "J")
+        g.rect(x0, 4, 16, 1, "N")
+        g.rect(x0, 35, 16, 1, "%")
+        for k in range(4):                                         # 유리 빛 — 길이 다른 두 줄(고르지 않게)
+            g.dot(x0 + 2 + k, 10 - k, "D")
+        g.dot(x0 + 3, 13, "D"); g.dot(x0 + 4, 12, "D")
+    g.rect(19, 4, 2, 31, "!"); g.rect(19, 4, 1, 31, "%")           # 가운데 칸막이
+    g.rect(1, 36, 38, 5, "!")                                      # 받침
+    g.rect(1, 36, 38, 1, "+"); g.rect(2, 37, 36, 1, "%")
+    g.rect(16, 38, 8, 2, "y"); g.dot(16, 38, "Y"); g.rect(17, 39, 7, 1, "o")   # 놋쇠 이름판
+    g.dot(8, 38, "+"); g.dot(31, 38, "+")                          # 서랍 손잡이 홈
+    g.rect(1, 40, 38, 1, "+")
+    g.rect(2, 41, 3, 1, "+"); g.rect(35, 41, 3, 1, "+")            # 발
+    return g
+
+
+def vault():
+    """내 금고 44×42 — 쇠 유리장(은행 보관함): 짙은 철판 1칸 테, 왼쪽 경첩 둘, 오른쪽 둥근 손잡이 바퀴, 아래 환기 홈.
+    유리 안 = x 3..40, y 4..34(바닥 35) — 지폐 묶음 6열 × 8단, 산 값 선은 장면이 긋는다."""
+    g = Grid(44, 42)
+    g.rect(0, 0, 44, 41, "N")
+    g.rect(1, 1, 42, 39, "B")
+    g.rect(1, 1, 42, 1, "L"); g.rect(1, 1, 1, 39, "L")             # 빛 받는 위·왼쪽
+    g.rect(42, 2, 1, 38, "D"); g.rect(2, 39, 41, 1, "D")
+    g.rect(2, 3, 40, 33, "N")                                      # 유리 테
+    g.rect(3, 4, 38, 31, "J")
+    g.rect(3, 4, 38, 1, "N")
+    g.rect(3, 35, 38, 1, "z")                                      # 바닥 턱
+    for k in range(5):
+        g.dot(6 + k, 12 - k, "D")
+    g.dot(8, 14, "D"); g.dot(9, 13, "D")
+    for y in (8, 27):                                              # 경첩
+        g.rect(0, y, 2, 4, "N"); g.dot(1, y + 1, "L")
+    _disc(g, 37, 38, 7, "N"); _disc(g, 37, 38, 5, "L")             # 손잡이 바퀴(받침 오른쪽)
+    g.dot(37, 38, "N"); g.dot(35, 38, "D"); g.dot(39, 38, "D"); g.dot(37, 36, "D"); g.dot(37, 40, "D")
+    for x in (4, 9, 15, 20, 26, 31, 37):                           # 유리 테 볼트 — 간격을 조금씩 다르게
+        g.dot(x, 2, "D"); g.dot(x, 2 if x > 40 else 2, "D")
+    for y in (7, 13, 20, 26, 32):
+        g.dot(42 - 1, y, "D")
+    g.rect(4, 37, 22, 1, "D"); g.rect(4, 37, 22, 1, "D"); g.dot(4, 37, "L")   # 받침 홈 한 줄
+    g.rect(2, 41, 4, 1, "N"); g.rect(28, 41, 4, 1, "N")            # 발
+    return g
+
+
+def strongbox():
+    """현금 금고 30×34 — 바닥에 놓는 작은 금고(주문 가능 현금). 쇠 몸통, 들어간 문, 위쪽 잔고 창(안쪽 x 6..23, y 5..14 — 글은 DOM),
+    아래 다이얼과 손잡이, 짧은 발."""
+    g = Grid(30, 34)
+    g.rect(0, 0, 30, 32, "N")
+    g.rect(1, 1, 28, 30, "B")
+    g.rect(1, 1, 28, 1, "L"); g.rect(1, 1, 1, 30, "L")
+    g.rect(28, 2, 1, 29, "D"); g.rect(2, 30, 27, 1, "D")
+    g.rect(3, 3, 24, 26, "D")                                      # 문 홈
+    g.rect(4, 4, 22, 24, "z"); g.rect(4, 4, 22, 1, "B"); g.rect(4, 4, 1, 24, "B")
+    g.rect(5, 4, 20, 12, "N"); g.rect(6, 5, 18, 10, "J"); g.rect(6, 5, 18, 1, "N")   # 잔고 창
+    g.dot(7, 7, "D"); g.dot(8, 6, "D")
+    _disc(g, 10, 22, 7, "N"); _disc(g, 10, 22, 5, "B")              # 다이얼
+    g.dot(9, 20, "L"); g.dot(10, 20, "L"); g.dot(10, 22, "N"); g.dot(10, 19, "Q")
+    g.rect(16, 21, 7, 3, "N"); g.rect(17, 22, 5, 1, "L")            # 손잡이
+    g.rect(2, 32, 4, 2, "N"); g.rect(24, 32, 4, 2, "N")             # 발
+    return g
+
+
+def bdesk():
+    """사장 책상 44×24 — 왼쪽 놋쇠 스탠드(위 0..9), 호두나무 상판(10..12, 초록 가죽 상판 띠), 앞판 서랍장 둘 + 가운데 무릎 자리, 바닥 그늘.
+    사장(앉은 그림)은 상판 뒤 x 16..31 에 선다(장면이 놓는다)."""
+    g = Grid(44, 24)
+    g.rect(2, 1, 8, 3, "e"); g.rect(3, 0, 6, 1, "e"); g.rect(3, 1, 5, 1, "j")   # 스탠드 갓(초록 은행원 등)
+    g.rect(2, 4, 8, 1, "Y")                                        # 갓 아래 불빛
+    g.rect(5, 5, 1, 4, "o"); g.rect(4, 9, 4, 1, "o"); g.dot(5, 5, "y")         # 기둥·받침
+    g.rect(0, 10, 44, 3, "!")
+    g.rect(0, 10, 44, 1, "%"); g.rect(3, 11, 38, 1, "&"); g.rect(3, 11, 12, 1, "$")   # 가죽 상판(왼쪽 빛)
+    g.rect(0, 12, 44, 1, "+")
+    g.rect(1, 13, 42, 9, "!")                                      # 앞판
+    g.rect(1, 13, 1, 9, "%"); g.rect(42, 13, 1, 9, "+")
+    g.rect(15, 13, 14, 9, "+"); g.rect(16, 13, 12, 1, "!")          # 무릎 자리(짙은 틈)
+    for x0 in (3, 30):                                             # 서랍 둘씩
+        g.rect(x0, 15, 11, 1, "+"); g.rect(x0, 18, 11, 1, "+")
+        g.dot(x0 + 5, 14, "y"); g.dot(x0 + 5, 17, "y"); g.dot(x0 + 5, 20, "y")
+    g.rect(1, 22, 42, 1, "+")
+    g.rect(2, 23, 41, 1, "+")                                      # 바닥 그늘
     return g
 
 
 def cash(kind="stack"):
-    """지폐 묶음 8×5 — 초록 묶음, 가운데 띠. 26단계 4차: 라인 선반 상자와 같은 말로 — gain 산 값 위(번 몫, 빨간 띠),
-    ghost 산 값까지 모자란 몫(파란 점선 빈 자리, 짙은 유리 위라 밝은 파랑 U). 글(「산 값」「2배」) 없이 그림만으로 읽히게."""
-    g = Grid(8, 5)
+    """지폐 묶음 6×3(26단계 5차 — 새 금고 칸에 맞춰 작게). 초록 묶음 + 가운데 띠. gain 산 값 위(번 몫, 빨간 띠), ghost 산 값까지 모자란 몫(파란 점선)."""
     if kind == "ghost":
-        for x in range(0, 8, 2):
-            g.dot(x, 0, "U"); g.dot(x + 1, 4, "U")
-        g.dot(0, 2, "U"); g.dot(7, 2, "U")
-        return g
-    g.box(0, 0, 8, 5, "E", "e"); g.rect(1, 1, 6, 1, "j"); g.rect(3, 0, 2, 5, "R" if kind == "gain" else "Y")
-    if kind == "gain":
-        g.dot(3, 1, "Y")
-    return g
+        return art(["U.U.U.", "U....U", ".U.U.U"])
+    band = ("R", "r") if kind == "gain" else ("Y", "y")
+    return art(["jj" + band[0] * 2 + "jj", "EE" + band[0] * 2 + "EE", "ee" + band[1] * 2 + "ee"])
 
 
 def gold():
-    """금괴 8×5."""
-    g = Grid(8, 5)
-    g.rect(1, 0, 6, 2, "Y"); g.rect(0, 2, 8, 3, "y"); g.rect(0, 4, 8, 1, "o"); g.dot(1, 0, "W")
-    g.dot(0, 2, "k"); g.dot(7, 2, "k")
-    return g
+    """금괴 7×3 — 윗면 밝게, 옆면, 아래 그늘."""
+    return art([".YYYYY.", "yQQQQQo", "ooooooo"])
 
 
 def coin():
@@ -759,47 +837,6 @@ def sensor(state):
     ])
 
 
-def safe():
-    """현금 금고(주문 가능 현금) 36×42 — Kenney 철판 몸통(`_plate`), 한 칸 들어간 문(밝은 위·왼쪽 = 튀어나온 문), 경첩 둘, 바닥 그림자.
-    26단계 4차: 문 위쪽에 **잔고 창**(자두 테 + 짙은 화면 + 위 그늘 한 줄 + 왼쪽 위 빛 두 점)을 둔다 — 금액 글(DOM)이 그 창 안에 앉는다.
-    예전엔 금액 딱지 둘이 다이얼을 덮었다. 다이얼(지름 9)과 손잡이(가로 레버)는 창 아래 나란히. 리벳 간격은 일부러 고르지 않다."""
-    g = Grid(36, 42)
-    g.rect(2, 39, 34, 3, "q")                                   # 바닥 그림자
-    g.rect(3, 37, 6, 2, "A"); g.rect(27, 37, 6, 2, "A")          # 발
-    _plate(g, 0, 0, 36, 38)
-    for x, y in ((4, 3), (31, 3), (4, 34), (31, 33)):
-        _rivet(g, x, y)
-    # 문 — 자두 먹 홈 한 줄, 그 안 문판(위·왼쪽 밝음, 아래·오른쪽 그늘)
-    g.rect(6, 5, 24, 28, "A")
-    g.rect(7, 6, 22, 26, "z")
-    g.rect(7, 6, 22, 1, "B"); g.rect(7, 6, 1, 26, "B")
-    g.rect(8, 31, 21, 1, "D"); g.rect(28, 7, 1, 25, "D")
-    for y in (9, 24):                                           # 경첩
-        g.rect(5, y, 3, 4, "A"); g.dot(6, y + 1, "L"); g.dot(6, y + 2, "B")
-    # 잔고 창 x 9..26, y 8..19(문 7..28 의 가운데) — 안쪽 16×10 이 글 자리(PlantView 가 같은 칸에 금액을 놓는다)
-    g.rect(9, 8, 18, 12, "A")
-    g.rect(10, 9, 16, 10, "J")
-    g.rect(10, 9, 16, 1, "N")                                   # 창 위 그늘(문판 턱)
-    g.dot(11, 11, "D"); g.dot(12, 10, "D")                      # 유리 빛 두 점
-    g.rect(10, 20, 16, 1, "D")                                  # 창 아래 턱 그늘
-    cx, cy = 13, 26                                             # 다이얼(지름 9)
-    _disc(g, cx, cy, 9, "A")
-    _disc(g, cx, cy, 7, "B")
-    for i, h in enumerate(_spans(7)):                           # 왼쪽 위 빛
-        y = cy - 3 + i
-        for x in range(cx - h, cx + h + 1):
-            if (x - cx) + (y - cy) < -2:
-                g.dot(x, y, "L")
-            elif (x - cx) + (y - cy) > 2:
-                g.dot(x, y, "D")
-    g.dot(cx, cy, "N"); g.dot(cx + 1, cy, "N"); g.dot(cx, cy + 1, "N"); g.dot(cx + 1, cy + 1, "A")
-    g.dot(cx, cy - 3, "Q")                                      # 눈금 표시
-    g.rect(19, 24, 9, 4, "A")                                   # 손잡이 — 가로 레버 + 둥근 축
-    g.rect(20, 25, 7, 1, "L"); g.rect(20, 26, 7, 1, "D")
-    g.rect(18, 23, 3, 6, "A"); g.dot(19, 24, "Q"); g.rect(19, 25, 1, 3, "P")
-    return g
-
-
 def pallet():
     """입고 대기 팔레트(안 가진 종목에 걸어 둔 매수 주문) 28×12 — 나무 팔레트 위에 투명 비닐로 싼 상자 셋(점선 = 아직 안 들어온 것)."""
     g = Grid(28, 12)
@@ -939,17 +976,20 @@ if __name__ == "__main__":
     write("p_gift", (8, 8), [(f"{k}_{s}", gift(k, s)) for k in ("up", "down", "flat") for s in ("s", "m", "l")], H)
     write("p_rack", (28, 28), [("rack", rack())], H)
     write("p_crate", (8, 6), [(k, crate(k)) for k in ("box", "up", "down", "ghost")], H)
-    write("p_boss", (16, 16), [(p, boss(p)) for p in ("idle", "blink", "walk0", "walk1")], H)
+    write("p_boss", (16, 16), [(p, boss(p)) for p in ("idle", "blink")], H)
     write("p_worker", (16, 16), [(f"{h}_{p}", worker(h, p)) for h in KHATS for p in ("idle", "blink", "carry", "walk0", "walk1", "cwalk0", "cwalk1")], H)
-    write("p_seated", (16, 12), [(k, seated(k)) for k in ("a", "b", "c", "boss")], H)
+    write("p_seated", (16, 12), [(k, seated(k)) for k in ("a", "b", "c", "boss", "boss_blink")], H)
     write("p_desk", (36, 14), [("desk", kc(desk()))], H)
     write("p_monitor", (14, 11), [(k, kc(monitor(k))) for k in ("up", "down", "flat", "off")], H)
     write("p_plant", (12, 16), [("pot", kc(plant()))], H)
     write("p_poster", (18, 22), [("chart", kc(poster()))], H)
     write("p_board", (84, 38), [("board", kc(board()))], H)
-    write("p_case", (64, 56), [(k, kc(case(k))) for k in ("gold", "cash")], H)
-    write("p_cash", (8, 5), [(k, kc(cash(k))) for k in ("stack", "gain", "ghost")], H)
-    write("p_gold", (8, 5), [("bar", kc(gold()))], H)
+    write("p_cash", (6, 3), [(k, cash(k)) for k in ("stack", "gain", "ghost")], H)
+    write("p_gold", (7, 3), [("bar", gold())], H)
+    write("p_trophy", (40, 42), [("case", trophy())], H)
+    write("p_vault", (44, 42), [("case", vault())], H)
+    write("p_strongbox", (30, 34), [("box", strongbox())], H)
+    write("p_bdesk", (44, 24), [("desk", bdesk())], H)
     write("p_coin", (6, 5), [("coin", kc(coin()))], H)
     write("p_crate14", (14, 12), [(k, kc(dock_box(k))) for k in ("plain", "up", "down")], H)
     write("p_dock", (26, 26), [("door", dock())], H)
@@ -966,7 +1006,6 @@ if __name__ == "__main__":
     write("p_capsule", (5, 8), [(k, capsule(k)) for k in ("krw", "usd")], H)
     write("p_envelope", (9, 7), [("env", envelope())], H)
     write("p_sensor", (9, 7), [(k, sensor(k)) for k in ("on", "off")], H)
-    write("p_safe", (36, 42), [("safe", safe())], H)
     write("p_pallet", (28, 12), [("wait", pallet())], H)
     write("p_lift", (30, 20), [(f"w{k}", forklift(k)) for k in range(4)], H)
     write("p_logo", (13, 13), [(k, logo(k)) for k in LOGOS], H)

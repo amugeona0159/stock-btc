@@ -98,8 +98,10 @@ export interface Plan {
   /** 아래 벨트 끝 — 나간 상자 더미와 손수레(세운 배치에는 없다). */
   /** 하역 더미 왼끝 x 와 바닥 선 y(26단계 4차 — 낱개 상자 3열×2단) */
   dump: { x: number; y: number } | null;
-  /** 사장실 책상(36×14, 위 왼쪽) — 진열장 아래 바닥이 넉넉할 때만. 사장이 앉았다 일어난다. */
-  bossDesk: { x: number; y: number } | null;
+  /** 사장 책상(44×24, 위 왼쪽 — 위 10칸은 스탠드) — 사장(플레이어)이 늘 앉아 있다. */
+  bossDesk: { x: number; y: number };
+  /** 사장실 판벽 아래끝 = 마루가 시작하는 줄. */
+  roomFloor: number;
   /** 하역 문(오른쪽 벽 아래) — 지게차가 드나드는 곳 */
   door: { x: number; y: number } | null;
   /** 꾸밈(뜻 없음 — 화분·서랍장·정수기·휴지통). */
@@ -206,19 +208,14 @@ function landscape(n: number, Wd: number, Hd: number, view?: number): Plan {
   //   낮음: 폰처럼 책상 줄을 뺀다(칠판 → 글판 → 창고, 전화는 금고 옆). 짐 더미 위끝(B-23)이 진열장 바닥(vault.y+8+56) 아래.
   const flat = B < 250;
   const officeFloor = flat ? 91 : 96;
-  const lift = !flat && B - 180 < 12 + 26 + 56 ? 14 : 0;
+  const lift = !flat && B - 180 < ROOM_MIN_H + 28 + 4 ? 14 : 0;
   const vy = flat ? officeFloor + 26 : 180 - lift;
   const vault = { x: OX, y: vy, w: OW, h: B - vy };
   // 칠판 둘·진열장 둘은 사무실 폭에 고르게, 책상 셋은 오른쪽 정수기 자리(30)를 남기고 고르게.
   const even = (k: number, w: number, of: number) => { const g = Math.floor((OW - of * w) / (of + 1)); return OX + g + k * (w + g); };
   const step = Math.floor((OW - 6 - 30 - 36) / 2);
   const desks = flat ? [] : (["a", "b", "c"] as const).map((who, k) => ({ x: OX + 6 + k * step, y: officeFloor + 14, who, phone: k === 1 }));
-  // 진열장·금고는 사장실 뒷벽에 붙인다(26단계 5차) — 가운데 띄워 두면 방 위아래가 비어 보였다. 남는 바닥에는 사장 책상.
-  const caseY = flat ? vault.y + 8 : lift ? vault.y + 4 : vault.y + 12;
-  const laneTop = B - 28, feet = caseY + 56 <= laneTop - 9 ? laneTop - 9 : laneTop - 2;
-  const deskY = Math.floor((caseY + 56 + 14 + feet - 32) / 2);
-  const bossDesk = !flat && feet - 32 >= caseY + 56 + 14 ? { x: OX + Math.round(OW / 2) - 18, y: deskY } : null;
-  const vx = flat ? spread(OX, OW - 12, [64, 64, 36]) : spread(OX, OW, [64, 64, 36]);
+  const room = bossRoom(OX, vault.y, OW, B - 28 - vault.y);
   const { banner, tv, clock, windows, notice } = band(Wd);
   const slateY = flat ? officeFloor + 2 : 155 - lift;
   return {
@@ -228,26 +225,39 @@ function landscape(n: number, Wd: number, Hd: number, view?: number): Plan {
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: Hd - 20, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: OX + 24,
     boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: 50, w: 84, h: 36 })),
     banner, tv, clock, windows, notice,
-    phone: flat ? { x: R - 13, y: vault.y + 2 } : { x: desks[1].x + 5, y: officeFloor + 14 - 6 },   // 가운데 책상 왼쪽(모니터 자리) · 낮으면 금고 옆
+    phone: flat ? room.phone : { x: desks[1].x + 5, y: officeFloor + 14 - 6 },   // 가운데 책상 왼쪽(모니터 자리) · 낮으면(책상 줄 없음) 사장 책상 위
     office: { x: OX, y: BAND, w: OW, h: flat ? slateY - 3 - BAND : 106 },
     officeFloor, desks,
     slate: { x: OX + 4, y: slateY, w: OW - 8, h: 22 },
     vault,
-    cases: vx.slice(0, 2).map((x) => ({ x, y: caseY, w: 64, h: 56 })),
-    safe: { x: vx[2], y: caseY + 14, w: 36, h: 42 },
-    dump: { x: OX + 26, y: B }, bossDesk,
+    cases: room.cases, safe: room.safe, bossDesk: room.desk, roomFloor: room.floor,
+    dump: { x: OX + 26, y: B },
     door: { x: R - 26, y: B - 26 },
     // 휴지통은 금고 오른쪽 옆(자리가 있을 때만) — 오른쪽 벽 아래는 하역 문 자리다(예전엔 거기서 지게차가 나와 휴지통을 드나드는 것처럼 보였다)
-    decor: flat ? binBy(vx[2] + 38, caseY + 14 + 42 - 15, R) : [
+    decor: flat ? [] : [
       { sheet: "p_plant", x: R - 14, y: officeFloor + 26 - lift }, // 서랍장은 첫 두 책상 사이 벽 앞(바닥을 책상과 맞춘다) — 예전엔 첫 책상 앞에 반쯤 겹쳐 있었다(25단계)
       { sheet: "p_cabinet", x: Math.round((desks[0].x + 36 + desks[1].x) / 2) - 8, y: officeFloor + 12 },
-      { sheet: "p_cooler", x: R - 30, y: officeFloor + 30 - lift }, { sheet: "p_plant", x: R - 14, y: vault.y + 4 },
-      ...binBy(vx[2] + 38, caseY + 14 + 42 - 15, R),
+      { sheet: "p_cooler", x: R - 30, y: officeFloor + 30 - lift },
     ],
   };
 }
 
-const binBy = (x: number, y: number, R: number): Plan["decor"] => (x + 11 <= R - 2 ? [{ sheet: "p_bin", x, y }] : []);
+/** 사장실 높이 최소 — 이름표 11 + 진열장 42. */
+const ROOM_MIN_H = 53;
+
+/** 사장실(26단계 5차 다시) — 판벽 앞 바닥선에 나란히: 배당 진열장(40) · 사장 책상(44) · 내 금고(44) · 현금 금고(30).
+ *  `h` = 방 높이(출하 통로 위까지). 진열장 위 이름표 자리 11칸은 남기고, 방이 높으면 바닥선을 남는 높이의 3/4 만큼 내린다(판벽이 길고 마루는 양탄자 깔 만큼). */
+function bossRoom(x0: number, y0: number, w: number, h: number) {
+  const base = y0 + ROOM_MIN_H + Math.max(0, Math.floor((h - ROOM_MIN_H - 12) * 0.75));
+  const [tx, dx, vx, sx] = spread(x0, w, [40, 44, 44, 30]);
+  const desk = { x: dx, y: base - 24 };
+  return {
+    cases: [{ x: tx, y: base - 42, w: 40, h: 42 }, { x: vx, y: base - 42, w: 44, h: 42 }],
+    safe: { x: sx, y: base - 34, w: 30, h: 34 },
+    desk, floor: base - 7,
+    phone: { x: desk.x + 32, y: desk.y + 4 },   // 책상 상판 오른쪽 — 책상 줄이 없는 배치(낮은 창·폰)의 비상 전화
+  };
+}
 
 /** 세운 배치(폰) — 위 벽 → 생산동(한두 열) → 가로 보 → 사무실(칠판 둘 → 글판 → 진열장 둘). 책상 줄은 뺀다(전화는 진열장 옆). */
 function portrait(n: number, Wd: number, Hd: number): Plan {
@@ -262,13 +272,13 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
   };
   const loose = layoutOf({ rowH: ROW_H, below: 26, caseTop: 12 });
   const tight = loose.rows < 2 ? layoutOf(TIGHT) : loose;
-  const { officeY, beamY, caseTop, rows, rowH } = tight.rows > loose.rows ? tight : loose;
+  const { officeY, beamY, rows, rowH } = tight.rows > loose.rows ? tight : loose;
   const { lines, bays, trunks } = hallLines(n, hallX, TOP, cols, rows, rowH);
   const officeFloor = officeY + 44;
   const vault = { x: FRAME, y: officeFloor + 26, w: inner, h: B - officeFloor - 26 };
   const even = (k: number, w: number, of: number) => { const g = Math.floor((inner - of * w) / (of + 1)); return FRAME + g + k * (w + g); };
   const { banner, tv, clock, windows, notice } = band(Wd);
-  const vx = spread(FRAME, inner - 12, [64, 64, 36]);
+  const room = bossRoom(FRAME, vault.y, inner, vault.h);
   return {
     W: Wd, H: Hd, portrait: true, cols, rows, cap: cols * rows,
     hall: { x: FRAME, y: BAND, w: inner, h: beamY - BAND },
@@ -276,14 +286,13 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: beamY - 14, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: R,
     boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: officeY + 3, w: 84, h: 36 })),
     banner, tv, clock, windows, notice,
-    phone: { x: R - 13, y: vault.y + caseTop - 6 },
+    phone: room.phone,
     office: { x: FRAME, y: officeY, w: inner, h: 44 },
     officeFloor, desks: [],
     slate: { x: FRAME + 4, y: officeFloor + 2, w: inner - 8, h: 22 },
     vault,
-    cases: vx.slice(0, 2).map((x) => ({ x, y: vault.y + caseTop, w: 64, h: 56 })),
-    safe: { x: vx[2], y: vault.y + caseTop + 14, w: 36, h: 42 },
-    dump: null, door: null, bossDesk: null,
+    cases: room.cases, safe: room.safe, bossDesk: room.desk, roomFloor: room.floor,
+    dump: null, door: null,
     decor: [],
   };
 }

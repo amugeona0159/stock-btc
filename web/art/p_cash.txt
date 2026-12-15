@@ -1,20 +1,14 @@
 # gen_plant.py 가 만든다 — 손으로 고치지 말 것.
-@size 8x5
+@size 6x3
 == stack
-eeeYYeee
-ejjYYjje
-eEEYYEEe
-eEEYYEEe
-eeeYYeee
+jjYYjj
+EEYYEE
+eeyyee
 == gain
-eeeRReee
-ejjYRjje
-eEERREEe
-eEERREEe
-eeeRReee
+jjRRjj
+EERREE
+eerree
 == ghost
-U.U.U.U.
-........
-U......U
-........
-.U.U.U.U
+U.U.U.
+U....U
+.U.U.U

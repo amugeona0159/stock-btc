@@ -297,6 +297,13 @@
    "sign"
   ]
  },
+ "p_bdesk": {
+  "frameWidth": 44,
+  "frameHeight": 24,
+  "frames": [
+   "desk"
+  ]
+ },
  "p_belt": {
   "frameWidth": 16,
   "frameHeight": 9,
@@ -326,9 +333,7 @@
   "frameHeight": 16,
   "frames": [
    "idle",
-   "blink",
-   "walk0",
-   "walk1"
+   "blink"
   ]
  },
  "p_cabinet": {
@@ -346,17 +351,9 @@
    "usd"
   ]
  },
- "p_case": {
-  "frameWidth": 64,
-  "frameHeight": 56,
-  "frames": [
-   "gold",
-   "cash"
-  ]
- },
  "p_cash": {
-  "frameWidth": 8,
-  "frameHeight": 5,
+  "frameWidth": 6,
+  "frameHeight": 3,
   "frames": [
    "stack",
    "gain",
@@ -448,8 +445,8 @@
   ]
  },
  "p_gold": {
-  "frameWidth": 8,
-  "frameHeight": 5,
+  "frameWidth": 7,
+  "frameHeight": 3,
   "frames": [
    "bar"
   ]
@@ -530,13 +527,6 @@
    "rack"
   ]
  },
- "p_safe": {
-  "frameWidth": 36,
-  "frameHeight": 42,
-  "frames": [
-   "safe"
-  ]
- },
  "p_seated": {
   "frameWidth": 16,
   "frameHeight": 12,
@@ -544,7 +534,8 @@
    "a",
    "b",
    "c",
-   "boss"
+   "boss",
+   "boss_blink"
   ]
  },
  "p_sensor": {
@@ -563,12 +554,26 @@
    "sell"
   ]
  },
+ "p_strongbox": {
+  "frameWidth": 30,
+  "frameHeight": 34,
+  "frames": [
+   "box"
+  ]
+ },
  "p_tile": {
   "frameWidth": 16,
   "frameHeight": 16,
   "frames": [
    "a",
    "b"
+  ]
+ },
+ "p_trophy": {
+  "frameWidth": 40,
+  "frameHeight": 42,
+  "frames": [
+   "case"
   ]
  },
  "p_trunk": {
@@ -579,6 +584,13 @@
    "t1",
    "t2",
    "t3"
+  ]
+ },
+ "p_vault": {
+  "frameWidth": 44,
+  "frameHeight": 42,
+  "frames": [
+   "case"
   ]
  },
  "p_window": {
