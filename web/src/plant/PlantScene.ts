@@ -170,7 +170,7 @@ export class PlantScene extends Phaser.Scene {
   private rung = 0;
   private lastVault: { krw: number; usd: number } | null = null;
   private hover: string | null = null;
-  private press: { x: number; y: number; drag: boolean } | null = null;
+  private press: { x: number; y: number; drag: boolean; sx: number; sy: number } | null = null;
   /** 검사용 — 지금까지 더미로 들어간·나간 상자 수. */
   private moved = { in: 0, out: 0 };
   private liftTrips = { in: 0, out: 0 };
@@ -194,14 +194,16 @@ export class PlantScene extends Phaser.Scene {
     this.anims.create({ key: "p-belt", frameRate: 10, repeat: -1, frames: [0, 1, 2, 3].map((k) => ({ key: "p_belt", frame: k })) });
     this.anims.create({ key: "p-trunk", frameRate: 10, repeat: -1, frames: [0, 1, 2, 3].map((k) => ({ key: "p_trunk", frame: k })) });
     this.anims.create({ key: "p-beacon", frameRate: 8, repeat: -1, frames: [0, 1, 2, 3].map((k) => ({ key: "beacon", frame: k })) });
-    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { this.press = { x: p.x, y: p.y, drag: false }; });
+    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { this.press = { x: p.x, y: p.y, drag: false, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY }; });
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
       if (!p.isDown) { this.hover = this.spotAt(p.worldX, p.worldY); return; }
       if (this.press && !this.press.drag && Math.hypot(p.x - this.press.x, p.y - this.press.y) < 6) return;
-      if (this.press) this.press.drag = true;
+      if (!this.press) return;
+      this.press.drag = true;
+      // 끌기는 그림 1칸 단위로만 — 소수 칸에 서면 DOM 글자(명판·칠판)가 반 픽셀에 놓여 번진다(26단계). 끈 거리는 누른 곳에서 재서 잃지 않는다.
       const cam = this.cameras.main;
-      cam.scrollX -= (p.x - p.prevPosition.x) / cam.zoom;
-      cam.scrollY -= (p.y - p.prevPosition.y) / cam.zoom;
+      cam.scrollX = Math.round(this.press.sx - (p.x - this.press.x) / cam.zoom);
+      cam.scrollY = Math.round(this.press.sy - (p.y - this.press.y) / cam.zoom);
       this.events.emit("camera");
     });
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => {

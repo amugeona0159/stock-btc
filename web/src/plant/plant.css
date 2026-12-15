@@ -1,11 +1,11 @@
 /* 단면 공장 화면(21단계). 캔버스는 정수 배율, 글자는 DOM — 글자 크기도 배율을 따른다(.plant-labels 의 font-size). */
 /* 한 화면 — 머리줄 한 줄 + 남는 칸 전부가 공장(창 크기에 맞춰 배율·배치를 고른다, PlantView.fitOf). 페이지 스크롤 없음. */
 .plant { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text);
-  font: 14px/1.45 "Galmuri11", system-ui, "Malgun Gothic", sans-serif; }
+  font: 12px/1.5 "Galmuri11", system-ui, "Malgun Gothic", sans-serif; }
 .plant-top { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 10px; min-width: 0; }
 /* 머리 줄(23단계) — 나무 이름판 + 장 상태 램프 칩. 램프 색은 라인 모터 램프와 같은 뜻(초록=정규장, 주황=시간외, 꺼짐=닫힘). */
 .plant-top { background: #262b44; box-shadow: inset 0 -2px 0 #181425, inset 0 -4px 0 #3a4466; }
-.plant-top h1 { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 10px 3px 7px; font-size: 15px; font-weight: normal; line-height: 1;
+.plant-top h1 { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 10px 3px 7px; font-family: "Galmuri14", "Galmuri11", sans-serif; font-size: 15px; font-weight: normal; line-height: 1;
   color: #fff4c9; background: #8c5a3c; border: 2px solid #3f2631; box-shadow: inset 0 2px 0 #c28569, inset 0 -2px 0 #6b3e2a; text-shadow: 0 1px 0 #3f2631; }
 .plant-top h1 i { width: 6px; height: 6px; background: #fdbe53; box-shadow: 0 0 0 2px #3f2631; }
 .plant-status { flex: 1; display: flex; flex-wrap: wrap; height: 21px; gap: 6px; row-gap: 8px; margin: 0; color: var(--text-dim); min-width: 0; white-space: nowrap; overflow: hidden; font-size: 12px; }
@@ -120,7 +120,7 @@
 /* 지난번 본 뒤로(25단계 다시) — 말풍선·범례 창과 같은 꼴: 흰 테 + 자두 먹 바깥 테 + 금색 이름판(위에 걸친다), 네모 글머리. 축하·재촉 없는 보고. */
 .plant-away { position: relative; margin-top: 12px; padding: 14px 34px 10px 14px; box-sizing: border-box; background: #1b1824; color: #f6f6f6;
   border: 3px solid #dee2e9; box-shadow: 0 0 0 3px #33302e, inset 0 0 0 2px #3a3448, 0 8px 0 0 rgba(0, 0, 0, 0.35);
-  font: 13px/1.6 "Galmuri11", system-ui, sans-serif; animation: talk-in 0.15s steps(3) both; }
+  font: 12px/1.5 "Galmuri11", system-ui, sans-serif; animation: talk-in 0.15s steps(3) both; }
 .plant-away > b { position: absolute; top: -13px; left: 12px; padding: 1px 10px; font-size: 12px; font-weight: normal; line-height: 1.5;
   background: #e0b23a; color: #33302e; border: 2px solid #33302e; white-space: nowrap; }
 .plant-away ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
@@ -132,24 +132,24 @@
 /* 창고 탭 · 「?」 — 머리줄 오른쪽. 공장 말투: 2px 자두 먹 테, 아래 두꺼운 그림자 테(눌리면 내려간다), 크림 판. */
 .plant-pages { flex: 0 1 auto; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .plant-pages button { flex: none; }
-.plant-pages button { font: inherit; font-size: 13px; line-height: 1; color: #33302e; background: #dcc7a0; border: 2px solid #3f2631;
+.plant-pages button { font: inherit; font-size: 12px; line-height: 1; color: #33302e; background: #dcc7a0; border: 2px solid #3f2631;
   border-bottom-width: 4px; border-radius: 4px; padding: 5px 9px 4px; cursor: pointer; box-shadow: inset 0 2px 0 #f4e6c8; }
-.plant-pages button small { display: inline-block; min-width: 1.4em; margin-left: 2px; padding: 1px 3px; font-size: 11px; color: #f4e6c8;
+.plant-pages button small { display: inline-block; min-width: 1.4em; margin-left: 2px; padding: 1px 3px; font-family: "Galmuri9", sans-serif; font-size: 10px; color: #f4e6c8;
   background: #3f2631; border-radius: 3px; text-align: center; }
 .plant-pages button[data-on="true"] { background: #fdbe53; box-shadow: inset 0 2px 0 #fff4c9; }
 .plant-pages button:hover, .plant-pages button:focus-visible { background: #f4e6c8; }
 .plant-pages button:active { translate: 0 2px; border-bottom-width: 2px; }
-.plant-help { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 3px; font: 13px/1 "Galmuri11", sans-serif;
+.plant-help { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 3px; font: 12px/1 "Galmuri11", sans-serif;
   color: #33302e; background: #f4e6c8; border: 2px solid #3f2631; border-bottom-width: 4px; border-radius: 4px; cursor: pointer;
   box-shadow: inset 0 2px 0 #fff, inset 0 -2px 0 #dcc7a0; }
-.plant-help i { display: grid; place-items: center; width: 20px; height: 20px; font: bold 14px/1 "Galmuri11", sans-serif; font-style: normal;
+.plant-help i { display: grid; place-items: center; width: 20px; height: 20px; font: bold 12px/1 "Galmuri11", sans-serif; font-style: normal;
   color: #3f2631; background: #fdbe53; border: 2px solid #3f2631; border-radius: 3px; box-shadow: inset 2px 2px 0 #fff4c9, inset -2px -2px 0 #e38628; }
 .plant-help:hover, .plant-help:focus-visible { background: #fff4c9; }
 .plant-help:active { translate: 0 2px; border-bottom-width: 2px; }
 @media (max-width: 560px) { .plant-help span, .plant-pages .pp-w, .plant-pages small { display: none; } .plant-help { padding: 0 3px; }
-  .plant-top { gap: 6px; } .plant-top h1 { font-size: 14px; } .plant-pages button { padding: 5px 7px 4px; } }
+  .plant-top { gap: 6px; } .plant-top h1 { font-family: "Galmuri11", sans-serif; font-size: 12px; } .plant-pages button { padding: 5px 7px 4px; } }
 .plant-notice { padding: 6px 12px; box-sizing: border-box; background: #24283a; color: #fff4c9;
-  border: 2px solid #e0b23a; border-radius: 6px; font-size: 13px; animation: talk-in 0.15s steps(3) both; }
+  border: 2px solid #e0b23a; border-radius: 6px; font-size: 12px; animation: talk-in 0.15s steps(3) both; }
 
 /* 그림 읽는 법 — 「?」 로 여는 창. 공장 말투: 짙은 판 + 나무 테, 그림은 바닥 타일 위에. */
 .plant-modal { position: fixed; inset: 0; z-index: 20; background: rgba(21, 19, 27, 0.72); display: flex; align-items: flex-start;
@@ -158,7 +158,7 @@
   box-shadow: 0 0 0 3px #33302e, inset 0 0 0 2px #c8a480, 0 10px 0 rgba(0, 0, 0, 0.35); padding: 14px 16px 16px; box-sizing: border-box;
   animation: talk-in 0.15s steps(3) both; }
 .plant-key header { position: relative; padding-right: 40px; margin-bottom: 12px; }
-.plant-key h2 { display: inline-block; margin: 0 0 4px; font-size: 16px; font-weight: normal; color: #33302e; background: #e0b23a;
+.plant-key h2 { display: inline-block; margin: 0 0 4px; font-family: "Galmuri14", "Galmuri11", sans-serif; font-size: 15px; font-weight: normal; color: #33302e; background: #e0b23a;
   border: 2px solid #33302e; border-radius: 6px; padding: 2px 12px; }
 .plant-key header p { margin: 0; color: var(--text-dim); font-size: 12px; }
 .plant-key-close { position: absolute; top: 0; right: 0; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; color: #f6f6f6; background: #33302e;
@@ -166,7 +166,7 @@
 .plant-key-close:hover, .plant-key-close:focus-visible { border-color: #fff4c9; color: #fff4c9; }
 .plant-key-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
 .plant-key-group { background: #24283a; border: 2px solid #15131b; border-radius: 8px; padding: 10px; }
-.plant-key-group h3 { margin: 0 0 8px; font-size: 13px; font-weight: normal; color: #fff4c9; border-left: 6px solid #e0b23a; padding-left: 8px; }
+.plant-key-group h3 { margin: 0 0 8px; font-size: 12px; font-weight: normal; color: #fff4c9; border-left: 6px solid #e0b23a; padding-left: 8px; }
 .plant-key-group[data-group="지금 시장"] h3 { border-left-color: #4ba86d; }
 .plant-key-group[data-group="사무실"] h3 { border-left-color: #da732c; }
 .plant-key ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -179,8 +179,8 @@
 .plant-sprite { display: inline-block; image-rendering: pixelated; background-repeat: no-repeat; flex: none; }
 .lg-pile { display: inline-flex; align-items: flex-end; gap: 1px; position: relative; }
 .lg-line { width: 4px; height: 2px; background: #e0b23a; align-self: center; }
-.lg-arrow { font-style: normal; font-size: 14px; } .lg-arrow.up { color: #e05c3c; } .lg-arrow.down { color: #3f6aa8; }
-.lg-inline { position: static; display: inline-block; font-size: 11px; padding: 1px 4px; }
+.lg-arrow { font-style: normal; font-family: "Galmuri14", "Galmuri11", sans-serif; font-size: 15px; } .lg-arrow.up { color: #e05c3c; } .lg-arrow.down { color: #3f6aa8; }
+.lg-inline { position: static; display: inline-block; font-family: "Galmuri9", "Galmuri11", sans-serif; font-size: 10px; padding: 1px 4px; }
 .lg-tape { width: 54px; height: 6px; background: repeating-linear-gradient(90deg, #e0b23a 0 6px, #33302e 6px 12px); }
 .lg-screen { width: 40px; height: 22px; background: #2f3b57; border: 2px solid #787a7e; position: relative; }
 .lg-screen::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: #e05c3c; transform: rotate(-18deg); }
@@ -198,7 +198,7 @@
   display: grid; grid-template-columns: 70px 1fr; gap: 12px; padding: 14px 30px 12px 12px;
   background: #1b1824; color: #f6f6f6; border: 3px solid #dee2e9;
   box-shadow: 0 0 0 3px #33302e, inset 0 0 0 2px #3a3448, 0 9px 0 0 rgba(0, 0, 0, 0.35);
-  font: 13px/1.6 "Galmuri11", system-ui, sans-serif; z-index: 5;
+  font: 12px/1.5 "Galmuri11", system-ui, sans-serif; z-index: 5;
   animation: talk-in 0.15s steps(3) both; }
 .talk[data-place="bottom"] { bottom: 14px; }
 .talk[data-place="top"] { top: 22px; }
@@ -258,14 +258,22 @@
 /* 전광판 넘김 점 */
 /* 시세 띠(23단계) — 전광판 아랫줄이 쉬지 않고 왼쪽으로 흐른다. 같은 줄을 두 번 이어 붙여 끊김 없이 돈다. */
 .plant-banner .pb-tape { grid-column: 1 / span 2; overflow: hidden; position: relative;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 0.9em, #000 calc(100% - 0.9em), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 0.9em, #000 calc(100% - 0.9em), transparent 100%); }   /* 끝에서 글자가 반쯤 잘려 보이지 않게 흐려 사라진다 */
+  --fade: linear-gradient(90deg, transparent 0 var(--u), rgba(0,0,0,.25) var(--u) calc(2 * var(--u)), rgba(0,0,0,.5) calc(2 * var(--u)) calc(3 * var(--u)),
+    rgba(0,0,0,.75) calc(3 * var(--u)) calc(4 * var(--u)), #000 calc(4 * var(--u)) calc(100% - 4 * var(--u)), rgba(0,0,0,.75) calc(100% - 4 * var(--u)) calc(100% - 3 * var(--u)),
+    rgba(0,0,0,.5) calc(100% - 3 * var(--u)) calc(100% - 2 * var(--u)), rgba(0,0,0,.25) calc(100% - 2 * var(--u)) calc(100% - var(--u)), transparent calc(100% - var(--u)));
+  -webkit-mask-image: var(--fade); mask-image: var(--fade); }   /* 끝에서 글자가 반쯤 잘려 보이지 않게 사라진다 — 부드러운 흐림 대신 그림 1칸씩 네 계단(26단계 3차) */
 .plant-banner .pb-run { display: inline-flex; gap: 1.4em; white-space: nowrap; animation: pb-run linear infinite; will-change: transform; }
 .plant-banner .pb-item { display: inline-flex; gap: 0.3em; align-items: baseline; }
 .plant-banner .pb-item em { font-style: normal; color: #1f2233; background: #c0cbdc; border-radius: 0.25em; padding: 0 0.3em; font-size: 0.85em; }
-@keyframes pb-run { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 0.7em)); } }
+@keyframes pb-run { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--n, 0) * var(--u))); } }
+/* 띠는 그림 1칸씩 걷는다(26단계 3차) — 매끄럽게 미끄러지면 글자가 늘 소수 픽셀에 서서 번진다. 한 바퀴 길이(--n 칸)는 PlantView 가 둘째 벌의 자리로 잰다.
+   전광판 글 줄 높이도 정수 px 로 — 1.15em(11.5px)이면 글자 줄이 반 픽셀에 걸린다. */
+.plant-labels .plant-banner .pb-run { animation-timing-function: steps(var(--n, 1)); }
+.plant-labels .plant-banner { line-height: 1.2; line-height: round(up, 1.15em, 1px); }
+.plant-labels .plant-banner small { padding-top: 0; padding-bottom: 0; }   /* 위 줄 높이 = 줄 높이 그대로(0.1em 덧대기가 띠를 소수 픽셀로 밀었다) */
 @media (prefers-reduced-motion: reduce) { .plant-banner .pb-run { animation: none; } }
 .plant-banner > span > span { white-space: nowrap; }
-.pc-under.lg-inline { position: static; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 10px; }
+.pc-under.lg-inline { position: static; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; font-family: "Galmuri9", "Galmuri11", sans-serif; font-size: 10px; }
 .pc-chips.lg-inline { position: static; display: inline-flex; font-size: 16px; }
 .plant-key-group[data-group="주문·현금"] h3 { border-left-color: #e05c3c; }
 
@@ -284,12 +292,12 @@
 /* 범례 그림(24단계) — 호가 막대 견본, 꼬리표는 제자리 대신 줄 안에 */
 .lg-book { display: inline-block; width: 44px; height: 14px; background: #1f2233; border-radius: 4px; position: relative; }
 .lg-book i { position: absolute; left: 5px; right: 5px; bottom: 3px; height: 2px; background: linear-gradient(90deg, #d0342c 0 70%, #3f6aa8 70% 100%); }
-.pc-halt.lg-inline { position: static; border-top: 1px solid #0f0d14 !important; border-radius: 0.3em !important; font-size: 12px; }
+.pc-halt.lg-inline { position: static; border-top: 1px solid #0f0d14 !important; border-radius: 0.3em !important; font-size: 10px; }
 .pb-otc { position: absolute; left: 0.6em; bottom: 0.35em; font-style: normal; font-size: 0.68em; color: #fdbe53; white-space: nowrap; pointer-events: auto; }
 .pc-halt[data-halt="otc"] { background: #ebf3f6; color: #262b44; }
 
 /* ── 25단계 공장 출입증 — 머리줄 단추(램프 = 연결) + 창. 범례 창과 같은 판·같은 단추 꼴 ── */
-.plant-pass { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 6px; font: 13px/1 "Galmuri11", sans-serif;
+.plant-pass { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 6px; font: 12px/1 "Galmuri11", sans-serif;
   color: #33302e; background: #f4e6c8; border: 2px solid #3f2631; border-bottom-width: 4px; border-radius: 4px; cursor: pointer;
   box-shadow: inset 0 2px 0 #fff, inset 0 -2px 0 #dcc7a0; }
 .plant-pass i { width: 10px; height: 10px; border: 2px solid #3f2631; border-radius: 2px; background: #8f8a84; box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.35); }
@@ -310,7 +318,7 @@
   box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.35); }
 .sx-state.on > i { background: #4ba86d; } .sx-state.off > i { background: #fdbe53; }
 .sx-state.on { border-color: #2f6b45; background: #1f2f2a; }
-.sx-state b { display: block; font-weight: normal; color: #f6f6f6; font-size: 13px; }
+.sx-state b { display: block; font-weight: normal; color: #f6f6f6; font-size: 12px; }
 .sx-state span { display: block; margin-top: 3px; color: #e9c98f; font-size: 12px; line-height: 1.5; }
 .sx-accts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -4px 0 12px; font-size: 12px; color: #a6a9ae; }
 .sx-accts span { flex-basis: 100%; }
@@ -318,14 +326,14 @@
 .sx-accts button[data-on="true"] { background: #e0b23a; color: #33302e; border-color: #3f2631; }
 .sx-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: none; }
 .sx-steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 10px; background: #24283a; border: 2px solid #15131b; border-radius: 8px; }
-.sx-steps em { align-self: start; display: grid; place-items: center; width: 24px; height: 24px; font: 14px/1 "Galmuri11", sans-serif; font-style: normal; color: #3f2631;
+.sx-steps em { align-self: start; display: grid; place-items: center; width: 24px; height: 24px; font: 15px/1 "Galmuri14", "Galmuri11", sans-serif; font-style: normal; color: #3f2631;
   background: #fdbe53; border: 2px solid #3f2631; border-radius: 3px; box-shadow: inset 2px 2px 0 #fff4c9, inset -2px -2px 0 #e38628; }
-.sx-steps b { display: block; font-weight: normal; color: #fff4c9; font-size: 13px; margin: 3px 0 4px; }
+.sx-steps b { display: block; font-weight: normal; color: #fff4c9; font-size: 12px; margin: 3px 0 4px; }
 .sx-steps li > div > span { display: block; color: #a6a9ae; font-size: 12px; line-height: 1.55; }
 .sx-steps a { color: #fdbe53; }
 .sx-steps q { color: #f6f6f6; quotes: "「" "」"; }
 .sx-ip { display: flex !important; gap: 6px; align-items: center; margin-top: 6px; }
-.sx-ip code { font: 14px/1 "Galmuri11", monospace; color: #f6f6f6; background: #15131b; padding: 6px 10px; border-radius: 4px; letter-spacing: 0.04em; user-select: all; }
+.sx-ip code { font: 12px/1 "GalmuriMono11", "Galmuri11", monospace; color: #f6f6f6; background: #15131b; padding: 6px 10px; border-radius: 4px; letter-spacing: 0; user-select: all; }
 .sx-ip button, .sx-form button, .sx-foot button { font: 12px/1 "Galmuri11", sans-serif; padding: 6px 10px; color: #33302e; background: #f4e6c8;
   border: 2px solid #3f2631; border-bottom-width: 4px; border-radius: 4px; cursor: pointer; }
 .sx-ip button:disabled, .sx-form button:disabled { opacity: 0.5; cursor: default; }
@@ -334,7 +342,7 @@
 .sx-form input { min-width: 0; font: 13px/1.2 monospace; color: #f6f6f6; background: #15131b; border: 2px solid #3a3550; border-radius: 4px; padding: 6px 8px; }
 .sx-form input:focus { outline: none; border-color: #e0b23a; }
 .sx-form button[type="submit"] { justify-self: end; background: #fdbe53; padding: 8px 14px; }
-.sx-foot { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 11px; color: #8f8a84; line-height: 1.5; }
+.sx-foot { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; font-family: "Galmuri9", "Galmuri11", sans-serif; font-size: 10px; color: #8f8a84; line-height: 1.5; }
 .sx-cut { flex: none; background: #33302e !important; color: #f6f6f6 !important; border-color: #15131b !important; }
 .sx-sure { flex: none; display: inline-flex; gap: 6px; align-items: center; color: #e9c98f; }
 @media (max-width: 560px) { .sx-form label { grid-template-columns: 1fr; gap: 3px; } .sx-foot { flex-direction: column; align-items: stretch; } }
@@ -450,3 +458,19 @@
 /* 범례 그림 칸 — 창 안 그림 1칸 = 2px. 1px 선은 반 칸이라 따로 논다. */
 .lg-tv { outline-width: 2px; }
 .lg-notice i { border-width: 2px; }
+
+/* 글자도 도트 칸에(26단계 3차) — 갈무리는 제 크기의 정수배에서만 칸에 맞는다. 크기·글꼴은 PlantView.typeOf(배율)가 --fs-*·--ff-* 로 준다.
+   상자 크기(em)는 그대로 두고 글자를 담은 요소만 바꾼다. 가짜 굵기·소수 자간은 글자를 칸 밖으로 밀어 끈다. */
+.plant-labels, .plant-labels * { letter-spacing: 0 !important; font-synthesis: none; }
+.plant-labels :is(b, strong, em, i) { font-weight: normal; }   /* 굵은 꼴은 갈무리11 하나뿐 — 나머지는 색으로 가른다 */
+.plant-labels :is(.pc-l span, .pc-r em, .plant-banner small, .pb-item em, .pn-note small, .pn-note b, .pn-note em, .pn-none,
+  .plant-board header small, .plant-board dl, .pb-none, .plant-slate span, .plant-slate b[data-wait], .plant-tab, .plant-glass > span, .plant-tag,
+  .plant-full, .pc-chips i, .plant-cash span, .pc-settle, .pc-halt, .pb-otc, .pc-under, .pc-under *, .plant-flag) {
+  font-family: var(--ff-s); font-size: var(--fs-s); font-weight: normal; }
+.plant-labels :is(.pc-l b, .pc-r strong, .pc-ch, .plant-banner, .plant-board header b, .plant-slate b:not([data-wait])) {
+  font-family: var(--ff-m); font-size: var(--fs-m); font-weight: normal; }
+.plant-labels .plant-board strong { font-family: "Galmuri11", sans-serif; font-size: var(--fs-x); font-weight: bold; }
+/* 꼬리표 자리는 em 이 아니라 그림 칸(--u)으로 — 글자 크기가 배율마다 계단으로 바뀌어도 철판이 같은 칸에 붙는다. 쪽지 머리말은 「외인 순매수」(시장 말 줄임) — 8px 도트로 일곱 자는 쪽지 폭을 넘는다. */
+.plant-labels .pc-under { left: calc(9 * var(--u)); right: 0; top: 100%; gap: var(--u); line-height: 1.25; }
+.plant-labels .pc-under > * { padding: 0 var(--u); }
+.plant-labels .pc-sector { max-width: calc(28 * var(--u)); gap: var(--u); }

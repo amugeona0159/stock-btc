@@ -59,7 +59,7 @@ const HAS_LOGO = new Set<string>(ATLAS.p_logo.frames as readonly string[]);
  *  다른 사람 계좌의 아무 종목이나 같은 동그라미 꼴로 보이게 한다. 못 받으면 조용히 글자로 내려간다. */
 function Badge({ it, z }: { it: { provider: string; symbol: string; name: string }; z: number }) {
   const [miss, setMiss] = useState(false);
-  const letter = <i className="pc-badge" aria-hidden="true">{it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1)}</i>;
+  const letter = <i className="pc-badge" aria-hidden="true"><span className="pc-ch">{it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1)}</span></i>;
   if (HAS_LOGO.has(it.symbol))
     return <i className="pc-badge" data-logo="true" aria-hidden="true"><Sprite sheet="p_logo" frame={it.symbol} scale={z} /></i>;
   if (miss || !(it.provider === "toss_kr" || it.provider === "toss_us")) return letter;
@@ -121,6 +121,20 @@ export function fitOf(aw: number, ah: number, n: number): { zoom: number; w: num
     if (planOf(0, { w, h }).cap >= Math.max(1, n)) return best;
   }
   return best ?? { zoom: 1, w: Math.floor(aw), h: Math.floor(ah) };
+}
+/** 장면 위 글자 크기(26단계). 갈무리는 제 크기(7=8px·9=10px·11=12px·14=15px)의 정수배에서만 도트가 칸에 맞는다 — 4.6×배율×em 으로 두면
+ *  5.9px·7.2px 같은 소수 크기가 되어 글자가 번진다. 글자 한 칸 `t` 를 배율에서 정하고(2·3배 → 1px, 4·5배 → 2px), 역할마다 그 칸으로 만들 수 있는
+ *  크기 중 예전 크기에 가장 가까운 것을 고른다. 작은 글(수량·꼬리표·쪽지) < 보통 글(이름·값) 순서는 지킨다. 큰 수익률만 갈무리11 굵게. */
+const GALMURI: [string, number][] = [["Galmuri7", 8], ["Galmuri9", 10], ["Galmuri11", 12], ["Galmuri14", 15]];
+export function typeOf(z: number): Record<string, string> {
+  const t = Math.max(1, Math.floor(z / 2)), base = 4.6 * z;
+  const pick = (target: number, above: number) => {
+    const all = GALMURI.map(([f, n]) => ({ f, px: n * t })).filter((o) => o.px > above);
+    return all.reduce((a, o) => (Math.abs(o.px - target) < Math.abs(a.px - target) ? o : a), all[0] ?? { f: "Galmuri14", px: 15 * t });
+  };
+  const s = pick(0.75 * base, 0), m = pick(0.95 * base, s.px);
+  const fam = (f: string) => `"${f}", "Galmuri9", "Galmuri11", sans-serif`;
+  return { "--fs-s": `${s.px}px`, "--ff-s": fam(s.f), "--fs-m": `${m.px}px`, "--ff-m": fam(m.f), "--fs-x": `${12 * Math.max(1, Math.round((1.45 * base) / 12))}px` };
 }
 /** 금괴 하나 = 올해 받은 배당 ₩1,000 · $1(통화마다 18개까지). 단위가 범례에 그대로 적힌다. */
 const GOLD_UNIT = { krw: 1000, usd: 1 };
@@ -576,7 +590,7 @@ export default function PlantView() {
       <div className="plant-stage">
         <div ref={host} className="plant-canvas" aria-label="내 주식 공장 — 라인·사무실·금고를 누르면 그 자리 사람이 말을 건다. 끌면 화면이 옮겨진다." />
         {plan && (
-          <div className="plant-labels" style={{ transform: `translate(${-cam.x * z}px, ${-cam.y * z}px)`, fontSize: 4.6 * z, ["--u" as string]: `${z}px` } as React.CSSProperties}>
+          <div className="plant-labels" style={{ transform: `translate(${-cam.x * z}px, ${-cam.y * z}px)`, fontSize: 4.6 * z, ["--u" as string]: `${z}px`, ...typeOf(z) } as React.CSSProperties}>
             {(() => {
               // 전광판 — 윗줄은 지금 시장 대표 지수(선을 그린 것) + 장 단계, 아랫줄은 쉬지 않고 흐르는 시세 띠(23단계 "시장처럼 바쁘게"):
               //   다른 지수 → 실시간 거래대금 위 10(▲▼ 한국식 색) → 오늘 오른 업종 → (국장) 코스피 투자자별 순매수 → 달러 환율. 자료가 없는 칸은 건너뛴다.
@@ -597,10 +611,10 @@ export default function PlantView() {
               const len = items.reduce((n, x) => n + (x.head?.length ?? 0) + 14, 0);
               return (
                 <div className="plant-banner" data-market={site} title={tvMain?.proxy ? `미국 지수는 토스에 없어 지수 ETF(${tvRows.map((r) => r.proxy).join("·")})로 본다` : undefined}
-                  style={at(plan.tv.x - 3, plan.tv.y + plan.tv.h + 1, plan.tv.w + 6, 13)}>
+                  style={{ ...at(plan.tv.x - 3, plan.tv.y + plan.tv.h + 1, plan.tv.w + 6, 13), alignContent: "start", paddingTop: Math.floor((13 * z - 2 * Math.ceil(1.15 * parseInt(typeOf(z)["--fs-m"]))) / 2) }}>
                   <span data-main="true">{tvMain ? <>{tvMain.name} <b>{tvMain.last != null ? tvMain.last.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : "—"}</b> <i className={tone(tvMain.change)}>{pct(tvMain.change)}</i></> : "전광판 신호 받는 중…"}</span>
                   {tag}
-                  <span className="pb-tape" aria-label="시세 띠">{items.length > 0 && <span className="pb-run" style={{ animationDuration: `${Math.max(12, len * 0.45)}s` }}>{run}{run.map((x) => <span key={`2-${x.key}`} className="pb-item" aria-hidden="true">{x.props.children}</span>)}</span>}</span>
+                  <span className="pb-tape" aria-label="시세 띠">{items.length > 0 && <span className="pb-run" ref={(el) => { const c = el?.children[items.length] as HTMLElement | undefined; if (el && c) el.style.setProperty("--n", String(Math.max(1, Math.round((c.offsetLeft - el.offsetLeft) / z)))); }} style={{ animationDuration: `${Math.max(12, len * 0.45)}s` }}>{run}{run.map((x) => <span key={`2-${x.key}`} className="pb-item" aria-hidden="true">{x.props.children}</span>)}</span>}</span>
                 </div>
               );
             })()}
@@ -621,7 +635,7 @@ export default function PlantView() {
               const notes = [
                 mv?.up?.length ? { k: "up", head: `${day} 급등`, top: mv.up[0], val: rate1(mv.up[0].change), list: mv.up.map((x) => `${x.name} ${rate1(x.change)}`) } : null,
                 mv?.down?.length ? { k: "down", head: `${day} 급락`, top: mv.down[0], val: rate1(mv.down[0].change), list: mv.down.map((x) => `${x.name} ${rate1(x.change)}`) } : null,
-                fb?.top.length ? { k: "foreign", head: `${dayOf(fb.at) === "오늘" ? "" : dayOf(fb.at) + " "}외국인 순매수`, top: fb.top[0], val: won(fb.top[0].amount, false), list: fb.top.map((x) => `${x.name} ${won(x.amount, false)}`) } : null,
+                fb?.top.length ? { k: "foreign", head: `${dayOf(fb.at) === "오늘" ? "" : dayOf(fb.at) + " "}외인 순매수`, top: fb.top[0], val: won(fb.top[0].amount, false), list: fb.top.map((x) => `${x.name} ${won(x.amount, false)}`) } : null,
               ].filter((x): x is NonNullable<typeof x> => !!x);
               const n = plan.notice;
               return (
@@ -730,7 +744,7 @@ export default function PlantView() {
               return (
                 <div key={o.symbol} className="plant-card plant-incoming" style={at(b.x + 2, b.y - 12, CARD.w, CARD.h)}
                   title={os.map(orderWords).join(" · ")}>
-                  <i className="pc-badge" aria-hidden="true">+</i>
+                  <i className="pc-badge" aria-hidden="true"><span className="pc-ch">+</span></i>
                   <div className="pc-l"><b>{o.name ?? o.symbol}</b><span>입고 대기</span></div>
                   <div className="pc-r"><strong>{n ? qty(n, true) : money(o.amount, o.currency)}</strong><em>{o.price != null ? money(o.price, o.currency) : KIND_WORD[o.kind]}</em></div>
                 </div>
