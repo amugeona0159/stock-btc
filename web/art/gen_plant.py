@@ -853,7 +853,9 @@ if __name__ == "__main__":
     write("p_window", (34, 26), [(k, window(k)) for k in ("frame", "glass")], H)
     write("p_clock", (CLOCK["w"], CLOCK["h"]), [("face", clock())], H)
     write("p_banner", (120, 36), [("sign", kc(banner()))], H)
-    write("p_cabinet", (16, 16), [("cab", kenney(72))], H)   # Kenney 철제 서랍장
+    cab = kenney(72)   # Kenney 철제 서랍장 — 원래 칸은 바닥 테가 없다(타일로 이어 쓰는 칸). 따로 세우면 바닥이 뚫려 보여 맨 아래 줄을 외곽선으로 닫는다(25단계)
+    cab.px[15] = list(".AAAAAAAAAAAAAA.")
+    write("p_cabinet", (16, 16), [("cab", cab)], H)
     write("p_cooler", (12, 24), [("cool", kc(cooler()))], H)
     write("p_phone", (10, 7), [("phone", kc(phone()))], H)
     write("p_slip", (7, 9), [(k, slip(k)) for k in ("buy", "sell")], H)

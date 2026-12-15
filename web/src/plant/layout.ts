@@ -227,7 +227,8 @@ function landscape(n: number, Wd: number, Hd: number): Plan {
     safe: { x: vx[2], y: caseY + 14, w: 36, h: 42 },
     dump: { x: OX + 26, y: B - 23 },
     decor: flat ? [{ sheet: "p_bin", x: R - 12, y: B - 14 }] : [
-      { sheet: "p_plant", x: R - 14, y: officeFloor + 26 - lift }, { sheet: "p_cabinet", x: OX + 4, y: officeFloor + 38 - lift },
+      { sheet: "p_plant", x: R - 14, y: officeFloor + 26 - lift }, // 서랍장은 첫 두 책상 사이 벽 앞(바닥을 책상과 맞춘다) — 예전엔 첫 책상 앞에 반쯤 겹쳐 있었다(25단계)
+      { sheet: "p_cabinet", x: Math.round((desks[0].x + 36 + desks[1].x) / 2) - 8, y: officeFloor + 12 },
       { sheet: "p_cooler", x: R - 30, y: officeFloor + 30 - lift }, { sheet: "p_plant", x: R - 14, y: vault.y + 4 },
       { sheet: "p_bin", x: R - 12, y: B - 14 },
     ],

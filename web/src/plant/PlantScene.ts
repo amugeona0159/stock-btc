@@ -453,6 +453,8 @@ export class PlantScene extends Phaser.Scene {
     }
     const DECOR = { p_plant: "pot", p_cabinet: "cab", p_cooler: "cool", p_bin: "bin" } as const;
     for (const d of P.decor) img(d.sheet, DECOR[d.sheet], d.x, d.y, 4);
+    const decoShade = this.add.graphics().setDepth(-2).fillStyle(SHADE, 1);   // 서랍장도 책상처럼 바닥 그림자(오른쪽 아래로 2px)
+    for (const d of P.decor) if (d.sheet === "p_cabinet") decoShade.fillRect(d.x + 2, d.y + 16, 15, 2).fillRect(d.x + 16, d.y + 2, 1, 14);
     // 창고: 진열장 둘 + 짐
     const [gc, cc] = P.cases;
     img("p_case", "gold", gc.x, gc.y, 2);
