@@ -32,9 +32,12 @@ def fake_toss(monkeypatch):
     async def seq():
         return 7
 
-    async def stock_info(symbols):
-        return {s: {"symbol": s, "name": "테스트전자" if s[0].isdigit() else "TEST", "securityType": state["stype"],
-                    "status": "ACTIVE", "market": "KOSPI" if s[0].isdigit() else "NASDAQ"} for s in symbols}
+    async def raw_get(path, params=None):
+        # 종목 정보는 **토스 원문 모양**으로 주고 진짜 `toss.stock_info` 를 거친다 — 가짜 함수가 지어낸 키(securityType)를
+        # 넣어 주다가, 진짜 함수가 그 키를 버려 국내 호가 단위 검사가 꺼져 있던 것을 못 잡았다(실계좌 확인표에서 찾음).
+        assert path == "/api/v1/stocks", f"끼우지 않은 토스 읽기: {path}"
+        return {"result": [{"symbol": s, "name": "테스트전자" if s[0].isdigit() else "TEST", "securityType": state["stype"],
+                            "status": "ACTIVE", "market": "KOSPI" if s[0].isdigit() else "NASDAQ"} for s in params["symbols"].split(",")]}
 
     async def trades(symbol, count=50):
         return [{"price": state["last"] if symbol[0].isdigit() else "12.34", "volume": "1", "timestamp": "2026-12-15T10:00:00+09:00"}]
@@ -78,7 +81,7 @@ def fake_toss(monkeypatch):
         return {"orderId": "TOSS-ORDER-3"}
 
     monkeypatch.setattr(account, "_seq", seq)
-    monkeypatch.setattr(toss, "stock_info", stock_info)
+    monkeypatch.setattr(toss.client, "get", raw_get)
     monkeypatch.setattr(toss, "trades", trades)
     monkeypatch.setattr(toss, "price_limits", price_limits)
     monkeypatch.setattr(toss, "warnings", warnings)

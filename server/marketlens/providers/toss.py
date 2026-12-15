@@ -505,7 +505,7 @@ async def sector_etfs(sector_id: str, country: str) -> list[dict]:
 
 
 async def stock_info(symbols: list[str]) -> dict[str, dict]:
-    """종목 → {market, name}. 종목 기본 정보 API(`/api/v1/stocks`) 200건씩.
+    """종목 → {market, name, securityType, 상장 상태}. 종목 기본 정보 API(`/api/v1/stocks`) 200건씩.
     market 은 상장 시장(KOSPI·KOSDAQ·NASDAQ·NYSE·AMEX…), name 은 토스가 쓰는 한글 이름 그대로."""
     out: dict[str, dict] = {}
     for i in range(0, len(symbols), 200):
@@ -514,6 +514,8 @@ async def stock_info(symbols: list[str]) -> dict[str, dict]:
             if row.get("symbol"):
                 kr = row.get("koreanMarketDetail") or {}
                 out[str(row["symbol"])] = {"market": str(row.get("market") or ""), "name": row.get("name") or None,
+                                           # 종목 유형(주식·ETF·ETN·리츠…) — 국내 호가 단위가 이걸로 갈린다(`factory/order.tick_of`)
+                                           "securityType": row.get("securityType") or None,
                                            # 상장 상태(24단계) — ACTIVE·SCHEDULED·DELISTED, 국내는 거래정지·정리매매까지
                                            "status": row.get("status") or None, "delistDate": row.get("delistDate"),
                                            "suspended": bool(kr.get("krxTradingSuspended")), "liquidation": bool(kr.get("liquidationTrading"))}
