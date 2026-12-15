@@ -129,3 +129,35 @@ def test_activity_counts_recent_trades_and_this_years_dividends_per_symbol():
     assert a["AAPL"] == {"bought": 3.0, "sold": 1.0, "lastTrade": "2026-12-10", "dividends": {}}
     assert a["030200"]["dividends"] == {"KRW": 1660.0} and a["030200"]["bought"] == 0
     assert set(a) == {"AAPL", "030200"}
+
+
+def test_view_keeps_last_history_while_rereading(monkeypatch):
+    """거래내역 묵힘이 끝나 다시 읽는 동안에도 지난 배당·실현을 낸다 — 버리면 10분마다 「읽는 중」으로 사라진다. 처음만 incomeLoading."""
+    monkeypatch.setenv("TOSS_CLIENT_ID", "x")
+    monkeypatch.setenv("TOSS_CLIENT_SECRET", "y")
+    from marketlens.factory import desk, floor
+    floor._cache.clear()
+    monkeypatch.setattr(account, "FIRST_WAIT", 0.05)
+
+    async def accs():
+        return [{"accountNo": "1", "accountSeq": 7, "accountType": "BROKERAGE"}]
+
+    async def hold(seq):
+        return HOLD
+
+    async def slow(seq, types="", frm=None, cursor=None):
+        await asyncio.sleep(1.0)
+        return {"transactions": [], "nextCursor": None, "hasNext": False}
+
+    async def papers(seq):
+        return {}
+    monkeypatch.setattr(toss, "accounts", accs)
+    monkeypatch.setattr(toss, "holdings", hold)
+    monkeypatch.setattr(toss, "transactions", slow)
+    monkeypatch.setattr(desk, "view", papers)
+    first = asyncio.run(account.view())
+    assert first["income"] is None and first["incomeLoading"] is True
+    # 지난 내역이 묵혀 있지만 낡았다(시각 0) — 다시 읽는 중에도 그걸 낸다
+    floor._cache[("account-tx", "7")] = (0.0, ([tx("DIVIDEND", "2026-12-01", "005930", net="10")], False))
+    again = asyncio.run(account.view())
+    assert again["income"] is not None and "incomeLoading" not in again

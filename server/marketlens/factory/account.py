@@ -16,7 +16,7 @@ import datetime as dt
 from typing import Any
 
 from ..providers import toss
-from .floor import _cached
+from .floor import _cache, _cached
 
 SEQ_TTL = 3600.0
 HOLD_TTL = 20.0
@@ -292,7 +292,16 @@ async def view(now: dt.datetime | None = None) -> dict:
     papers = asyncio.create_task(desk.view(seq))
     try:
         # 거래내역은 쪽이 많아 처음엔 오래 걸린다 — 보유는 바로 내고, 내역은 뒤에서 끝까지 읽어 묵혀 둔다(shield).
-        txs, cut = await asyncio.wait_for(asyncio.shield(_history(seq)), FIRST_WAIT)
+        fresh = asyncio.shield(_history(seq))
+        try:
+            txs, cut = await asyncio.wait_for(fresh, FIRST_WAIT)
+        except asyncio.TimeoutError:
+            # 10분 묵힘이 끝나 다시 읽는 중이면 지난 내역을 그대로 쓴다 — 버리면 10분마다 배당·실현·들임 꼬리표가 「읽는 중」으로 사라진다.
+            # 다시 읽기는 뒤에서 계속돼(shield) 다음 요청부터 새 값이 나간다. 처음(지난 값 없음)일 때만 「읽는 중」.
+            old = _cache.get(("account-tx", str(seq)))
+            if old is None:
+                raise
+            txs, cut = old[1]
         txs = relink(txs)
         out["income"] = {**income_of(txs, now.year, now.month), "truncated": cut}
         out["activity"] = activity_of(txs, now)
