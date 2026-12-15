@@ -234,7 +234,10 @@ class TossClient:
             if res.status_code == 204:
                 return {}
             if res.status_code == 200:
-                return res.json()
+                try:
+                    return res.json()
+                except ValueError:
+                    return {}      # 토스는 받았다(200) — 본문을 못 읽어도 '실패' 로 올리면 사람이 같은 주문을 또 넣는다
             try:
                 err = (res.json() or {}).get("error") or {}
             except ValueError:

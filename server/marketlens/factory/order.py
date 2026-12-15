@@ -157,6 +157,8 @@ def words_of(err: toss.TossOrderError) -> str:
         head = f"가격이 호가 단위({data['tickSize']})에 안 맞는다" + (f" — 가까운 값 {near}" if near else "")
     elif err.status == 429:
         head = "토스 주문 호출 한도에 걸렸다 — 잠시 뒤 다시 된다"
+    elif err.status >= 500 and err.code not in ERROR_WORDS:
+        head = ERROR_WORDS["internal-error"]     # 5xx 는 '안 받았다' 가 아니라 '모른다' — 들어갔을 수 있다
     else:
         head = ERROR_WORDS.get(err.code) or err.message or "토스가 주문을 받지 않았다"
     extra = []
@@ -402,7 +404,9 @@ async def _open_order(ref: str) -> tuple[int, str, dict]:
     view = await desk.view(seq)
     row = next((o for o in (view.get("orders") or []) if o.get("ref") == ref), None)
     if not oid or not row:
-        raise OrderProblem("그 대기 주문을 찾지 못했다 — 이미 체결·취소됐을 수 있다")
+        raise OrderProblem("그 대기 주문을 찾지 못했다 — 이미 체결·취소됐거나 화면이 오래됐다(목록이 곧 새로 읽힌다)")
+    if row.get("status") in ("PENDING_CANCEL", "PENDING_REPLACE"):
+        raise OrderProblem("토스가 이 주문의 " + ("취소" if row["status"] == "PENDING_CANCEL" else "정정") + "를 처리하는 중이다 — 끝나면 목록이 바뀐다")
     return seq, oid, row
 
 
@@ -435,8 +439,11 @@ async def preview_modify(ref: str, kind: str, price: Any = None, quantity: Any =
         elif q > left:
             problems.append(f"남은 수량 {qty_word(left)} 보다 늘릴 수 없다 — 더 사려면 새 주문")
         body["quantity"] = _plain(q)
-    elif q is not None:
-        problems.append("미국 주식 주문은 가격만 정정할 수 있다")
+    else:
+        if q is not None:
+            problems.append("미국 주식 주문은 가격만 정정할 수 있다")
+        if kind != "limit":
+            problems.append("미국 주식 주문은 가격만 정정할 수 있다 — 시장가로는 바꿀 수 없다")
     if kind == "limit":
         if p is None or p <= 0:
             raise OrderProblem("지정가로 정정하려면 가격을 넣는다")
@@ -516,6 +523,11 @@ async def confirm(ticket: str, high_ok: bool = False) -> dict:
         words = words_of(err)
         _log({"at": stamp, "kind": t["kind"], "what": t["summary"]["what"], "ok": False, "code": err.code, "requestId": err.request_id})
         return {"ok": False, "message": words, "code": err.code}
+    except Exception:  # noqa: BLE001 — 보낸 뒤 무슨 일이 났는지 모른다: '다시 된다' 라고 하면 같은 주문이 두 번 나간다
+        _forget_account()
+        _log({"at": stamp, "kind": t["kind"], "what": t["summary"]["what"], "ok": None, "code": "unknown"})
+        return {"ok": False, "code": "unknown",
+                "message": "토스의 답을 확인하지 못했다 — 들어갔을 수 있으니 다시 넣기 전에 체결 대기·조건주문 목록을 먼저 본다"}
     _forget_account()
     if t["kind"] in ("ccreate", "cmodify", "ccancel"):
         new_ref = desk.cref_of(str(res["conditionalOrderId"])) if res.get("conditionalOrderId") and t["kind"] != "ccancel" else None

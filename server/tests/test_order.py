@@ -268,6 +268,36 @@ def test_cancel_and_modify_find_order_by_ref_only(fake_toss):
         run(order.preview_cancel("nope"))
 
 
+def test_us_modify_is_price_only_and_busy_orders_are_left_alone(fake_toss):
+    state, sent = fake_toss
+    state["orders"] = [{"orderId": "US-1", "symbol": "TEST", "side": "BUY", "orderType": "LIMIT", "price": "12.00", "quantity": "2",
+                        "status": "PENDING", "orderedAt": "2026-12-15T09:00:00+09:00", "currency": "USD"},
+                       {"orderId": "KR-2", "symbol": "111110", "side": "BUY", "orderType": "LIMIT", "price": "99000", "quantity": "1",
+                        "status": "PENDING_CANCEL", "orderedAt": "2026-12-15T09:00:00+09:00"}]
+    us_ref, busy_ref = [o["ref"] for o in run(desk.view(7))["orders"]]
+    m = run(order.preview_modify(us_ref, "market"))
+    assert not m["ok"] and any("시장가로는" in p for p in m["problems"])
+    assert run(order.preview_modify(us_ref, "limit", price="11.50"))["ok"]
+    for fn in (lambda: order.preview_cancel(busy_ref), lambda: order.preview_modify(busy_ref, "limit", price="98000")):
+        with pytest.raises(order.OrderProblem, match="처리하는 중"):
+            run(fn())
+    assert not sent
+
+
+def test_unknown_outcome_never_says_try_again(fake_toss, monkeypatch):
+    """보낸 뒤 결과를 모르면(이상한 예외·5xx) '다시 된다' 가 아니라 '목록부터 본다' — 같은 주문이 두 번 나가지 않게."""
+    state, sent = fake_toss
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1", price="99000"))
+
+    async def boom(s, body):
+        raise RuntimeError("본문이 깨졌다")
+    monkeypatch.setattr(toss, "create_order", boom)
+    done = run(order.confirm(r["ticket"]))
+    assert not done["ok"] and "목록을 먼저 본다" in done["message"] and "다시 된다" not in done["message"]
+    assert "들어갔는지" in order.words_of(toss.TossOrderError(502, "502", "", None))
+    assert run(_client_with(lambda req: httpx.Response(200, content=b"<html>")).send("/api/v1/orders", {}, {}, retry_safe=False)) == {}
+
+
 def _client_with(handler):
     c = toss.TossClient()
 

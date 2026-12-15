@@ -181,7 +181,7 @@ async def _open(ref: str) -> tuple[int, str, dict]:
     view = await desk.view(seq)
     row = next((c for c in (view.get("conditional") or []) if c.get("ref") == ref), None)
     if not cid or not row:
-        raise OrderProblem("그 조건주문을 찾지 못했다 — 이미 발동·만료·취소됐을 수 있다")
+        raise OrderProblem("그 조건주문을 찾지 못했다 — 이미 발동·만료·취소됐거나 화면이 오래됐다(목록이 곧 새로 읽힌다)")
     return seq, cid, row
 
 

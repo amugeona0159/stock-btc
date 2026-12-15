@@ -133,7 +133,8 @@ export default function OrderPanel({ t, skin, side0 = "buy", onDone }: { t: Orde
   const pNum = Number(price) || 0;
   const unit = kind === "limit" || kind === "loc" ? pNum : (t.last ?? 0);
   const canSell = t.sellable ?? t.held ?? 0;
-  const maxBuy = useMemo(() => (t.cash && unit > 0 ? Math.floor(t.cash / unit) : null), [t.cash, unit]);
+  // 수수료 몫을 남긴다(넉넉히 0.3% — 토스 수수료율보다 크게). 안 남기면 「살 수 있는 만큼」이 확인표에서 현금 부족으로 막힌다.
+  const maxBuy = useMemo(() => (t.cash && unit > 0 ? Math.floor(t.cash / (unit * 1.003)) : null), [t.cash, unit]);
   const fractional = us && kind === "market" && side === "sell";
   const step = (dir: 1 | -1) => {
     const base = pNum || t.last || 0;
@@ -192,7 +193,10 @@ export default function OrderPanel({ t, skin, side0 = "buy", onDone }: { t: Orde
             {side === "buy" && maxBuy != null && maxBuy > 0 && <button type="button" onClick={() => setQty(String(maxBuy))}>살 수 있는 만큼 {maxBuy.toLocaleString("ko-KR")}주</button>}
             {side === "sell" && canSell > 0 && <>
               {canSell >= 2 && <button type="button" onClick={() => setQty(String(Math.floor(canSell / 2)))}>절반</button>}
-              <button type="button" onClick={() => setQty(String(fractional ? canSell : Math.floor(canSell)))}>전부 {qtyText(fractional ? canSell : Math.floor(canSell))}</button>
+              {(fractional || Math.floor(canSell) > 0) && <button type="button" onClick={() => setQty(String(fractional ? canSell : Math.floor(canSell)))}>전부 {qtyText(fractional ? canSell : Math.floor(canSell))}</button>}
+              {us && !fractional && canSell % 1 > 0 && (
+                <button type="button" onClick={() => { setKind("market"); setQty(String(canSell)); }}>소수점까지 전부(시장가) {qtyText(canSell)}</button>
+              )}
             </>}
           </span>
         </label>
@@ -239,21 +243,23 @@ export function PendingOrders({ orders, skin, onDone }: { orders: PendingOrder[]
       {live.map((o) => {
         const left = (o.quantity ?? 0) - o.filled;
         const kr = o.currency === "KRW";
+        const waiting = o.status === "PENDING_CANCEL" ? "취소 대기" : o.status === "PENDING_REPLACE" ? "정정 대기" : null;
         return (
           <div key={o.ref!} className="ord-po" data-side={o.side}>
             <span className="ord-po-what">
               <b>{SIDE_WORD[o.side]}</b> {o.name ?? o.symbol} · {o.kind === "market" ? "시장가" : o.kind === "loc" ? "장마감 지정가" : "지정가"}
               {o.price != null && ` ${moneyOf(o.price, o.currency)}`} · 남은 {qtyText(left)}{o.filled > 0 && ` (체결 ${qtyText(o.filled)})`}
+              {waiting && ` · ${waiting}(토스가 처리 중)`}
             </span>
             <span className="ord-po-act">
-              <button type="button" disabled={busy} onClick={() => { setOpen(open === o.ref ? null : o.ref!); setKind("limit"); setPrice(o.price != null ? String(o.price) : ""); setQty(String(left)); }}>정정</button>
-              <button type="button" disabled={busy} onClick={() => ask(factory.order.cancel(o.ref!))}>취소</button>
+              <button type="button" disabled={busy || !!waiting} onClick={() => { setOpen(open === o.ref ? null : o.ref!); setKind("limit"); setPrice(o.price != null ? String(o.price) : ""); setQty(String(left)); }}>정정</button>
+              <button type="button" disabled={busy || !!waiting} onClick={() => ask(factory.order.cancel(o.ref!))}>취소</button>
             </span>
             {open === o.ref && (
               <div className="ord-po-edit">
-                <div className="ord-seg" role="group" aria-label="정정 방식">
+                {kr && <div className="ord-seg" role="group" aria-label="정정 방식">
                   {(["limit", "market"] as const).map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{KIND_WORD[k]}</button>)}
-                </div>
+                </div>}
                 {kind === "limit" && (
                   <label className="ord-field"><span>새 가격</span>
                     <span className="ord-step"><input inputMode="decimal" value={price} onChange={(e) => setPrice(num(e.target.value))} aria-label="새 가격" /></span>
