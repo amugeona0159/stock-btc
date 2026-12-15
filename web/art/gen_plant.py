@@ -535,7 +535,7 @@ def window(kind):
     return g
 
 
-CLOCK = {"w": 28, "h": 32, "cx": 13, "cy": 18}
+CLOCK = {"w": 28, "h": 32, "cx": 13, "cy": 17}
 
 
 def _spans(d):
@@ -551,35 +551,38 @@ def _disc(g, cx, cy, d, ch):
 
 
 def clock():
-    """공장 벽시계 28×32 — 에셋 시계의 짜임(깨끗한 원 외곽·테 한 겹·크림 판·눈금 넷은 굵게·가운데 한 점)을 따른다.
-    원은 반폭 표(`_spans`)로 한 줄씩 찍어 계단을 고르게, 지름은 홀수라 가운데가 한 칸에 선다. 종 둘은 다리로 테에 붙는다(장 단계가 바뀌면 장면이 흔든다).
-    판 가운데 = (13, 18). 바늘·초침은 장면이 지금 시각으로 그린다."""
+    """사무실 벽시계 28×32(26단계 5차, 사용자: "사무실에 있는 느낌으로") — 자명종(종 둘)을 걷고 벽에 거는 둥근 시계로.
+    검은 플라스틱 테 2칸(빛은 왼쪽 위 한 호만) + 흰 판 + 12 눈금(3·6·9·12 는 두 칸, 나머지 한 칸) + 못에 건 고리.
+    원은 반폭 표(`_spans`), 지름 27(홀수)이라 가운데가 한 칸 (13, 17) 에 선다. 바늘·초침은 장면이 지금 시각으로 그린다."""
+    import math
     W, H, cx, cy = CLOCK["w"], CLOCK["h"], CLOCK["cx"], CLOCK["cy"]
     g = Grid(W, H)
-    _disc(g, cx + 1, cy + 1, 25, "M")                       # 벽 그림자(오른쪽 아래 한 칸)
-    bell = ["...A...", "..AQA..", ".AYQQA.", "AQYQQQA", "AQQQQyA", "AAAAAAA"]
-    for bx, mir in ((0, False), (21, True)):
-        for y, row in enumerate(bell):
-            for x, ch in enumerate(row[::-1] if mir else row):
-                if ch != ".":
-                    g.dot(bx + x, 2 + y, ch)
-        for x, y in (((4, 8), (5, 8), (5, 9)) if not mir else ((22, 8), (21, 8), (21, 9))):
-            g.dot(x, y, "A")                                 # 다리 — 종 밑에서 테까지
-    g.rect(cx - 1, 2, 3, 3, "A"); g.dot(cx, 3, "B"); g.dot(cx, 5, "A")   # 망치 받침
-    _disc(g, cx, cy, 25, "A")
-    s23, s21 = _spans(23), _spans(21)
-    for i, h in enumerate(s23):                              # 철판 테 2칸 — 빛은 왼쪽 위
-        y = cy - 11 + i
+    g.dot(cx, 1, "g"); g.dot(cx, 2, "A"); g.dot(cx, 3, "A")     # 벽 못 + 고리
+    _disc(g, cx + 1, cy + 1, 27, "M")                           # 벽 그림자(오른쪽 아래 한 칸)
+    _disc(g, cx, cy, 27, "A")                                   # 외곽선
+    s25 = _spans(25)
+    for i, h in enumerate(s25):                                 # 테 — 짙은 회색, 왼쪽 위 호만 한 단계 밝게
+        y = cy - 12 + i
         for x in range(cx - h, cx + h + 1):
             d = (x - cx) + (y - cy)
-            g.dot(x, y, "L" if d < -4 else "D" if d > 4 else "B")
-    _disc(g, cx, cy, 19, "A")
-    _disc(g, cx, cy, 17, "m")
-    for dx, dy in ((0, -7), (0, -6), (7, 0), (6, 0), (0, 7), (0, 6), (-7, 0), (-6, 0)):
-        g.dot(cx + dx, cy + dy, "A")                         # 3·6·9·12 — 두 칸
-    for dx, dy in ((4, -6), (6, -4), (6, 4), (4, 6), (-4, 6), (-6, 4), (-6, -4), (-4, -6)):
-        g.dot(cx + dx, cy + dy, "z")
-    g.rect(cx - 5, cy - 3, 1, 2, "W"); g.dot(cx - 4, cy - 4, "W")   # 유리 빛 — 왼쪽 위 짧은 호(눈금과 안 닿게)
+            g.dot(x, y, "g" if d < -12 else "d" if d < 10 else "K")
+    _disc(g, cx, cy, 21, "A")                                   # 판 안쪽 턱
+    _disc(g, cx, cy, 19, "W")                                   # 흰 판
+    s19 = _spans(19)
+    for i, h in enumerate(s19):                                 # 판 오른쪽 아래 가장자리 그늘 한 칸(유리 안 깊이)
+        y = cy - 9 + i
+        for x in (cx + h,):
+            if y > cy - 3:
+                g.dot(x, y, "w")
+        if i == len(s19) - 1:
+            g.rect(cx - h, y, 2 * h + 1, 1, "w")
+    for k in range(12):                                         # 눈금 12 — 반지름 8, 넷은 안쪽으로 한 칸 더
+        a = k / 12 * 2 * math.pi
+        x, y = cx + round(math.sin(a) * 8), cy - round(math.cos(a) * 8)
+        g.dot(x, y, "A" if k % 3 == 0 else "g")
+        if k % 3 == 0:
+            g.dot(cx + round(math.sin(a) * 7), cy - round(math.cos(a) * 7), "A")
+    g.dot(cx - 5, cy - 6, "w"); g.dot(cx - 6, cy - 5, "w")      # 유리 빛 — 왼쪽 위 두 점(눈금과 안 닿게)
     return g
 
 
@@ -837,11 +840,11 @@ def logo(sym):
     return g
 
 
-def forklift():
+def forklift(k=0):
     """지게차 30×20(오른쪽을 본다) — 안전 지붕·기둥 둘, 안전모 운전자, Kenney 노랑 몸통(위 빛·아래 주황 띠), 뒤 평형추, 앞 마스트(레일 둘), 포크, 바퀴 둘(뒤 작음·앞 큼).
     짐(8×8)은 장면이 포크 위 x 22, y 9 에 얹는다."""
     g = Grid(30, 20)
-    g.rect(1, 18, 27, 2, "q")
+    # 그림자는 장면이 따로 그린다(26단계 5차) — 바닥이 타일·콘크리트로 바뀌어 한 색으로 구우면 콘크리트 위에서 주황 띠가 됐다.
     # 안전 지붕
     g.rect(4, 0, 14, 2, "A"); g.rect(5, 0, 12, 1, "B")
     g.rect(5, 1, 1, 8, "A"); g.rect(15, 1, 2, 8, "A"); g.rect(16, 2, 1, 6, "D")
@@ -860,9 +863,12 @@ def forklift():
     g.rect(19, 0, 4, 18, "A"); g.rect(20, 1, 1, 16, "B"); g.rect(21, 1, 1, 16, "D")
     g.rect(20, 6, 2, 1, "A")
     g.rect(22, 16, 8, 2, "A"); g.rect(23, 16, 6, 1, "G")
-    # 바퀴 — 뒤(지름 5) 앞(지름 7)
-    _disc(g, 4, 16, 5, "A"); _disc(g, 4, 16, 3, "N"); g.dot(4, 16, "z")
-    _disc(g, 14, 15, 7, "A"); _disc(g, 14, 15, 5, "N"); g.dot(13, 14, "z"); g.dot(14, 15, "D")
+    # 바퀴 — 뒤(지름 5) 앞(지름 7). 프레임 k(0..3)마다 바퀴살 점이 시계 방향으로 한 칸(위→오른쪽→아래→왼쪽) —
+    # 장면이 간 거리(2칸에 한 프레임)로 고르므로 미끄러지지 않고 굴러간다.
+    rim = [(0, -1), (1, 0), (0, 1), (-1, 0)][k % 4]
+    _disc(g, 4, 16, 5, "A"); _disc(g, 4, 16, 3, "N"); g.dot(4, 16, "D"); g.dot(4 + rim[0], 16 + rim[1], "L")
+    _disc(g, 14, 15, 7, "A"); _disc(g, 14, 15, 5, "N"); g.dot(14, 15, "D")
+    g.dot(14 + 2 * rim[0], 15 + 2 * rim[1], "L"); g.dot(14 - 2 * rim[0], 15 - 2 * rim[1], "z")
     return g
 
 
@@ -905,6 +911,6 @@ if __name__ == "__main__":
     write("p_sensor", (9, 7), [(k, sensor(k)) for k in ("on", "off")], H)
     write("p_safe", (36, 42), [("safe", safe())], H)
     write("p_pallet", (28, 12), [("wait", pallet())], H)
-    write("p_lift", (30, 20), [("lift", forklift())], H)
+    write("p_lift", (30, 20), [(f"w{k}", forklift(k)) for k in range(4)], H)
     write("p_logo", (13, 13), [(k, logo(k)) for k in LOGOS], H)
     print("ok")

@@ -160,6 +160,22 @@ def _note():
 FRAMES["note"] = _note()
 # 압정 4×4 — 둥근 머리(짙은 빨강 테 r, 면 R, 빛 한 점 Y)
 PIN = [".rr.", "rYRr", "rRRr", ".rr."]
+# 코르크 바탕 12×12 이음 무늬(순위 창 — 장면 게시판과 같은 판). 면 c 위에 짙은 알갱이 t·밝은 알갱이 C 를 고르지 않게 —
+# 바둑판처럼 고르게 찍으면 이어 붙인 자리가 줄무늬로 읽힌다.
+CORK = [
+    "cccctccccccC",
+    "cCccccccCccc",
+    "ccccccctcccc",
+    "ctccCccccccc",
+    "cccccccccCct",
+    "cccctcCccccc",
+    "Cccccccccccc",
+    "ccCccccctccc",
+    "cccccCcccccC",
+    "tcccccccccCc",
+    "ccccCcctcccc",
+    "ccCcccccccct",
+]
 
 
 def build():
@@ -198,6 +214,12 @@ def build():
                 c = PAL[ch]
                 im.putpixel((x, y), (int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16), 255))
     im.save(OUT / "pin.png")
+    im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    for y, r in enumerate(CORK):
+        for x, ch in enumerate(r):
+            c = PAL[ch]
+            im.putpixel((x, y), (int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16), 255))
+    im.save(OUT / "cork.png")
     print(len(FRAMES), "틀 ·", len(BADGES), "배지 ·", len(XCOLS), "X →", OUT)
 
 

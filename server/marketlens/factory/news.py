@@ -24,7 +24,7 @@ SECTOR_TTL = 300.0
 INVEST_TTL = 300.0
 TREND_TTL = 600.0
 SECTORS = 5
-MOVERS = 3
+MOVERS = 10   # 게시판 쪽지는 1위만, 누르면 뜨는 순위 창이 10위까지
 
 
 def _f(v: Any) -> float | None:

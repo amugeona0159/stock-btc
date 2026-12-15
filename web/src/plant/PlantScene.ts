@@ -83,7 +83,7 @@ const GIFT_SIZE = ["s", "m", "l"] as const;
 const UP = 0xe05c3c, DOWN = 0x5b8bd0, GOLD = 0xe0b23a;
 const SLOTS = PILE.cols * PILE.rows;
 /** 벽시계 그림(p_clock) 크기와 판 가운데 — `gen_plant.py: CLOCK` 과 같다. */
-const CLOCK = { w: 28, h: 32, cx: 13, cy: 18 };
+const CLOCK = { w: 28, h: 32, cx: 13, cy: 17 };
 /** 창 유리 칸(p_window 안쪽) — 장면이 여기에 하늘을 그린다. */
 const GLASS = { x: 4, y: 4, w: 27, h: 17 };
 /** 라인 이름표 색(모자·기계 띠) — 빨강·파랑 빼고. */
@@ -151,7 +151,7 @@ export class PlantScene extends Phaser.Scene {
   /** 세로 벨트 칸 → 열 번호(아래 벨트는 -1). 세로 벨트는 그 열 라인 중 가장 바쁜 속도, 아래 벨트는 전체에서 가장 바쁜 속도로 돈다(23단계). */
   private beltCol = new Map<Phaser.GameObjects.Sprite, number>();
   /** 대량 체결 지게차(23단계) — 창고 바닥에서 더미 ↔ 오른쪽 벽. 일은 줄 세워 하나씩(3개까지). */
-  private lift: { img: Phaser.GameObjects.Image; load: Phaser.GameObjects.Image; busy: boolean; jobs: Array<"up" | "down" | "flat"> } | null = null;
+  private lift: { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Rectangle; load: Phaser.GameObjects.Image; busy: boolean; jobs: Array<"up" | "down" | "flat"> } | null = null;
   private shade?: Phaser.GameObjects.Rectangle;
   private gold: Phaser.GameObjects.Image[] = [];
   private cash: Phaser.GameObjects.Image[] = [];
@@ -516,14 +516,35 @@ export class PlantScene extends Phaser.Scene {
       // 하역 더미(26단계 4차) — 낱개 상자 3열×2단(14×12, 열 간격 13·단 간격 9). 처음엔 셋, 지게차가 오른 대량 체결 상자를 싣고 와 빈 칸에 내리고
       // 내린 대량 체결이면 맨 나중 상자를 싣고 나간다. 채우는 순서는 왼쪽 열부터 아래·위 — 지게차가 닿는 칸이 늘 맨 오른쪽 열이다(뒤에 놓인 상자를 뚫지 않는다).
       const base = P.dump.y;
-      this.add.graphics().setDepth(-2).fillStyle(SHADE, 1).fillRect(P.dump.x + 2, base - 2, 40, 2);
+      // 출하 통로(26단계 5차, 사용자: "금고랑 있는게 안어울리잖아, 현실성은 갖춰야지") — 하역 더미·지게차·셔터가 금고 방 바닥에 그냥 놓여 있었다.
+      // 사무실 아래 띠를 콘크리트 통로로 깔고, 위끝에 노랑·먹 안전 띠 + 쇠 난간을 둘러 금고 방과 가른다. 금고 쪽이 낮아 난간 자리가 없으면 띠만.
+      {
+        const lx = P.vault.x, lw = P.W - FRAME - lx, top = base - 28;
+        const lg = this.add.graphics().setDepth(-2.5);
+        lg.fillStyle(0xb9b4ac, 1).fillRect(lx, top, lw, base - top);                            // 콘크리트
+        lg.fillStyle(0xa39d94, 1);
+        for (let x = lx + 15; x < lx + lw; x += 16) lg.fillRect(x, top + 3, 1, base - top - 3);  // 줄눈(16칸)
+        for (const [x, y] of [[7, 9], [23, 17], [41, 12], [58, 21], [77, 8], [96, 15], [113, 22], [131, 11]]) if (lx + x < lx + lw - 2) lg.fillRect(lx + x, top + y, 2, 1);   // 얼룩 — 고르지 않게
+        for (let x = lx; x < lx + lw; x += 8) {                                                    // 안전 띠 2칸
+          lg.fillStyle(0xe0b23a, 1).fillRect(x, top, Math.min(4, lx + lw - x), 2);
+          lg.fillStyle(0x33302e, 1).fillRect(x + 4, top, Math.max(0, Math.min(4, lx + lw - x - 4)), 2);
+        }
+        const roomBottom = Math.max(P.safe.y + P.safe.h, ...P.cases.map((c) => c.y + c.h));
+        if (roomBottom <= top - 9) {                                                               // 난간 — 기둥 20칸마다, 가로대 둘
+          const rg = this.add.graphics().setDepth(-1.5);
+          rg.fillStyle(0x3f2631, 1).fillRect(lx, top - 7, lw, 1).fillRect(lx, top - 4, lw, 1);
+          rg.fillStyle(0xc0cbdc, 1).fillRect(lx, top - 8, lw, 1);
+          for (let x = lx + 2; x < lx + lw - 1; x += 20) rg.fillStyle(0x3f2631, 1).fillRect(x, top - 8, 2, 8).fillStyle(0x8b9bb4, 1).fillRect(x, top - 8, 1, 7);
+        }
+      }
+      this.add.graphics().setDepth(-2).fillStyle(0x8f8a84, 1).fillRect(P.dump.x + 2, base - 2, 40, 2);
       const dx = P.dump.x;
       const slots = [0, 1, 2].flatMap((c) => [0, 1].map((r) => ({ x: dx + c * 13, y: base - 14 - r * 9 })));
       this.dockPile = { slots, boxes: slots.map((o, k) => img("p_crate14", "plain", o.x, o.y, 4 + k * 0.01).setVisible(k < 3)), n: 3 };
       if (P.door) img("p_dock", "door", P.door.x, P.door.y, 3);
       // 대량 체결 지게차 — 평소엔 안 보이고, 대량 체결이 나면 오른쪽 벽에서 나와 더미까지 오간다.
       const fy = P.H - FRAME - 20;   // 지게차 30×20 — 포크 윗면 y 16, 짐(상자 14×12)은 그 위(fy + 4)
-      this.lift = { img: img("p_lift", "lift", 0, fy, 6).setVisible(false), load: this.add.image(0, fy + 4, "p_crate14", frame("p_crate14", "up")).setOrigin(0, 0).setDepth(6.1).setVisible(false), busy: false, jobs: [] };
+      this.lift = { img: img("p_lift", "w0", 0, fy, 6).setVisible(false), shadow: this.add.rectangle(0, fy + 18, 26, 2, 0x33302e, 0.3).setOrigin(0, 0).setDepth(5.9).setVisible(false), load: this.add.image(0, fy + 4, "p_crate14", frame("p_crate14", "up")).setOrigin(0, 0).setDepth(6.1).setVisible(false), busy: false, jobs: [] };
     }
     // 세로 벨트(열마다) → 아래 벨트 → 창고
     for (const tx of P.trunks) {
@@ -740,10 +761,10 @@ export class PlantScene extends Phaser.Scene {
       // 흔들기는 한 칸 좌우로 — 그림을 돌리면(±6°) 픽셀이 다시 찍혀 뭉개진다. 전화 떨림과 같은 방식.
       this.clockImg.x = this.plan.clock.x + CLOCK.cx + 0.5 + this.shakeOf(t);
       if (ring) {
-        // 종 둘 바깥으로 울림 줄
+        // 테 양옆으로 울림 줄(장 단계가 바뀌면 3초)
         const c = this.plan.clock;
         g.fillStyle(0xe0b23a, 1);
-        for (const [dx, dy, h] of [[-2, 3, 3], [-4, 1, 5], [CLOCK.w + 1, 3, 3], [CLOCK.w + 3, 1, 5]]) g.fillRect(c.x + dx, c.y + dy, 1, h);
+        for (const [dx, dy, h] of [[-2, CLOCK.cy - 2, 5], [-4, CLOCK.cy - 4, 9], [CLOCK.w + 1, CLOCK.cy - 2, 5], [CLOCK.w + 3, CLOCK.cy - 4, 9]]) g.fillRect(c.x + dx, c.y + dy, 1, h);
       }
     }
   }
@@ -807,7 +828,10 @@ export class PlantScene extends Phaser.Scene {
     const slot = D.slots[k], carryY = L.img.y + 4;
     const door = (P.door?.x ?? P.W - FRAME - 30) - 2, stop = slot.x + 7;   // 짐 왼끝 = 지게차 x − 7(왼쪽을 볼 때)
     const sit = (x: number, left: boolean) => {   // 몸통 + 포크 위 짐(왼쪽을 볼 때는 포크가 왼쪽)
-      L.img.setPosition(Math.round(x), L.img.y).setFlipX(left);
+      const rx = Math.round(x);
+      // 바퀴는 간 거리로 돈다(2칸에 한 프레임) — 시간으로 돌리면 멈출 때·느릴 때 미끄러져 보인다. 그림자는 차 밑에 붙어 같이 간다.
+      L.img.setPosition(rx, L.img.y).setFlipX(left).setFrame(frame("p_lift", `w${(((rx >> 1) % 4) + 4) % 4}`));
+      L.shadow.setPosition(rx + 2, L.shadow.y);
       L.load.setPosition(Math.round(left ? x - 7 : x + 23), L.load.y);
     };
     const drive = (from: number, to: number, carry: boolean, done: () => void) => {
@@ -818,14 +842,15 @@ export class PlantScene extends Phaser.Scene {
     };
     const fork = (y: number, done: () => void) => this.tweens.add({ targets: L.load, y, duration: 120 + Math.abs(L.load.y - y) * 40, ease: "Sine.easeInOut", onComplete: done });
     const leave = (carry: boolean) => drive(stop, door, carry, () => {
-      this.tweens.add({ targets: [L.img, L.load], alpha: 0, duration: 200, onComplete: () => {
-        L.img.setVisible(false).setAlpha(1); L.load.setVisible(false).setAlpha(1).setY(carryY); L.busy = false; this.runLift();
+      this.tweens.add({ targets: [L.img, L.load, L.shadow], alpha: 0, duration: 200, onComplete: () => {
+        L.img.setVisible(false).setAlpha(1); L.shadow.setVisible(false).setAlpha(0.3); L.load.setVisible(false).setAlpha(1).setY(carryY); L.busy = false; this.runLift();
       } });
     });
     L.load.setFrame(frame("p_crate14", inbound ? "up" : "down")).setY(carryY);
-    L.img.setVisible(true).setAlpha(0);
+    L.img.setVisible(true).setAlpha(0); L.shadow.setVisible(true).setAlpha(0);
     sit(door, true);
     this.tweens.add({ targets: [L.img], alpha: 1, duration: 200 });
+    this.tweens.add({ targets: [L.shadow], alpha: 0.3, duration: 200 });
     drive(door, stop, inbound, () => {
       if (inbound) {                                   // 포크를 칸 높이로 → 상자를 칸에 내려놓는다 → 포크 내림
         fork(slot.y, () => {
@@ -1018,14 +1043,16 @@ export class PlantScene extends Phaser.Scene {
       const a = turn * Math.PI * 2;
       return [Math.round(Math.sin(a) * len), Math.round(-Math.cos(a) * len)];
     };
-    const line = (turn: number, len: number, col: number) => {
+    // thick: 시침은 두 칸 굵기 — 주된 축과 직각으로 한 칸 옆에 같은 줄을 한 번 더(1px 바늘 둘은 분침과 구별이 안 됐다)
+    const line = (turn: number, len: number, col: number, thick = false) => {
       const [ex, ey] = tip(turn, len);
       g.fillStyle(col, 1);
+      const ox = thick && Math.abs(ey) >= Math.abs(ex) ? 1 : 0, oy = thick && Math.abs(ey) < Math.abs(ex) ? 1 : 0;
       let x = 0, y = 0;
       const dx = Math.abs(ex), dy = -Math.abs(ey), sx = ex > 0 ? 1 : -1, sy = ey > 0 ? 1 : -1;
       let err = dx + dy;
       for (;;) {
-        g.fillRect(cx + x, cy + y, 1, 1);
+        g.fillRect(cx + x, cy + y, 1 + ox, 1 + oy);
         if (x === ex && y === ey) break;
         const e2 = 2 * err;
         if (e2 >= dy) { err += dy; x += sx; }
@@ -1033,12 +1060,11 @@ export class PlantScene extends Phaser.Scene {
       }
     };
     g.clear();
-    const sec = now.getSeconds();
-    line(now.getMinutes() / 60, 6, 0x5a6988);
-    line((now.getHours() % 12 + now.getMinutes() / 60) / 12, 4, 0x3f2631);
-    const [sx, sy] = tip(sec / 60, 7.5);
-    g.fillStyle(0xe05c3c, 1).fillRect(cx + sx, cy + sy, 1, 1);
-    g.fillStyle(0x3f2631, 1).fillRect(cx, cy, 1, 1);
+    const h = now.getHours() % 12, m = now.getMinutes(), sec = now.getSeconds();
+    line((h + m / 60) / 12, 4, 0x3f2631, true);          // 시침 — 짧고 굵게
+    line((m + sec / 60) / 60, 7, 0x3f2631);              // 분침 — 눈금 고리까지
+    line(sec / 60, 7, 0xe05c3c);                         // 초침 — 빨간 선(사무실 시계)
+    g.fillStyle(0xb2412c, 1).fillRect(cx, cy, 1, 1);     // 가운데 축
   }
 
   /** 누를 수 있는 곳에 마우스를 올리면 모서리 꺾쇠. */

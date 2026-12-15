@@ -55,12 +55,12 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
       { pic: S("p_window", "glass", 2), real: "시장 지수(코스피·QQQ)", plant: "창밖 날씨 — +0.5% 넘게 오르면 맑음, −0.5% 넘게 내리면 비, 그 사이 흐림. 밤엔 밤하늘" },
     ] },
     { title: "사무실", rows: [
-      { pic: S("p_board", "board", 1), real: "시장별 총 수익률", plant: "칠판 둘(국내 ₩ · 미국 $, 더하지 않는다 — 머리줄 ₩·$ 단추로 한 통화 환산(≈)해 볼 수 있다) — 수익률·손익·평가·오늘 변화·종목 수" },
+      { pic: S("p_board", "board", 1), real: "시장별 총 수익률", plant: "칠판 둘(국내 ₩ · 미국 $, 더하지 않는다 — 머리줄 ₩·$ 단추로 한 통화로 바꿔 볼 수 있다(토스 환율)) — 수익률·손익·평가·오늘 변화·종목 수" },
       { pic: <span className="pc-under lg-inline"><span className="pc-sector"><b className="up">▲</b><em>반도체</em></span><i className="pc-rank">거래대금 3위</i></span>, real: "내 종목의 업종(토스 업종 분류)과 거래대금 순위", plant: "명판 아래 매단 철판 꼬리표 — 왼쪽 파란 칸은 업종 이름과 그 업종의 오늘 방향(▲ 빨강 오름 · ▼ 파랑 내림, 마우스를 올리면 %). 내 종목이 업종과 같이 움직이는지 견줘 본다(ETF 는 없음). 오른쪽 끝 회색 칸은 그 시장 전체 거래대금 순위(실시간 100위 안) — 사람이 많이 사고파는 라인" },
-      { pic: S("p_lift", "lift", 2), real: "대량 체결(평소의 3배 넘는 한 번의 체결)", plant: "오른쪽 벽 하역 문의 지게차 — 오른 대량 체결은 빨간 테이프 상자를 싣고 들어와 하역 더미 빈 칸에 쌓고(입고), 내린 대량 체결은 맨 나중 상자에 파란 표를 붙여 싣고 나간다(출고). 더미는 보는 사이 그만큼 늘고 준다" },
-      { pic: <span className="lg-notice"><i /><i /><i /></span>, real: "오늘 시장에서 눈에 띈 종목(토스 실시간 순위)", plant: "전광판 오른쪽 코르크 게시판 — 쪽지 셋: 오늘 급등 1위 · 급락 1위(투자 유의 종목 뺌) · 외국인 순매수 1위(국장만). 마우스를 올리면 위 셋. 내 종목과는 상관없는 시장 소식이다" },
+      { pic: S("p_lift", "w0", 2), real: "대량 체결(평소의 3배 넘는 한 번의 체결)", plant: "오른쪽 벽 하역 문의 지게차 — 오른 대량 체결은 빨간 테이프 상자를 싣고 들어와 하역 더미 빈 칸에 쌓고(입고), 내린 대량 체결은 맨 나중 상자에 파란 표를 붙여 싣고 나간다(출고). 더미는 보는 사이 그만큼 늘고 준다" },
+      { pic: <span className="lg-notice"><i /><i /><i /></span>, real: "오늘 시장에서 눈에 띈 종목(토스 실시간 순위)", plant: "전광판 오른쪽 코르크 게시판 — 쪽지 셋: 급등 1위 · 급락 1위(투자 유의 종목 뺌) · 외인 순매수 1위(국내, 미국은 거래대금 1위). 쪽지를 누르면 위 10. 내 종목과는 상관없는 시장 소식이다" },
       { pic: <span className="lg-tv"><i /></span>, real: "지금 도는 시장의 소식", plant: "가운데 전광판 — 위 줄은 지수(국내 코스피·코스닥, 미국 나스닥100·S&P 500 지수 ETF의 최근 선), 아래 줄은 흐르는 시세 띠: 다른 지수 → 거래대금 위 10 → 오늘 오른 업종 → 코스피 투자자별 순매수 → 달러 환율" },
-      { pic: S("p_clock", "face", 2), real: "장 단계가 바뀜(개장·단일가·마감)", plant: "벽시계(지금 시각, 초침까지) 종이 울리고 위에 한 줄 알림" },
+      { pic: S("p_clock", "face", 2), real: "장 단계가 바뀜(개장·단일가·마감)", plant: "사무실 벽시계(이 PC 의 지금 시각, 빨간 초침)가 3초 흔들리며 울리고 위에 한 줄 알림" },
       { pic: S("p_phone", "phone", 4), real: "어느 라인이든 VI·경광등", plant: "사장 책상 전화가 따르릉 울린다(비상 연락)" },
       { pic: S("p_coin", "coin", 4), real: "보는 사이 배당이 들어옴", plant: "동전이 배당 진열장으로 떨어진다 — 들어온 돈일 뿐, 축하는 없다" },
       { pic: S("p_gold", "bar", 4), real: "이달 배당 · 올해 실현수익", plant: "가운데 글판 둘과 배당 진열장 — 창고를 누르면 금고지기가 자세히" },
@@ -83,7 +83,7 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
       <section className="plant-key" role="dialog" aria-modal="true" aria-labelledby="plant-key-title">
         <header>
           <h2 id="plant-key-title">그림 읽는 법</h2>
-          <p>공장의 그림 하나 = 현실의 무엇 하나. 무엇이든 누르면 그 자리 사람이 실제 숫자로 말한다. 이 화면은 주문을 내지 않는다.</p>
+          <p>공장의 그림 하나 = 현실의 무엇 하나. 무엇이든 누르면 그 자리 사람이 실제 숫자로 말한다.</p>
           <button ref={closeRef} className="plant-key-close" onClick={onClose} aria-label="닫기"></button>
         </header>
         <div className="plant-key-groups">

@@ -90,7 +90,7 @@ def test_market_board_movers_and_net_buys():
     rows = [{"rank": 1, "symbol": "A", "price": {"changeRate": "0.2998"}}, {"rank": 2, "symbol": "B", "price": {"changeRate": None}},
             {"rank": 3, "symbol": "C", "price": {"changeRate": "0.21"}}, {"rank": 4, "symbol": "D", "price": {"changeRate": "0.2"}},
             {"rank": 5, "symbol": "E", "price": {"changeRate": "0.1"}}]
-    assert news.movers_of(rows) == [{"symbol": "A", "change": 0.2998}, {"symbol": "C", "change": 0.21}, {"symbol": "D", "change": 0.2}]
+    assert news.movers_of(rows, n=3) == [{"symbol": "A", "change": 0.2998}, {"symbol": "C", "change": 0.21}, {"symbol": "D", "change": 0.2}]
     # 방향이 틀린 줄(장 직후 섞여 오는 것)과 0 은 뺀다
     mixed = [{"symbol": "U", "price": {"changeRate": "-0.037"}}, {"symbol": "Z", "price": {"changeRate": "0"}}, {"symbol": "V", "price": {"changeRate": "0.05"}}]
     assert news.movers_of(mixed) == [{"symbol": "V", "change": 0.05}]

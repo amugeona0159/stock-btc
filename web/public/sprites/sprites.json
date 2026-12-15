@@ -448,7 +448,10 @@
   "frameWidth": 30,
   "frameHeight": 20,
   "frames": [
-   "lift"
+   "w0",
+   "w1",
+   "w2",
+   "w3"
   ]
  },
  "p_logo": {
