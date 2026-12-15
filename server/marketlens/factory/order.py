@@ -134,6 +134,7 @@ ERROR_WORDS = {
     "invalid-token": "토스 출입증(인증)이 풀렸다", "expired-token": "토스 출입증(인증)이 풀렸다",
     "token-revoked": "토스 출입증(인증)이 다른 곳에서 새로 받아져 풀렸다", "login-user-not-found": "토스 로그인 정보를 찾지 못했다",
     "account-header-required": "계좌를 고르지 못했다",
+    "conditional-order-not-found": "그 조건주문을 토스에서 찾지 못했다(이미 발동·만료됐을 수 있다)",
 }
 
 
@@ -471,7 +472,7 @@ async def preview_modify(ref: str, kind: str, price: Any = None, quantity: Any =
 
 def _forget_account() -> None:
     """주문이 나간 뒤 계좌 묵힘을 버린다 — 다음 화면 읽기가 새 대기 주문·현금·보유를 본다."""
-    for key in [k for k in list(_cache) if k[0] in ("acct-orders", "acct-closed", "acct-cash", "acct-sellable", "account-hold")]:
+    for key in [k for k in list(_cache) if k[0] in ("acct-orders", "acct-closed", "acct-cash", "acct-sellable", "account-hold", "acct-cond")]:
         _cache.pop(key, None)
 
 
@@ -494,7 +495,7 @@ async def confirm(ticket: str, high_ok: bool = False) -> dict:
         raise OrderProblem("1억 원 이상 주문은 금액 확인 표시가 있어야 한다")
     seq = await account._seq()
     body = dict(t["body"])
-    if t["high"] and t["kind"] != "cancel":
+    if t["high"] and t["kind"] not in ("cancel", "ccancel"):
         body["confirmHighValueOrder"] = True
     stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
     try:
@@ -502,15 +503,25 @@ async def confirm(ticket: str, high_ok: bool = False) -> dict:
             res = await toss.create_order(seq, body)
         elif t["kind"] == "modify":
             res = await toss.modify_order(seq, t["orderId"], body)
-        else:
+        elif t["kind"] == "cancel":
             res = await toss.cancel_order(seq, t["orderId"])
+        elif t["kind"] == "ccreate":       # 조건주문(28단계, 확인표는 `factory/conditional.py`)
+            res = await toss.create_conditional(seq, body)
+        elif t["kind"] == "cmodify":
+            res = await toss.modify_conditional(seq, t["orderId"], body)
+        else:
+            res = await toss.cancel_conditional(seq, t["orderId"])
     except toss.TossOrderError as err:
         _forget_account()
         words = words_of(err)
         _log({"at": stamp, "kind": t["kind"], "what": t["summary"]["what"], "ok": False, "code": err.code, "requestId": err.request_id})
         return {"ok": False, "message": words, "code": err.code}
     _forget_account()
-    new_ref = desk.ref_of(str(res.get("orderId"))) if res.get("orderId") else None
-    done = {"create": "토스에 주문을 넣었다", "modify": "토스에 정정을 넣었다", "cancel": "토스에 취소를 넣었다"}[t["kind"]]
+    if t["kind"] in ("ccreate", "cmodify", "ccancel"):
+        new_ref = desk.cref_of(str(res["conditionalOrderId"])) if res.get("conditionalOrderId") and t["kind"] != "ccancel" else None
+    else:
+        new_ref = desk.ref_of(str(res.get("orderId"))) if res.get("orderId") else None
+    done = {"create": "토스에 주문을 넣었다", "modify": "토스에 정정을 넣었다", "cancel": "토스에 취소를 넣었다",
+            "ccreate": "토스에 조건주문을 걸었다", "cmodify": "토스에 조건주문 고치기를 넣었다", "ccancel": "토스에 조건주문 취소를 넣었다"}[t["kind"]]
     _log({"at": stamp, "kind": t["kind"], "what": t["summary"]["what"], "ok": True, "ref": new_ref})
     return {"ok": True, "message": f"{done} — {t['summary']['what']}", "ref": new_ref}

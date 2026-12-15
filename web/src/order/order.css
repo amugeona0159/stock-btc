@@ -90,3 +90,16 @@
 .ord-new[data-skin="app"] button { padding: 9px 12px; }
 .ord-new[data-skin="app"] .ord-step { background: var(--panel-2); border-radius: 10px; }
 .ord-new[data-skin="app"] .ord-hits button { background: var(--panel-2); border-radius: 10px; }
+
+/* 조건주문(28단계) — 바로 주문/조건주문 고르기, 조건 한 칸(fieldset) */
+.ord-box { display: flex; flex-direction: column; gap: 8px; }
+.ord-mode button { font-weight: 700; }
+.ord-leg { margin: 0; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; border: 1px solid rgba(160, 160, 180, 0.3); min-width: 0; }
+.ord-leg legend { padding: 0 4px; font-weight: 700; }
+.ord-leg[data-side="buy"] legend { color: #ff6b57; }
+.ord-leg[data-side="sell"] legend { color: #6fa3ff; }
+.ord-step input[type="date"] { text-align: left; padding: 4px 6px; color-scheme: dark; }
+.ord-box[data-skin="app"] .ord-mode button { padding: 9px 12px; }
+.ord-box[data-skin="app"] .ord-mode button[aria-pressed="true"] { background: var(--line); }
+.ord-cond[data-skin="app"] .ord-leg { border-radius: 10px; border-color: var(--line); }
+[data-skin="plant"] .ord-leg { border: calc(3 * var(--u)) solid transparent; border-image: url(/sprites/ui/plate.png) 3 fill / calc(3 * var(--u)) stretch; }

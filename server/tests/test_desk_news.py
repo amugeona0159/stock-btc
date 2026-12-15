@@ -82,25 +82,25 @@ def test_order_writing_goes_through_one_door():
     from pathlib import Path
     import re
     src = Path(desk.__file__).parents[1]
-    writers = ("create_order(", "modify_order(", "cancel_order(", "client.send(")
+    calls = ("create_order(", "modify_order(", "cancel_order(", "create_conditional(", "modify_conditional(", "cancel_conditional(")
+    writers = calls + ("client.send(",)
     for f in src.rglob("*.py"):
         if f.name == "toss_map.py":   # 대응표 — 토스 기능 이름을 적은 표일 뿐 부르지 않는다
             continue
         text = f.read_text(encoding="utf-8")
         if f.name == "toss.py":
-            assert text.count("client.send(") == 3 and "http.post(f\"{REST}{path}\"" in text
+            # 쓰기는 send 하나를 거친다 — 주문 셋 + 조건주문 셋(28단계). 다른 데서 http.post·DELETE 를 직접 하지 않는다.
+            assert text.count("client.send(") == 6 and "http.post(f\"{REST}{path}\"" in text
+            assert text.count("http.request(\"DELETE\"") == 1 and "http.delete" not in text
             continue
         if f.name == "order.py" and f.parent.name == "factory":
             body = text[text.index("async def confirm("):]
-            for w in ("create_order(", "modify_order(", "cancel_order("):
+            for w in calls:
                 assert text.count("toss." + w) == 1 and ("toss." + w) in body, w   # 확인 안에서 한 번씩만
             continue
         assert not any(w in text for w in writers), f
         if f.parent.name == "factory":   # 공장 모듈은 토스에 직접 쓰는 길도 없다(토큰 받기 같은 다른 POST 는 프로바이더·출입증 몫)
             assert "http.post" not in text and "http.delete" not in text and "client.post" not in text, f
-    # 조건주문 쓰기(생성·수정·취소)는 아직 없다 — 생기면 이 줄과 대응표를 같이 고친다
-    toss_text = (src / "providers" / "toss.py").read_text(encoding="utf-8")
-    assert not re.search(r"conditional-orders[^\"]*/modify|http\.delete", toss_text)
 
 
 def test_market_board_movers_and_net_buys():

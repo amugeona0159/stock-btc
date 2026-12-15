@@ -27,7 +27,7 @@ def fake_toss(monkeypatch):
     sent: list[tuple] = []
     state = {"orders": [], "cash": {"KRW": 1_000_000.0, "USD": 500.0}, "sellable": 10.0, "stype": "STOCK",
              "limits": {"upperLimitPrice": "130000", "lowerLimitPrice": "70000"}, "last": "100000", "warn": [], "phase": "regular",
-             "fx": "1400", "fail": None}
+             "fx": "1400", "fail": None, "conds": []}
 
     async def seq():
         return 7
@@ -49,7 +49,7 @@ def fake_toss(monkeypatch):
         return state["warn"]
 
     async def view(s):
-        return {"orders": desk.orders_of(state["orders"]), "conditional": [], "cash": None, "fees": None, "closed": []}
+        return {"orders": desk.orders_of(state["orders"]), "conditional": desk.conditional_of(state["conds"]), "cash": None, "fees": None, "closed": []}
 
     async def commissions(s):
         return [{"marketCountry": "KR", "commissionRate": "0.00015"}, {"marketCountry": "US", "commissionRate": "0.001"}]
@@ -80,6 +80,21 @@ def fake_toss(monkeypatch):
         sent.append(("cancel", s, oid))
         return {"orderId": "TOSS-ORDER-3"}
 
+    async def ccreate(s, body):
+        sent.append(("ccreate", s, body))
+        return {"conditionalOrderId": "TOSS-COND-1", "clientOrderId": body.get("clientOrderId")}
+
+    async def cmodify(s, cid, body):
+        sent.append(("cmodify", s, cid, body))
+        return {"conditionalOrderId": "TOSS-COND-2"}
+
+    async def ccancel(s, cid):
+        sent.append(("ccancel", s, cid))
+        return {"conditionalOrderId": cid}
+
+    monkeypatch.setattr(toss, "create_conditional", ccreate)
+    monkeypatch.setattr(toss, "modify_conditional", cmodify)
+    monkeypatch.setattr(toss, "cancel_conditional", ccancel)
     monkeypatch.setattr(account, "_seq", seq)
     monkeypatch.setattr(toss.client, "get", raw_get)
     monkeypatch.setattr(toss, "trades", trades)
@@ -305,6 +320,102 @@ def test_order_routes_are_local_and_two_step(fake_toss, monkeypatch):
     assert done["ok"] and len(sent) == 1 and "TOSS" not in str(done)
     again = c.post("/api/factory/order/confirm", json={"ticket": r["ticket"]}).json()
     assert not again["ok"] and "지났다" in again["message"] and len(sent) == 1
+    # 조건주문도 같은 두 걸음 — 확인표는 안 보내고, 확인(같은 /confirm)만 보낸다
+    import datetime as _dt
+    exp = (_dt.date.today() + _dt.timedelta(days=30)).isoformat()
+    r = c.post("/api/factory/order/conditional/preview", json={"provider": "toss_kr", "symbol": "111110", "type": "SINGLE", "kind": "limit",
+               "quantity": "1", "expire": exp, "first": {"side": "sell", "trigger": "120000", "price": "119900"}}).json()
+    assert r["ok"] and r["ticket"] and len(sent) == 1
+    assert c.post("/api/factory/order/confirm", json={"ticket": r["ticket"]}).json()["ok"] and sent[-1][0] == "ccreate"
     monkeypatch.setattr(setup_api, "LOCAL", set())                    # 바깥에서 온 요청처럼
+    assert c.post("/api/factory/order/conditional/cancel", json={"ref": "x"}).status_code == 403
     assert c.post("/api/factory/order/preview", json={"provider": "toss_kr", "symbol": "111110", "side": "buy",
                                                        "quantity": "1", "price": "99000"}).status_code == 403
+
+
+# ── 조건주문(28단계, `factory/conditional.py`) ─────────────────────────
+from marketlens.factory import conditional as cond   # noqa: E402
+
+FAR = "2027-03-31"
+
+
+def test_conditional_single_preview_and_confirm(fake_toss, monkeypatch):
+    state, sent = fake_toss
+    monkeypatch.setattr(cond, "_today", lambda: __import__("datetime").date(2026, 12, 15))
+    r = run(cond.preview("toss_kr", "111110", "SINGLE", "limit", "2", FAR, {"side": "sell", "trigger": "120000", "price": "119900"}))
+    assert r["ok"] and r["ticket"] and not sent
+    t = order._tickets[r["ticket"]]
+    assert t["kind"] == "ccreate" and t["body"]["clientOrderId"].startswith("mlc-") and t["body"]["symbol"] == "111110"
+    assert {k: v for k, v in t["body"].items() if k != "clientOrderId"} == {
+        "symbol": "111110", "type": "SINGLE", "quantity": "2", "orderType": "LIMIT", "expireDate": FAR,
+        "first": {"orderSide": "SELL", "triggerPrice": "120000", "orderPrice": "119900"}}
+    assert "₩120,000 에 닿으면 ₩119,900 지정가 매도" in r["summary"]["legs"][0]
+    done = run(order.confirm(r["ticket"]))
+    assert done["ok"] and "조건주문을 걸었다" in done["message"] and done["ref"] and done["ref"] != "TOSS-COND-1"
+    assert [x[0] for x in sent] == ["ccreate"] and desk.cond_id_of(done["ref"]) == "TOSS-COND-1"
+    # 시장가면 주문 가격을 싣지 않는다
+    r = run(cond.preview("toss_kr", "111110", "SINGLE", "market", "1", FAR, {"side": "buy", "trigger": "90000", "price": "89900"}))
+    assert "orderPrice" not in order._tickets[r["ticket"]]["body"]["first"]
+
+
+def test_conditional_rules_block(fake_toss, monkeypatch):
+    monkeypatch.setattr(cond, "_today", lambda: __import__("datetime").date(2026, 12, 15))
+    sell = lambda t, p: {"side": "sell", "trigger": t, "price": p}
+    bad = [
+        # OCO: 익절 > 지금 값(100,000) > 손절 이어야
+        (("OCO", "limit", "1", FAR, sell("95000", "94900"), sell("90000", "89900")), "사이에"),
+        (("OCO", "limit", "1", FAR, sell("90000", "89900"), sell("95000", "94900")), "높아야"),
+        (("OCO", "market", "1", FAR, sell("110000", None), sell("90000", None)), "지정가만"),
+        (("OCO", "limit", "1", FAR, {"side": "buy", "trigger": "110000", "price": "110000"}, sell("90000", "89900")), "두 조건 다 매도"),
+        (("OTO", "limit", "1", FAR, sell("90000", "90000"), sell("110000", "110000")), "첫째가 매수"),
+        (("SINGLE", "limit", "1", FAR, sell("120000", "119950"), None), "호가 단위"),
+        (("SINGLE", "limit", "1.5", FAR, sell("120000", "119900"), None), "1주 단위"),
+        (("SINGLE", "limit", "1", "2028-01-01", sell("120000", "119900"), None), "1년 안"),
+        (("SINGLE", "limit", "1", "2026-12-01", sell("120000", "119900"), None), "지났다"),
+        (("SINGLE", "limit", "1", FAR, sell("120000", None), None), "주문 가격을 넣는다"),
+    ]
+    for args, word in bad:
+        r = run(cond.preview("toss_kr", "111110", *args))
+        assert not r["ok"] and "ticket" not in r and any(word in p for p in r["problems"]), (args, r["problems"])
+    ok = run(cond.preview("toss_kr", "111110", "OCO", "limit", "1", FAR, sell("110000", "109900"), sell("90000", "89900")))
+    assert ok["ok"] and order._tickets[ok["ticket"]]["body"]["second"] == {"orderSide": "SELL", "triggerPrice": "90000", "orderPrice": "89900"}
+    oto = run(cond.preview("toss_kr", "111110", "OTO", "limit", "1", FAR, {"side": "buy", "trigger": "95000", "price": "95000"}, sell("110000", "110000")))
+    assert oto["ok"] and "그 매수가 체결되면" in oto["summary"]["legs"][1]
+    with pytest.raises(order.OrderProblem):
+        run(cond.preview("toss_kr", "AAPL", "SINGLE", "limit", "1", FAR, sell("1", "1")))     # 시장과 종목이 안 맞는다
+
+
+def test_conditional_modify_and_cancel_by_ref_only(fake_toss, monkeypatch):
+    state, sent = fake_toss
+    monkeypatch.setattr(cond, "_today", lambda: __import__("datetime").date(2026, 12, 15))
+    state["conds"] = [{"conditionalOrderId": "C-77", "symbol": "111110", "type": "SINGLE", "status": "WATCHING", "quantity": "3",
+                       "orderType": "LIMIT", "expireDate": FAR, "first": {"type": "STOP", "orderSide": "SELL", "triggerPrice": "120000", "orderPrice": "119900", "status": "WATCHING"}}]
+    ref = run(desk.view(7))["conditional"][0]["ref"]
+    assert ref and "C-77" not in ref
+    # 일반 주문 길로는 이 표지가 안 풀린다(조건주문 번호로 주문 취소가 나가지 않게)
+    with pytest.raises(order.OrderProblem):
+        run(order.preview_cancel(ref))
+    c = run(cond.preview_cancel(ref))
+    assert c["ok"] and "조건주문 취소" in c["summary"]["what"]
+    assert run(order.confirm(c["ticket"]))["ok"] and sent[-1] == ("ccancel", 7, "C-77")
+    m = run(cond.preview_modify(ref, "SINGLE", "limit", "2", FAR, {"side": "sell", "trigger": "125000", "price": "124900"}))
+    assert m["ok"] and "symbol" not in order._tickets[m["ticket"]]["body"] and "clientOrderId" not in order._tickets[m["ticket"]]["body"]
+    done = run(order.confirm(m["ticket"]))
+    assert done["ok"] and sent[-1][:3] == ("cmodify", 7, "C-77") and desk.cond_id_of(done["ref"]) == "TOSS-COND-2"
+    state["conds"][0]["status"] = "ORDERED"
+    m = run(cond.preview_modify(ref, "SINGLE", "limit", "2", FAR, {"side": "sell", "trigger": "125000", "price": "124900"}))
+    assert not m["ok"] and any("감시 중" in p for p in m["problems"])
+    assert any("체결 대기에서 따로 취소" in n for n in run(cond.preview_cancel(ref))["notes"])
+    with pytest.raises(order.OrderProblem):
+        run(cond.preview_cancel("없는표지"))
+
+
+def test_conditional_cancel_uses_delete_and_accepts_204(monkeypatch):
+    seen = []
+
+    def handler(req):
+        seen.append((req.method, req.url.path))
+        return httpx.Response(204)
+
+    assert run(_client_with(handler).send("/api/v1/conditional-orders/C-1", None, {}, retry_safe=False, method="DELETE")) == {}
+    assert seen == [("DELETE", "/api/v1/conditional-orders/C-1")]

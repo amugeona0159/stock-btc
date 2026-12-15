@@ -327,6 +327,12 @@ export const factory = {
       post<OrderSheet>("/api/factory/order/preview", body),
     modify: (body: { ref: string; kind: "limit" | "market"; price?: string; quantity?: string }) => post<OrderSheet>("/api/factory/order/modify", body),
     cancel: (ref: string) => post<OrderSheet>("/api/factory/order/cancel", { ref }),
+    /** 조건주문(28단계) — 확인표만. 보내는 것은 같은 `confirm`. */
+    conditional: {
+      preview: (body: CondBody & { provider: string; symbol: string }) => post<OrderSheet>("/api/factory/order/conditional/preview", body),
+      modify: (body: CondBody & { ref: string }) => post<OrderSheet>("/api/factory/order/conditional/modify", body),
+      cancel: (ref: string) => post<OrderSheet>("/api/factory/order/conditional/cancel", { ref }),
+    },
     confirm: (ticket: string, highValue: boolean) =>
       post<{ ok: boolean; message: string; ref?: string | null; code?: string }>("/api/factory/order/confirm", { ticket, highValue }),
   },
@@ -370,14 +376,19 @@ export const setup = {
 };
 
 /** 주문 확인표(`factory/order.py` preview*) — `ticket` 이 있을 때만 확인할 수 있다. */
+export interface CondLegBody { side: "buy" | "sell"; trigger: string; price?: string | null }
+export interface CondBody { type: "SINGLE" | "OCO" | "OTO"; kind: "limit" | "market"; quantity: string; expire: string; first: CondLegBody; second?: CondLegBody | null }
+
 export interface OrderSheet {
   ok: boolean; ticket?: string; ttl?: number; message?: string; highValue?: boolean;
   problems: string[]; notes: string[];
   summary?: {
-    what: string; symbol: string; name: string; currency: "KRW" | "USD"; side: "buy" | "sell"; kind?: string;
+    what: string; symbol: string; name: string; currency: "KRW" | "USD"; side?: "buy" | "sell"; kind?: string;
+    /** 조건주문(28단계) — 종류 말·조건 문장들·만료일. 취소 확인표는 `conditional: true`. */
+    type?: string; typeWord?: string; legs?: string[]; expire?: string; conditional?: boolean;
     quantity?: number | null; price?: number | null; amount?: number | null; last?: number | null; left?: number;
     before?: string; after?: string; tax?: string | null; phase?: string | null;
-    estimate?: { price: number | null; gross: number | null; fee: number | null; feeRate: number | null; total: number | null; won: number | null };
+    estimate?: { price?: number | null; gross: number | null; fee?: number | null; feeRate?: number | null; total?: number | null; won: number | null };
     cash?: number | null; sellable?: number | null; limits?: { upper: number | null; lower: number | null };
   };
 }

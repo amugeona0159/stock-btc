@@ -33,7 +33,14 @@ export function moneyOf(v: number | null | undefined, cur: "KRW" | "USD"): strin
 const num = (s: string) => s.replace(/[^\d.]/g, "");
 const qtyText = (q: number | null | undefined) => (q == null ? "—" : `${Number(q.toFixed(6)).toLocaleString("ko-KR")}주`);
 
-/** 확인표 한 장 — 새 주문·정정·취소가 같이 쓴다. */
+const goWord = (sh: OrderSheet) => {
+  const s = sh.summary;
+  if (s?.legs) return s.before ? "토스에 조건주문 고치기 넣기" : "토스에 조건주문 걸기";
+  if (s?.conditional) return "토스에 조건주문 취소 넣기";
+  return `토스에 ${s?.before ? "정정" : s?.left != null ? "취소" : "주문"} 넣기`;
+};
+
+/** 확인표 한 장 — 새 주문·정정·취소·조건주문이 같이 쓴다. */
 export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; skin: Skin; onBack: () => void; onDone: (ok: boolean, msg: string) => void }) {
   const [high, setHigh] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -47,12 +54,19 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
   }, [sheet]);
   // 확인표가 대화창 안에서 위로 밀려 첫 줄(무엇을 하나)이 가리지 않게 — 나타날 때 첫 줄이 보이게 당긴다.
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { box.current?.scrollIntoView({ block: "nearest" }); }, [sheet]);
+  useEffect(() => { box.current?.scrollIntoView({ block: "start" }); }, [sheet]);
   const s = sheet.summary;
   const cur = s?.currency ?? "KRW";
   const e = s?.estimate;
   const rows: [string, string][] = [];
-  if (e) {
+  if (s?.legs) {        // 조건주문 확인표(28단계)
+    rows.push(["종류", s.typeWord ?? "조건주문"]);
+    s.legs.forEach((l, i) => rows.push([s.legs!.length > 1 ? (i === 0 ? "첫째 조건" : "둘째 조건") : "조건", l]));
+    if (s.quantity != null) rows.push(["수량", qtyText(s.quantity)]);
+    if (s.expire) rows.push(["만료일", s.expire]);
+    if (s.last != null) rows.push(["지금 값", moneyOf(s.last, cur)]);
+    if (e?.won != null) rows.push(["원화로 어림", moneyOf(e.won, "KRW")]);
+  } else if (e) {
     if (s?.kind === "market" && s.amount == null) rows.push(["예상 단가", `${moneyOf(e.price, cur)} (지금 값 — 체결가는 시장이 정한다)`]);
     rows.push([s?.side === "buy" ? "주문 금액" : "판 금액(어림)", moneyOf(e.gross, cur)]);
     rows.push(["매매 수수료", e.fee == null ? "—" : `${moneyOf(e.fee, cur)}${e.feeRate != null ? ` (${(e.feeRate * 100).toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}%)` : ""}`]);
@@ -88,7 +102,7 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
         <button type="button" className="ord-back" onClick={onBack} disabled={busy}>고치기</button>
         {sheet.ok && sheet.ticket && (
           <button type="button" className="ord-go" data-side={s?.side} disabled={!can} onClick={go}>
-            {busy ? "보내는 중…" : left > 0 ? `토스에 ${sheet.summary?.before ? "정정" : sheet.summary?.left != null ? "취소" : "주문"} 넣기` : "확인표가 지났다"}
+            {busy ? "보내는 중…" : left > 0 ? goWord(sheet) : "확인표가 지났다"}
           </button>
         )}
       </div>

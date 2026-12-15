@@ -205,8 +205,8 @@ class TossClient:
                 raise ProviderError(f"토스에 연결하지 못했다: {exc}") from exc
         raise ProviderError("토스 조회 실패 — 재시도를 다 썼다")
 
-    async def send(self, path: str, body: dict, extra: dict, retry_safe: bool) -> dict:
-        """토스 쓰기(주문 생성·정정·취소) 한 번 — `factory/order.py` 만 부른다.
+    async def send(self, path: str, body: dict | None, extra: dict, retry_safe: bool, method: str = "POST") -> dict:
+        """토스 쓰기(주문·조건주문 생성·정정·취소) 한 번 — `factory/order.py` 의 확인만 부른다. 조건주문 취소만 DELETE(본문 없음, 204).
 
         다시 보내도 되는 때만 다시 보낸다:
         - 401(토큰 죽음)은 토스가 **처리하지 않은** 요청이라 토큰을 새로 받아 한 번 더.
@@ -221,13 +221,18 @@ class TossClient:
             http, gate = self._conn()
             try:
                 async with gate:
-                    res = await http.post(f"{REST}{path}", json=body, headers=headers)
+                    if method == "DELETE":
+                        res = await http.request("DELETE", f"{REST}{path}", headers=headers)
+                    else:
+                        res = await http.post(f"{REST}{path}", json=body, headers=headers)
             except httpx.HTTPError as exc:
                 last = TossOrderError(0, "unreachable", "", None)
                 if retry_safe and attempt < MAX_RETRIES:
                     await asyncio.sleep(RETRY_WAIT * (attempt + 1))
                     continue
                 raise last from exc
+            if res.status_code == 204:
+                return {}
             if res.status_code == 200:
                 return res.json()
             try:
@@ -408,6 +413,22 @@ async def modify_order(seq: int, order_id: str, body: dict) -> dict:
 async def cancel_order(seq: int, order_id: str) -> dict:
     res = await client.send(f"/api/v1/orders/{order_id}/cancel", {}, _acct(seq), retry_safe=False)
     return res.get("result") or {}
+
+
+# 조건주문(28단계) — 감시가에 닿으면 토스가 주문을 낸다. 수정은 토스가 취소 + 새로 만들기로 하므로 새 번호가 온다.
+async def create_conditional(seq: int, body: dict) -> dict:
+    res = await client.send("/api/v1/conditional-orders", body, _acct(seq), retry_safe=bool(body.get("clientOrderId")))
+    return res.get("result") or {}
+
+
+async def modify_conditional(seq: int, cond_id: str, body: dict) -> dict:
+    res = await client.send(f"/api/v1/conditional-orders/{cond_id}/modify", body, _acct(seq), retry_safe=False)
+    return res.get("result") or {}
+
+
+async def cancel_conditional(seq: int, cond_id: str) -> dict:
+    await client.send(f"/api/v1/conditional-orders/{cond_id}", None, _acct(seq), retry_safe=False, method="DELETE")
+    return {"conditionalOrderId": cond_id}
 
 
 

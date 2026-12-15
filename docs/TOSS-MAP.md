@@ -3,9 +3,9 @@
 토스증권 Open API 의 기능·필드·상태값(토스 낱말) 전부를 공장 화면의 자리에 잇는다. **원본은 `server/marketlens/factory/toss_map.py`**,
 이 문서는 `scripts/toss_map_doc.py` 가 만든다(손으로 고치지 말 것). 빈칸은 `test_toss_map.py` 가 막는다.
 
-상태: 화면 = 그림·글판·말로 나온다 · 안쪽 = 화면을 움직이는 데 쓴다 · 안 냄 = 규칙으로 숨긴다 · 보류 = 아직 안 만든 쓰기(조건주문 — 사용자가 말할 때만) · 아직 = 채울 자리
+상태: 화면 = 그림·글판·말로 나온다 · 안쪽 = 화면을 움직이는 데 쓴다 · 안 냄 = 규칙으로 숨긴다 · 보류 = 아직 안 만든 쓰기(지금 0) · 아직 = 채울 자리
 
-합계 578 — 화면 412 · 안쪽 105 · 안 냄 24 · 보류 37 · **아직** 0
+합계 578 — 화면 445 · 안쪽 107 · 안 냄 26 · 보류 0 · **아직** 0
 
 ## 공장 자리
 
@@ -30,8 +30,8 @@
 | `line.chips` | 명판 딱지 — 최근 30일 들임·내보냄, 거래대금 순위, 감시 건수 | 12 |
 | `line.sector` | 업종 명찰 — 토스 섹터 이름 + 오늘 섹터 방향 | 20 |
 | `talk.line` | 반장 말(라인을 누르면) — 내 몫·오늘·주문·순매수 표 | 194 |
-| `talk.line.order` | 반장 말 「주문」 — 주문판(사기·팔기)·확인표·체결 대기 정정·취소(27단계) | 10 |
-| `app.order` | 앱 종목 「주문」 판 — 같은 주문판·확인표(`web/src/order/`) | 10 |
+| `talk.line.order` | 반장 말 「주문」 — 주문판(사기·팔기)·확인표·체결 대기 정정·취소(27단계) | 45 |
+| `app.order` | 앱 종목 「주문」 판 — 같은 주문판·확인표(`web/src/order/`) | 45 |
 | `talk.line.trend` | 반장 말 「동향」 — 하루 단위 투자자·공매도·프로그램·신용·대차 | 40 |
 | `board.market` | 칠판 둘 — 국내·미국 총 수익률(손익금액·평가금액·일간 손익) | 17 |
 | `slate` | 글판 — 이달 배당·올해 실현수익 | 6 |
@@ -97,11 +97,11 @@
 | `GET /api/v1/orders/{orderId}` | 주문 상세 조회 | 안쪽 | talk.line | 주문 상세 · 목록에 같은 내용이 오므로 목록으로 읽는다 |
 | `POST /api/v1/orders/{orderId}/modify` | 주문 정정 | 화면 | talk.line.order, app.order | 정정 · 확인표 → 확인 두 걸음(`factory/order.py`) — 확인표에 보인 그대로만 나간다 — 주문 번호 대신 서버가 만든 표(ref)로 고른다 |
 | `POST /api/v1/orders/{orderId}/cancel` | 주문 취소 | 화면 | talk.line.order, app.order | 취소 · 확인표 → 확인 두 걸음(`factory/order.py`) — 확인표에 보인 그대로만 나간다 — 주문 번호 대신 서버가 만든 표(ref)로 고른다 |
-| `POST /api/v1/conditional-orders` | 조건주문 생성 | 보류 |  | 조건주문 생성 · 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
+| `POST /api/v1/conditional-orders` | 조건주문 생성 | 화면 | talk.line.order, app.order | 조건주문 걸기 · 확인표 → 확인 두 걸음(`factory/conditional.py` → `order.confirm`) — 감시가에 닿으면 토스가 주문을 낸다 |
 | `GET /api/v1/conditional-orders` | 조건주문 목록 조회 | 화면 | line.sensor, line.chips, office.monitor, talk.line | 조건주문 목록 |
 | `GET /api/v1/conditional-orders/{conditionalOrderId}` | 조건주문 상세 조회 | 안쪽 | talk.line | 조건주문 상세 · 목록에 같은 내용이 오므로 목록으로 읽는다 |
-| `DELETE /api/v1/conditional-orders/{conditionalOrderId}` | 조건주문 취소 | 보류 |  | 조건주문 취소 · 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `POST /api/v1/conditional-orders/{conditionalOrderId}/modify` | 조건주문 수정 | 보류 |  | 조건주문 수정 · 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
+| `DELETE /api/v1/conditional-orders/{conditionalOrderId}` | 조건주문 취소 | 화면 | talk.line.order, app.order | 조건주문 취소 · 확인표 → 확인 두 걸음(`factory/conditional.py` → `order.confirm`) — 감시가에 닿으면 토스가 주문을 낸다 — 번호 대신 표(ref)로 고른다 |
+| `POST /api/v1/conditional-orders/{conditionalOrderId}/modify` | 조건주문 수정 | 화면 | talk.line.order, app.order | 조건주문 고치기 · 확인표 → 확인 두 걸음(`factory/conditional.py` → `order.confirm`) — 감시가에 닿으면 토스가 주문을 낸다 — 토스가 지우고 새로 건다(새 표) |
 | `GET /api/v1/buying-power` | 매수 가능 금액 조회 | 화면 | boss.cash, talk.office, talk.boss | 매수 가능 금액 |
 | `GET /api/v1/sellable-quantity` | 판매 가능 수량 조회 | 화면 | talk.line | 판매 가능 수량 |
 | `GET /api/v1/commissions` | 매매 수수료 조회 | 화면 | talk.office | 매매 수수료 |
@@ -421,26 +421,26 @@
 | `OrderResponse.orderId` | 서버 생성 주문 식별자 | 안 냄 |  | 식별 번호는 화면에 안 낸다(주문 번호·계좌 번호 규칙) — 화면은 서버가 만든 표(ref)만 받는다 |
 | `OrderResponse.clientOrderId` | 요청 시 전달한 값 그대로 반환 | 안쪽 | talk.line.order, app.order | 같은 주문이 두 번 나가지 않게 하는 표 — 재시도해도 한 번만 들어간다 |
 | `OrderOperationResponse.orderId` | 정정/취소로 새로 발급된 주문 식별자 | 안 냄 |  | 식별 번호는 화면에 안 낸다(주문 번호·계좌 번호 규칙) — 정정·취소 뒤 새 번호도 표(ref)로만 |
-| `ConditionalOrderCreateRequest.symbol` | 종목 심볼 | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateRequest.type` | 조건주문 타입 (조건의 개수와 관계) | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateRequest.quantity` | 매매 수량 (주 단위) | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateRequest.orderType` | 호가유형 (그룹 공통) | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateRequest.clientOrderId` | 멱등키 (선택) — 주문 생성 API 와 동일 | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateRequest.expireDate` | 조건주문 만료일 (YYYY-MM-DD, 필수) | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateRequest.first` | 첫번째 감시 조건 (필수) | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateRequest.second` | 두번째 감시 조건 | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateRequest.confirmHighValueOrder` | 1억원 이상 주문 동의 여부 | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderModifyRequest.type` | 변경 결과 타입 | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderModifyRequest.quantity` | 매매 수량 (주 단위, 그룹 공통) | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderModifyRequest.orderType` | 호가유형 (그룹 공통) | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderModifyRequest.expireDate` | 조건주문 만료일 (수정 시 필수) | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderModifyRequest.first` | 첫번째 감시 조건 (필수) | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderModifyRequest.second` | 두번째 감시 조건 | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderModifyRequest.confirmHighValueOrder` | 1억원 이상 주문 동의 여부 | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionRequest.orderSide` | 매매 유형 (매수/매도) | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionRequest.triggerPrice` | 감시 가격 | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionRequest.orderPrice` | [orderType=LIMIT] 주문 가격(지정가) | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderResponse.conditionalOrderId` | 조건주문 식별자 | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
+| `ConditionalOrderCreateRequest.symbol` | 종목 심볼 | 화면 | talk.line.order, app.order | 조건주문 판 — 종류·수량·지정가/시장가·만료일·첫째/둘째 조건·1억 확인 칸 |
+| `ConditionalOrderCreateRequest.type` | 조건주문 타입 (조건의 개수와 관계) | 화면 | talk.line.order, app.order | 조건주문 판 — 종류·수량·지정가/시장가·만료일·첫째/둘째 조건·1억 확인 칸 |
+| `ConditionalOrderCreateRequest.quantity` | 매매 수량 (주 단위) | 화면 | talk.line.order, app.order | 조건주문 판 — 종류·수량·지정가/시장가·만료일·첫째/둘째 조건·1억 확인 칸 |
+| `ConditionalOrderCreateRequest.orderType` | 호가유형 (그룹 공통) | 화면 | talk.line.order, app.order | 조건주문 판 — 종류·수량·지정가/시장가·만료일·첫째/둘째 조건·1억 확인 칸 |
+| `ConditionalOrderCreateRequest.clientOrderId` | 멱등키 (선택) — 주문 생성 API 와 동일 | 안쪽 | talk.line.order, app.order | 같은 조건주문이 두 번 걸리지 않게 하는 표 |
+| `ConditionalOrderCreateRequest.expireDate` | 조건주문 만료일 (YYYY-MM-DD, 필수) | 화면 | talk.line.order, app.order | 조건주문 판 — 종류·수량·지정가/시장가·만료일·첫째/둘째 조건·1억 확인 칸 |
+| `ConditionalOrderCreateRequest.first` | 첫번째 감시 조건 (필수) | 화면 | talk.line.order, app.order | 조건주문 판 — 종류·수량·지정가/시장가·만료일·첫째/둘째 조건·1억 확인 칸 |
+| `ConditionalOrderCreateRequest.second` | 두번째 감시 조건 | 화면 | talk.line.order, app.order | 조건주문 판 — 종류·수량·지정가/시장가·만료일·첫째/둘째 조건·1억 확인 칸 |
+| `ConditionalOrderCreateRequest.confirmHighValueOrder` | 1억원 이상 주문 동의 여부 | 화면 | talk.line.order, app.order | 조건주문 판 — 종류·수량·지정가/시장가·만료일·첫째/둘째 조건·1억 확인 칸 |
+| `ConditionalOrderModifyRequest.type` | 변경 결과 타입 | 화면 | talk.line.order, app.order | 조건주문 고치기 판 — 걸 때와 같은 칸 전부(토스가 통째로 다시 건다) |
+| `ConditionalOrderModifyRequest.quantity` | 매매 수량 (주 단위, 그룹 공통) | 화면 | talk.line.order, app.order | 조건주문 고치기 판 — 걸 때와 같은 칸 전부(토스가 통째로 다시 건다) |
+| `ConditionalOrderModifyRequest.orderType` | 호가유형 (그룹 공통) | 화면 | talk.line.order, app.order | 조건주문 고치기 판 — 걸 때와 같은 칸 전부(토스가 통째로 다시 건다) |
+| `ConditionalOrderModifyRequest.expireDate` | 조건주문 만료일 (수정 시 필수) | 화면 | talk.line.order, app.order | 조건주문 고치기 판 — 걸 때와 같은 칸 전부(토스가 통째로 다시 건다) |
+| `ConditionalOrderModifyRequest.first` | 첫번째 감시 조건 (필수) | 화면 | talk.line.order, app.order | 조건주문 고치기 판 — 걸 때와 같은 칸 전부(토스가 통째로 다시 건다) |
+| `ConditionalOrderModifyRequest.second` | 두번째 감시 조건 | 화면 | talk.line.order, app.order | 조건주문 고치기 판 — 걸 때와 같은 칸 전부(토스가 통째로 다시 건다) |
+| `ConditionalOrderModifyRequest.confirmHighValueOrder` | 1억원 이상 주문 동의 여부 | 화면 | talk.line.order, app.order | 조건주문 고치기 판 — 걸 때와 같은 칸 전부(토스가 통째로 다시 건다) |
+| `ConditionRequest.orderSide` | 매매 유형 (매수/매도) | 화면 | talk.line.order, app.order | 매수·매도 |
+| `ConditionRequest.triggerPrice` | 감시 가격 | 화면 | talk.line.order, app.order | 감시 가격 |
+| `ConditionRequest.orderPrice` | [orderType=LIMIT] 주문 가격(지정가) | 화면 | talk.line.order, app.order | 주문 가격(지정가) |
+| `ConditionalOrderResponse.conditionalOrderId` | 조건주문 식별자 | 안 냄 |  | 식별 번호는 화면에 안 낸다(주문 번호·계좌 번호 규칙) — 표(ref)로만 |
 | `PaginatedConditionalOrderResponse.conditionalOrders` | conditionalOrders | 화면 | line.sensor, talk.line | 조건주문 |
 | `PaginatedConditionalOrderResponse.nextCursor` | 다음 페이지 커서 | 안쪽 | line.sensor | 쪽 넘김 — 여러 쪽을 이어 읽는 데 쓴다 |
 | `PaginatedConditionalOrderResponse.hasNext` | 다음 페이지 존재 여부 | 안쪽 | line.sensor | 쪽 넘김 — 여러 쪽을 이어 읽는 데 쓴다 |
@@ -512,8 +512,8 @@
 | `Transaction.settled` | 결제 완료 여부 | 화면 | boss.envelope, boss.ledger | 결제 완료 여부 |
 | `Transaction.transactionTime` | 결제 완료 내역의 거래 처리일시(KST, +09:00) | 화면 | talk.boss, line.chips | 거래 시각 |
 | `Transaction.isCancellation` | 국내 거래의 취소 여부 | 안쪽 | slate | 취소된 거래를 셈에서 뺀다 |
-| `ConditionalOrderCreateResponse.conditionalOrderId` | 서버가 생성한 조건주문 식별자 | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateResponse.clientOrderId` | 요청에 사용한 멱등키(`clientOrderId`)를 그대로 반환합니다 | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
+| `ConditionalOrderCreateResponse.conditionalOrderId` | 서버가 생성한 조건주문 식별자 | 안 냄 |  | 식별 번호는 화면에 안 낸다(주문 번호·계좌 번호 규칙) — 표(ref)로만 |
+| `ConditionalOrderCreateResponse.clientOrderId` | 요청에 사용한 멱등키(`clientOrderId`)를 그대로 반환합니다 | 안쪽 | talk.line.order, app.order | 같은 조건주문이 두 번 걸리지 않게 하는 표 |
 
 ## 토스 상태값
 
@@ -582,18 +582,18 @@
 | `Account.accountType=RESHORING_INVESTMENT` | RIA 계좌 | 안쪽 | setup | 공장은 종합매매 계좌만 고른다(토스 Open API 가 지금 종합매매만 지원) — 다른 유형은 건너뛴다 |
 | `OrderModifyRequest.orderType=LIMIT` | 지정가 | 화면 | talk.line.order, app.order | 지정가 |
 | `OrderModifyRequest.orderType=MARKET` | 시장가 | 화면 | talk.line.order, app.order | 시장가 |
-| `ConditionalOrderCreateRequest.type=SINGLE` | 한 조건만 감시 | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateRequest.type=OCO` | OCO | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateRequest.type=OTO` | OTO | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateRequest.orderType=LIMIT` | LIMIT | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderCreateRequest.orderType=MARKET` | MARKET | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderModifyRequest.type=SINGLE` | SINGLE | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderModifyRequest.type=OCO` | OCO | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderModifyRequest.type=OTO` | OTO | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderModifyRequest.orderType=LIMIT` | LIMIT | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionalOrderModifyRequest.orderType=MARKET` | MARKET | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionRequest.orderSide=BUY` | BUY | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
-| `ConditionRequest.orderSide=SELL` | SELL | 보류 |  | 조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다 |
+| `ConditionalOrderCreateRequest.type=SINGLE` | 한 조건만 감시 | 화면 | talk.line.order, app.order | 한 조건 |
+| `ConditionalOrderCreateRequest.type=OCO` | OCO | 화면 | talk.line.order, app.order | 익절·손절(둘 중 하나) |
+| `ConditionalOrderCreateRequest.type=OTO` | OTO | 화면 | talk.line.order, app.order | 사고 나서 팔기 |
+| `ConditionalOrderCreateRequest.orderType=LIMIT` | LIMIT | 화면 | talk.line.order, app.order | 지정가 |
+| `ConditionalOrderCreateRequest.orderType=MARKET` | MARKET | 화면 | talk.line.order, app.order | 시장가 |
+| `ConditionalOrderModifyRequest.type=SINGLE` | SINGLE | 화면 | talk.line.order, app.order | 한 조건 |
+| `ConditionalOrderModifyRequest.type=OCO` | OCO | 화면 | talk.line.order, app.order | 익절·손절(둘 중 하나) |
+| `ConditionalOrderModifyRequest.type=OTO` | OTO | 화면 | talk.line.order, app.order | 사고 나서 팔기 |
+| `ConditionalOrderModifyRequest.orderType=LIMIT` | LIMIT | 화면 | talk.line.order, app.order | 지정가 |
+| `ConditionalOrderModifyRequest.orderType=MARKET` | MARKET | 화면 | talk.line.order, app.order | 시장가 |
+| `ConditionRequest.orderSide=BUY` | BUY | 화면 | talk.line.order, app.order | 매수 |
+| `ConditionRequest.orderSide=SELL` | SELL | 화면 | talk.line.order, app.order | 매도 |
 | `ConditionalOrderDetailResponse.type=SINGLE` | 한 조건만 감시 | 화면 | talk.line | 한 조건·OCO(둘 중 하나)·OTO(먼저 하나 뒤 하나) |
 | `ConditionalOrderDetailResponse.type=OCO` | OCO | 화면 | talk.line | 한 조건·OCO(둘 중 하나)·OTO(먼저 하나 뒤 하나) |
 | `ConditionalOrderDetailResponse.type=OTO` | OTO | 화면 | talk.line | 한 조건·OCO(둘 중 하나)·OTO(먼저 하나 뒤 하나) |

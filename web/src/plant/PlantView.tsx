@@ -10,7 +10,9 @@ import { factory } from "../api";
 import type { FactoryOutside, FactoryPulse, OutsideIndex } from "../types";
 import { outsideWords, useVisible } from "../factory/words";
 import { type Bar, Talk, type TalkView } from "./Talk";
-import OrderPanel, { PendingOrders } from "../order/OrderPanel";
+import { PendingOrders, type OrderTarget } from "../order/OrderPanel";
+import TradeBox from "../order/TradeBox";
+import { CondList } from "../order/CondPanel";
 import NewBuy from "../order/NewBuy";
 import { type Phase, PlantScene, type PlantState, type Tick, hatOf, pileOf } from "./PlantScene";
 import { CARD, COL_W, LAND_MIN, PILE, type Plan, fitsLandscape, fitsPortrait, planOf } from "./layout";
@@ -65,7 +67,7 @@ export interface Order {
 }
 interface CondLeg { kind: "price" | "rate"; side: "buy" | "sell"; trigger: number | null; rate: number | null; price: number | null; status: string }
 export interface Cond { symbol: string; name?: string | null; market: Market | null; type: string; status: string; quantity: number | null; expire: string | null; legs: CondLeg[];
-  orderType?: string | null; createdAt?: string | null }
+  orderType?: string | null; createdAt?: string | null; ref?: string | null }
 interface Flow { date: string | null; foreigner: number | null; institution: number | null; individual?: number | null }
 /** 도트 로고가 있는 종목(`web/art/gen_plant.py` LOGOS — 토스 로고 판을 13×13 으로 다시 그림). 없으면 글자 배지. */
 const HAS_LOGO = new Set<string>(ATLAS.p_logo.frames as readonly string[]);
@@ -578,6 +580,7 @@ export default function PlantView() {
       const heldMap = Object.fromEntries(items.map((it) => [`${it.provider}:${it.symbol}`, it.quantity]));
       const names = new Map(items.map((it) => [it.symbol, it.name]));
       const refs = (ords ?? []).filter((o) => o.ref).map((o) => ({ ...o, name: o.name ?? names.get(o.symbol) ?? null }));
+      const condSyms = [...new Set((conds ?? []).filter((c) => c.ref).map((c) => c.symbol))];
       const extra = account?.available ? (
         <div className="plant-order">
           <h4>새 종목 사기 <small>토스 실제 계좌 · 확인표를 거쳐야 나간다</small></h4>
@@ -585,6 +588,17 @@ export default function PlantView() {
           {refs.length > 0 && <>
             <h4>체결 대기 정정·취소 <small>{refs.length}건</small></h4>
             <PendingOrders orders={refs} skin="plant" onDone={() => setAgain((n) => n + 1)} />
+          </>}
+          {condSyms.length > 0 && <>
+            <h4>걸어 둔 조건주문 <small>{(conds ?? []).filter((c) => c.ref).length}건</small></h4>
+            {condSyms.map((sym) => {
+              const it = items.find((x) => x.symbol === sym);
+              const kr = /^[0-9A-Z]{6}$/.test(sym) && /\d/.test(sym);
+              const tt: OrderTarget = it
+                ? { provider: it.provider as "toss_kr" | "toss_us", symbol: sym, name: it.name, currency: it.currency as "KRW" | "USD", last: blind(it) ? null : it.last, held: it.quantity }
+                : { provider: kr ? "toss_kr" : "toss_us", symbol: sym, name: (conds ?? []).find((c) => c.symbol === sym)?.name ?? sym, currency: kr ? "KRW" : "USD", last: null, held: null };
+              return <div key={sym}><p className="ord-hint"><b>{tt.name}</b></p><CondList conds={(conds ?? []).filter((c) => c.symbol === sym)} t={tt} skin="plant" onDone={() => setAgain((n) => n + 1)} /></div>;
+            })}
           </>}
         </div>
       ) : undefined;
@@ -745,16 +759,19 @@ export default function PlantView() {
 
     // 27단계 — 실제 주문(확인표 → 확인). 토스 종목만, 시세가 없는 장외 종목은 값을 모르니 지정가만 쓰이게 지금 값을 비운다.
     const tradable = it.provider === "toss_kr" || it.provider === "toss_us";
+    const lineTarget: OrderTarget = { provider: it.provider as "toss_kr" | "toss_us", symbol: it.symbol, name: it.name, currency: it.currency as "KRW" | "USD",
+      last: blind(it) ? null : it.last, held: it.quantity, avg: it.avg, cash: account?.cash?.[it.currency as "KRW" | "USD"] ?? null, sellable: dt?.sellable ?? null };
     const extra = tradable && account?.available ? (
       <div className="plant-order" key={`${it.provider}:${it.symbol}`}>
         <h4>주문 <small>토스 실제 계좌 · 확인표를 거쳐야 나간다</small></h4>
-        <OrderPanel skin="plant" onDone={() => setAgain((n) => n + 1)}
-          t={{ provider: it.provider as "toss_kr" | "toss_us", symbol: it.symbol, name: it.name, currency: it.currency as "KRW" | "USD",
-               last: blind(it) ? null : it.last, held: it.quantity, avg: it.avg, cash: account?.cash?.[it.currency as "KRW" | "USD"] ?? null,
-               sellable: dt?.sellable ?? null }} />
+        <TradeBox skin="plant" onDone={() => setAgain((n) => n + 1)} t={lineTarget} />
         {ordersOf(it.symbol).some((o) => o.ref) && <>
           <h4>체결 대기 정정·취소</h4>
           <PendingOrders orders={ordersOf(it.symbol).map((o) => ({ ...o, name: o.name ?? it.name }))} skin="plant" onDone={() => setAgain((n) => n + 1)} />
+        </>}
+        {condsOf(it.symbol).some((c) => c.ref) && <>
+          <h4>걸어 둔 조건주문 고치기·취소</h4>
+          <CondList conds={condsOf(it.symbol)} t={lineTarget} skin="plant" onDone={() => setAgain((n) => n + 1)} />
         </>}
       </div>
     ) : undefined;

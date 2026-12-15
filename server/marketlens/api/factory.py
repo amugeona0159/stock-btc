@@ -432,6 +432,54 @@ async def order_cancel(body: OrderChangeBody, request: Request) -> dict:
     return await _order_call(request, lambda o: o.preview_cancel(body.ref))
 
 
+class CondLeg(BaseModel):
+    side: str
+    trigger: str
+    price: str | None = None
+
+
+class CondBody(BaseModel):
+    provider: str | None = None     # 새로 걸 때
+    symbol: str | None = None
+    ref: str | None = None          # 고칠 때
+    type: str = "SINGLE"
+    kind: str = "limit"
+    quantity: str
+    expire: str
+    first: CondLeg
+    second: CondLeg | None = None
+
+
+class CondRefBody(BaseModel):
+    ref: str
+
+
+def _legs(body: CondBody) -> tuple[dict, dict | None]:
+    return body.first.model_dump(), (body.second.model_dump() if body.second else None)
+
+
+@router.post("/order/conditional/preview")
+async def cond_preview(body: CondBody, request: Request) -> dict:
+    """새 조건주문 확인표(28단계) — 아무것도 보내지 않는다. 보내는 것은 `/order/confirm` 하나."""
+    from ..factory import conditional as cond
+    a, b = _legs(body)
+    return await _order_call(request, lambda o: cond.preview(body.provider or "", body.symbol or "", body.type, body.kind,
+                                                               body.quantity, body.expire, a, b))
+
+
+@router.post("/order/conditional/modify")
+async def cond_modify(body: CondBody, request: Request) -> dict:
+    from ..factory import conditional as cond
+    a, b = _legs(body)
+    return await _order_call(request, lambda o: cond.preview_modify(body.ref or "", body.type, body.kind, body.quantity, body.expire, a, b))
+
+
+@router.post("/order/conditional/cancel")
+async def cond_cancel(body: CondRefBody, request: Request) -> dict:
+    from ..factory import conditional as cond
+    return await _order_call(request, lambda o: cond.preview_cancel(body.ref))
+
+
 @router.post("/order/confirm")
 async def order_confirm(body: OrderConfirmBody, request: Request) -> dict:
     """확인표 그대로 토스에 보낸다 — 화면이 주문 내용을 다시 보내는 칸이 없다."""

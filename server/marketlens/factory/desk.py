@@ -44,6 +44,16 @@ def ref_of(order_id: str) -> str:
     return ref
 
 
+def cref_of(cond_id: str) -> str:
+    """조건주문 표지 — 일반 주문 표지와 섞이지 않게 이름 앞에 `c:` 를 붙여 잰다(조건주문 번호로 주문 취소가 나가지 않게)."""
+    return ref_of("c:" + cond_id)
+
+
+def cond_id_of(ref: str) -> str | None:
+    raw = order_id_of(ref)
+    return raw[2:] if raw and raw.startswith("c:") else None
+
+
 def order_id_of(ref: str) -> str | None:
     return _REFS.get(ref or "")
 
@@ -105,7 +115,8 @@ def conditional_of(rows: list[dict]) -> list[dict]:
         legs = [x for x in (_leg(c.get("first")), _leg(c.get("second"))) if x]
         out.append({"symbol": sym, "market": str(c.get("market") or "").lower() or None, "type": c.get("type"),
                     "status": str(c.get("status") or ""), "quantity": _f(c.get("quantity")), "expire": c.get("expireDate"), "legs": legs,
-                    "orderType": c.get("orderType"), "createdAt": c.get("createdAt")})
+                    "orderType": c.get("orderType"), "createdAt": c.get("createdAt"),
+                    "ref": cref_of(str(c["conditionalOrderId"])) if c.get("conditionalOrderId") else None})
     return out
 
 
