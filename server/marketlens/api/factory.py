@@ -695,6 +695,32 @@ async def factory_sectors(items: str = Query("", description="provider:symbol,�
     return await sectors.of([(p, s) for p, s in pairs])
 
 
+@router.get("/standing")
+async def factory_standing(items: str = Query("", description="provider:symbol,… (토스 종목만)")) -> dict:
+    """상장 상태(24단계) — 거래정지·정리매매·상장폐지 라인에 자물쇠·꼬리표. 10분 묵힘."""
+    from ..factory import stockinfo
+    syms = [x.split(":", 1)[1] for x in items.split(",") if x.startswith(("toss_kr:", "toss_us:"))][:64]
+    return {"standing": await stockinfo.standing(syms)}
+
+
+@router.get("/flows")
+async def factory_flows() -> dict:
+    """돈·주식이 계좌를 드나든 길(24단계) — 결제 대기·최근 30일 입출금·환전·이자·수수료·입출고. 1분 묵힘."""
+    from ..factory import account
+    return {"flows": await account.flows()}
+
+
+@router.get("/book")
+async def factory_book(items: str = Query("", description="provider:symbol,… (토스 종목만)")) -> dict:
+    """호가 잔량(24단계) — 라인 명판 아래 매수·매도 잔량 막대와 반장 말. 5초 묵힘, 게임 켜기와 따로 읽는다."""
+    from ..factory import floor
+    from ..providers import toss
+    syms = [x.split(":", 1)[1] for x in items.split(",") if x.startswith(("toss_kr:", "toss_us:"))][:16]
+    if not toss.client.configured or not syms:
+        return {"books": {}}
+    return {"books": await floor.books(syms)}
+
+
 @router.get("/stock")
 async def factory_stock(provider: str, symbol: str) -> dict:
     """라인 하나를 눌렀을 때(22단계) — 팔 수 있는 수량(내 계좌) + 국내 종목이면 하루 단위 동향(`factory/news.py`)."""

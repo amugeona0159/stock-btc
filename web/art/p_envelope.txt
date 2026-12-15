@@ -1,0 +1,10 @@
+# gen_plant.py 가 만든다 — 손으로 고치지 말 것.
+@size 9x7
+== env
+AAAAAAAAA
+A2mmmmm2A
+AM2mmm2MA
+AmM2Q2MmA
+AmmMQMmmA
+AmmmmmmmA
+AAAAAAAAA

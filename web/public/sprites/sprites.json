@@ -335,6 +335,14 @@
    "cab"
   ]
  },
+ "p_capsule": {
+  "frameWidth": 5,
+  "frameHeight": 8,
+  "frames": [
+   "krw",
+   "usd"
+  ]
+ },
  "p_cart": {
   "frameWidth": 18,
   "frameHeight": 14,
@@ -401,6 +409,13 @@
   "frameHeight": 14,
   "frames": [
    "desk"
+  ]
+ },
+ "p_envelope": {
+  "frameWidth": 9,
+  "frameHeight": 7,
+  "frames": [
+   "env"
   ]
  },
  "p_gift": {

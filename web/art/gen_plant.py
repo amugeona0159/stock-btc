@@ -630,6 +630,35 @@ def slip(side):
     ])
 
 
+def capsule(cur):
+    """기송관 캡슐(24단계 돈 길) 5×8 — 은행과 금고를 잇는 관을 타는 철 통. 가운데 띠 = 통화(원화 노랑·달러 초록). 빨강·파랑은 오름·내림이라 안 쓴다."""
+    band = "Q" if cur == "krw" else "E"
+    hi = "Y" if cur == "krw" else "j"
+    return art([
+        ".AAA.",
+        "ALLBA",
+        "ALBDA",
+        "A" + hi + band + band + "A",
+        "A" + band + band + "eA" if cur == "usd" else "A" + band + band + "yA",
+        "ALBDA",
+        "ABBDA",
+        ".AAA.",
+    ])
+
+
+def envelope():
+    """결제 대기 봉투(24단계) 9×7 — 산·판 돈이 아직 결제(국내 D+2) 안 됐다. 크림 종이 + 노랑 봉인, 금고 지붕에 얹는다."""
+    return art([
+        "AAAAAAAAA",
+        "A2mmmmm2A",
+        "AM2mmm2MA",
+        "AmM2Q2MmA",
+        "AmmMQMmmA",
+        "AmmmmmmmA",
+        "AAAAAAAAA",
+    ])
+
+
 def sensor(state):
     """감시 센서(조건주문) 9×7 — 선반 위에 얹는 작은 철판 상자, 앞 렌즈, 위 램프(감시 중 노랑·쉬는 중 회색)."""
     lamp = "Q" if state == "on" else "z"
@@ -854,6 +883,8 @@ if __name__ == "__main__":
     write("p_cooler", (12, 24), [("cool", kc(cooler()))], H)
     write("p_phone", (10, 7), [("phone", kc(phone()))], H)
     write("p_slip", (7, 9), [(k, slip(k)) for k in ("buy", "sell")], H)
+    write("p_capsule", (5, 8), [(k, capsule(k)) for k in ("krw", "usd")], H)
+    write("p_envelope", (9, 7), [("env", envelope())], H)
     write("p_sensor", (9, 7), [(k, sensor(k)) for k in ("on", "off")], H)
     write("p_safe", (36, 42), [("safe", safe())], H)
     write("p_pallet", (28, 12), [("wait", pallet())], H)

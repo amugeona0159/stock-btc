@@ -254,3 +254,20 @@
 .pc-sector.lg-inline { position: static; display: inline-flex; font-size: 14px; max-width: none; }
 .pc-chips.lg-inline { position: static; display: inline-flex; font-size: 16px; }
 .plant-key-group[data-group="주문·현금"] h3 { border-left-color: #e05c3c; }
+
+/* 호가 잔량 막대(24단계) — 명판 아랫단 안쪽 1px 줄. 왼쪽 빨강 = 사려는 잔량, 오른쪽 파랑 = 팔려는 잔량(토스 호가창 아래 막대). 가운데 눈금 = 반반. */
+.pc-book { position: absolute; left: 0.7em; right: 0.7em; bottom: 0.08em; height: max(1px, 0.21em); font-style: normal; pointer-events: auto;
+  background: linear-gradient(90deg, #d0342c 0 var(--bid), #3f6aa8 var(--bid) 100%); }
+.pc-book::after { content: ""; position: absolute; left: 50%; top: -0.1em; bottom: -0.1em; width: max(1px, 0.21em); background: #1f2233; }
+.plant-card[data-open="false"] .pc-book { opacity: 0.55; }
+/* 결제 대기(24단계) — 현금 금고 문 글 아래 노란 줄. 봉투 그림과 같은 뜻. */
+.pc-settle { position: absolute; font-size: 0.7em; line-height: 1.2; padding: 0 0.3em; white-space: nowrap; pointer-events: auto;
+  background: #fdbe53; color: #33302e; border: 1px solid #3f2631; border-top: none; border-radius: 0 0 0.3em 0.3em; }
+/* 상장 상태 꼬리표(24단계) — 명판 아래 오른쪽에 매단다(위 줄은 주문·순위·들임 딱지 자리, 잠긴 라인엔 작업자가 없다). 거래정지·상장폐지 = 짙은 철판 + 노란 글(자물쇠 색), 정리매매·상장 예정 = 흰 판. */
+.pc-halt { position: absolute; right: 0.6em; top: calc(100% + 0.1em); border-top: none !important; border-radius: 0 0 0.3em 0.3em !important; font-style: normal; font-size: 0.7em; line-height: 1.2; padding: 0 0.35em;
+  background: #262b44; color: #fdbe53; border: 1px solid #0f0d14; border-radius: 0.3em; }
+.pc-halt[data-halt="liquidation"], .pc-halt[data-halt="scheduled"] { background: #ebf3f6; color: #262b44; }
+/* 범례 그림(24단계) — 호가 막대 견본, 꼬리표는 제자리 대신 줄 안에 */
+.lg-book { display: inline-block; width: 44px; height: 14px; background: #1f2233; border-radius: 4px; position: relative; }
+.lg-book i { position: absolute; left: 5px; right: 5px; bottom: 3px; height: 2px; background: linear-gradient(90deg, #d0342c 0 70%, #3f6aa8 70% 100%); }
+.pc-halt.lg-inline { position: static; border-top: 1px solid #0f0d14 !important; border-radius: 0.3em !important; font-size: 12px; }

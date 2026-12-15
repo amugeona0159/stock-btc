@@ -148,6 +148,65 @@ def activity_of(txs: list[dict], now: dt.datetime, days: int = RECENT_DAYS) -> d
     return {k: v for k, v in out.items() if v["bought"] or v["sold"] or v["dividends"]}
 
 
+CASH_KINDS = {   # 돈이 드나드는 거래(24단계 기송관) — 들어옴 +1, 나감 −1
+    "DEPOSIT": 1, "WITHDRAWAL": -1, "EXCHANGE_IN": 1, "EXCHANGE_OUT": -1, "INTEREST": 1, "FEE": -1, "DIVIDEND": 1,
+}
+STOCK_MOVES = ("SECURITIES_TRANSFER_IN", "SECURITIES_TRANSFER_OUT")
+FLOW_TTL = 60.0
+
+
+def flows_of(txs: list[dict], now: dt.datetime, days: int = RECENT_DAYS) -> dict:
+    """돈과 주식이 계좌를 드나든 길(24단계) — 기송관 캡슐·결제 대기 봉투·금고지기 말.
+
+    - `unsettled`: 아직 결제 안 된 매매(토스 `settled=false`) — {side, symbol, quantity, amount, currency, date(예상 결제일)}
+    - `recent`: 최근 `days` 일 통화별 합 — deposit·withdrawal·exchangeIn·exchangeOut·interest·fee·dividend·commission·tax
+    - `last`: 결제된 돈·주식 이동 최신 8건 — {id, kind, dir(+1 들어옴/−1 나감), amount, currency, symbol, quantity, at}
+    취소 내역(`isCancellation`)은 방향을 뒤집는다(입금 취소 = 나감)."""
+    since = (now - dt.timedelta(days=days)).date().isoformat()
+    unsettled, last = [], []
+    recent: dict[str, dict[str, float]] = {}
+    key = {"DEPOSIT": "deposit", "WITHDRAWAL": "withdrawal", "EXCHANGE_IN": "exchangeIn", "EXCHANGE_OUT": "exchangeOut",
+           "INTEREST": "interest", "FEE": "fee", "DIVIDEND": "dividend"}
+    for t in txs:
+        kind = str(t.get("transactionType") or "")
+        cur = str(t.get("currency") or "KRW")
+        amt = _f(t.get("netAmount")) or _f(t.get("amount")) or 0.0
+        day = str(t.get("transactionTime") or t.get("settlementDate") or "")[:10]
+        if kind in ("BUY", "SELL") and t.get("settled") is False and not t.get("isCancellation"):
+            unsettled.append({"side": kind.lower(), "symbol": t.get("symbol"), "quantity": _f(t.get("quantity")),
+                              "amount": amt, "currency": cur, "date": t.get("settlementDate")})
+            continue
+        if not t.get("settled", True):
+            continue
+        if kind in CASH_KINDS or kind in STOCK_MOVES:
+            sign = CASH_KINDS.get(kind, 1 if kind == "SECURITIES_TRANSFER_IN" else -1) * (-1 if t.get("isCancellation") else 1)
+            if len(last) < 8:
+                at = str(t.get("transactionTime") or t.get("settlementDate") or "")
+                last.append({"id": f"{kind}|{at}|{cur}|{amt}|{t.get('symbol') or ''}", "kind": kind.lower(), "dir": sign,
+                             "amount": amt, "currency": cur, "symbol": t.get("symbol"), "quantity": _f(t.get("quantity")), "at": at})
+        if day < since:
+            continue
+        row = recent.setdefault(cur, {})
+        if kind in key:
+            row[key[kind]] = round(row.get(key[kind], 0.0) + amt * (-1 if t.get("isCancellation") else 1), 4)
+        row["commission"] = round(row.get("commission", 0.0) + (_f(t.get("commission")) or 0.0), 4)
+        row["tax"] = round(row.get("tax", 0.0) + (_f(t.get("tax")) or 0.0), 4)
+    return {"unsettled": unsettled, "recent": recent, "last": last}
+
+
+async def flows(now: dt.datetime | None = None) -> dict | None:
+    """거래내역 첫 쪽(미결제 먼저, 그다음 최신)만 1분 묵혀 읽는다 — 전체 내역(10분 묵힘)보다 빨리 새 입출금을 본다."""
+    if not toss.client.configured:
+        return None
+    now = now or dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
+    try:
+        seq = await _seq()
+        page = await _cached("account-flow", str(seq), FLOW_TTL, lambda: toss.transactions(seq))
+    except Exception:  # noqa: BLE001 — 원문은 내보내지 않는다
+        return None
+    return flows_of(page.get("transactions") or [], now)
+
+
 async def _seq() -> int:
     accs = await _cached("account", "list", SEQ_TTL, toss.accounts)
     if not accs:

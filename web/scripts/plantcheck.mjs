@@ -69,6 +69,14 @@ const NEWS = { ranks: { kr: { "005930": 3 }, us: {} },
   foreign: { at: "2026-12-14T10:15:00+09:00", top: [{ symbol: "000660", name: "SK하이닉스", amount: 242805869500 }] } };
 // 23단계 내 종목의 업종(`factory/sectors.py` 모양) — 삼성전자 = 반도체(오늘 +3.1%), 애플(ETF 아님)도 업종 있음, 나머지는 아직 없다.
 const SECTORS = { ready: true, sectors: { "005930": { name: "반도체", change: 0.031 }, AAPL: { name: "하드웨어", change: -0.004 } } };
+// 24단계 호가 잔량(`floor.books`)·돈 길(`account.flows`) 모양 — 삼성은 사려는 쪽이 세 배, 하이닉스는 팔려는 쪽이 많다. 삼성 매수 하나가 결제 대기.
+const BOOK = { books: {
+  "005930": { bid: 7500, ask: 2500, bidTop: { price: 99900, volume: 1200 }, askTop: { price: 100000, volume: 300 }, bids: [1200, 2000, 1500, 1800, 1000], asks: [300, 500, 600, 400, 700], spread: 100 },
+  "000660": { bid: 1000, ask: 4000, bidTop: { price: 134900, volume: 100 }, askTop: { price: 135000, volume: 900 }, bids: [100, 200, 300, 200, 200], asks: [900, 800, 700, 800, 800], spread: 100 } } };
+const FLOWS = { flows: { unsettled: [{ side: "buy", symbol: "005930", quantity: 3, amount: 300000, currency: "KRW", date: "2026-12-16" }],
+  recent: { KRW: { deposit: 500000, commission: 45, tax: 0 } },
+  last: [{ id: "DEPOSIT|2026-12-12", kind: "deposit", dir: 1, amount: 500000, currency: "KRW", symbol: null, quantity: null, at: "2026-12-12T10:00:00+09:00" }] } };
+const STANDING = { standing: { "000660": { kind: "suspended", delistDate: null } } };
 const STOCK = { sellable: 27, trends: { flows: { day: { date: "2026-12-13", foreigner: -120000, institution: 50000, individual: 70000 }, today: null },
   short: { date: "2026-12-13", rate: 0.0123 }, program: { date: "2026-12-14", net: 30000 }, credit: { date: "2026-12-12", rate: 0.0028 },
   lending: { date: "2026-12-13", balance: 1000000 } } };
@@ -91,7 +99,7 @@ const check = async (id, name, fn) => {
 
 /** 한 장면을 연다. 응답을 끼우고 장면이 다 지어질 때까지 기다린다. */
 async function open({ account = accountOf(), floor = floorOf("regular", allLanes()), open: isOpen = true,
-  viewport = { width: 1400, height: 900 }, counter, fail = false, hour = 10, news = null }) {
+  viewport = { width: 1400, height: 900 }, counter, fail = false, hour = 10, news = null, standing = { standing: {} } }) {
   const ctx = await browser.newContext({ viewport, timezoneId: "Asia/Seoul" });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log("페이지 오류:", String(e.message).slice(0, 300)));
@@ -103,7 +111,8 @@ async function open({ account = accountOf(), floor = floorOf("regular", allLanes
     const body = url.includes("/factory/account") ? account : url.includes("/factory/pulse") ? pulseOf(isOpen)
       : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
       : url.includes("/factory/outside") ? outside : url.includes("/factory/market") ? (news ?? NEWS0)
-      : url.includes("/factory/stock") ? STOCK : url.includes("/factory/sectors") ? SECTORS : {};
+      : url.includes("/factory/stock") ? STOCK : url.includes("/factory/sectors") ? SECTORS
+      : url.includes("/factory/book") ? BOOK : url.includes("/factory/flows") ? FLOWS : url.includes("/factory/standing") ? standing : {};
     return route.fulfill({ json: body });
   });
   await page.goto(BASE);
@@ -165,7 +174,7 @@ async function tapWorld(page, x, y) {
 
 // P16~P21 — 대응 관계: 더미 = 가치, 체결 = 들어오고 나감, 한국식 색, 딱지·동전, 그림 범례, 지난번 본 뒤로
 {
-  const { ctx, page, snap } = await open({ floor: floorOf("regular", allLanes((i) => (i === 0
+  const { ctx, page, snap } = await open({ standing: STANDING, floor: floorOf("regular", allLanes((i) => (i === 0
     ? { ticks: [tick(1, "up", 1, 100), tick(2, "up", 2, 101), tick(3, "down", 0, 100.5), tick(4, "down", 0, 100.2)] } : { ticks: [] }))) });
   const s = await snap();
   await check("P16", "창고 더미 = 지금 가치 ÷ 산 값(원금 6상자): 삼성 +12%→7(빨간 띠 1), 하이닉스 −10%→5(빈 자리 1), 애플 +28%→8", async () =>
@@ -177,6 +186,21 @@ async function tapWorld(page, x, y) {
     [s2.moved.in >= 2 && s2.moved.out >= 2, JSON.stringify(s2.moved)]);
   await check("P35", "시장처럼 바쁘게 — 대량 체결이면 지게차가 창고를 오가고(입고), 체결이 있는 라인은 벨트가 빨라진다(체결 없는 라인은 그대로)", async () =>
     [s2.lift.in >= 1 && s2.lift.speeds[0] > 20 && s2.lift.speeds[1] === 20, JSON.stringify(s2.lift)]);
+  // 24단계 — 주식의 나머지 과정: 호가(잔량 막대), 결제(D+2 봉투), 계좌를 드나드는 돈(기송관 캡슐)
+  const bars = await page.$$eval(".plant-card .pc-book", (els) => els.map((e) => [e.closest(".plant-card").dataset.line, e.style.getPropertyValue("--bid")]));
+  await check("P36", "호가 잔량 막대 — 명판 아래 빨강(사려는)·파랑(팔려는) 비율: 삼성 75%, 하이닉스 20%, 호가 없는 종목엔 없다", async () =>
+    [bars.length === 2 && bars.some(([l, v]) => l === "0" && v === "75.0%") && bars.some(([l, v]) => l === "1" && v === "20.0%"), JSON.stringify(bars)]);
+  const settle = await page.$eval(".pc-settle", (e) => e.textContent).catch(() => "");
+  await page.evaluate(() => { const sc = window.__plant; sc.setPlant({ ...sc.plant, post: [{ id: 1, dir: 1, cur: "krw" }, { id: 2, dir: -1, cur: "usd" }] }); });
+  await page.waitForTimeout(4000);
+  const s3 = await snap();
+  await check("P37", "결제 대기 = 현금 금고 봉투 + 「결제 대기 1」, 새 입출금 = 기송관 캡슐(들어옴 내려옴 1 · 나감 올라감 1, 처음 읽은 내역은 안 보냄)", async () =>
+    [s.envelope && settle.includes("결제 대기 1") && s.tube && s.post.in === 0 && s3.post.in === 1 && s3.post.out === 1, `봉투 ${s.envelope} · ${settle} · 관 ${s.tube} · 처음 ${JSON.stringify(s.post)} → ${JSON.stringify(s3.post)}`]);
+  const halt = await page.$$eval(".pc-halt", (els) => els.map((e) => [e.closest(".plant-card").dataset.line, e.textContent]));
+  await check("P38", "거래정지 = 그 라인 벨트에 쇠사슬·자물쇠, 벨트 멈춤·작업자 없음, 명판 아래 「거래정지」(다른 라인은 그대로)", async () =>
+    [s.lines[1].chain && !s.lines[1].moving && s.lines[1].workers === 0 && !s.lines[0].chain && s.lines[0].moving && JSON.stringify(halt) === '[["1","거래정지"]]',
+     `사슬 ${s.lines.map((l) => l.chain).join(",")} · 벨트 ${s.lines[1].moving} · 작업자 ${s.lines[1].workers} · ${JSON.stringify(halt)}`]);
+  await page.screenshot({ path: shot("flows") });   // 24단계 — 호가 막대·거래정지 사슬·기송관·결제 봉투를 한 장에
   await check("P18", "기계 램프 = 오늘 방향(오늘 +1% → 빨강 램프)", async () => [s.lines[0].machine === "up", s.lines[0].machine]);
   const colors = await page.evaluate(() => {
     const up = document.querySelector(".plant-card .up"), down = document.querySelector('.plant-card[data-line="1"] .down');

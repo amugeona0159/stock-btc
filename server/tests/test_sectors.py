@@ -35,3 +35,14 @@ def test_find_narrows_top_then_mid(monkeypatch):
 
 def test_changes_of():
     assert sectors.changes_of([{"sectorId": "100", "changeRate": "0.031"}, {"sectorId": "x"}]) == {"100": 0.031}
+
+
+def test_book_of_sums_five_levels_and_tops():
+    from marketlens.factory.floor import book_of
+    b = book_of({"asks": [{"price": "72300", "volume": "1200"}, {"price": "72200", "volume": "3400"}],
+                 "bids": [{"price": "71900", "volume": "4100"}, {"price": "72000", "volume": "5200"}]})
+    assert b["askTop"] == {"price": 72200.0, "volume": 3400.0}
+    assert b["bidTop"] == {"price": 72000.0, "volume": 5200.0}
+    assert b["asks"] == [3400.0, 1200.0] and b["bids"] == [5200.0, 4100.0]
+    assert b["ask"] == 4600 and b["bid"] == 9300 and b["spread"] == 200
+    assert book_of({"asks": [], "bids": []}) is None

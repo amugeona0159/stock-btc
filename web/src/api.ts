@@ -308,6 +308,16 @@ export const factory = {
   sectors: (pairs: Array<{ provider: string; symbol: string }>) =>
     get<{ ready: boolean; sectors: Record<string, { name: string; change: number | null }> }>(
       `/api/factory/sectors?items=${encodeURIComponent(pairs.map((p) => `${p.provider}:${p.symbol}`).join(","))}`),
+  /** 상장 상태(24단계, `factory/stockinfo.py` standing) — 거래정지·정리매매·상장폐지·상장 예정. 평소엔 null. */
+  standing: (pairs: Array<{ provider: string; symbol: string }>) =>
+    get<{ standing: Record<string, { kind: "suspended" | "delisted" | "liquidation" | "scheduled"; delistDate: string | null } | null> }>(
+      `/api/factory/standing?items=${encodeURIComponent(pairs.map((p) => `${p.provider}:${p.symbol}`).join(","))}`),
+  /** 돈 길(24단계, `factory/account.py` flows) — 결제 대기·최근 30일 입출금·최신 8건. 1분 묵힘. */
+  flows: () => get<{ flows: FlowView | null }>("/api/factory/flows"),
+  /** 호가 잔량(24단계, `factory/floor.py` books) — 5호가 잔량 합·1호가. 5초 묵힘, 게임 켜기와 따로. */
+  book: (pairs: Array<{ provider: string; symbol: string }>) =>
+    get<{ books: Record<string, BookView | null> }>(
+      `/api/factory/book?items=${encodeURIComponent(pairs.map((p) => `${p.provider}:${p.symbol}`).join(","))}`),
   /** 라인 하나(22단계) — 팔 수 있는 수량 + 국내 종목 하루 단위 동향. 라인을 눌렀을 때만. */
   stock: <T>(provider: string, symbol: string) =>
     get<T>(`/api/factory/stock?provider=${encodeURIComponent(provider)}&symbol=${encodeURIComponent(symbol)}`),
@@ -351,3 +361,17 @@ export const factory = {
     stop: () => post<import("./types").TimeState>("/api/factory/tm/stop", {}),
   },
 };
+
+/** 호가 한 장 요약 — 잔량 합(5호가까지)·1호가·1호가부터 잔량. */
+export interface BookView {
+  bid: number; ask: number;
+  bidTop: { price: number; volume: number } | null; askTop: { price: number; volume: number } | null;
+  bids: number[]; asks: number[]; spread: number | null;
+}
+
+/** 계좌를 드나든 돈·주식(24단계). */
+export interface FlowView {
+  unsettled: Array<{ side: "buy" | "sell"; symbol: string | null; quantity: number | null; amount: number; currency: string; date: string | null }>;
+  recent: Record<string, Record<string, number>>;
+  last: Array<{ id: string; kind: string; dir: 1 | -1; amount: number; currency: string; symbol: string | null; quantity: number | null; at: string }>;
+}

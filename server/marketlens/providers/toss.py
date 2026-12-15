@@ -419,7 +419,11 @@ async def stock_info(symbols: list[str]) -> dict[str, dict]:
         body = await client.get("/api/v1/stocks", {"symbols": ",".join(symbols[i:i + 200])})
         for row in body.get("result") or []:
             if row.get("symbol"):
-                out[str(row["symbol"])] = {"market": str(row.get("market") or ""), "name": row.get("name") or None}
+                kr = row.get("koreanMarketDetail") or {}
+                out[str(row["symbol"])] = {"market": str(row.get("market") or ""), "name": row.get("name") or None,
+                                           # 상장 상태(24단계) — ACTIVE·SCHEDULED·DELISTED, 국내는 거래정지·정리매매까지
+                                           "status": row.get("status") or None, "delistDate": row.get("delistDate"),
+                                           "suspended": bool(kr.get("krxTradingSuspended")), "liquidation": bool(kr.get("liquidationTrading"))}
     return out
 
 

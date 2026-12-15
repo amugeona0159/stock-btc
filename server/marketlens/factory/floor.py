@@ -104,6 +104,47 @@ def queues_of(book: dict) -> dict:
     return {"bid": bid, "ask": ask, "inQueue": round(share * 4), "outQueue": round((1 - share) * 4)}
 
 
+BOOK_TTL = 5.0
+BOOK_LEVELS = 5
+
+
+def book_of(book: dict) -> dict | None:
+    """호가 한 장 → 게임에 쓰는 요약(24단계). 위아래 5호가 잔량·1호가·잔량 합. 비면 None.
+
+    {bid, ask: 잔량 합(5호가까지), bidTop/askTop: {price, volume} | None, asks/bids: [잔량] 1호가부터, spread: 1호가 차이}
+    """
+    def side(name: str) -> list[tuple[float, float]]:
+        out = []
+        for x in (book.get(name) or []):
+            try:
+                out.append((float(x.get("price")), float(x.get("volume") or 0)))
+            except (TypeError, ValueError):
+                continue
+        return out
+    asks = sorted(side("asks"))[:BOOK_LEVELS]                  # 낮은 매도 값부터 = 1호가부터
+    bids = sorted(side("bids"), reverse=True)[:BOOK_LEVELS]    # 높은 매수 값부터
+    if not asks and not bids:
+        return None
+    top = lambda r: {"price": r[0][0], "volume": r[0][1]} if r else None  # noqa: E731
+    return {
+        "bid": sum(v for _, v in bids), "ask": sum(v for _, v in asks),
+        "bidTop": top(bids), "askTop": top(asks),
+        "bids": [v for _, v in bids], "asks": [v for _, v in asks],
+        "spread": round(asks[0][0] - bids[0][0], 6) if asks and bids else None,
+    }
+
+
+async def books(symbols: list[str]) -> dict:
+    """여러 종목 호가 요약 — {sym: 요약 | None}. 하나가 실패해도 나머지는 낸다."""
+    async def one(sym: str):
+        try:
+            return book_of(await _cached("book", sym, BOOK_TTL, lambda: toss.orderbook(sym)))
+        except Exception:  # noqa: BLE001
+            return None
+    got = await asyncio.gather(*(one(s) for s in symbols))
+    return dict(zip(symbols, got))
+
+
 def near_of(price: float | None, limits: dict) -> str | None:
     up, lo = limits.get("upperLimitPrice"), limits.get("lowerLimitPrice")
     if price is None:

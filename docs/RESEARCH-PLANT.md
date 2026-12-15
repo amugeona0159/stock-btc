@@ -81,6 +81,10 @@
 | **(23단계) 오늘 시장에서 눈에 띈 종목**(토스 실시간 순위: 급등·급락 1d, 투자 유의 뺌 · 외국인 순매수, 국내만) | 위 벽 전광판 오른쪽 **코르크 게시판**의 크림 쪽지 — 급등 1위(빨강) · 급락 1위(파랑) · 외국인 순매수 1위. 지금 시장이 비었으면 다른 시장 것을 이름 붙여, 순위가 어제 것이면 날짜로 | 공장 벽 게시판 = 바깥 소식. 내 종목과 상관없고 "사라" 는 말이 없다. 장 직후 섞여 오는 반대 부호·0 은 뺀다 |
 | **(23단계) 내 종목의 업종**(토스 섹터 중분류 · 오늘 업종 등락) | 명판 아래 왼쪽에 매단 **철판 꼬리표** — 업종 이름 + 오늘 업종 방향 ▲▼(한국식 색, % 는 마우스 — 토스 업종 이름이 길어 "자동차브랜드"). ETF 는 없음 | 이 라인이 같은 업종과 같이 움직이는지 견준다. 섹터 나무는 하루 묵힘(`store_data/sector_map.json`) |
 | **(23단계) 시장이 바쁘게 움직임** — 실제 체결의 박자 · 체결 속도 · 실시간 거래대금 위 | 체결 하나 = 상자 하나를 **실제 체결 시각 간격대로**(몇 초 늦춰) 낸다 — 몰리면 우르르, 뜸하면 띄엄띄엄. 체결이 잦은 라인은 **벨트가 빨리 돈다**(초당 1건마다 +10px/s, 20~60). 전광판 아랫줄은 **흐르는 시세 띠**(다른 지수 → 거래대금 위 ▲▼ → 오른 업종 → 투자자 → 환율). 사무실 직원은 도는 라인이 있으면 **자판을 두드린다**(빠르기 = 전체 체결 속도). 세로 벨트는 그 열에서, 아래 벨트는 전체에서 가장 바쁜 라인 속도로 돈다. **대량 체결**(평소 체결의 3배 이상)이면 창고 바닥 **지게차**가 오른쪽 벽 ↔ 더미를 오간다 — 오른 체결은 빨강 리본 큰 상자를 싣고 들어오고(입고), 내린 체결은 빈 채로 와서 파랑 리본 상자를 싣고 나간다(출고) | 사용자: "주식시장은 바쁘게 여러 가지가 움직이잖아 — 이 안에서도". 움직임은 전부 실제 체결·순위에서 온다(지어낸 움직임 없음) |
+| **(24단계) 호가** — 사려는·팔려는 주문 줄(토스 `/orderbook`, 5호가 잔량) | 명판 아랫단 **잔량 막대**(왼쪽 빨강 사려는 · 오른쪽 파랑 팔려는 · 가운데 눈금 반반). 반장이 1호가·잔량을 숫자로 | 토스 호가창 아래 잔량 막대 그대로 — 주식 앱에 있는 모양 |
+| **(24단계) 결제** — 산·판 돈이 아직 결제 전(토스 거래내역 `settled=false`, 국내 D+2) | 현금 금고 문 아래 **봉투** + 「결제 대기 n」 꼬리표, 금고지기가 결제일·금액 | 돈이 오는 중 |
+| **(24단계) 계좌를 드나드는 돈** — 입금·출금·환전·이자·수수료·배당(거래내역 첫 쪽, 1분) | 금고방 천장에서 현금 금고로 이어진 **기송관** — 들어오면 캡슐이 내려오고 나가면 올라간다. 띠 노랑 원화 · 초록 달러. 처음 읽은 내역은 안 보내고 보는 사이 새로 생긴 것만 | 은행과 이은 관 — 돈의 길 |
+| **(24단계) 거래정지·상장폐지·정리매매·상장 예정**(토스 종목 정보 `status`·`krxTradingSuspended`·`liquidationTrading`, 10분) | 거래정지·상장폐지 = 벨트를 가로지르는 **쇠사슬 + 노란 자물쇠**, 작업자 없음. 넷 다 명판 아래 꼬리표 | 라인을 잠갔다 |
 | 수수료율 · 팔 수 있는 수량 · 종목 수급(외국인·기관·개인)·공매도·프로그램·신용·대차 | 그림 없음 — 사무실·라인을 누르면 사람이 말한다(하루 단위 기록은 날짜를 같이) | 하루 한 번 바뀌는 숫자를 움직임으로 그리면 없는 뜻이 생긴다 |
 
 ## 5. 쓰기 편하게 — 적용 목록
@@ -126,3 +130,22 @@
 - [토스 Simplicity 21](https://toss.im/tossfeed/article/toss-simplicity21) · [Nicky Case, Explorable Explanations design patterns](https://blog.ncase.me/explorable-explanations-4-more-design-patterns/)
 - [Kenney Tiny Factory](https://kenney.nl/assets/tiny-factory) · [OpenGameArt 거울](https://opengameart.org/content/tiny-factory) · [rubberduck factory tileset](https://opengameart.org/content/factory-tileset) · [RGS_Dev CC0 template](https://rgsdev.itch.io/free-cc0-top-down-tileset-template-pixel-art) · [itch Factory+Pixel Art 태그](https://itch.io/game-assets/tag-factory/tag-pixel-art) · [Pixelcoon](https://pixelcoon.itch.io/) · [Pinterest Idle Game UI](https://www.pinterest.com/ideas/idle-game-ui/902373545358/)
 - [Game UI/UX Designer SKILL.md](https://www.thepromptindex.com/skill/1352-game-ui-ux) · [Sunstrike — What Is Game UI](https://sunstrikestudios.com/en/blog/what-is-game-ui/) · [Zap Code — UI & UX through idle games](https://www.zapcode.dev/learn/clicker-idle-games-with-ui-ux-design)
+
+
+## 7. 주식의 모든 과정 → 게임 (24단계 점검표, 2026-12-15 사용자: "주식에서 일어나는 모든 과정이 게임 안에 담겨야 해")
+
+| 과정 | 게임 | 근거(토스) |
+|---|---|---|
+| 돈을 넣고 뺀다·환전 | 기송관 캡슐 · 현금 금고 | transactions DEPOSIT·WITHDRAWAL·EXCHANGE_* |
+| 주문을 건다(대기·부분 체결·정정·취소 접수) | 작업 지시서·딱지, 반장 말("2주 체결", "취소 접수 중") | orders OPEN |
+| 조건을 걸어 둔다 | 감시 센서 | conditional-orders |
+| 호가에 줄을 선다 | 명판 잔량 막대 | orderbook |
+| 체결된다(박자·크기·방향) | 상자·벨트 속도·지게차 | trades |
+| 단일가·VI·상하한가 | 벨트 멈춤·경광등·전화·만차 | market-calendar · warnings · price-limits |
+| 투자 유의·거래정지·정리매매·상장폐지 | 노란 테이프 · 사슬·자물쇠 · 꼬리표 | warnings · stocks |
+| 결제(D+2) | 결제 대기 봉투 | transactions settled |
+| 가진 것의 가치 | 더미·원금선·금고 지폐 | holdings |
+| 배당·이자 | 동전·금괴·캡슐 | transactions DIVIDEND·INTEREST |
+| 판 것의 손익·수수료·세금 | 글판·금고지기 말 | transactions |
+| 시장 전체(지수·업종·순위·수급·환율) | 창밖 날씨·전광판·게시판·업종 꼬리표 | market-indicators · sectors · rankings · exchange-rate |
+| **아직 없는 것** | 주문 넣기(쓰기 API — 사용자가 분명히 말할 때만) · 서킷브레이커/사이드카(토스 API 에 없음) · 유상증자·분할 같은 기업 행사 예정(API 에 없음, 지난 입고는 캡슐/말로만) | — |
