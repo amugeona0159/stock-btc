@@ -559,3 +559,6 @@
 .rk-list em.up { color: #d0342c; } .rk-list em.down { color: #2f62c8; } .rk-list em.flat { color: #725839; }
 .rk-list li[data-mine] { background: #fff4c9; }
 .rk-none { color: #725839; font-size: 12px; }
+
+/* 전광판 선의 봉 단위 — 일봉 고정(26단계 5차, 사용자: "몇분짜리 차트인지 모르잖아"). 지수 이름 뒤 작은 꼬리표 */
+.plant-banner > .pb-tf { position: absolute; left: calc(4 * var(--u)); top: calc(-11 * var(--u)); padding: 0 var(--u); color: #c0cbdc; background: #262b44; font-size: var(--fs-s, 8px); font-family: var(--ff-s, "Galmuri7"); line-height: 1.2; }

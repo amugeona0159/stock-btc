@@ -706,6 +706,7 @@ export default function PlantView() {
               return (
                 <div className="plant-banner" data-market={site} title={tvMain?.proxy ? `미국 지수는 토스에 없어 지수 ETF(${tvRows.map((r) => r.proxy).join("·")})로 본다` : undefined}
                   style={{ ...at(plan.tv.x - 3, plan.tv.y + plan.tv.h + 1, plan.tv.w + 6, 13), alignContent: "start", paddingTop: Math.floor((13 * z - 2 * Math.ceil(1.15 * parseInt(typeOf(z)["--fs-m"]))) / 2) }}>
+                  {tvMain?.closes?.length ? <span className="pb-tf" title="전광판 선 = 하루에 한 점(그날 종가) — 봉 단위는 일봉으로 고정">일봉 {tvMain.closes.length}일</span> : null}
                   <span data-main="true">{tvMain ? <>{tvMain.name} <b>{tvMain.last != null ? tvMain.last.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : "—"}</b> <i className={tone(tvMain.change)}>{pct(tvMain.change)}</i></> : "전광판 신호 받는 중…"}</span>
                   {tag}
                   <span className="pb-tape" aria-label="시세 띠">{items.length > 0 && <span className="pb-run" ref={(el) => { const c = el?.children[items.length] as HTMLElement | undefined; if (el && c) el.style.setProperty("--n", String(Math.max(1, Math.round((c.offsetLeft - el.offsetLeft) / z)))); }} style={{ animationDuration: `${Math.max(12, len * 0.45)}s` }}>{run}{run.map((x) => <span key={`2-${x.key}`} className="pb-item" aria-hidden="true">{x.props.children}</span>)}</span>}</span>
