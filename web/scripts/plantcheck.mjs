@@ -99,7 +99,7 @@ const check = async (id, name, fn) => {
 
 /** 한 장면을 연다. 응답을 끼우고 장면이 다 지어질 때까지 기다린다. */
 async function open({ account = accountOf(), floor = floorOf("regular", allLanes()), open: isOpen = true,
-  viewport = { width: 1400, height: 900 }, counter, fail = false, hour = 10, news = null, standing = { standing: {} } }) {
+  viewport = { width: 1400, height: 900 }, counter, fail = false, hour = 10, news = null, standing = { standing: {} }, setup = null }) {
   const ctx = await browser.newContext({ viewport, timezoneId: "Asia/Seoul" });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log("페이지 오류:", String(e.message).slice(0, 300)));
@@ -108,6 +108,8 @@ async function open({ account = accountOf(), floor = floorOf("regular", allLanes
     const url = route.request().url();
     if (counter) counter.n++;
     if (fail) return route.fulfill({ status: 500, body: "Internal Server Error" });
+    // 출입증(25단계) — 실제 서버의 키·.env 를 절대 건드리지 않게 늘 끼운다
+    if (url.includes("/api/setup/")) return route.fulfill({ json: setup ? setup(url, route.request()) : { ok: true, problem: null, accounts: 1, chosen: 0 } });
     const body = url.includes("/factory/account") ? account : url.includes("/factory/pulse") ? pulseOf(isOpen)
       : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
       : url.includes("/factory/outside") ? outside : url.includes("/factory/market") ? (news ?? NEWS0)
@@ -461,6 +463,51 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await page.waitForTimeout(1200);
   const b = await page.screenshot({ clip });
   await check("P26", "벽시계는 지금 시각 — 초침이 돈다", async () => [!a.equals(b), a.equals(b) ? "안 바뀜" : "바뀜"]);
+  await ctx.close();
+}
+
+// P40 — 공장 출입증(25단계): 키가 없으면 처음 한 번 저절로 열리고, IP·키 안내, 넣은 키를 토스에 물어 사유별로 말한다
+{
+  const sent = [];
+  let state = { ok: false, problem: "keys", accounts: 0, chosen: null };
+  const { ctx, page } = await open({
+    account: { available: false, setup: "keys", reason: "토스 키가 없어 계좌를 읽지 못했다." },
+    setup: (url, req) => {
+      if (url.endsWith("/api/setup/ip")) return { ip: "203.0.113.7" };
+      if (url.endsWith("/api/setup/keys") && req.method() === "POST") {
+        const b = req.postDataJSON(); sent.push(b);
+        state = b.clientSecret === "good-secret-1234" ? { ok: true, problem: null, accounts: 2, chosen: 0 } : { ok: false, problem: "ip", accounts: 0, chosen: null };
+      }
+      if (url.endsWith("/api/setup/account")) state = { ...state, chosen: req.postDataJSON().index };
+      return state;
+    } });
+  await page.waitForSelector(".sx", { timeout: 5000 }).catch(() => null);
+  const first = await page.$eval(".sx", (e) => e.textContent).catch(() => "");
+  await page.screenshot({ path: shot("pass") });
+  await page.fill('.sx-form input:not([type="password"])', "my-client-id-1");
+  await page.fill('.sx-form input[type="password"]', "wrong-secret-12");
+  await page.click('.sx-form button[type="submit"]');
+  await page.waitForTimeout(400);
+  const ipSay = await page.$eval(".sx-state", (e) => e.textContent);
+  await page.fill('.sx-form input[type="password"]', "good-secret-1234");
+  await page.click('.sx-form button[type="submit"]');
+  await page.waitForTimeout(400);
+  const okSay = await page.$eval(".sx-state", (e) => e.textContent);
+  const accts = await page.$$eval(".sx-accts button", (els) => els.map((e) => e.textContent));
+  await page.click(".sx-accts button:nth-of-type(2)");
+  await page.waitForTimeout(300);
+  const picked = await page.$eval('.sx-accts button[data-on="true"]', (e) => e.textContent).catch(() => "");
+  const cleared = await page.$eval('.sx-form input[type="password"]', (e) => e.value);
+  await page.screenshot({ path: shot("pass-ok") });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(200);
+  const closed = (await page.$(".sx")) === null;
+  const headBtn = await page.$eval(".plant-pass", (e) => e.textContent).catch(() => "");
+  await check("P40", "출입증 — 키 없으면 저절로 열림, 이 PC IP·발급 길 안내, IP 막힘을 IP 와 함께 말함, 통과하면 계좌를 '첫째·둘째' 로 고름(계좌번호 없음), 비밀값 칸 비움, 머리줄 단추", async () =>
+    [first.includes("203.0.113.7") && first.includes("Open API Key 설정") && first.includes("허용 IP 관리") && ipSay.includes("203.0.113.7")
+      && okSay.includes("연결됨") && accts.join() === "첫째 계좌,둘째 계좌" && picked === "둘째 계좌" && cleared === "" && closed
+      && headBtn.includes("계좌 잇기") && sent.length === 2 && sent[0].clientId === "my-client-id-1",
+     `${ipSay.slice(0, 60)} · ${okSay.slice(0, 30)} · ${accts} · ${picked} · 닫힘 ${closed} · ${headBtn}`]);
   await ctx.close();
 }
 

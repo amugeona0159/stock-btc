@@ -824,6 +824,10 @@
     시세(캔들·체결·호가)를 안 주며 보유 현재가를 0 으로 준다. **0 을 손실로 그리지 말 것** — 「시세 없음」이다(`stockinfo.standing_of` 의 otc, P39). 상태 칸만 보면 놓친다.
   - **토스의 나머지 읽기**(22단계 — 대기 주문·조건주문·현금·수수료 `factory/desk.py`, 순위·업종·시장 투자자·종목 동향 `factory/news.py`). 전부 GET 이고 칸마다 실패해도 그 칸만 비운다.
     주문 번호는 화면에 안 준다. 하루 단위 숫자(수급·공매도·신용·대차)는 날짜와 같이 말로만 — 그림을 붙이지 않는다.
+  - **다른 사람이 자기 PC 에서 자기 키로 쓴다**(25단계). 처음 열면 「공장 출입증」 창(`plant/Setup.tsx` ← `api/setup.py`): 발급 길·이 PC IP·키 넣기.
+    키는 **토스에 실제로 물어 통과할 때만** `.env` 에 적고, 화면으로 다시 내보내지 않는다. 설정 경로는 로컬(127.0.0.1)에서만 받는다 — 서버를 집 밖으로 내면 막혀야 한다.
+    계좌가 여럿이면 '첫째·둘째' 로 고른다(계좌번호 안 보임). 검사는 `/api/setup/*` 를 늘 끼운다 — 실제 `.env` 를 건드리는 검사를 만들지 말 것.
+    **로고**: 손그림(`LOGOS`)은 널리 알려진 종목만(공개 저장소에 주인 보유가 드러나지 않게), 나머지는 `factory/logos.py` 가 토스 로고를 같은 13×13 틀로 줄인다. 문서·검사 예시에도 주인 보유 종목을 쓰지 말 것.
   - 움직임은 근무 단계(`sessions.phase`)와 실제 체결(`factory/floor.py`)이 정한다 — 장 밖은 체결이 난 라인만. 고치면 `npm run plantcheck`.
   - 차트 옆·앱 종목의 공장(`SoloFactory` → `plant/LineStage.tsx`)은 같은 `PlantScene` 의 첫 라인과 창 둘만 잘라 보인다 — 그림을 두 벌 두지 않는다.
     가진 게 없으면 `watch` 로 더미·원금선을 안 그린다(없는 손실을 그리지 않는다). 물류센터 코드(`world/`)는 지웠다 — 태그 `logistics-center`.
@@ -983,7 +987,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 692개
+.venv/Scripts/python -m pytest server/tests -q      # 699개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지
@@ -993,7 +997,7 @@ cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V13 (V9 는 옛 공장과 함께 은퇴)
 cd web; npm run appcheck   # 앱 화면 #app A1~A9 (아이폰 12 — A9 장 밖 체결이면 휴무라 안 쓴다)
-cd web; npm run plantcheck # 내 주식 공장 #factory P1~P39 (호가 막대·결제 봉투·기송관·거래정지 사슬·장외 종목 포함, 응답을 끼운다 — 라인=보유·칠판·배당·금고·근무 단계·VI(전화)·상하한가·유의·끊김·숨김·폰·더미·체결 들고남·한국식 색·딱지·「?」 범례·지난번 본 뒤로·전광판 지수·1창고/2창고·장 단계 종·실시간 시계·대기 주문·조건주문·현금 금고·전광판 넘김·라인 상세·창 크기별 스크롤 0). 다른 엔진: BROWSER=firefox|webkit
+cd web; npm run plantcheck # 내 주식 공장 #factory P1~P40 (호가 막대·결제 봉투·기송관·거래정지 사슬·장외 종목·공장 출입증 포함, 응답을 끼운다 — 라인=보유·칠판·배당·금고·근무 단계·VI(전화)·상하한가·유의·끊김·숨김·폰·더미·체결 들고남·한국식 색·딱지·「?」 범례·지난번 본 뒤로·전광판 지수·1창고/2창고·장 단계 종·실시간 시계·대기 주문·조건주문·현금 금고·전광판 넘김·라인 상세·창 크기별 스크롤 0). 다른 엔진: BROWSER=firefox|webkit
 ```
 
 `npm run shot` 은 실제로 질문을 던져 답이 뜰 때까지 기다린다. `chart-predict.png` 에서

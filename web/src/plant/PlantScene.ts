@@ -284,7 +284,8 @@ export class PlantScene extends Phaser.Scene {
     }
     this.drawTv();
     // 내 금고 — 한 단씩 채운다(남은 가치가 조금이라도 있으면 한 단). 묶음 뒤 초록 물 = 채운 높이.
-    const n = pileOf(s.total, CASH.principal, CASH.cols * CASH.rows);
+    // 가진 종목이 없으면(키 없음·빈 계좌) 비운다 — 수익률을 모르는 몫을 원금 높이로 그리는 건 라인 더미의 어림이지, 없는 돈을 그리는 게 아니다.
+    const n = s.lines.length === 0 ? 0 : pileOf(s.total, CASH.principal, CASH.cols * CASH.rows);
     const rows = n === 0 ? 0 : Math.max(1, Math.round(n / CASH.cols));
     this.cash.forEach((c, k) => c.setVisible(Math.floor(k / CASH.cols) < rows));
     const cc = this.plan.cases[1], fg = this.cashFill!;

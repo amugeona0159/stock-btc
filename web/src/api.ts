@@ -375,3 +375,18 @@ export interface FlowView {
   recent: Record<string, Record<string, number>>;
   last: Array<{ id: string; kind: string; dir: 1 | -1; amount: number; currency: string; symbol: string | null; quantity: number | null; at: string }>;
 }
+
+/** 첫 연결(25단계, `api/setup.py`) — 이 PC 에서만 받는다. 키는 서버가 `.env` 에 적고 화면으로 다시 내보내지 않는다. */
+export interface SetupView {
+  ok: boolean;
+  /** keys(없음)·format(모양)·auth(토스가 거절)·ip(허용 IP 밖)·network(못 닿음)·no-account(주식 계좌 없음) */
+  problem: "keys" | "format" | "auth" | "ip" | "network" | "no-account" | null;
+  accounts: number; chosen: number | null;
+}
+export const setup = {
+  status: () => get<SetupView>("/api/setup/status"),
+  ip: () => get<{ ip: string | null }>("/api/setup/ip"),
+  keys: (clientId: string, clientSecret: string) => post<SetupView>("/api/setup/keys", { clientId, clientSecret }),
+  account: (index: number) => post<SetupView>("/api/setup/account", { index }),
+  forget: () => send<SetupView>("/api/setup/keys", "DELETE"),
+};

@@ -274,3 +274,54 @@
 .pc-halt.lg-inline { position: static; border-top: 1px solid #0f0d14 !important; border-radius: 0.3em !important; font-size: 12px; }
 .pb-otc { position: absolute; left: 0.6em; bottom: 0.35em; font-style: normal; font-size: 0.68em; color: #fdbe53; white-space: nowrap; pointer-events: auto; }
 .pc-halt[data-halt="otc"] { background: #ebf3f6; color: #262b44; }
+
+/* ── 25단계 공장 출입증 — 머리줄 단추(램프 = 연결) + 창. 범례 창과 같은 판·같은 단추 꼴 ── */
+.plant-pass { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 6px; font: 13px/1 "Galmuri11", sans-serif;
+  color: #33302e; background: #f4e6c8; border: 2px solid #3f2631; border-bottom-width: 4px; border-radius: 4px; cursor: pointer;
+  box-shadow: inset 0 2px 0 #fff, inset 0 -2px 0 #dcc7a0; }
+.plant-pass i { width: 10px; height: 10px; border: 2px solid #3f2631; border-radius: 2px; background: #8f8a84; box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.35); }
+.plant-pass[data-on="true"] i { background: #4ba86d; }
+.plant-pass[data-on="false"] i { background: #fdbe53; animation: pass-blink 1.2s steps(2) infinite; }
+.plant-pass:hover, .plant-pass:focus-visible { background: #fff4c9; }
+.plant-pass:active { translate: 0 2px; border-bottom-width: 2px; }
+@keyframes pass-blink { 50% { background: #e38628; } }
+@media (max-width: 560px) { .plant-pass span { display: none; } .plant-pass { padding: 0 6px; } }
+@media (prefers-reduced-motion: reduce) { .plant-pass[data-on="false"] i { animation: none; } }
+.pe-pass { margin-left: 6px; font: 12px/1 "Galmuri11", sans-serif; padding: 4px 8px; color: #33302e; background: #fdbe53;
+  border: 2px solid #3f2631; border-radius: 3px; cursor: pointer; }
+
+.sx { width: min(640px, 100%); }
+.sx-state { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin-bottom: 12px; border-radius: 8px;
+  background: #24283a; border: 2px solid #15131b; }
+.sx-state > i { flex: none; width: 14px; height: 14px; margin-top: 2px; border: 2px solid #15131b; border-radius: 3px; background: #8f8a84;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.35); }
+.sx-state.on > i { background: #4ba86d; } .sx-state.off > i { background: #fdbe53; }
+.sx-state.on { border-color: #2f6b45; background: #1f2f2a; }
+.sx-state b { display: block; font-weight: normal; color: #f6f6f6; font-size: 13px; }
+.sx-state span { display: block; margin-top: 3px; color: #e9c98f; font-size: 12px; line-height: 1.5; }
+.sx-accts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -4px 0 12px; font-size: 12px; color: #a6a9ae; }
+.sx-accts span { flex-basis: 100%; }
+.sx-accts button { font: 12px/1 "Galmuri11", sans-serif; padding: 6px 10px; color: #f6f6f6; background: #33302e; border: 2px solid #15131b; border-radius: 4px; cursor: pointer; }
+.sx-accts button[data-on="true"] { background: #e0b23a; color: #33302e; border-color: #3f2631; }
+.sx-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: none; }
+.sx-steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 10px; background: #24283a; border: 2px solid #15131b; border-radius: 8px; }
+.sx-steps em { align-self: start; display: grid; place-items: center; width: 24px; height: 24px; font: 14px/1 "Galmuri11", sans-serif; font-style: normal; color: #3f2631;
+  background: #fdbe53; border: 2px solid #3f2631; border-radius: 3px; box-shadow: inset 2px 2px 0 #fff4c9, inset -2px -2px 0 #e38628; }
+.sx-steps b { display: block; font-weight: normal; color: #fff4c9; font-size: 13px; margin: 3px 0 4px; }
+.sx-steps li > div > span { display: block; color: #a6a9ae; font-size: 12px; line-height: 1.55; }
+.sx-steps a { color: #fdbe53; }
+.sx-steps q { color: #f6f6f6; quotes: "「" "」"; }
+.sx-ip { display: flex !important; gap: 6px; align-items: center; margin-top: 6px; }
+.sx-ip code { font: 14px/1 "Galmuri11", monospace; color: #f6f6f6; background: #15131b; padding: 6px 10px; border-radius: 4px; letter-spacing: 0.04em; user-select: all; }
+.sx-ip button, .sx-form button, .sx-foot button { font: 12px/1 "Galmuri11", sans-serif; padding: 6px 10px; color: #33302e; background: #f4e6c8;
+  border: 2px solid #3f2631; border-bottom-width: 4px; border-radius: 4px; cursor: pointer; }
+.sx-ip button:disabled, .sx-form button:disabled { opacity: 0.5; cursor: default; }
+.sx-form { display: grid; gap: 6px; margin-top: 8px; }
+.sx-form label { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; font-size: 12px; color: #a6a9ae; }
+.sx-form input { min-width: 0; font: 13px/1.2 monospace; color: #f6f6f6; background: #15131b; border: 2px solid #3a3550; border-radius: 4px; padding: 6px 8px; }
+.sx-form input:focus { outline: none; border-color: #e0b23a; }
+.sx-form button[type="submit"] { justify-self: end; background: #fdbe53; padding: 8px 14px; }
+.sx-foot { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 11px; color: #8f8a84; line-height: 1.5; }
+.sx-cut { flex: none; background: #33302e !important; color: #f6f6f6 !important; border-color: #15131b !important; }
+.sx-sure { flex: none; display: inline-flex; gap: 6px; align-items: center; color: #e9c98f; }
+@media (max-width: 560px) { .sx-form label { grid-template-columns: 1fr; gap: 3px; } .sx-foot { flex-direction: column; align-items: stretch; } }

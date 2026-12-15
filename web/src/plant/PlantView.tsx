@@ -15,6 +15,7 @@ import { CARD, PILE, type Plan, fitsLandscape, fitsPortrait, planOf } from "./la
 import { Legend, Sprite } from "./Legend";
 import { ATLAS } from "./atlas.gen";
 import { Away, useAway } from "./Away";
+import { Setup } from "./Setup";
 import "./plant.css";
 
 type Market = "kr" | "us";
@@ -26,6 +27,8 @@ export interface AccountItem {
 interface MarketSum { currency: "KRW" | "USD"; invested: number | null; value: number | null; pnl: number | null; pnlRate: number | null; daily: number | null }
 export interface AccountView {
   available: boolean; reason?: string;
+  /** "keys" = 키가 없다 → 처음 여는 사람에게 출입증 창(25단계)을 띄운다. */
+  setup?: string;
   markets?: Partial<Record<Market, MarketSum>>;
   all?: { pnlRate: number | null; dailyRate: number | null };
   items?: AccountItem[];
@@ -199,7 +202,8 @@ function usePoll<T>(fn: (() => Promise<T>) | null, ms: number, deps: unknown[]):
 }
 
 export default function PlantView() {
-  const [account, accDown] = usePoll<AccountView>(() => factory.account<AccountView>(), 20_000, []);
+  const [again, setAgain] = useState(0);   // 출입증 창에서 키를 바꾸면 계좌를 바로 다시 읽는다
+  const [account, accDown] = usePoll<AccountView>(() => factory.account<AccountView>(), 20_000, [again]);
   const all = useMemo(() => account?.items ?? [], [account]);
   // 창 넓이 → 배율·장면 넓이·한 창고 라인 수(창 크기를 바꾸면 다시 잰다)
   const room = useRef<HTMLDivElement>(null);
@@ -516,6 +520,12 @@ export default function PlantView() {
   const statusText = [(["kr", "us"] as const).map((m) => { const ph = phaseOf(m); return ph ? `${MARKET_NAME[m]} ${PHASE_WORDS[ph.phase].split(" — ")[0]}` : null; })
     .filter(Boolean).join(" · ") || "장 운영 시간을 받는 중", index ? `창밖: ${outsideWords(index)}` : ""].filter(Boolean).join(" · ");
   const [help, setHelp] = useState(false);
+  // 출입증(25단계): 키가 없으면 처음 한 번 저절로 연다. 닫으면 다시 안 띄운다 — 머리줄 단추로 언제든 연다.
+  const [pass, setPass] = useState<null | "first" | "open">(null);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (account?.setup === "keys" && !asked.current) { asked.current = true; setPass("first"); }
+  }, [account?.setup]);
   const z = cam.zoom;
   const at = (x: number, y: number, w?: number, h?: number) => ({ left: x * z, top: y * z, width: w != null ? w * z : undefined, height: h != null ? h * z : undefined });
   const placeOf = (spot: string) => {
@@ -547,6 +557,9 @@ export default function PlantView() {
             ))}
           </div>
         )}
+        <button className="plant-pass" data-on={account?.available ?? false} onClick={() => setPass("open")} aria-haspopup="dialog"
+          title={account?.available ? "토스 계좌 연결됨 — 키 바꾸기·연결 끊기" : "토스 계좌 잇기"}>
+          <i aria-hidden="true" /><span>{account?.available ? "연결됨" : "계좌 잇기"}</span></button>
         <button className="plant-help" onClick={() => setHelp(true)} aria-haspopup="dialog" title="그림 읽는 법">
           <i aria-hidden="true">?</i><span>그림 읽는 법</span></button>
       </header>
@@ -554,7 +567,8 @@ export default function PlantView() {
       <div className="plant-float">
         {away && <Away view={away} onClose={dismissAway} />}
         {accDown && <p className="offline plant-offline" role="status">서버와 끊겼다 — 다시 잇는 중이다. 그림은 마지막으로 받은 그대로다.</p>}
-        {account && !account.available && <p className="plant-empty" role="status">{account.reason ?? "계좌를 읽지 못했다."}</p>}
+        {account && !account.available && <p className="plant-empty" role="status">{account.reason ?? "계좌를 읽지 못했다."}
+          {" "}<button className="pe-pass" onClick={() => setPass("open")}>{account.setup === "keys" ? "계좌 잇기" : "연결 확인"}</button></p>}
         {account?.unknownCount ? <p className="plant-notice" role="status">토스가 이 게임이 모르는 시장({account.unknownMarkets?.join("·")})의 종목 {account.unknownCount}개를 줬다 — 아직 그리지 못한다.</p> : null}
         {account?.available && items.length === 0 && <p className="plant-empty">토스 계좌에 가진 종목이 없다 — 사면 이 자리에 라인이 생긴다.</p>}
         {notice && <p className="plant-notice" role="status">{notice}</p>}
@@ -745,6 +759,7 @@ export default function PlantView() {
       </div>
       </div>
       {help && <Legend max={MAX_LINES} onClose={() => setHelp(false)} />}
+      {pass && <Setup first={pass === "first"} onClose={() => setPass(null)} onConnected={() => setAgain((n) => n + 1)} />}
     </div>
   );
 }
