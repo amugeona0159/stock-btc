@@ -117,12 +117,18 @@
 .plant-tag[data-tag="in"] { background: #e05c3c; color: #fff4c9; }
 .plant-tag[data-tag="out"] { background: #3f6aa8; color: #f6f6f6; }
 .plant-full { text-align: center; font-size: 0.85em; line-height: 1.2; background: #e05c3c; color: #fff4c9; border: 1px solid #33302e; border-radius: 0.3em; }
-/* 지난번 본 뒤로 */
-.plant-away { position: relative; padding: 8px 36px 8px 12px; box-sizing: border-box;
-  background: #1b1824; border: 2px solid #e0b23a; box-shadow: 0 0 0 2px #33302e; font-size: 13px; }
-.plant-away b { color: #fff4c9; font-weight: normal; }
-.plant-away ul { margin: 4px 0 0; padding-left: 18px; color: var(--text); }
-.plant-away button { position: absolute; top: 6px; right: 6px; font: inherit; color: var(--text-dim); background: transparent; border: 0; cursor: pointer; }
+/* 지난번 본 뒤로(25단계 다시) — 말풍선·범례 창과 같은 꼴: 흰 테 + 자두 먹 바깥 테 + 금색 이름판(위에 걸친다), 네모 글머리. 축하·재촉 없는 보고. */
+.plant-away { position: relative; margin-top: 12px; padding: 14px 34px 10px 14px; box-sizing: border-box; background: #1b1824; color: #f6f6f6;
+  border: 3px solid #dee2e9; box-shadow: 0 0 0 3px #33302e, inset 0 0 0 2px #3a3448, 0 8px 0 0 rgba(0, 0, 0, 0.35);
+  font: 13px/1.6 "Galmuri11", system-ui, sans-serif; animation: talk-in 0.15s steps(3) both; }
+.plant-away > b { position: absolute; top: -13px; left: 12px; padding: 1px 10px; font-size: 12px; font-weight: normal; line-height: 1.5;
+  background: #e0b23a; color: #33302e; border: 2px solid #33302e; white-space: nowrap; }
+.plant-away ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.plant-away li { position: relative; padding-left: 14px; }
+.plant-away li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 5px; height: 5px; background: #e0b23a; box-shadow: 1px 1px 0 #33302e; }
+.plant-away button { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; padding: 0; font: 12px/1 inherit;
+  color: #a6a9ae; background: transparent; border: 2px solid transparent; cursor: pointer; }
+.plant-away button:hover, .plant-away button:focus-visible { color: #f6f6f6; border-color: #a6a9ae; }
 /* 창고 탭 · 「?」 — 머리줄 오른쪽. 공장 말투: 2px 자두 먹 테, 아래 두꺼운 그림자 테(눌리면 내려간다), 크림 판. */
 .plant-pages { flex: 0 1 auto; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .plant-pages button { flex: none; }
