@@ -1,0 +1,17 @@
+# gen_plant.py 가 만든다 — 손으로 고치지 말 것.
+@size 46x14
+== desk
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+ACCZZZZZZZCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCA
+AttttttttttttttttttttttttttttttttttttttttttttA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+.ACCCCCCCCCCCAttttttttttttttttttACCCCCCCCCCCA.
+.AccccbbbccccAbbbbbbbbbbbbbbbbbbAccccbbbccccA.
+.AcccccccccccAbbbbbbbbbbbbbbbbbbAcccccccccccA.
+.AAAAAAAAAAAAAbbbbbbbbbbbbbbbbbbAAAAAAAAAAAAA.
+.AcccccccccccAbbbbbbbbbbbbbbbbbbAcccccccccccA.
+.AccccbbbccccAbbbbbbbbbbbbbbbbbbAccccbbbccccA.
+.AcccccccccccAbbbbbbbbbbbbbbbbbbAcccccccccccA.
+.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.
+..qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.
+..qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.

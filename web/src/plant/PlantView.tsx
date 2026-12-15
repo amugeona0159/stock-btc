@@ -4,7 +4,7 @@
  *  · 창밖(`/outside`: 지수 날씨). **읽기만 한다 — 주문은 내지 않는다**(사용자: "읽기부터, 주문은 나중에").
  *  탭이 안 보이면 묻지 않는다(`useVisible`). 서버 오류 글을 그대로 내지 않는다. 명령형 문장을 쓰지 않는다. 점수·보상을 만들지 않는다. */
 import Phaser from "phaser";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { factory } from "../api";
 import type { FactoryOutside, FactoryPulse, OutsideIndex } from "../types";
@@ -864,26 +864,67 @@ export default function PlantView() {
                 </div>
               );
             })}
-            {/* 사장실 문패 — 사장 책상 뒤 판벽에 건 놋쇠 판 */}
-            <div className="plant-boss-sign" style={at(plan.bossDesk.x + 12, plan.bossDesk.y - 10)}>사장실</div>
-            {/* 현금 금고 — 주문 가능 현금(통화 따로, 더하지 않는다) */}
-            <div className="plant-tab" data-tone="steel" title="미수 없이 지금 주문에 쓸 수 있는 현금(토스 매수 가능 금액)"
-              style={at(plan.safe.x + 3, plan.safe.y - 10, plan.safe.w - 6)}>현금</div>
-            <div className="plant-cash" style={at(plan.safe.x + 6, plan.safe.y + 5, 18, 10)}>
-              {account?.cash ? (["KRW", "USD"] as const).filter((c) => account.cash?.[c] != null).map((c) => <span key={c}>{short(account.cash?.[c], c)}</span>)
-                : <span>{account?.available ? "—" : ""}</span>}
-            </div>
+            {/* 사무실 데스크 모니터 — 누르기 전에 읽혀야 할 것만: 국내 장 단계·다음 바뀜 / 대기·감시 주문 / 미국 장 단계·다음 바뀜 */}
+            {plan.desks.map((d, k) => {
+              const m = k === 0 ? "kr" : k === 2 ? "us" : null;
+              const ph = m ? phaseOf(m) : null;
+              const hm = (ms: number) => stampOf(ms).split(" ")[1];
+              const lines: [string, string?][] = m
+                ? (ph ? [[PHASE_SHORT[ph.phase] ?? "—", ph.phase === "regular" ? "on" : undefined], [ph.next ? `${PHASE_SHORT[ph.next.phase] ?? ""} ${hm(ph.next.at)}` : ""]] : [["근무표", "dim"], ["받는 중", "dim"]])
+                : [[account?.orders ? (account.orders.length ? `대기 ${account.orders.length}건` : "대기 없음") : "—", account?.orders?.length ? "on" : undefined],
+                   [account?.conditional?.length ? `감시 ${account.conditional.length}건` : "감시 없음", "dim"]];
+              return (
+                <Fragment key={`desk${k}`}>
+                  <div className="plant-screen" style={at(d.x + 3, d.y - 16, 24, 11)} data-dark={state.dark ? "1" : undefined}>
+                    {lines.map(([t, c], i) => <span key={i} data-c={c}>{t}</span>)}
+                  </div>
+                  <div className="plant-deskplate" style={at(d.x + 14, d.y + 5, 18)}>{m ? MARKET_NAME[m] : "주문"}</div>
+                </Fragment>
+              );
+            })}
+            {/* 「내 계좌」 현황판 — 사장 책상 뒤 판벽. 계좌번호는 안 쓴다. 통화는 칸을 나눠 더하지 않는다. */}
+            {plan.ledger ? (() => {
+              const L = plan.ledger, rowsFit = Math.max(1, Math.floor((L.h - 18) / 5));
+              const cs = (["KRW", "USD"] as const).filter((c) => c === "KRW" || items.some((i) => i.currency === "USD") || account?.cash?.USD != null);
+              const ms = (c: "KRW" | "USD") => (["kr", "us"] as const).map((m) => mk(m)).filter((x) => x?.currency === c);
+              const sum = (c: "KRW" | "USD", f: (x: MarketSum) => number | null) => { const xs = ms(c); return xs.length ? xs.reduce((a, x) => a + (f(x!) ?? 0), 0) : null; };
+              const unset = (c: string) => flows ? flows.unsettled.filter((u) => u.currency === c).reduce((a, u) => a + u.amount, 0) : null;
+              const rec = (c: string, k: string) => flows ? (flows.recent[c]?.[k] ?? 0) : null;
+              const rows: [string, (c: "KRW" | "USD") => string][] = [
+                ["평가", (c) => short(sum(c, (x) => x.value), c)],
+                ["산 값", (c) => short(sum(c, (x) => x.invested), c)],
+                ["결제 대기", (c) => { const v = unset(c); return v == null ? "—" : v ? short(v, c) : "없음"; }],
+                ["30일 입·출금", (c) => { const i = rec(c, "deposit"), o = rec(c, "withdrawal"); return i == null || o == null ? "—" : !i && !o ? "없음"
+                  : [i ? `+${short(i, c)}` : "", o ? `−${short(o, c)}` : ""].filter(Boolean).join(" ") }],
+              ];
+              return (
+                <div className="plant-ledger" style={at(L.x + 4, L.y + 4, L.w - 8, L.h - 8)}
+                  title="토스 계좌에서 읽은 값 — 계좌번호는 적지 않는다. 원화·달러는 더하지 않고 칸을 나눈다. 사장실을 누르면 자세히">
+                  {L.h < 23 ? <div className="pl-head" data-one="1"><b>내 계좌</b><span>평가 {cs.map((c) => (account ? short(sum(c, (x) => x.value), c) : "—")).join(" · ")}</span></div> : <><div className="pl-head">{L.w >= 110 ? <><b>사장실 · 내 계좌</b><span>{items.length}종목 · 대기 주문 {account?.orders?.length ?? 0}</span></> : <b>내 계좌 · {items.length}종목</b>}</div>
+                  <table><tbody>{rows.slice(0, rowsFit).map(([k, f]) => <tr key={k}><th>{k}</th>{cs.map((c) => <td key={c}>{account ? f(c) : "—"}</td>)}</tr>)}</tbody></table></>}
+                </div>
+              );
+            })() : <div className="plant-boss-sign" style={at(plan.bossDesk.x + 12, plan.bossDesk.y - 10)}>사장실</div>}
+            {/* 사장실 가구 이름패(26단계 6차, 사용자: "일목요연하게 할말이 정확하게") — 셋 다 같은 꼴·같은 높이: 윗줄 정확한 이름, 아랫줄 값 하나.
+                숫자는 이름패에만 둔다(유리 딱지·금고 창 글씨를 겹쳐 두지 않는다). */}
+            {(() => {
+              const c0 = plan.cases[0], c1 = plan.cases[1], sf = plan.safe;
+              const top = Math.max(plan.vault.y + 1, c0.y - 13);
+              const plaque = (k: string, x: number, w: number, name: string, value: React.ReactNode, title: string, vc?: string) => (
+                <div key={k} className="plant-plaque" style={at(x + Math.floor(w / 2) - Math.ceil(Math.max(w + 4, 46) / 2), top, Math.max(w + 4, 46), 12)} title={title}>
+                  <span>{name}</span><b className={vc}>{value}</b></div>);
+              return [
+                plaque("div", c0.x, c0.w, `${inc?.year ?? ""} 배당(세후)`, inc ? curs.map((c) => short(divs[c] ?? 0, c)).join(" · ") : account?.incomeLoading ? "장부 넘기는 중" : "—",
+                  "올해 받은 배당(세후) — 금괴 하나 = ₩1,000 · $1"),
+                plaque("all", c1.x, c1.w, "전체 수익률", rate(account?.all?.pnlRate),
+                  `토스가 원화로 환산해 낸 전체 수익률 — 노란 선까지가 산 값, 위 빨간 띠 묶음 = 번 몫, 아래 파란 점선 빈 묶음 = 잃은 몫 · 오늘 ${rate1(account?.all?.dailyRate)}`, tone(account?.all?.pnlRate)),
+                plaque("cash", sf.x, sf.w, "주문 가능 현금",
+                  <span className="plant-cash">{account?.cash ? (["KRW", "USD"] as const).filter((c) => account.cash?.[c] != null).map((c) => short(account.cash?.[c], c)).join(" · ") : account?.available ? "—" : ""}</span>,
+                  "미수 없이 지금 주문에 쓸 수 있는 현금(토스 매수 가능 금액)"),
+              ];
+            })()}
             {(flows?.unsettled.length ?? 0) > 0 && <div className="pc-settle" style={at(plan.safe.x + 1, plan.safe.y + plan.safe.h - 1)}
               title="산·판 돈이 아직 결제되지 않았다(국내 D+2) — 사장실을 누르면 날짜와 금액">결제 대기 {flows!.unsettled.length}</div>}
-            {/* 진열장 이름표 — 유리장 위 틀에 걸린 탭, 안쪽 눈금 글자 */}
-            {/* 참고 그림처럼 숫자는 유리장 위 탭에, 눈금은 유리 안 오른쪽 딱지에. */}
-            <div className="plant-tab" style={at(plan.cases[0].x - 2, plan.cases[0].y - 10, plan.cases[0].w + 4)}>{inc?.year ?? ""} 배당</div>
-            <div className="plant-glass" style={at(plan.cases[0].x + 3, plan.cases[0].y + 6, plan.cases[0].w - 6)}>
-              <span>{inc ? curs.map((c) => money(divs[c] ?? 0, c)).join(" · ") : "—"}</span></div>
-            <div className="plant-tab" data-tone="green"
-              title={`토스가 원화로 환산해 낸 전체 수익률 — 노란 선까지가 산 값, 위 빨간 띠 묶음 = 번 몫, 아래 파란 점선 빈 묶음 = 잃은 몫 · 오늘 ${rate1(account?.all?.dailyRate)}`}
-              style={at(plan.cases[1].x - 8, plan.cases[1].y - 10, plan.cases[1].w + 16)}>
-              내 금고 <b className={tone(account?.all?.pnlRate)}>{rate(account?.all?.pnlRate)}</b></div>
 
           </div>
         )}

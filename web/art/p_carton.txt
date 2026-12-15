@@ -1,0 +1,23 @@
+# gen_plant.py 가 만든다 — 손으로 고치지 말 것.
+@size 6x6
+== up
+AAAAAA
+ARRYRA
+ArrYrA
+ArrYrA
+ArrYrA
+AAAAAA
+== down
+AAAAAA
+AUU2UA
+Auu2uA
+Auu2uA
+Auu2uA
+AAAAAA
+== flat
+AAAAAA
+AVVZVA
+ATTZTA
+ATTZTA
+ATTZTA
+AAAAAA

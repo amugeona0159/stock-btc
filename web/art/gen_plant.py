@@ -166,6 +166,17 @@ def gift(kind, size):
     g.rect(mid, y0 + 1, 1 if n < 8 else 2, n - 2, tape)
     return g
 
+def carton(kind):
+    """하역장 포장 상자 6×6(26단계 5차, 사용자: "상자 놓는거 제대로 놔") — 벨트 끝에서 내린 체결 상자를 같은 크기로 싼 것. 색(빨강·파랑·골판지)은
+    벨트 위 그대로라 뜻이 안 바뀐다. 테 1칸을 이웃과 겹쳐(5칸 간격) 쌓으면 팔레트 위에서 틈 없이 맞물린다."""
+    body, top, tape = {"up": ("r", "R", "Y"), "down": ("u", "U", "2"), "flat": ("T", "V", "Z")}[kind]
+    g = Grid(6, 6)
+    g.box(0, 0, 6, 6, body, "A")
+    g.rect(1, 1, 4, 1, top)
+    g.rect(3, 1, 1, 4, tape)
+    return g
+
+
 def crate(kind):
     """창고 선반 상자 8×6 — box 원금 안 · up 번 몫(빨간 띠) · down 빠져나감(파란 띠) · ghost 잃은 몫(파란 점선 빈 자리)."""
     g = Grid(8, 6)
@@ -383,6 +394,34 @@ def desk():
     g.rect(14, 4, 8, 7, "b"); g.rect(14, 4, 8, 1, "t")
     return g
 
+
+
+def odesk():
+    """사무실 데스크 46×14(26단계 5차, 사용자: "사무실 다시 배치·디자인 — 저기에 필요한 정보를") — 옛 책상(36)과 같은 나무·서랍 짜임을 넓혀
+    큰 모니터와 사람이 함께 앉는다. 앞판 가운데 짙은 틈에 데스크 이름(DOM)이 붙는다."""
+    g = Grid(46, 14)
+    g.rect(2, 12, 43, 2, "q")
+    g.rect(0, 0, 46, 4, "k")
+    g.rect(1, 1, 44, 1, "C"); g.rect(1, 2, 44, 1, "t")
+    g.rect(3, 1, 7, 1, "Z")
+    g.rect(1, 3, 44, 9, "k")
+    for x0 in (2, 33):
+        g.rect(x0, 4, 11, 7, "c"); g.rect(x0, 4, 11, 1, "C"); g.rect(x0, 7, 11, 1, "k")
+        g.rect(x0 + 4, 5, 3, 1, "b"); g.rect(x0 + 4, 9, 3, 1, "b")
+    g.rect(14, 4, 18, 7, "b"); g.rect(14, 4, 18, 1, "t")
+    return g
+
+
+def bigmon(state):
+    """데스크 큰 모니터 28×18 — 짙은 테 1칸, 화면 안쪽 x 2..25 · y 2..12(글은 DOM), 아래 전원 불(켜짐 초록), 받침대."""
+    g = Grid(28, 18)
+    g.rect(0, 0, 28, 15, "k")
+    g.rect(1, 1, 26, 13, "K")
+    g.rect(2, 2, 24, 11, "J" if state == "on" else "A")
+    g.rect(2, 2, 24, 1, "N" if state == "on" else "A")
+    g.dot(24, 13, "j" if state == "on" else "d")
+    g.rect(12, 15, 4, 2, "K"); g.rect(9, 17, 10, 1, "k")
+    return g
 
 def monitor(state):
     """책상 모니터 14×11 — 화면은 오름(빨간 선)·내림(파란 선)·꺼짐. 시장 지수 방향."""
@@ -980,12 +1019,15 @@ if __name__ == "__main__":
     write("p_worker", (16, 16), [(f"{h}_{p}", worker(h, p)) for h in KHATS for p in ("idle", "blink", "carry", "walk0", "walk1", "cwalk0", "cwalk1")], H)
     write("p_seated", (16, 12), [(k, seated(k)) for k in ("a", "b", "c", "boss", "boss_blink")], H)
     write("p_desk", (36, 14), [("desk", kc(desk()))], H)
+    write("p_odesk", (46, 14), [("desk", kc(odesk()))], H)
+    write("p_bigmon", (28, 18), [(k, kc(bigmon(k))) for k in ("on", "off")], H)
     write("p_monitor", (14, 11), [(k, kc(monitor(k))) for k in ("up", "down", "flat", "off")], H)
     write("p_plant", (12, 16), [("pot", kc(plant()))], H)
     write("p_poster", (18, 22), [("chart", kc(poster()))], H)
     write("p_board", (84, 38), [("board", kc(board()))], H)
     write("p_cash", (6, 3), [(k, cash(k)) for k in ("stack", "gain", "ghost")], H)
     write("p_gold", (7, 3), [("bar", gold())], H)
+    write("p_carton", (6, 6), [(k, carton(k)) for k in ("up", "down", "flat")], H)
     write("p_trophy", (40, 42), [("case", trophy())], H)
     write("p_vault", (44, 42), [("case", vault())], H)
     write("p_strongbox", (30, 34), [("box", strongbox())], H)

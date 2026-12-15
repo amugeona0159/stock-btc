@@ -346,9 +346,8 @@ export class PlantScene extends Phaser.Scene {
       fg.fillStyle(0x307e4d, 0.6).fillRect(cc.x + 3, cc.y + 35 - rows * 3, 38, rows * 3);
       fg.fillStyle(0x57b57a, 1).fillRect(cc.x + 3, cc.y + 35 - rows * 3, 38, 1);
     }
-    const desk = s.dark ? "off" : s.weather === "sun" ? "up" : s.weather === "rain" ? "down" : "flat";
     // 장이 다 닫히면 직원은 퇴근 — 사장(플레이어)은 사장실에 남는다.
-    this.staff.forEach((st) => { st.who.setVisible(!s.dark); st.screen?.setFrame(frame("p_monitor", desk)); });
+    this.staff.forEach((st) => { st.who.setVisible(!s.dark); st.screen?.setFrame(frame("p_bigmon", s.dark ? "off" : "on")); });
   }
 
   private applyLine(o: LineObjs, l: LineState) {
@@ -521,10 +520,10 @@ export class PlantScene extends Phaser.Scene {
     this.phone = img("p_phone", "phone", P.phone.x, P.phone.y, 5);
     this.rings = this.add.graphics().setDepth(6);
     for (const d of P.desks) {
-      // 직원: 모니터(왼쪽) + 사람. 가운데 책상은 모니터 대신 전화(layout.phone).
-      const who = img("p_seated", d.who, d.x + 17, d.y - 11, 2);
-      const screen = d.phone ? null : img("p_monitor", "flat", d.x + 2, d.y - 10, 3);
-      img("p_desk", "desk", d.x, d.y, 4);
+      // 데스크: 큰 모니터(왼쪽, 글은 DOM) + 사람(오른쪽). 주문 데스크는 사람 앞에 전화(layout.phone).
+      const who = img("p_seated", d.who, d.x + 30, d.y - 11, 2);
+      const screen = img("p_bigmon", "on", d.x + 1, d.y - 18, 3);
+      img("p_odesk", "desk", d.x, d.y, 4);
       this.staff.push({ who, screen, y: who.y, beat: Math.random() });
     }
     const DECOR = { p_plant: "pot", p_cabinet: "cab", p_cooler: "cool", p_bin: "bin" } as const;
@@ -551,6 +550,17 @@ export class PlantScene extends Phaser.Scene {
     const ly = cc.y + 35 - (CASH.principal / CASH.cols) * 3 - 1;
     pl.fillStyle(GOLD, 1).fillRect(cc.x + 3, ly, 38, 1);
     pl.fillStyle(0x3e4e6e, 1).fillRect(cc.x + 2, ly, 1, 1).fillRect(cc.x + 41, ly, 1, 1);
+    // 「내 계좌」 현황판 — 호두나무 테 + 짙은 초록 글판(글은 DOM). 테는 짙은 호두 1칸, 빛은 위·왼쪽.
+    if (P.ledger) {
+      const L = P.ledger, lg = this.add.graphics().setDepth(-2);
+      lg.fillStyle(0x4a2c25, 1).fillRect(L.x, L.y, L.w, L.h);
+      lg.fillStyle(0x8f5a3a, 1).fillRect(L.x + 1, L.y + 1, L.w - 2, 2).fillRect(L.x + 1, L.y + 1, 2, L.h - 2);
+      lg.fillStyle(0x6b3f2c, 1).fillRect(L.x + 3, L.y + L.h - 3, L.w - 4, 2).fillRect(L.x + L.w - 3, L.y + 3, 2, L.h - 4);
+      lg.fillStyle(0x4a2c25, 1).fillRect(L.x + 3, L.y + 3, L.w - 6, L.h - 6);
+      lg.fillStyle(0x1f2c27, 1).fillRect(L.x + 4, L.y + 4, L.w - 8, L.h - 8);
+      lg.fillStyle(0x2a3a33, 1).fillRect(L.x + 4, L.y + 4, L.w - 8, 1);
+      lg.fillStyle(0x3a2420, 1).fillRect(L.x + 2, L.y + L.h, L.w - 1, 1);   // 벽 그늘
+    }
     // 사장 책상 — 사장(플레이어)이 늘 앉아 있다(사용자: "사장 그냥 책상 하나 만들고 거기 앉게 해"). 앞에 붉은 양탄자.
     {
       const d = P.bossDesk, rg = this.add.graphics().setDepth(-2.8);
@@ -936,14 +946,14 @@ export class PlantScene extends Phaser.Scene {
     g.fillStyle(0xc8a480, 1).fillRect(1, -4, 16, 1);
     g.fillStyle(0xb48355, 1).fillRect(1, -3, 16, 1);
     for (const lx of [1, 8, 15]) g.fillStyle(0x8f673f, 1).fillRect(lx, -2, 2, 2);
-    // 단마다 한 칸 어긋나게(가운데 단은 오른쪽으로 1) — 자로 잰 듯한 기둥이면 그려 놓은 무늬로 읽힌다
-    const boxes = [0, 1, 2].flatMap((r) => [0, 1].map((c) => this.add.image(1 + c * 8 + (r === 1 ? 1 : 0), -4 - (r + 1) * 8, "p_gift", 0).setOrigin(0, 0).setVisible(false)));
+    // 포장 상자 3열 × 2단 — 테를 이웃과 한 칸 겹쳐(5칸 간격) 틈 없이 맞물린다. 아랫단 바닥 = 팔레트 윗면(-4). 26단계 5차: 예전엔 6칸 상자를 8칸 간격에 놓아 틈이 벌어져 떠 보였다.
+    const boxes = [0, 1].flatMap((r) => [0, 1, 2].map((c) => this.add.image(1 + c * 5, -10 - r * 5, "p_carton", 0).setOrigin(0, 0).setVisible(false)));
     // 다 차면 비닐 랩을 감는다(실제 출고 팔레트처럼) — 반투명 흰 막 + 가로 줄 + 양옆 빛
     const wrap = this.add.graphics().setVisible(false);
-    wrap.fillStyle(0xffffff, 0.2).fillRect(0, -28, 18, 24);
+    wrap.fillStyle(0xffffff, 0.2).fillRect(0, -16, 18, 12);
     wrap.fillStyle(0xffffff, 0.5);
-    for (let k = 0; k < 5; k++) wrap.fillRect(0, -26 + k * 5, 18, 1);
-    wrap.fillRect(0, -28, 1, 24).fillRect(17, -28, 1, 24);
+    for (let k = 0; k < 3; k++) wrap.fillRect(0, -14 + k * 4, 18, 1);
+    wrap.fillRect(0, -16, 1, 12).fillRect(17, -16, 1, 12);
     const c = this.add.container(x, base, [g, ...boxes, wrap]).setDepth(4);
     return { c, boxes, wrap, n: 0, res: 0, claimed: false, home: x, away: false };
   }
@@ -952,17 +962,20 @@ export class PlantScene extends Phaser.Scene {
   private toDock(img: Phaser.GameObjects.Image) {
     const D = this.dock;
     if (!D || D.queue.length >= 10) { img.destroy(); return; }
+    // 미끄럼판 끝에서 같은 크기 포장 상자로 — 색(빨강·파랑·골판지)은 벨트 위 그대로
+    const name = (ATLAS.p_gift.frames as readonly string[])[Number(img.frame.name)] ?? "flat_m";
+    img.setTexture("p_carton", frame("p_carton", name.split("_")[0]));
     D.recent.push(this.time.now);
     D.queue.push(img);
     this.lineUp();
     this.work();
   }
 
-  /** 미끄럼판 끝 줄 — 기다리는 상자를 두 줄로 겹쳐 놓는다. */
+  /** 미끄럼판 끝 — 기다리는 상자를 두 줄로 틈 없이 쌓는다(테 한 칸 겹침). */
   private lineUp() {
     const D = this.dock!;
     D.queue.forEach((b, i) => {
-      const x = D.chute.x - 8 - (i % 2) * 3, y = D.chute.y - 7 - Math.floor(i / 2) * 3;
+      const x = D.chute.x - 6 - (i % 2) * 5, y = D.base - 6 - Math.floor(i / 2) * 5;   // 미끄럼판 끝 바닥에 — 벨트 위에 뜨지 않게
       if (b.getData("q") === i) return;
       b.setData("q", i).setDepth(4.2 + i * 0.001);
       this.tweens.add({ targets: b, x, y, duration: b.getData("q") === 0 && i === 0 ? 320 : 200, ease: "Linear" });
@@ -1104,7 +1117,7 @@ export class PlantScene extends Phaser.Scene {
       if (!p) break;
       D.recent.push(this.time.now);
       p.res++;
-      p.boxes[p.n++].setFrame(frame("p_gift", "down_m")).setVisible(true);
+      p.boxes[p.n++].setFrame(frame("p_carton", "down")).setVisible(true);
       if (p.n >= DOCK.per) { p.claimed = true; p.wrap.setVisible(true); this.time.delayedCall(200 + k * 40, () => this.haul(p)); }
     }
   }

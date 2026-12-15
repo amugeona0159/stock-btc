@@ -102,6 +102,8 @@ export interface Plan {
   bossDesk: { x: number; y: number };
   /** 사장실 판벽 아래끝 = 마루가 시작하는 줄. */
   roomFloor: number;
+  /** 사장실 벽 「내 계좌」 현황판 — 진열장 위 벽이 넉넉하면 그 위 가로로 길게, 아니면 사장 책상 위(진열장 사이). 자리가 없으면 null. */
+  ledger: Rect | null;
   /** 하역 문(오른쪽 벽 아래) — 지게차가 드나드는 곳 */
   door: { x: number; y: number } | null;
   /** 꾸밈(뜻 없음 — 화분·서랍장·정수기·휴지통). */
@@ -213,8 +215,9 @@ function landscape(n: number, Wd: number, Hd: number, view?: number): Plan {
   const vault = { x: OX, y: vy, w: OW, h: B - vy };
   // 칠판 둘·진열장 둘은 사무실 폭에 고르게, 책상 셋은 오른쪽 정수기 자리(30)를 남기고 고르게.
   const even = (k: number, w: number, of: number) => { const g = Math.floor((OW - of * w) / (of + 1)); return OX + g + k * (w + g); };
-  const step = Math.floor((OW - 6 - 30 - 36) / 2);
-  const desks = flat ? [] : (["a", "b", "c"] as const).map((who, k) => ({ x: OX + 6 + k * step, y: officeFloor + 14, who, phone: k === 1 }));
+  // 데스크 셋(26단계 5차): 국내 · 주문(전화) · 미국 — 46칸 책상에 큰 모니터(위 18칸)와 사람. 오른쪽 끝 14칸은 정수기 자리.
+  const step = Math.floor((OW - 8 - 14 - 46) / 2);
+  const desks = flat ? [] : (["a", "b", "c"] as const).map((who, k) => ({ x: OX + 4 + k * step, y: officeFloor + 24 - lift, who, phone: k === 1 }));
   const room = bossRoom(OX, vault.y, OW, B - 28 - vault.y);
   const { banner, tv, clock, windows, notice } = band(Wd);
   const slateY = flat ? officeFloor + 2 : 155 - lift;
@@ -225,19 +228,17 @@ function landscape(n: number, Wd: number, Hd: number, view?: number): Plan {
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: Hd - 20, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: OX + 24,
     boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: 50, w: 84, h: 36 })),
     banner, tv, clock, windows, notice,
-    phone: flat ? room.phone : { x: desks[1].x + 5, y: officeFloor + 14 - 6 },   // 가운데 책상 왼쪽(모니터 자리) · 낮으면(책상 줄 없음) 사장 책상 위
+    phone: flat ? room.phone : { x: desks[1].x + 34, y: desks[1].y - 6 },   // 주문 데스크 사람 앞 · 낮으면(책상 줄 없음) 사장 책상 위
     office: { x: OX, y: BAND, w: OW, h: flat ? slateY - 3 - BAND : 106 },
     officeFloor, desks,
     slate: { x: OX + 4, y: slateY, w: OW - 8, h: 22 },
     vault,
-    cases: room.cases, safe: room.safe, bossDesk: room.desk, roomFloor: room.floor,
+    cases: room.cases, safe: room.safe, bossDesk: room.desk, roomFloor: room.floor, ledger: room.ledger,
     dump: { x: OX + 26, y: B },
     door: { x: R - 26, y: B - 26 },
     // 휴지통은 금고 오른쪽 옆(자리가 있을 때만) — 오른쪽 벽 아래는 하역 문 자리다(예전엔 거기서 지게차가 나와 휴지통을 드나드는 것처럼 보였다)
     decor: flat ? [] : [
-      { sheet: "p_plant", x: R - 14, y: officeFloor + 26 - lift }, // 서랍장은 첫 두 책상 사이 벽 앞(바닥을 책상과 맞춘다) — 예전엔 첫 책상 앞에 반쯤 겹쳐 있었다(25단계)
-      { sheet: "p_cabinet", x: Math.round((desks[0].x + 36 + desks[1].x) / 2) - 8, y: officeFloor + 12 },
-      { sheet: "p_cooler", x: R - 30, y: officeFloor + 30 - lift },
+      { sheet: "p_cooler", x: R - 14, y: officeFloor + 14 - lift },
     ],
   };
 }
@@ -251,7 +252,18 @@ function bossRoom(x0: number, y0: number, w: number, h: number) {
   const base = y0 + ROOM_MIN_H + Math.max(0, Math.floor((h - ROOM_MIN_H - 12) * 0.75));
   const [tx, dx, vx, sx] = spread(x0, w, [40, 44, 44, 30]);
   const desk = { x: dx, y: base - 24 };
+  // 현황판 — 진열장 이름표(위 10칸) 위 벽이 22칸 넘게 남으면 그 띠에 가로로, 아니면 사장 책상 위(배당 진열장과 내 금고 이름표 사이).
+  const tabs = base - 42 - 15;   // 가구 이름패(두 줄, 12칸) 위
+  let ledger: Rect | null = null;
+  if (tabs - (y0 + 4) >= 15) {
+    const lw = Math.min(150, w - 12), lh = Math.min(40, tabs - (y0 + 4));
+    ledger = { x: x0 + Math.floor((w - lw) / 2), y: tabs - lh, w: lw, h: lh };
+  } else {
+    const lx = tx + 40 + 5, rx = vx - 11, lh = Math.min(40, desk.y - 2 - (y0 + 3));
+    if (rx - lx >= 50 && lh >= 18) ledger = { x: lx, y: desk.y - 2 - lh, w: rx - lx, h: lh };
+  }
   return {
+    ledger,
     cases: [{ x: tx, y: base - 42, w: 40, h: 42 }, { x: vx, y: base - 42, w: 44, h: 42 }],
     safe: { x: sx, y: base - 34, w: 30, h: 34 },
     desk, floor: base - 7,
@@ -291,7 +303,7 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
     officeFloor, desks: [],
     slate: { x: FRAME + 4, y: officeFloor + 2, w: inner - 8, h: 22 },
     vault,
-    cases: room.cases, safe: room.safe, bossDesk: room.desk, roomFloor: room.floor,
+    cases: room.cases, safe: room.safe, bossDesk: room.desk, roomFloor: room.floor, ledger: room.ledger,
     dump: null, door: null,
     decor: [],
   };

@@ -314,6 +314,14 @@
    "b3"
   ]
  },
+ "p_bigmon": {
+  "frameWidth": 28,
+  "frameHeight": 18,
+  "frames": [
+   "on",
+   "off"
+  ]
+ },
  "p_bin": {
   "frameWidth": 11,
   "frameHeight": 15,
@@ -349,6 +357,15 @@
   "frames": [
    "krw",
    "usd"
+  ]
+ },
+ "p_carton": {
+  "frameWidth": 6,
+  "frameHeight": 6,
+  "frames": [
+   "up",
+   "down",
+   "flat"
   ]
  },
  "p_cash": {
@@ -490,6 +507,13 @@
    "down",
    "flat",
    "off"
+  ]
+ },
+ "p_odesk": {
+  "frameWidth": 46,
+  "frameHeight": 14,
+  "frames": [
+   "desk"
   ]
  },
  "p_pallet": {
