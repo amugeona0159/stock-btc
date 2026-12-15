@@ -22,7 +22,7 @@ from . import stockinfo
 from .floor import _cached
 
 ORDER_TTL = 15.0
-CLOSED_TTL = 300.0
+CLOSED_TTL = 30.0   # 다 체결돼 OPEN 에서 빠진 주문을 곧 보아야 내 체결 상자가 늦지 않는다
 COND_TTL = 60.0
 CASH_TTL = 30.0
 FEE_TTL = 86400.0

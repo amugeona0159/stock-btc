@@ -166,12 +166,24 @@ def gift(kind, size):
     g.rect(mid, y0 + 1, 1 if n < 8 else 2, n - 2, tape)
     return g
 
+def mine(kind):
+    """내 체결 상자 8×8(26단계 8차, 사용자: "빨간 상자는 왜 하역장을 안 내려와?") — 시장 체결(gift)과 갈라 보이게 **금 테**.
+    mbuy = 내 매수 체결(빨강, 더미로 들어간다) · msell = 내 매도 체결(파랑, 더미에서 하역장으로 나간다). 크기는 하나(체결 건)."""
+    body, top = {"mbuy": ("r", "R"), "msell": ("u", "U")}[kind]
+    g = Grid(8, 8)
+    g.box(0, 0, 8, 8, body, "y")
+    g.rect(1, 1, 6, 3, top)
+    g.rect(3, 1, 2, 6, "Q")
+    g.dot(1, 1, "Y")
+    return g
+
+
 def carton(kind):
     """하역장 포장 상자 6×6(26단계 5차, 사용자: "상자 놓는거 제대로 놔") — 벨트 끝에서 내린 체결 상자를 같은 크기로 싼 것. 색(빨강·파랑·골판지)은
     벨트 위 그대로라 뜻이 안 바뀐다. 테 1칸을 이웃과 겹쳐(5칸 간격) 쌓으면 팔레트 위에서 틈 없이 맞물린다."""
-    body, top, tape = {"up": ("r", "R", "Y"), "down": ("u", "U", "2"), "flat": ("T", "V", "Z")}[kind]
+    body, top, tape = {"up": ("r", "R", "Y"), "down": ("u", "U", "2"), "flat": ("T", "V", "Z"), "msell": ("u", "U", "Q")}[kind]
     g = Grid(6, 6)
-    g.box(0, 0, 6, 6, body, "A")
+    g.box(0, 0, 6, 6, body, "y" if kind == "msell" else "A")   # 내 매도 체결은 하역장에서도 금 테
     g.rect(1, 1, 4, 1, top)
     g.rect(3, 1, 1, 4, tape)
     return g
@@ -1012,7 +1024,8 @@ if __name__ == "__main__":
     write("p_machine", (28, 18), [(k, machine(k)) for k in ("on", "up", "down", "off", "alarm")], H)
     write("p_belt", (16, 9), [(f"b{k}", belt(k)) for k in range(4)], H)
     write("p_trunk", (10, 16), [(f"t{k}", trunk(k)) for k in range(4)], H)
-    write("p_gift", (8, 8), [(f"{k}_{s}", gift(k, s)) for k in ("up", "down", "flat") for s in ("s", "m", "l")], H)
+    write("p_gift", (8, 8), [(f"{k}_{s}", gift(k, s)) for k in ("up", "down", "flat") for s in ("s", "m", "l")]
+          + [(f"{k}_l", mine(k)) for k in ("mbuy", "msell")], H)
     write("p_rack", (28, 28), [("rack", rack())], H)
     write("p_crate", (8, 6), [(k, crate(k)) for k in ("box", "up", "down", "ghost")], H)
     write("p_boss", (16, 16), [(p, boss(p)) for p in ("idle", "blink")], H)
@@ -1027,7 +1040,7 @@ if __name__ == "__main__":
     write("p_board", (84, 38), [("board", kc(board()))], H)
     write("p_cash", (6, 3), [(k, cash(k)) for k in ("stack", "gain", "ghost")], H)
     write("p_gold", (7, 3), [("bar", gold())], H)
-    write("p_carton", (6, 6), [(k, carton(k)) for k in ("up", "down", "flat")], H)
+    write("p_carton", (6, 6), [(k, carton(k)) for k in ("up", "down", "flat", "msell")], H)
     write("p_trophy", (40, 42), [("case", trophy())], H)
     write("p_vault", (44, 42), [("case", vault())], H)
     write("p_strongbox", (30, 34), [("box", strongbox())], H)

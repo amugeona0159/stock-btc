@@ -365,7 +365,8 @@
   "frames": [
    "up",
    "down",
-   "flat"
+   "flat",
+   "msell"
   ]
  },
  "p_cash": {
@@ -458,7 +459,9 @@
    "down_l",
    "flat_s",
    "flat_m",
-   "flat_l"
+   "flat_l",
+   "mbuy_l",
+   "msell_l"
   ]
  },
  "p_gold": {

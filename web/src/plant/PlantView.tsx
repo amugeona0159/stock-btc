@@ -359,6 +359,28 @@ export default function PlantView() {
   const blind = (it: AccountItem) => !it.last && (it.quantity ?? 0) > 0;
   /** 상장 상태 꼬리표 낱말 — 장외 중 국내(KR_ETC)는 무엇인지 명세에 없어 '기타 시장'(코넥스일 수도 있어 '장외'라 하면 틀릴 수 있다). */
   const haltWord = (sym: string) => { const st = standView?.standing?.[sym]; return !st ? null : st.kind === "otc" && st.market === "KR_ETC" ? "기타 시장" : HALT_WORD[st.kind]; };
+  // 내 체결(26단계 8차) — 토스 주문(진행 중 + 최근 끝난 것)의 체결 수량이 보는 사이 늘면 그 종목 라인에 금 테 상자 하나.
+  // 주문 번호는 안 받는다 — 종목·방향·주문 시각·가격으로 같은 주문을 알아본다. 처음 읽은 것은 '이미 있던 것'.
+  const fillSeen = useRef<Map<string, number> | null>(null);
+  const [fills, setFills] = useState<Record<string, Array<{ id: number; side: "buy" | "sell" }>>>({});
+  const fillN = useRef(0);
+  useEffect(() => {
+    if (!account?.orders && !account?.closed) return;
+    const all = [...(account.orders ?? []), ...(account.closed ?? [])];
+    const keyOf = (o: Order) => `${o.symbol}|${o.side}|${o.at ?? ""}|${o.price ?? ""}|${o.quantity ?? o.amount ?? ""}`;
+    if (!fillSeen.current) { fillSeen.current = new Map(all.map((o) => [keyOf(o), o.filled])); return; }
+    const fresh: Array<{ symbol: string; side: "buy" | "sell" }> = [];
+    for (const o of all) {
+      const k = keyOf(o), was = fillSeen.current.get(k) ?? 0;
+      if (o.filled > was) fresh.push({ symbol: o.symbol, side: o.side });
+      fillSeen.current.set(k, Math.max(was, o.filled));
+    }
+    if (fresh.length) setFills((m) => {
+      const n = { ...m };
+      for (const f of fresh) n[f.symbol] = [...(n[f.symbol] ?? []), { id: ++fillN.current, side: f.side }].slice(-4);
+      return n;
+    });
+  }, [account?.orders, account?.closed]);
   const [flowView] = usePoll(() => factory.flows(), 60_000, []);
   const flows = flowView?.flows ?? null;
   // 처음 읽은 내역은 '이미 있던 것' — 그다음부터 새로 생긴 것만 기송관 캡슐로 보낸다.
@@ -430,6 +452,7 @@ export default function PlantView() {
         day: blind(it) ? null : it.dailyRate, worth: blind(it) ? null : it.invested ? (it.value ?? 0) / it.invested : null,
         coins: coinsOf(account?.activity?.[it.symbol]?.dividends[it.currency] ?? 0, it.currency),
         slips: { buy: ordersOf(it.symbol).some((o) => o.side === "buy"), sell: ordersOf(it.symbol).some((o) => o.side === "sell") },
+        fills: fills[it.symbol],
         halt: haltOf(it.symbol),
         sensor: (() => { const c = condsOf(it.symbol); return !c.length ? null : c.some((x) => x.status !== "PAUSED") ? "on" as const : "off" as const; })(),
       };
@@ -444,7 +467,7 @@ export default function PlantView() {
       dark: lines.length > 0 && lines.every((l) => !l.open && !l.auction),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, floor, pulse, index, hour, divs.KRW, divs.USD, account?.activity, account?.all?.pnlRate, tvMain, bell, account?.orders, account?.conditional, incoming.length, pg, flows?.unsettled.length, post, standView]);
+  }, [items, floor, pulse, index, hour, divs.KRW, divs.USD, account?.activity, account?.all?.pnlRate, tvMain, bell, account?.orders, account?.conditional, incoming.length, pg, flows?.unsettled.length, post, standView, fills]);
 
   // ── Phaser ──
   const host = useRef<HTMLDivElement>(null);

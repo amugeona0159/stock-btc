@@ -15,7 +15,9 @@
 | `line.card` | 라인 명판 — 로고·종목명·수량·평가금액·등락률 | 17 |
 | `line.pile` | 라인 더미 — 평가금액 ÷ 투자원금(원금 6상자) | 5 |
 | `line.machine` | 라인 기계 모니터 선 — 최근 체결가 흐름(빨강 오름·파랑 내림) | 2 |
-| `line.belt` | 라인 벨트·상자 — 체결(박자·크기·방향), 큰 체결 쿵 | 5 |
+| `line.belt` | 라인 벨트·상자 — 시장 체결(박자·크기·방향), 큰 체결 쿵 — 색과 상관없이 하역장으로(내 더미엔 안 들어간다) | 5 |
+| `line.mine` | 금 테 상자 — 내 체결(매수는 내 더미로 들어가고 매도는 더미에서 하역장으로) | 4 |
+| `dock` | 하역장 — 내려온 체결 상자를 팔레트에 쌓고 지게차가 싣고 나간다(몰리면 지게차가 늘어난다) | 2 |
 | `line.beacon` | 경광등·전화 — VI 발동, 15분 사이 큰 움직임 | 8 |
 | `line.full` | 만차 — 상한가·하한가 근처 | 5 |
 | `line.tape` | 노란 테이프 — 투자 유의(과열·경고·위험·신주인수권) | 8 |
@@ -61,7 +63,7 @@
 | `POST /oauth2/token` | OAuth2 액세스 토큰 발급 | 안쪽 | setup, offline | 출입증 · 키로 출입증(토큰)을 받는다 — 실패는 출입증 창이 사람 말로 |
 | `GET /api/v1/orderbook` | 호가 조회 | 화면 | line.book, talk.line | 호가 |
 | `GET /api/v1/prices` | 현재가 조회 | 화면 | line.card, talk.line, app | 현재가 · 같은 값을 보유 주식(lastPrice)·체결(trades)에서 받는다 — 따로 부르지 않는다 |
-| `GET /api/v1/trades` | 최근 체결 내역 조회 | 화면 | line.belt, line.machine, talk.line | 체결 |
+| `GET /api/v1/trades` | 최근 체결 내역 조회 | 화면 | line.belt, line.machine, dock, talk.line | 체결 |
 | `GET /api/v1/price-limits` | 상/하한가 조회 | 화면 | line.full, talk.line | 상한가·하한가 |
 | `GET /api/v1/candles` | 캔들 차트 조회 | 화면 | chart, line.beacon, app | 봉 |
 | `GET /api/v1/stocks` | 종목 기본 정보 조회 | 화면 | stand, line.tag, line.card | 종목 기본 정보 |
@@ -131,8 +133,8 @@
 | `PriceResponse.timestamp` | 데이터 시각 | 안쪽 | app |  |
 | `PriceResponse.lastPrice` | 현재가 | 화면 | app, line.card | 현재가 |
 | `PriceResponse.currency` | currency | 화면 | app | ₩·$ |
-| `Trade.price` | 체결가 | 화면 | line.machine, line.belt, talk.line | 체결가 |
-| `Trade.volume` | 체결 수량 | 화면 | line.belt | 체결 수량(상자 크기) |
+| `Trade.price` | 체결가 | 화면 | line.machine, line.belt, talk.line | 체결가 — 직전과 견줘 상자 색 |
+| `Trade.volume` | 체결 수량 | 화면 | line.belt, dock | 체결 수량(상자 크기) |
 | `Trade.timestamp` | 체결 시각 | 화면 | line.belt, talk.line | 체결 시각(박자) |
 | `Trade.currency` | currency | 안쪽 | line.belt |  |
 | `PriceLimitResponse.timestamp` | 데이터 시각 | 안쪽 | line.full |  |
@@ -474,7 +476,7 @@
 | `Order.orderedAt` | 주문 시간 (ISO 8601, KST) | 화면 | talk.line | 주문 시간 |
 | `Order.canceledAt` | 취소 시간 (ISO 8601, KST) | 화면 | talk.line | 취소 시간 — 반장 말 「취소 완료 12/14 10:20」 |
 | `Order.execution` | 체결 결과 | 화면 | talk.line | 체결 결과 |
-| `OrderExecution.filledQuantity` | 체결 수량 | 화면 | talk.line | 체결 수량 |
+| `OrderExecution.filledQuantity` | 체결 수량 | 화면 | talk.line, line.mine | 체결 수량 — 늘면 금 테 상자 |
 | `OrderExecution.averageFilledPrice` | 평균 체결 가격 (native currency) | 화면 | talk.line | 평균 체결 가격 |
 | `OrderExecution.filledAmount` | 총 체결 금액 (native currency) | 화면 | talk.line | 총 체결 금액 |
 | `OrderExecution.commission` | 총 체결 수수료 (native currency) | 화면 | talk.line | 체결 수수료 |
@@ -615,8 +617,8 @@
 | `ConditionalOrderCondition.status=CANCELED` | 취소됨 (완료된 OCO 에서 자동취소된 반대편 조건) | 화면 | talk.line | 조건(leg) 상태 |
 | `ConditionalOrderCondition.orderSide=BUY` | BUY | 화면 | talk.line | 매수 |
 | `ConditionalOrderCondition.orderSide=SELL` | SELL | 화면 | talk.line | 매도 |
-| `Order.side=BUY` | BUY | 화면 | line.slip, talk.line | 매수(빨강 지시서) |
-| `Order.side=SELL` | SELL | 화면 | line.slip, talk.line | 매도(파랑 지시서) |
+| `Order.side=BUY` | BUY | 화면 | line.slip, line.mine, talk.line | 매수(빨강 지시서·빨간 금 테 상자가 더미로) |
+| `Order.side=SELL` | SELL | 화면 | line.slip, line.mine, talk.line | 매도(파랑 지시서·파란 금 테 상자가 하역장으로) |
 | `Order.orderType=LIMIT` | 지정가 | 화면 | talk.line | 지정가 |
 | `Order.orderType=MARKET` | 시장가 | 화면 | talk.line | 시장가 |
 | `Order.timeInForce=DAY` | 당일 유효 (Day) | 화면 | talk.line | 당일·장 마감(LOC/MOC)·장 개시 |
@@ -625,7 +627,7 @@
 | `OrderStatus=PENDING` | 체결 대기 | 화면 | line.slip, talk.line, office.monitor | 체결 대기 |
 | `OrderStatus=PENDING_CANCEL` | 취소 대기 | 화면 | talk.line | 취소 대기 |
 | `OrderStatus=PENDING_REPLACE` | 정정 대기 | 화면 | talk.line | 정정 대기 |
-| `OrderStatus=PARTIAL_FILLED` | 부분 체결 | 화면 | talk.line | 부분 체결(n주 체결) |
+| `OrderStatus=PARTIAL_FILLED` | 부분 체결 | 화면 | talk.line, line.mine | 부분 체결(n주 체결) — 금 테 상자 |
 | `OrderStatus=FILLED` | 체결 완료 | 화면 | talk.line, line.slip | 끝난 주문 — 지시서를 걷고, 반장 말에 「체결 완료·취소 완료·거부됨·취소 거부·정정 거부·정정됨」 + 시각(최근 7일) |
 | `OrderStatus=CANCELED` | 취소 완료 | 화면 | talk.line, line.slip | 끝난 주문 — 지시서를 걷고, 반장 말에 「체결 완료·취소 완료·거부됨·취소 거부·정정 거부·정정됨」 + 시각(최근 7일) |
 | `OrderStatus=REJECTED` | 거부됨 | 화면 | talk.line, line.slip | 끝난 주문 — 지시서를 걷고, 반장 말에 「체결 완료·취소 완료·거부됨·취소 거부·정정 거부·정정됨」 + 시각(최근 7일) |

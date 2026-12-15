@@ -41,6 +41,8 @@ export interface LineState {
   worth?: number | null;
   /** 올해 이 종목에서 받은 배당 → 기계 앞 동전 수(0~4). */
   coins?: number;
+  /** 내 체결(26단계 8차) — 토스 주문의 체결 수량이 보는 사이 늘었다. 번호가 새로우면 금 테 상자 하나(매수 = 더미로 들어감, 매도 = 더미에서 하역장으로). */
+  fills?: Array<{ id: number; side: "buy" | "sell" }>;
   /** 대기 주문(토스 OPEN 주문) — 사는 주문은 기계 앞 빨간 지시서, 파는 주문은 선반 앞 파란 지시서. */
   slips?: { buy: boolean; sell: boolean };
   /** 조건주문 — 선반 위 감시 센서(감시 중 on · 일시중지 off). 없으면 null. */
@@ -105,7 +107,8 @@ const DOCK = { pallets: 3, per: 6, fleet: 3, step: 22 };
 interface Pallet { c: Phaser.GameObjects.Container; boxes: Phaser.GameObjects.Image[]; wrap: Phaser.GameObjects.Graphics; n: number; res: number; claimed: boolean; home: number; away: boolean }
 interface Hand { s: Phaser.GameObjects.Sprite; busy: boolean }
 interface Lift { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Rectangle; busy: boolean }
-interface Parcel { img: Phaser.GameObjects.Image; line: number; leg: "belt" | "trunk" | "floor"; x: number; y: number }
+/** 벨트 위 상자. `mine` = 내 체결(금 테) — 매수만 더미로 들어가고, 시장 체결은 색과 상관없이 선반을 지나 세로 벨트 → 하역장으로 간다. */
+interface Parcel { img: Phaser.GameObjects.Image; line: number; leg: "belt" | "cross" | "trunk" | "floor"; x: number; y: number; mine?: "buy" | "sell"; side?: string }
 interface Boss {
   /** 사장 책상 뒤에 앉은 사장(머리·어깨). */
   sit: Phaser.GameObjects.Image; y: number; blink: number; beat: number;
@@ -182,7 +185,10 @@ export class PlantScene extends Phaser.Scene {
   private hover: string | null = null;
   private press: { x: number; y: number; drag: boolean; sx: number; sy: number } | null = null;
   /** 검사용 — 지금까지 더미로 들어간·나간 상자 수. */
-  private moved = { in: 0, out: 0 };
+  /** 검사용 — 시장 체결이 하역장에 닿은 수(빨강·파랑·골판지), 내 체결이 더미에 들어간·나간 수. */
+  private moved = { up: 0, down: 0, flat: 0, mineIn: 0, mineOut: 0 };
+  /** 라인마다 이미 낸 내 체결 번호(같은 체결을 두 번 내지 않게). */
+  private fillSeen = new Map<string, number>();
   /** 하역장 — 팔레트(상자 쌓임) · 지게차들 · 실어 간 팔레트 수 · 최근 상자 도착 시각(몰림 재기). */
   private dock: { pallets: Pallet[]; lifts: Lift[]; base: number; hauled: number; recent: number[]; hands: Hand[]; chute: { x: number; y: number };
     queue: Phaser.GameObjects.Image[] } | null = null;
@@ -352,6 +358,12 @@ export class PlantScene extends Phaser.Scene {
 
   private applyLine(o: LineObjs, l: LineState) {
     o.state = l;
+    for (const f of l.fills ?? []) {
+      const seen = this.fillSeen.get(l.key) ?? 0;
+      if (f.id <= seen) continue;
+      this.fillSeen.set(l.key, f.id);
+      if (!l.watch) this.spawnMine(o, f.side);
+    }
     const locked = l.halt === "suspended" || l.halt === "delisted";
     const stopped = !l.open || !!l.auction || !!l.vi || !!l.near || locked;
     o.chain.setVisible(locked);
@@ -825,13 +837,25 @@ export class PlantScene extends Phaser.Scene {
       if (p.leg === "belt") {
         if (stopped) return true;
         p.x += o.speed * dt;
-        if (p.x >= o.box.pile.x - 7) { p.img.destroy(); this.moved.in++; if (!s?.watch) this.pulse(o, true); return false; }
+        if (p.x >= o.box.pile.x - 7) {
+          if (p.mine === "buy") { p.img.destroy(); this.moved.mineIn++; this.pulse(o, true); return false; }   // 내 매수 체결 = 내 더미로 들어간다
+          // 시장 체결은 내 것이 아니다 — 선반 뒤를 지나 세로 벨트로(사는 쪽·파는 쪽 둘 다, 체결 하나엔 늘 산 사람과 판 사람이 같이 있다)
+          p.leg = "cross"; p.img.setDepth(2.5);
+        }
+      } else if (p.leg === "cross") {
+        if (stopped) return true;
+        p.x += o.speed * dt;
+        if (p.x >= o.box.trunk + 1) { p.x = o.box.trunk + 1; p.leg = "trunk"; p.img.setDepth(2.2); }
       } else if (p.leg === "trunk") {
         p.y += colSpeed(o?.box.col ?? -1) * 1.4 * dt;
         if (p.y >= P.floorBelt - 5) { p.y = P.floorBelt - 5; p.leg = "floor"; p.img.setDepth(3.2); }
       } else {
         p.x += floorV * 1.4 * dt;
-        if (p.x >= P.beltX1 - 8) { this.toDock(p.img); return false; }
+        if (p.x >= P.beltX1 - 8) {
+          if (p.mine === "sell") this.moved.mineOut++;
+          else this.moved[(p.side ?? "flat") as "up" | "down" | "flat"]++;
+          this.toDock(p.img); return false;
+        }
       }
       p.img.setPosition(Math.round(p.x), Math.round(p.y));
       return true;
@@ -905,8 +929,6 @@ export class PlantScene extends Phaser.Scene {
     }
   }
 
-  /** 대량 체결 지게차 한 번 — 오른 체결(과 방향 없는 것)은 큰 상자를 싣고 들어와 더미에 내린다(입고),
-   *  내린 체결은 빈 채로 와서 더미의 상자를 싣고 나간다(출고). 벽(오른쪽) ↔ 손수레 옆. */
   /** 기송관 캡슐 한 번 — 들어옴: 천장 → 굽이 → 금고 속, 나감: 금고 속 → 굽이 → 천장. 한 번에 하나, 나머지는 줄을 선다. */
   private runTube() {
     const T = this.tube;
@@ -1218,32 +1240,39 @@ export class PlantScene extends Phaser.Scene {
     }
   }
 
-  /** 체결 하나 → 상자 하나. 오른 체결(과 방향 없는 것)은 기계에서 나와 더미로, 내린 체결은 더미에서 빠져 세로 벨트로 나간다. */
+  /** 체결 하나 → 상자 하나(시장 체결 — 내 계좌와 무관). 색 = 방향(추정), 크기 = 체결량. 기계 → 벨트 → 선반 뒤 → 세로 벨트 → 아래 벨트 → 하역장.
+   *  예전엔 오른 체결은 더미로 들어가 사라지고 내린 체결만 더미에서 하역장으로 나가, 시장 체결이 내 주식을 늘리고 줄이는 것처럼 읽혔다
+   *  (사용자: "빨간 상자는 왜 하역장을 안 내려와? 매수라서 그런건가?"). 더미를 드나드는 건 내 체결(`spawnMine`)뿐이다. */
   private spawn(o: LineObjs, t: Tick) {
-    if (t.side === "down" && !o.state?.watch) {
-      const k = Math.max(0, Math.min(SLOTS - 1, o.filled - 1));
-      const sl = o.slots[k];
-      // 파는 쪽 체결 = 파란 상자(크기 = 체결량) — 더미에서 빠져 나간다. 그림 8×8 은 바닥 맞춤이라 2px 올려 선반 칸 바닥에 맞춘다.
-      const img = this.add.image(sl.x, sl.y - 2, "p_gift", frame("p_gift", `down_${GIFT_SIZE[t.size]}`)).setOrigin(0, 0).setDepth(7);
-      const x = o.box.trunk + 1;
-      this.tweens.add({ targets: img, x, y: sl.y - 3, duration: 380, ease: "Sine.easeOut",
-        // 세로 벨트에 오르면 고정 쇠(2.5) 밑으로 — 쇠띠가 상자 위를 지나가야 벨트를 감싼 띠로 읽힌다(26단계 5차)
-        onComplete: () => { if (img.active) { img.setDepth(2.2); this.parcels.push({ img, line: o.box.i, leg: "trunk", x, y: sl.y - 3 }); } } });
-      this.moved.out++;
-      this.pulse(o, false);
-    } else {
-      // 맨 앞 작업자가 잠깐 상자를 들어 벨트에 올린다(들기 자세)
-      const w = o.workers.find((k) => k.s.visible);
-      if (w) {
-        w.s.setFrame(frame("p_worker", `${w.hat}_carry`));
-        this.time.delayedCall(450, () => { if (w.s.active) w.s.setFrame(frame("p_worker", `${w.hat}_idle`)); });
-      }
-      if (t.size === 2) this.thump(o);
-      const x = o.box.bx + 1, y = o.box.by - 2;   // 벨트 철판 위에 얹힌다
-      const img = this.add.image(x, y, "p_gift", frame("p_gift", `${t.side}_${GIFT_SIZE[t.size]}`)).setOrigin(0, 0).setDepth(5);
-      this.parcels.push({ img, line: o.box.i, leg: "belt", x, y });
+    // 맨 앞 작업자가 잠깐 상자를 들어 벨트에 올린다(들기 자세)
+    const w = o.workers.find((k) => k.s.visible);
+    if (w) {
+      w.s.setFrame(frame("p_worker", `${w.hat}_carry`));
+      this.time.delayedCall(450, () => { if (w.s.active) w.s.setFrame(frame("p_worker", `${w.hat}_idle`)); });
     }
+    if (t.size === 2) this.thump(o);
+    const x = o.box.bx + 1, y = o.box.by - 2;   // 벨트 철판 위에 얹힌다
+    const img = this.add.image(x, y, "p_gift", frame("p_gift", `${t.side}_${GIFT_SIZE[t.size]}`)).setOrigin(0, 0).setDepth(5);
+    this.parcels.push({ img, line: o.box.i, leg: "belt", x, y, side: t.side });
     if (this.parcels.length > 60) { this.parcels[0].img.destroy(); this.parcels.shift(); }
+  }
+
+  /** 내 체결 하나(26단계 8차) — 금 테 상자. 매수: 기계에서 나와 벨트를 타고 내 더미로 들어간다. 매도: 내 더미에서 빠져 세로 벨트 → 하역장.
+   *  높이(가치)는 여전히 계좌 값으로만 바뀐다 — 상자는 '내 체결이 났다' 는 흐름만 보인다. */
+  private spawnMine(o: LineObjs, side: "buy" | "sell") {
+    if (side === "buy") {
+      const x = o.box.bx + 1, y = o.box.by - 2;
+      const img = this.add.image(x, y, "p_gift", frame("p_gift", "mbuy_l")).setOrigin(0, 0).setDepth(5.5);
+      this.parcels.push({ img, line: o.box.i, leg: "belt", x, y, mine: "buy" });
+      return;
+    }
+    const k = Math.max(0, Math.min(SLOTS - 1, o.filled - 1));
+    const sl = o.slots[k];
+    const img = this.add.image(sl.x, sl.y - 2, "p_gift", frame("p_gift", "msell_l")).setOrigin(0, 0).setDepth(7);
+    const x = o.box.trunk + 1;
+    this.pulse(o, false);
+    this.tweens.add({ targets: img, x, y: sl.y - 3, duration: 380, ease: "Sine.easeOut",
+      onComplete: () => { if (img.active) { img.setDepth(2.2); this.parcels.push({ img, line: o.box.i, leg: "trunk", x, y: sl.y - 3, mine: "sell" }); } } });
   }
 
   /** 창밖 — 하늘색(시장 지수 날씨·밤), 해·달·별, 구름, 비, 먼 건물 윤곽(밤엔 불 켜진 창). 창마다 같은 하늘을 다른 자리에서 본다. */

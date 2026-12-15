@@ -155,7 +155,7 @@ async function tapWorld(page, x, y) {
   await page.waitForTimeout(2500);
   const s2 = await snap();
   await check("P3", "정규장: 기계 켜짐·벨트 돎·작업자·체결이 상자가 되어 흐른다", async () =>
-    [s2.lines.every((l) => l.machine !== "off" && l.moving && l.workers >= 1) && (s2.parcels + s2.moved.in + s2.moved.out) > 0 && !s2.dark,
+    [s2.lines.every((l) => l.machine !== "off" && l.moving && l.workers >= 1) && (s2.parcels + s2.moved.up + s2.moved.down + s2.moved.flat) > 0 && !s2.dark,
      JSON.stringify({ l: s2.lines[0], parcels: s2.parcels, moved: s2.moved })]);
   await check("P4", "금고 = 올해 배당(₩1,000·$1 에 금괴 하나, 통화 따로) — 2500원→3, $1.2→2", async () => [s.gold === 5, `금괴 ${s.gold}`]);
   await check("P5", "라인을 누르면 반장이 수량·평단·손익을 말한다(군말 없이)", async () => {
@@ -174,6 +174,22 @@ async function tapWorld(page, x, y) {
   await ctx.close();
 }
 
+// P45 — 내 토스 주문이 체결되면(체결 수량이 늘면) 금 테 상자: 매수는 내 더미로 들어가고 매도는 더미에서 하역장으로. 처음 읽은 것은 지난 일이라 안 움직인다.
+{
+  const acc = accountOf({ ...JSON.parse(JSON.stringify(PAPERS)), items: ITEMS.map(item) });
+  const { ctx, page, snap } = await open({ account: acc, floor: floorOf("regular", allLanes(() => ({ ticks: [] }))) });
+  const s0 = await snap();
+  acc.orders[0].filled = 2; acc.orders[0].status = "PARTIAL_FILLED";   // 삼성 매수 3주 중 2주 체결
+  acc.orders[1].filled = 1; acc.orders[1].status = "FILLED";           // 애플 매도 1주 체결
+  await page.clock.runFor(21_000);
+  await page.waitForTimeout(9000);
+  const s1 = await snap();
+  await check("P45", "내 체결 = 금 테 상자 — 매수 체결은 더미로 들어가고 매도 체결은 더미에서 하역장으로(처음 읽은 체결은 안 움직임)", async () =>
+    [s0.moved.mineIn === 0 && s0.moved.mineOut === 0 && s1.moved.mineIn >= 1 && s1.moved.mineOut >= 1,
+     JSON.stringify({ before: s0.moved, after: s1.moved })]);
+  await ctx.close();
+}
+
 // P16~P21 — 대응 관계: 더미 = 가치, 체결 = 들어오고 나감, 한국식 색, 딱지·동전, 그림 범례, 지난번 본 뒤로
 {
   const { ctx, page, snap } = await open({ standing: STANDING, floor: floorOf("regular", allLanes((i) => (i === 0
@@ -182,10 +198,11 @@ async function tapWorld(page, x, y) {
   await check("P16", "창고 더미 = 지금 가치 ÷ 산 값(원금 6상자): 삼성 +12%→7(빨간 띠 1), 하이닉스 −10%→5(빈 자리 1), 애플 +28%→8", async () =>
     [s.lines[0].pile === 7 && s.lines[0].gains === 1 && s.lines[1].pile === 5 && s.lines[1].ghosts === 1 && s.lines[3].pile === 8 && s.lines[3].gains === 2,
      s.lines.map((l) => `${l.pile}(+${l.gains}/-${l.ghosts})`).join(" ")]);
-  await page.waitForTimeout(6000);
+  // 시장 체결은 하역장까지 가야 센다(기계 → 벨트 → 선반 뒤 → 세로 벨트 → 바닥 → 하역장) — 더미에서 세던 옛날보다 길이 길다.
+  await page.waitForFunction(() => { const m = window.__plant.snapshot().moved; return m.up >= 2 && m.down >= 2; }, null, { timeout: 25000 }).catch(() => {});
   const s2 = await snap();
-  await check("P17", "오른 체결은 기계 → 더미로 들어가고, 내린 체결은 더미에서 빠져 나간다", async () =>
-    [s2.moved.in >= 2 && s2.moved.out >= 2, JSON.stringify(s2.moved)]);
+  await check("P17", "시장 체결은 색과 상관없이(오름 빨강·내림 파랑) 기계 → 벨트 → 하역장으로 내려가고, 내 더미에는 안 들어간다(내 체결이 아니다)", async () =>
+    [s2.moved.up >= 2 && s2.moved.down >= 2 && s2.moved.mineIn === 0 && s2.moved.mineOut === 0, JSON.stringify(s2.moved)]);
   // 하역장 — 아래 벨트 끝 상자가 팔레트에 쌓이고(2열×3단), 찬 팔레트를 지게차가 싣고 나간다. 몰리면 지게차가 둘 이상.
   await page.evaluate(() => window.__plant.dropToDock(14));
   await page.waitForTimeout(1500);
