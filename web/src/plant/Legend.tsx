@@ -70,7 +70,7 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
       { pic: <span className="lg-book"><i /></span>, real: "호가 — 사려는 주문과 팔려는 주문이 줄 선 것(5호가 잔량)", plant: "명판 아랫단 막대 — 왼쪽 빨강 = 사려는 잔량, 오른쪽 파랑 = 팔려는 잔량, 가운데 눈금 = 반반. 라인을 누르면 반장이 1호가 값과 잔량을 말한다" },
       { pic: <span className="lg-pile">{S("p_capsule", "krw", 3)}{S("p_capsule", "usd", 3)}</span>, real: "계좌에 돈이 드나듦(입금·출금·환전·이자·수수료·배당)", plant: "현금 금고 옆 기송관(은행과 이은 유리관) — 들어온 돈은 캡슐이 내려와 금고로, 나간 돈은 금고에서 올라간다. 띠 노랑 = 원화, 초록 = 달러. 보는 사이 새로 생긴 것만 보낸다" },
       { pic: S("p_envelope", "env", 3), real: "아직 결제 안 된 매매(국내 D+2)", plant: "현금 금고 문 아래 봉투 + 「결제 대기 n」 꼬리표 — 금고지기가 결제일과 금액을 말한다" },
-      { pic: <span className="pc-halt lg-inline" data-halt="suspended">거래정지</span>, real: "거래정지·상장폐지(정리매매·상장 예정은 꼬리표만)", plant: "벨트를 가로지르는 쇠사슬 + 노란 자물쇠, 작업자 없음, 명판 아래 꼬리표" },
+      { pic: <span className="pc-halt lg-inline" data-halt="suspended">거래정지</span>, real: "거래정지·상장폐지(정리매매·장외·상장 예정은 꼬리표만)", plant: "벨트를 가로지르는 쇠사슬 + 노란 자물쇠, 작업자 없음, 명판 아래 꼬리표. 「장외」 = 정규 거래소 밖에서 거래되는 종목(상장폐지 뒤 옮겨 간 것 포함) — 토스가 시세를 안 주면 명판에 「시세 없음」, 더미는 비운다" },
       { pic: <span className="lg-pile">{S("p_slip", "buy", 3)}{S("p_slip", "sell", 3)}</span>, real: "토스에 걸어 둔 대기 주문", plant: "지시서 — 매수는 기계 앞 빨간 집게, 매도는 선반 앞 파란 집게. 명판 위 「매수 대기·매도 대기」 딱지에 남은 수량" },
       { pic: S("p_sensor", "on", 4), real: "조건주문(감시 가격·목표 수익률)", plant: "선반 지붕 위 감시 센서 — 노란 불 감시 중, 회색 쉬는 중. 명판 위 「감시」 딱지" },
       { pic: S("p_pallet", "wait", 2), real: "아직 안 가진 종목에 건 매수 주문", plant: "빈 자리의 입고 대기 팔레트(점선 상자)와 점선 명판 — 체결되면 라인이 들어선다" },

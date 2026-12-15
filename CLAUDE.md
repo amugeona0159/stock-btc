@@ -820,6 +820,8 @@
   - **스크롤 없이 한 화면**(22단계, 사용자: "창별로 … 자동으로 칸이랑 맞출 수 있게, 한 화면에 전부"). 좌표는 `layout.planOf(n, {w, h})` 한 곳이 창 넓이로 짠다 —
     고정 좌표(옛 `OFFICE_X`·`PILLAR_X`)를 장면에 다시 적지 말 것. 배율은 `PlantView.fitOf` 가 **가진 종목이 다 들어가는 가장 큰 정수 배율**로 고르고,
     2배로도 안 들어갈 때만 1창고·2창고(한 창고 = 그 창의 `cap`). 머리줄 아래로 무엇을 끼워 넣지 말 것 — 알림·끊김은 `.plant-float` 로 겹쳐 띄운다(P32 가 창 크기 다섯에서 스크롤 0 을 잰다).
+  - **장외 종목**(24단계, 사용자: "상장폐지 됐는데 거래하는 곳이 있대, 잘 알아둬야 해"): 토스는 상장폐지 뒤 장외로 옮긴 종목(팅고 그룹)을 `ACTIVE` + 시장 `US_ETC` 로 주고
+    시세(캔들·체결·호가)를 안 주며 보유 현재가를 0 으로 준다. **0 을 손실로 그리지 말 것** — 「시세 없음」이다(`stockinfo.standing_of` 의 otc, P39). 상태 칸만 보면 놓친다.
   - **토스의 나머지 읽기**(22단계 — 대기 주문·조건주문·현금·수수료 `factory/desk.py`, 순위·업종·시장 투자자·종목 동향 `factory/news.py`). 전부 GET 이고 칸마다 실패해도 그 칸만 비운다.
     주문 번호는 화면에 안 준다. 하루 단위 숫자(수급·공매도·신용·대차)는 날짜와 같이 말로만 — 그림을 붙이지 않는다.
   - 움직임은 근무 단계(`sessions.phase`)와 실제 체결(`factory/floor.py`)이 정한다 — 장 밖은 체결이 난 라인만. 고치면 `npm run plantcheck`.
@@ -981,7 +983,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 686개
+.venv/Scripts/python -m pytest server/tests -q      # 687개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지
@@ -991,7 +993,7 @@ cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V13 (V9 는 옛 공장과 함께 은퇴)
 cd web; npm run appcheck   # 앱 화면 #app A1~A9 (아이폰 12 — A9 장 밖 체결이면 휴무라 안 쓴다)
-cd web; npm run plantcheck # 내 주식 공장 #factory P1~P38 (호가 막대·결제 봉투·기송관·거래정지 사슬 포함, 응답을 끼운다 — 라인=보유·칠판·배당·금고·근무 단계·VI(전화)·상하한가·유의·끊김·숨김·폰·더미·체결 들고남·한국식 색·딱지·「?」 범례·지난번 본 뒤로·전광판 지수·1창고/2창고·장 단계 종·실시간 시계·대기 주문·조건주문·현금 금고·전광판 넘김·라인 상세·창 크기별 스크롤 0). 다른 엔진: BROWSER=firefox|webkit
+cd web; npm run plantcheck # 내 주식 공장 #factory P1~P39 (호가 막대·결제 봉투·기송관·거래정지 사슬·장외 종목 포함, 응답을 끼운다 — 라인=보유·칠판·배당·금고·근무 단계·VI(전화)·상하한가·유의·끊김·숨김·폰·더미·체결 들고남·한국식 색·딱지·「?」 범례·지난번 본 뒤로·전광판 지수·1창고/2창고·장 단계 종·실시간 시계·대기 주문·조건주문·현금 금고·전광판 넘김·라인 상세·창 크기별 스크롤 0). 다른 엔진: BROWSER=firefox|webkit
 ```
 
 `npm run shot` 은 실제로 질문을 던져 답이 뜰 때까지 기다린다. `chart-predict.png` 에서

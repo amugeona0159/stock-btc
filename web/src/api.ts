@@ -310,7 +310,7 @@ export const factory = {
       `/api/factory/sectors?items=${encodeURIComponent(pairs.map((p) => `${p.provider}:${p.symbol}`).join(","))}`),
   /** 상장 상태(24단계, `factory/stockinfo.py` standing) — 거래정지·정리매매·상장폐지·상장 예정. 평소엔 null. */
   standing: (pairs: Array<{ provider: string; symbol: string }>) =>
-    get<{ standing: Record<string, { kind: "suspended" | "delisted" | "liquidation" | "scheduled"; delistDate: string | null } | null> }>(
+    get<{ standing: Record<string, { kind: "suspended" | "delisted" | "liquidation" | "otc" | "scheduled"; delistDate: string | null; market?: string } | null> }>(
       `/api/factory/standing?items=${encodeURIComponent(pairs.map((p) => `${p.provider}:${p.symbol}`).join(","))}`),
   /** 돈 길(24단계, `factory/account.py` flows) — 결제 대기·최근 30일 입출금·최신 8건. 1분 묵힘. */
   flows: () => get<{ flows: FlowView | null }>("/api/factory/flows"),

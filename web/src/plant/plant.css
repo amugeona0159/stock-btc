@@ -271,3 +271,5 @@
 .lg-book { display: inline-block; width: 44px; height: 14px; background: #1f2233; border-radius: 4px; position: relative; }
 .lg-book i { position: absolute; left: 5px; right: 5px; bottom: 3px; height: 2px; background: linear-gradient(90deg, #d0342c 0 70%, #3f6aa8 70% 100%); }
 .pc-halt.lg-inline { position: static; border-top: 1px solid #0f0d14 !important; border-radius: 0.3em !important; font-size: 12px; }
+.pb-otc { position: absolute; left: 0.6em; bottom: 0.35em; font-style: normal; font-size: 0.68em; color: #fdbe53; white-space: nowrap; pointer-events: auto; }
+.pc-halt[data-halt="otc"] { background: #ebf3f6; color: #262b44; }

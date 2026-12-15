@@ -696,10 +696,12 @@ async def factory_sectors(items: str = Query("", description="provider:symbol,�
 
 
 @router.get("/standing")
-async def factory_standing(items: str = Query("", description="provider:symbol,… (토스 종목만)")) -> dict:
+async def factory_standing(items: str = Query("", description="provider:symbol,… (토스 종목만)"), raw: bool = False) -> dict:
     """상장 상태(24단계) — 거래정지·정리매매·상장폐지 라인에 자물쇠·꼬리표. 10분 묵힘."""
     from ..factory import stockinfo
     syms = [x.split(":", 1)[1] for x in items.split(",") if x.startswith(("toss_kr:", "toss_us:"))][:64]
+    if raw:   # 확인용 — 토스 상장 칸 원문(시장·상태·상장폐지일·거래정지)
+        return {"raw": await stockinfo.raw_standing(syms)}
     return {"standing": await stockinfo.standing(syms)}
 
 

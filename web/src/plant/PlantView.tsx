@@ -137,7 +137,7 @@ const pct = (r: number | null | undefined, d = 2) => (r == null ? "—" : `${(r 
 const KIND_WORD: Record<Order["kind"], string> = { limit: "지정가", market: "시장가", loc: "장마감 지정가" };
 const left = (o: Order) => Math.max(0, (o.quantity ?? 0) - (o.filled ?? 0));
 /** 주문 한 줄 — "매수 지정가 3주 @₩70,000 (1주 체결)". */
-const HALT_WORD: Record<string, string> = { suspended: "거래정지", delisted: "상장폐지", liquidation: "정리매매", scheduled: "상장 예정" };
+const HALT_WORD: Record<string, string> = { suspended: "거래정지", delisted: "상장폐지", liquidation: "정리매매", otc: "장외", scheduled: "상장 예정" };
 const orderWords = (o: Order) => `${o.side === "buy" ? "매수" : "매도"} ${KIND_WORD[o.kind]} ${o.amount != null && o.quantity == null ? money(o.amount, o.currency)
   : qty(left(o))}${o.price != null ? ` @${money(o.price, o.currency)}` : ""}${o.filled ? ` (${qty(o.filled)} 체결)` : ""}${o.status === "PENDING_CANCEL" ? " · 취소 접수 중" : o.status === "PENDING_REPLACE" ? " · 정정 접수 중" : ""}`;
 const legWords = (l: CondLeg, cur: "KRW" | "USD") => `${l.kind === "rate" ? `수익률 ${l.rate != null ? `${l.rate > 0 ? "+" : ""}${l.rate}%` : "—"}` : `값 ${money(l.trigger, cur)}`}에 닿으면 ${l.side === "buy" ? "매수" : "매도"}${l.price != null ? `(${money(l.price, cur)})` : "(시장가)"}`;
@@ -219,6 +219,8 @@ export default function PlantView() {
   // 상장 상태(24단계) — 거래정지·정리매매·상장폐지. 10분마다(서버도 10분 묵힘).
   const [standView] = usePoll(allPairs.length ? () => factory.standing(allPairs) : null, 600_000, [allSig]);
   const haltOf = (sym: string) => standView?.standing?.[sym]?.kind ?? null;
+  /** 장외 종목인데 토스가 현재가를 0 으로 준다 — 시세를 모르는 것이지 값이 0 인 게 아니다(팅고 그룹). */
+  const blind = (it: AccountItem) => haltOf(it.symbol) === "otc" && !it.last;
   const [flowView] = usePoll(() => factory.flows(), 60_000, []);
   const flows = flowView?.flows ?? null;
   // 처음 읽은 내역은 '이미 있던 것' — 그다음부터 새로 생긴 것만 기송관 캡슐로 보낸다.
@@ -286,7 +288,7 @@ export default function PlantView() {
         workers: p?.workers ?? (f?.active ? 1 : 0), alarm: !!p?.alarm, vi: !!f?.vi,
         warned: !!f?.warnings?.length, near: f?.limit?.near ?? null, ticks,
         trace: trace.length >= 2 ? trace.slice(-24) : (p?.minutes ?? []).slice(-24),
-        day: it.dailyRate, worth: it.invested ? (it.value ?? 0) / it.invested : null,
+        day: blind(it) ? null : it.dailyRate, worth: blind(it) ? null : it.invested ? (it.value ?? 0) / it.invested : null,
         coins: coinsOf(account?.activity?.[it.symbol]?.dividends[it.currency] ?? 0, it.currency),
         slips: { buy: ordersOf(it.symbol).some((o) => o.side === "buy"), sell: ordersOf(it.symbol).some((o) => o.side === "sell") },
         halt: haltOf(it.symbol),
@@ -430,9 +432,14 @@ export default function PlantView() {
     const f = lineOf(it), p = pulseOf(it);
     const ph = phaseOf(it.market);
     const lines: string[] = [];
-    lines.push(`${qty(it.quantity)} 가지고 있다 — 평균 ${money(it.avg, it.currency)}에 샀고 지금 ${money(it.last, it.currency)}.`);
-    lines.push(`산 값 ${money(it.invested, it.currency)} → 지금 ${money(it.value, it.currency)} (${money(it.pnl, it.currency, true)}, ${rate(it.pnlRate)}). 오늘 ${rate(it.dailyRate)}.`);
-    lines.push(pileWords(it));
+    if (blind(it)) {
+      lines.push(`${qty(it.quantity)} 가지고 있다 — 평균 ${money(it.avg, it.currency)}에 샀다(산 값 ${money(it.invested, it.currency)}). 지금 값은 모른다.`);
+      lines.push("시세가 없어 창고 더미는 비우고 노란 원금선만 그었다 — 없는 손실을 쌓지 않는다.");
+    } else {
+      lines.push(`${qty(it.quantity)} 가지고 있다 — 평균 ${money(it.avg, it.currency)}에 샀고 지금 ${money(it.last, it.currency)}.`);
+      lines.push(`산 값 ${money(it.invested, it.currency)} → 지금 ${money(it.value, it.currency)} (${money(it.pnl, it.currency, true)}, ${rate(it.pnlRate)}). 오늘 ${rate(it.dailyRate)}.`);
+      lines.push(pileWords(it));
+    }
     const act = account?.activity?.[it.symbol];
     if (act && (act.bought || act.sold)) lines.push(`최근 30일 — ${[act.bought ? `${qty(act.bought)} 더 들였다` : "", act.sold ? `${qty(act.sold)} 내보냈다` : ""].filter(Boolean).join(", ")}(마지막 ${act.lastTrade?.slice(5).replace("-", "/")}).`);
     const dv = act?.dividends[it.currency];
@@ -445,7 +452,10 @@ export default function PlantView() {
         + `${Math.max(bk.bids.length, bk.asks.length)}호가까지 잔량 사려는 ${qty(bk.bid, true)} · 팔려는 ${qty(bk.ask, true)} — 명판 아래 막대가 ${lean > 0.6 ? "빨강 쪽으로 길다" : lean < 0.4 ? "파랑 쪽으로 길다" : "반반이다"}.`);
     }
     const hl = haltOf(it.symbol), hd = standView?.standing?.[it.symbol]?.delistDate;
-    if (hl) lines.push(`${HALT_WORD[hl]}${hd ? `(${hd.slice(5).replace("-", "/")})` : ""} — ${hl === "suspended" ? "거래소가 이 종목 매매를 세웠다. 벨트에 쇠사슬을 걸었다." : hl === "delisted" ? "상장이 끝났다. 라인을 사슬로 잠갔다." : hl === "liquidation" ? "상장폐지 전 마지막 매매(정리매매) 기간이다." : "아직 상장 전이다."}`);
+    if (hl) lines.push(`${HALT_WORD[hl]}${hd ? `(${hd.slice(5).replace("-", "/")})` : ""} — ${hl === "suspended" ? "거래소가 이 종목 매매를 세웠다. 벨트에 쇠사슬을 걸었다." : hl === "delisted" ? "상장이 끝났다. 라인을 사슬로 잠갔다."
+      : hl === "liquidation" ? "상장폐지 전 마지막 매매(정리매매) 기간이다."
+      : hl === "otc" ? `정규 거래소(${it.market === "us" ? "나스닥·뉴욕·아멕스" : "코스피·코스닥"}) 밖 장외 시장 종목이다 — 상장폐지된 뒤 장외로 옮겨 거래되는 종목도 여기 든다. 거래는 되지만${blind(it) ? " 토스 Open API 가 시세를 주지 않아 지금 값을 모른다(토스 계좌 값이 $0 으로 온다 — 0원이란 뜻이 아니다)." : " 거래가 드물 수 있다."}`
+      : "아직 상장 전이다."}`);
     if (f?.vi) lines.push("VI가 걸려 라인을 잠시 세웠다 — 2분 동안 단일가로 주문을 모은다.");
     if (f?.auction) lines.push("단일가 시간이라 주문만 모으고 벨트는 세워 뒀다.");
     if (f?.limit?.near === "upper") lines.push("상한가 근처 — 벨트 끝에 상자가 막혀 쌓였다.");
@@ -599,9 +609,11 @@ export default function PlantView() {
                     ? <i className="pc-badge" data-logo="true" aria-hidden="true"><Sprite sheet="p_logo" frame={it.symbol} scale={z} /></i>
                     : <i className="pc-badge" aria-hidden="true">{it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1)}</i>}
                   <div className="pc-l"><b>{it.name}</b><span>{qty(it.quantity, true)}</span></div>
-                  <div className="pc-r"><strong>{short(it.value, it.currency)}</strong><em className={tone(it.pnlRate)}>{rate1(it.pnlRate)}</em></div>
+                  {blind(it)
+                    ? <div className="pc-r" title="장외 종목 — 토스 Open API 가 이 종목 시세를 주지 않아 현재가가 0 으로 온다. 실제 값이 0 이라는 뜻이 아니다."><strong>시세 없음</strong><em className="flat">장외</em></div>
+                    : <div className="pc-r"><strong>{short(it.value, it.currency)}</strong><em className={tone(it.pnlRate)}>{rate1(it.pnlRate)}</em></div>}
                   {(f?.vi || f?.limit?.near || f?.warnings?.length) ? <i className="plant-flag" aria-label="알림">!</i> : null}
-                  {haltOf(it.symbol) && <i className="pc-halt" data-halt={haltOf(it.symbol)}>{HALT_WORD[haltOf(it.symbol)!]}</i>}
+                  {haltOf(it.symbol) && !blind(it) && <i className="pc-halt" data-halt={haltOf(it.symbol)}>{HALT_WORD[haltOf(it.symbol)!]}</i>}
                   {(() => {
                     // 호가 잔량 막대(24단계) — 토스 호가창 아래 '구매 대기 | 판매 대기' 막대 그대로: 왼쪽 빨강 = 사려는 잔량, 오른쪽 파랑 = 팔려는 잔량.
                     const bk = bookView?.books?.[it.symbol];
@@ -646,6 +658,11 @@ export default function PlantView() {
               return (
                 <div key={m} className="plant-board" data-market={m} style={at(b.x + 4, b.y + 4, b.w - 8, b.h - 9)}>
                   <header><b>{MARKET_NAME[m]} 총 수익률</b><small>{all.filter((i) => i.market === m).length}종목</small></header>
+                  {(() => {
+                    // 장외 종목은 토스가 시세를 안 줘 토스 합계에 0 으로 든다 — 큰 수익률 아래에 밝힌다(합계는 토스 값 그대로 둔다).
+                    const n = all.filter((i) => i.market === m && blind(i)).length;
+                    return n ? <i className="pb-otc" title={`장외 ${n}종목은 토스가 시세를 주지 않아 토스 합계(수익률·평가)에 0 으로 들어가 있다 — 실제보다 낮게 보일 수 있다`}>장외 {n} 시세 없음</i> : null;
+                  })()}
                   {s ? (<div className="pb-body">
                     <strong className={tone(s.pnlRate)}>{rate(s.pnlRate)}</strong>
                     <dl>

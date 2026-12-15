@@ -360,8 +360,19 @@ async function tapWorld(page, x, y) {
   await ctx.close();
 }
 // P28~P31 — 토스 계좌의 나머지(22단계): 대기 주문 지시서·조건주문 센서·입고 대기·현금 금고·수수료·전광판 넘김·라인 상세
+// P39 — 장외 종목(24단계): 상장폐지 뒤 장외로 옮겨 거래되는 종목은 토스에서 ACTIVE + US_ETC, 현재가 0 으로 온다(팅고 그룹).
 {
-  const { ctx, page, snap } = await open({ account: accountOf(PAPERS), news: NEWS });
+  const OTC = ["toss_us", "TIOG", "팅고 그룹", "us", "USD", 100, 0, 0.8];
+  const { ctx, page, snap } = await open({ account: accountOf({ ...PAPERS, items: [...ITEMS, OTC].map(item) }), news: NEWS,
+    standing: { standing: { TIOG: { kind: "otc", delistDate: null, market: "US_ETC" } } } });
+  {
+    const so = await snap();
+    const card = await page.$eval('.plant-card[data-line="5"]', (e) => e.textContent).catch(() => "");
+    const board = await page.$eval('.plant-board[data-market="us"] .pb-otc', (e) => e.textContent).catch(() => "");
+    await check("P39", "장외 종목(토스 ACTIVE + US_ETC, 현재가 0) — 명판 「시세 없음·장외」(−100% 아님), 더미에 손실 빈자리 없음, 미장 칠판 「장외 1 시세 없음」", async () =>
+      [card.includes("시세 없음") && card.includes("장외") && !card.includes("−100") && so.lines[5]?.ghosts === 0 && board.includes("장외 1"),
+       `${card} · 빈자리 ${so.lines[5]?.ghosts} · ${board}`]);
+  }
   const s = await snap();
   const chips = await page.$$eval(".pc-chips", (els) => els.map((e) => e.textContent).join(" | "));
   const incoming = await page.$eval(".plant-incoming", (e) => e.textContent).catch(() => "");

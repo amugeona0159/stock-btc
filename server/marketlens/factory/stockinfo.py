@@ -46,7 +46,11 @@ STATUS_TTL = 600.0
 def standing_of(row: dict | None) -> dict | None:
     """종목 상장 상태 → 라인에 걸 것(24단계). 평소(상장·거래 중)면 None.
 
-    {kind: "delisted"|"suspended"|"liquidation"|"scheduled", delistDate}"""
+    {kind: "delisted"|"suspended"|"liquidation"|"otc"|"scheduled", delistDate, market}
+
+    **장외(otc)** — 토스가 상장 시장을 US_ETC·KR_ETC(나스닥·뉴욕·아멕스·코스피·코스닥 밖)로 주는 종목. 상장폐지된 뒤 장외로 옮겨 가
+    거래되는 종목도 토스에선 `status=ACTIVE` 로 온다(예: 팅고 그룹 TIOG — 사용자 2026-12-15 "상장폐지 됐는데 거래하는 곳이 있다").
+    그래서 상태만 보면 놓친다 — 시장 칸을 같이 본다. 토스 Open API 는 이런 종목의 캔들·체결·호가를 안 주고, 보유의 현재가가 0 으로 온다."""
     if not row:
         return None
     if row.get("status") == "DELISTED":
@@ -55,6 +59,8 @@ def standing_of(row: dict | None) -> dict | None:
         return {"kind": "liquidation", "delistDate": row.get("delistDate")}
     if row.get("suspended"):
         return {"kind": "suspended", "delistDate": None}
+    if row.get("market") in ("US_ETC", "KR_ETC"):
+        return {"kind": "otc", "delistDate": row.get("delistDate"), "market": row.get("market")}
     if row.get("status") == "SCHEDULED":
         return {"kind": "scheduled", "delistDate": None}
     return None
@@ -71,3 +77,11 @@ async def standing(symbols: list[str]) -> dict:
     except Exception:  # noqa: BLE001
         return {}
     return {s: standing_of(rows.get(s)) for s in symbols}
+
+
+async def raw_standing(symbols: list[str]) -> dict:
+    """확인용 — 토스 종목 정보의 상장 칸 원문(시장·상태·상장폐지일·거래정지). 계좌 정보는 없다."""
+    from .floor import _cached
+    key = ",".join(sorted(symbols))
+    rows = await _cached("stock-status", key, STATUS_TTL, lambda: toss.stock_info(sorted(symbols)))
+    return {s: rows.get(s) for s in symbols}

@@ -46,7 +46,7 @@ export interface LineState {
   /** 조건주문 — 선반 위 감시 센서(감시 중 on · 일시중지 off). 없으면 null. */
   sensor?: "on" | "off" | null;
   /** 상장 상태(24단계, 토스 종목 정보) — 거래정지·상장폐지면 벨트에 쇠사슬과 자물쇠(라인이 멈춘다). 정리매매는 거래가 되니 꼬리표만. */
-  halt?: "suspended" | "delisted" | "liquidation" | "scheduled" | null;
+  halt?: "suspended" | "delisted" | "liquidation" | "otc" | "scheduled" | null;
   /** 가진 게 없다(차트 옆 공장에서 구경만) — 더미·원금선을 그리지 않는다. 없는 손실을 그리면 안 된다. */
   watch?: boolean;
 }

@@ -39,3 +39,11 @@ def test_standing_of_listing_states():
     assert standing_of({"status": "ACTIVE", "liquidation": True, "delistDate": "2026-12-20"}) == {"kind": "liquidation", "delistDate": "2026-12-20"}
     assert standing_of({"status": "DELISTED", "delistDate": "2026-11-01"})["kind"] == "delisted"
     assert standing_of(None) is None
+
+
+def test_standing_of_otc_even_when_active():
+    """상장폐지 뒤 장외로 옮겨 거래되는 종목은 토스에서 ACTIVE + US_ETC 로 온다(팅고 그룹)."""
+    from marketlens.factory.stockinfo import standing_of
+    assert standing_of({"market": "US_ETC", "status": "ACTIVE", "suspended": False})["kind"] == "otc"
+    assert standing_of({"market": "NASDAQ", "status": "ACTIVE"}) is None
+    assert standing_of({"market": "US_ETC", "status": "DELISTED"})["kind"] == "delisted"
