@@ -256,7 +256,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
       ticks, near: f?.limit?.near ?? null, vi: !!f?.vi, warned: !!f?.warnings?.length,
       trace: traced.length >= 2 ? traced.slice(-24) : (pulse?.minutes ?? []).slice(-24),
       day: changePct == null ? null : changePct / 100,
-      // 산 값은 여기서 모른다(게임 지갑·장부마다 다르다) — 가졌으면 원금선만, 안 가졌으면 더미 없이 구경.
+      // 산 값은 여기서 모른다(토스 계좌·장부마다 다르다) — 가졌으면 원금선만, 안 가졌으면 더미 없이 구경.
       worth: null, watch: !held,
     }],
   };

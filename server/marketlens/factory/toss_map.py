@@ -10,7 +10,7 @@
   screen — 화면에 나온다(자리 목록).
   inner  — 화면을 움직이는 데 쓴다(쪽 넘김·시각·식별) — 그 결과가 나오는 자리를 적는다.
   rule   — 규칙으로 일부러 안 낸다(계좌번호·주문번호·원문 오류). 이유를 적는다.
-  hold   — 주문 쓰기. 사용자가 분명히 말할 때만, 확인 단계와 함께 만든다(CLAUDE.md).
+  hold   — 아직 만들지 않은 쓰기(조건주문). 사용자가 분명히 말할 때만, 확인 단계와 함께 만든다(CLAUDE.md).
   todo   — 아직 대응이 없다. 채울 자리를 적어 둔다 — 목표는 0개.
 """
 from __future__ import annotations
@@ -41,6 +41,8 @@ PLACES: dict[str, str] = {
     "line.chips": "명판 딱지 — 최근 30일 들임·내보냄, 거래대금 순위, 감시 건수",
     "line.sector": "업종 명찰 — 토스 섹터 이름 + 오늘 섹터 방향",
     "talk.line": "반장 말(라인을 누르면) — 내 몫·오늘·주문·순매수 표",
+    "talk.line.order": "반장 말 「주문」 — 주문판(사기·팔기)·확인표·체결 대기 정정·취소(27단계)",
+    "app.order": "앱 종목 「주문」 판 — 같은 주문판·확인표(`web/src/order/`)",
     "talk.line.trend": "반장 말 「동향」 — 하루 단위 투자자·공매도·프로그램·신용·대차",
     "board.market": "칠판 둘 — 국내·미국 총 수익률(손익금액·평가금액·일간 손익)",
     "slate": "글판 — 이달 배당·올해 실현수익",
@@ -75,7 +77,9 @@ def e(status: str, places: list[str] | str = (), word: str = "", why: str = "") 
     return {"status": status, "places": [places] if isinstance(places, str) else list(places), "word": word, "why": why}
 
 
-ORDER_HOLD = "주문 쓰기 — 사용자가 분명히 말할 때만, 확인 단계와 함께(CLAUDE.md 「주문은 아직 만들지 않는다」)"
+ORDER_HOLD = "조건주문 쓰기 — 아직 안 만들었다. 일반 주문(27단계)처럼 사용자가 분명히 말할 때 확인표 두 걸음으로 만든다"
+ORDER = "확인표 → 확인 두 걸음(`factory/order.py`) — 확인표에 보인 그대로만 나간다"
+ORDER_AT = ["talk.line.order", "app.order"]
 ID_RULE = "식별 번호는 화면에 안 낸다(주문 번호·계좌 번호 규칙)"
 PAGE = "쪽 넘김 — 여러 쪽을 이어 읽는 데 쓴다"
 
@@ -112,10 +116,10 @@ ENDPOINTS: dict[str, dict] = {
     "GET /api/v1/holdings": e(S, ["line", "line.card", "line.pile", "board.market", "boss.vault", "boss.ledger"], "보유 주식"),
     "GET /api/v1/transactions": e(S, ["boss.tube", "boss.envelope", "slate", "boss.trophy", "line.coins", "line.chips", "talk.boss"], "거래내역"),
     "GET /api/v1/orders": e(S, ["line.slip", "line.chips", "office.monitor", "talk.line", "talk.office"], "주문 목록"),
-    "POST /api/v1/orders": e(H, [], "주문 생성", ORDER_HOLD),
+    "POST /api/v1/orders": e(S, ORDER_AT, "주문 넣기", ORDER),
     "GET /api/v1/orders/{orderId}": e(I, ["talk.line"], "주문 상세", "목록에 같은 내용이 오므로 목록으로 읽는다"),
-    "POST /api/v1/orders/{orderId}/modify": e(H, [], "주문 정정", ORDER_HOLD),
-    "POST /api/v1/orders/{orderId}/cancel": e(H, [], "주문 취소", ORDER_HOLD),
+    "POST /api/v1/orders/{orderId}/modify": e(S, ORDER_AT, "정정", ORDER + " — 주문 번호 대신 서버가 만든 표(ref)로 고른다"),
+    "POST /api/v1/orders/{orderId}/cancel": e(S, ORDER_AT, "취소", ORDER + " — 주문 번호 대신 서버가 만든 표(ref)로 고른다"),
     "POST /api/v1/conditional-orders": e(H, [], "조건주문 생성", ORDER_HOLD),
     "GET /api/v1/conditional-orders": e(S, ["line.sensor", "line.chips", "office.monitor", "talk.line"], "조건주문 목록"),
     "GET /api/v1/conditional-orders/{conditionalOrderId}": e(I, ["talk.line"], "조건주문 상세", "목록에 같은 내용이 오므로 목록으로 읽는다"),
@@ -258,9 +262,11 @@ FIELDS: dict[str, dict[str, dict]] = {
                    "rate": e(S, ["line.card", "talk.line"], "손익률"), "rateAfterCost": e(S, ["talk.line"], "세금·수수료 공제 후 손익률")},
     "DailyProfitLoss": {"amount": e(S, ["talk.line"], "일간 손익금액"), "rate": e(S, ["line.card", "talk.line"], "일간 손익률")},
     "Cost": {"commission": e(S, ["talk.line"], "예상 수수료"), "tax": e(S, ["talk.line"], "예상 세금")},
-    "OrderModifyRequest": {"*": e(H, [], why=ORDER_HOLD)},
-    "OrderResponse": {"*": e(H, [], why=ORDER_HOLD)},
-    "OrderOperationResponse": {"*": e(H, [], why=ORDER_HOLD)},
+    "OrderModifyRequest": {"orderType": e(S, ORDER_AT, "정정 방식(지정가·시장가)"), "quantity": e(S, ORDER_AT, "정정 수량(국내만)"),
+                           "price": e(S, ORDER_AT, "새 가격"), "confirmHighValueOrder": e(S, ORDER_AT, "1억 원 이상 — 확인표의 확인 칸")},
+    "OrderResponse": {"orderId": e(R, [], why=ID_RULE + " — 화면은 서버가 만든 표(ref)만 받는다"),
+                      "clientOrderId": e(I, ORDER_AT, why="같은 주문이 두 번 나가지 않게 하는 표 — 재시도해도 한 번만 들어간다")},
+    "OrderOperationResponse": {"orderId": e(R, [], why=ID_RULE + " — 정정·취소 뒤 새 번호도 표(ref)로만")},
     "ConditionalOrderCreateRequest": {"*": e(H, [], why=ORDER_HOLD)},
     "ConditionalOrderModifyRequest": {"*": e(H, [], why=ORDER_HOLD)},
     "ConditionRequest": {"*": e(H, [], why=ORDER_HOLD)},
@@ -320,7 +326,7 @@ ENUMS: dict[str, dict[str, dict]] = {
     "ExchangeRateResponse.rateChangeType": {"UP": e(S, ["talk.office", "tv"], "▲"), "EQUAL": e(S, ["talk.office", "tv"], "·"), "DOWN": e(S, ["talk.office", "tv"], "▼")},
     "SectorChangeRate.duration": {"1d": e(S, ["line.sector", "tv"], "오늘"), "*": e(S, ["talk.line"], "1주·1달·3달·6달·1년")},
     "Account.accountType": {"BROKERAGE": e(S, ["boss.ledger"], "종합매매"), "*": e(I, ["setup"], why="공장은 종합매매 계좌만 고른다(토스 Open API 가 지금 종합매매만 지원) — 다른 유형은 건너뛴다")},
-    "OrderModifyRequest.orderType": {"*": e(H, [], why=ORDER_HOLD)},
+    "OrderModifyRequest.orderType": {"LIMIT": e(S, ORDER_AT, "지정가"), "MARKET": e(S, ORDER_AT, "시장가")},
     "ConditionalOrderCreateRequest.type": {"*": e(H, [], why=ORDER_HOLD)},
     "ConditionalOrderCreateRequest.orderType": {"*": e(H, [], why=ORDER_HOLD)},
     "ConditionalOrderModifyRequest.type": {"*": e(H, [], why=ORDER_HOLD)},

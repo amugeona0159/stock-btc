@@ -4,24 +4,15 @@
  *      cd web; npm run viewcheck      # uvicorn(8000) 과 vite(5173) 가 떠 있어야 한다
  */
 import fs from "node:fs";
-import { checkMode } from "./checkmode.mjs";
 import { chromium } from "playwright";
 
 const PAGE = "http://localhost:5173/";
-const API = "http://localhost:8000";
-const FILE = new URL("../../alerts/game.json", import.meta.url);
-const backup = fs.existsSync(FILE) ? fs.readFileSync(FILE) : null;
-checkMode();   // 백업 뒤에 — 검사만 코인을 산다(끝나면 백업으로 되돌린다)
 // 견학 도감도 되돌린다 — 검사가 큰 공장을 열 때마다 사용자 도감에 가짜 견학이 쌓이면 안 된다
 const VISITS = new URL("../../alerts/factory-visits.json", import.meta.url);
 const visitsBackup = fs.existsSync(VISITS) ? fs.readFileSync(VISITS) : null;
 const restore = () => {
-  if (backup === null) { if (fs.existsSync(FILE)) fs.rmSync(FILE); } else fs.writeFileSync(FILE, backup);
   if (visitsBackup === null) { if (fs.existsSync(VISITS)) fs.rmSync(VISITS); } else fs.writeFileSync(VISITS, visitsBackup);
 };
-const post = (path, body) => fetch(API + path, {
-  method: "POST", headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined,
-}).then((r) => r.json());
 
 const rows = [];
 const check = async (id, fn) => {
@@ -50,13 +41,6 @@ const chartWidth = (page) => page.evaluate(() => {
 });
 
 try {
-  // 게임 지갑: 코인 하나를 두 시간 전부터 들고 있던 것으로 — 차트만 켜 둔 날에도 정산되는지(V5)
-  await post("/api/factory/reset");
-  await post("/api/factory/trade", { provider: "upbit", symbol: "KRW-BTC", side: "buy", shares: 0.01 });
-  const w = JSON.parse(fs.readFileSync(FILE, "utf8"));
-  w.holdings.forEach((h) => { h.settled = Date.now() - 2 * 3600_000; });
-  fs.writeFileSync(FILE, JSON.stringify(w));
-
   const { ctx, page, errors } = await open();
   await page.waitForTimeout(2500);
   await check("V1", async () => {

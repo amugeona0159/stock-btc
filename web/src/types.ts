@@ -852,111 +852,13 @@ export interface FactoryQuote {
   prevClose?: number;
   spark?: number[];
   error?: string;
-  /** 정규장이 지금 열려 있나(코인은 늘 true). 닫혀 있으면 게임 체결이 거절된다. */
+  /** 정규장이 지금 열려 있나(코인은 늘 true). */
   marketOpen?: boolean;
   /** 닫혀 있으면 다음 개장(ms). */
   nextOpen?: number | null;
   /** 평일인데 쉬는 날 · 장 판정의 출처(toss = 장 운영 정보, weekdays = 주말만 아는 계산). */
   holiday?: boolean; marketSource?: "toss" | "weekdays" | "always";
 }
-
-export interface GameTrade {
-  at: string;
-  side: "buy" | "sell" | "decor";
-  provider: string;
-  symbol: string;
-  shares: number;
-  price: number;
-  fee: number;
-  currency: "KRW" | "USD" | "JPY";
-  gain: number | null;
-}
-
-export interface ShopItem {
-  id: string; name: string; price: number; grade: number; where: string; owned: boolean;
-}
-
-/** 공장 등급과 통화별 성장. **공식은 서버 한 곳**(`factory/game.py: standing`). */
-export interface GameStanding {
-  byCurrency: Record<string, { held: number; decor: number; growth: number }>;
-  growth: number;
-  grade: number;
-  step: number;
-  /** 최고 등급. 화면의 등급 막대가 여기서 멈춘다. */
-  max: number;
-}
-
-export interface BuildItem {
-  id: string; region: string; level: number; name: string; price: number; grade: number;
-  currency: "KRW" | "USD" | "JPY"; owned: boolean;
-}
-
-export interface GameWallet {
-  standing: GameStanding;
-  shop: ShopItem[];
-  shopCurrency: "KRW" | "USD" | "JPY";
-  decor: string[];
-  /** 세계 지도의 지역(`game.REGIONS`). `market` 이 null 이면 준비 중. */
-  regions: Array<{ id: string; name: string; market: string | null; building: string; currency: string;
-    /** 새로 살 수 없는 시장이라 문을 닫아 둔 지역(지금은 도쿄 — 토스 기준을 먼저 완성). */
-    paused?: boolean;
-                   level: number }>;
-  /** 지역 건물(`game.BUILDS`). 그 지역 통화로 짓는다. 타임머신에서는 빈 목록. */
-  builds: BuildItem[];
-  cash: Record<string, number>;
-  startCash: Record<string, number>;
-  fee: number;
-  tradable: string[];
-  started: string;
-  holdings: Array<{
-    provider: string; symbol: string; currency: "KRW" | "USD" | "JPY"; market: string | null;
-    name: string | null; ticker: string; shares: number; avg: number;
-  }>;
-  log: GameTrade[];
-  /** 서버가 남기는 기록 수 상한. 그보다 오래된 체결은 지워진다. */
-  logLimit?: number;
-  /** 방치형(`factory/idle.py`): 들고 있는 동안 만든 부품 — 돈이 아니다. 타임머신 판에는 없다. */
-  parts?: number;
-  store?: { level: number; hours: number; next: { cost: number; hours: number } | null };
-  /** 부품 상점 — 보이는 것만 바뀐다(등급·현금과 무관). */
-  perks?: Array<{ id: string; name: string; cost: number; where: string; owned: boolean }>;
-}
-
-/** 라인 하나가 자리 비운 사이 만든 것(`POST /api/factory/settle`). */
-export interface SettleLine {
-  provider: string; symbol: string; name: string | null; ticker: string; market: string | null;
-  parts?: number; minutes?: number; inMinutes?: number; outMinutes?: number; change?: number | null;
-  busiest?: { at: number; workers: number; rvol: number } | null;
-  share?: number; from?: number; to?: number; dropped?: number; error?: string;
-}
-export interface SettleReport { gained: number; lines: SettleLine[]; capHours: number; wallet: GameWallet }
-
-/** 타임머신 주문 — 다음 봉 시가에 체결될 때까지 기다린다. */
-export interface TimeOrder {
-  placed: string; provider: string; symbol: string; side: "buy" | "sell"; shares: number;
-  name: string | null; ticker: string;
-}
-
-/** 타임머신 판(`factory/timemachine.py`). 게임 지갑과 같은 모양에 시계가 붙는다. */
-export interface TimeWallet extends GameWallet {
-  active: true;
-  origin: string;
-  clock: string;
-  minClock: string;
-  maxClock: string;
-  pending: TimeOrder[];
-  /** 기다리는 사기 주문이 묶은 현금(통화별, 그날 종가로 어림). */
-  reserved: Record<string, number>;
-  /** 성적표 — 통화마다 "출발 다음 날 시가에 지수를 사서 들고만 있었으면". 못 받으면 null. */
-  benchmark: Record<string, { name: string; growth: number | null }>;
-}
-/** 지난 여행 한 줄(`timemachine.summary`). 지우지 않는 기록이다. */
-export interface TimeTrip {
-  origin: string; clock: string; days: number; ended: string; trades: number;
-  byCurrency: Record<string, { growth: number; benchmark: number | null; name: string | null }>;
-}
-export type TimeState = TimeWallet | { active: false; minClock: string; maxClock: string; history: TimeTrip[] };
-export type TimeFill = GameTrade & { refused?: string };
 
 /** 위험 기준 수량(`positions/plan.py: risk_size`). */
 export interface RiskSize {
