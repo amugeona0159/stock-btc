@@ -78,7 +78,7 @@ export interface Plan {
   /** 전광판 화면 안쪽 — 장면이 지수 선을 그리는 칸(아래 8px 은 글자 띠). */
   tv: Rect;
   clock: { x: number; y: number };
-  /** 사장 책상 전화(10×7) — VI·경보 때 울린다. */
+  /** 가운데(전화 담당) 책상 전화(10×7) — VI·경보 때 울린다. */
   phone: { x: number; y: number };
   windows: Array<{ x: number; y: number }>;
   /** 오늘 시장 게시판(급등·급락·외국인 순매수 쪽지) — 넓은 벽에만, 좁으면 없다. */
@@ -86,10 +86,10 @@ export interface Plan {
   office: Rect;
   /** 사무실 바닥(타일)이 시작하는 y — 그 위는 크림 벽. */
   officeFloor: number;
-  desks: Array<{ x: number; y: number; who: "a" | "c" | "boss" }>;
+  desks: Array<{ x: number; y: number; who: "a" | "b" | "c"; phone: boolean }>;
   /** 배당·실현 글판 띠(DOM 판 둘). */
   slate: Rect;
-  /** 창고 칸 — 누르면 금고지기. */
+  /** 사장실(배당 진열장·내 금고·현금 금고) — 누르면 사장이 말한다. */
   vault: Rect;
   /** 유리 진열장 둘: 0 = 올해 배당(금괴), 1 = 내 금고(전체 가치). */
   cases: Rect[];
@@ -98,6 +98,8 @@ export interface Plan {
   /** 아래 벨트 끝 — 나간 상자 더미와 손수레(세운 배치에는 없다). */
   /** 하역 더미 왼끝 x 와 바닥 선 y(26단계 4차 — 낱개 상자 3열×2단) */
   dump: { x: number; y: number } | null;
+  /** 사장실 책상(36×14, 위 왼쪽) — 진열장 아래 바닥이 넉넉할 때만. 사장이 앉았다 일어난다. */
+  bossDesk: { x: number; y: number } | null;
   /** 하역 문(오른쪽 벽 아래) — 지게차가 드나드는 곳 */
   door: { x: number; y: number } | null;
   /** 꾸밈(뜻 없음 — 화분·서랍장·정수기·휴지통). */
@@ -209,8 +211,12 @@ function landscape(n: number, Wd: number, Hd: number): Plan {
   // 칠판 둘·진열장 둘은 사무실 폭에 고르게, 책상 셋은 오른쪽 정수기 자리(30)를 남기고 고르게.
   const even = (k: number, w: number, of: number) => { const g = Math.floor((OW - of * w) / (of + 1)); return OX + g + k * (w + g); };
   const step = Math.floor((OW - 6 - 30 - 36) / 2);
-  const desks = flat ? [] : (["a", "boss", "c"] as const).map((who, k) => ({ x: OX + 6 + k * step, y: officeFloor + 14, who }));
-  const caseY = flat ? vault.y + 8 : lift ? vault.y + 4 : 192 + Math.max(0, Math.floor((vault.h - 12 - 26 - 56) / 2));
+  const desks = flat ? [] : (["a", "b", "c"] as const).map((who, k) => ({ x: OX + 6 + k * step, y: officeFloor + 14, who, phone: k === 1 }));
+  // 진열장·금고는 사장실 뒷벽에 붙인다(26단계 5차) — 가운데 띄워 두면 방 위아래가 비어 보였다. 남는 바닥에는 사장 책상.
+  const caseY = flat ? vault.y + 8 : lift ? vault.y + 4 : vault.y + 12;
+  const laneTop = B - 28, feet = caseY + 56 <= laneTop - 9 ? laneTop - 9 : laneTop - 2;
+  const deskY = Math.floor((caseY + 56 + 14 + feet - 32) / 2);
+  const bossDesk = !flat && feet - 32 >= caseY + 56 + 14 ? { x: OX + Math.round(OW / 2) - 18, y: deskY } : null;
   const vx = flat ? spread(OX, OW - 12, [64, 64, 36]) : spread(OX, OW, [64, 64, 36]);
   const { banner, tv, clock, windows, notice } = band(Wd);
   const slateY = flat ? officeFloor + 2 : 155 - lift;
@@ -221,14 +227,14 @@ function landscape(n: number, Wd: number, Hd: number): Plan {
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: Hd - 20, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: OX + 24,
     boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: 50, w: 84, h: 36 })),
     banner, tv, clock, windows, notice,
-    phone: flat ? { x: R - 13, y: vault.y + 2 } : { x: desks[1].x + 5, y: officeFloor + 14 - 6 },   // 사장 책상 왼쪽(모니터 자리) · 낮으면 금고 옆
+    phone: flat ? { x: R - 13, y: vault.y + 2 } : { x: desks[1].x + 5, y: officeFloor + 14 - 6 },   // 가운데 책상 왼쪽(모니터 자리) · 낮으면 금고 옆
     office: { x: OX, y: BAND, w: OW, h: flat ? slateY - 3 - BAND : 106 },
     officeFloor, desks,
     slate: { x: OX + 4, y: slateY, w: OW - 8, h: 22 },
     vault,
     cases: vx.slice(0, 2).map((x) => ({ x, y: caseY, w: 64, h: 56 })),
     safe: { x: vx[2], y: caseY + 14, w: 36, h: 42 },
-    dump: { x: OX + 26, y: B },
+    dump: { x: OX + 26, y: B }, bossDesk,
     door: { x: R - 26, y: B - 26 },
     // 휴지통은 금고 오른쪽 옆(자리가 있을 때만) — 오른쪽 벽 아래는 하역 문 자리다(예전엔 거기서 지게차가 나와 휴지통을 드나드는 것처럼 보였다)
     decor: flat ? binBy(vx[2] + 38, caseY + 14 + 42 - 15, R) : [
@@ -276,7 +282,7 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
     vault,
     cases: vx.slice(0, 2).map((x) => ({ x, y: vault.y + caseTop, w: 64, h: 56 })),
     safe: { x: vx[2], y: vault.y + caseTop + 14, w: 36, h: 42 },
-    dump: null, door: null,
+    dump: null, door: null, bossDesk: null,
     decor: [],
   };
 }

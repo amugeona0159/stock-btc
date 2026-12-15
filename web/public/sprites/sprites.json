@@ -321,6 +321,16 @@
    "board"
   ]
  },
+ "p_boss": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "idle",
+   "blink",
+   "walk0",
+   "walk1"
+  ]
+ },
  "p_cabinet": {
   "frameWidth": 16,
   "frameHeight": 16,

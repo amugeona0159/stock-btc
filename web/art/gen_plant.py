@@ -257,6 +257,49 @@ def worker(hat, pose):
     return g
 
 
+def boss(pose):
+    """사장 = 플레이어(26단계 5차, 사용자: "사장실이라고 하고 플레이어 캐릭터 하나") — 작업자와 같은 Kenney 몸이지만
+    안전모 대신 짙은 갈색 머리(가르마), 작업복 대신 남색 양복 + 흰 셔츠 깃 + 빨간 넥타이. 걷기는 작업자와 같은 규칙(한 발 들기)."""
+    g = worker("orange", "walk" + pose[-1] if pose.startswith("walk") else "idle")
+    hair = {"P": "b", "Q": "b"}
+    for y in range(2, 5):
+        for x in range(16):
+            ch = g.px[y][x]
+            if ch in hair:
+                g.px[y][x] = hair[ch]
+            elif ch == "T":
+                g.px[y][x] = "b"
+    g.rect(5, 2, 2, 1, "t"); g.dot(8, 3, "t")                    # 머리 빛(왼쪽 위)
+    g.dot(9, 2, "A")                                              # 가르마
+    for x in range(16):                                           # 모자 챙 → 이마(피부)와 앞머리
+        if g.px[5][x] in ("Q", "T"):
+            g.px[5][x] = "b"
+        if g.px[6][x] == "Q":
+            g.px[6][x] = "T"
+    g.dot(4, 6, "b"); g.dot(4, 7, "b"); g.dot(11, 6, "b")        # 옆머리
+    for y in range(10, 14):                                       # 양복
+        for x in range(16):
+            if g.px[y][x] in ("L", "B", "N"):
+                g.px[y][x] = "n"
+    g.rect(6, 10, 4, 1, "W"); g.dot(7, 11, "R"); g.dot(8, 11, "R"); g.dot(7, 12, "r"); g.dot(8, 12, "r")
+    g.dot(5, 11, "u"); g.dot(10, 11, "u")                         # 옷깃 빛
+    for y in (13, 14):                                            # 바지
+        for x in range(16):
+            if g.px[y][x] == "B":
+                g.px[y][x] = "n"
+    for x in range(16):                                           # 구두(검정)
+        if g.px[15][x] == "T":
+            g.px[15][x] = "J"
+        if g.px[14][x] == "T":
+            g.px[14][x] = "J"
+    if pose == "blink":
+        for y in (7, 8):
+            for x in range(16):
+                if g.px[y][x] == "J":
+                    g.px[y][x] = "I"
+    return g
+
+
 # 책상 뒤 사람(머리·어깨만 12×11) — 직원 셋(머리 색·옷), 사장(흰 안전모 + 넥타이).
 SEATED = [
     "...kkkkkk...",
@@ -288,7 +331,14 @@ BOSS = [
 
 def seated(kind):
     """책상 뒤 사람 16×12 — Kenney 작업자(칸 120)의 머리·어깨만. 직원은 안전모를 머리카락 색으로, 옷 색을 바꾼다.
-    사장은 흰 안전모 그대로 + 넥타이(노랑 — 빨강·파랑은 오름·내림이라 안 쓴다)."""
+    사장은 걷는 사장 그림의 위 12줄(머리·양복·넥타이)."""
+    if kind == "boss":   # 사장실 책상의 사장 = 걷는 사장(플레이어)과 같은 사람의 머리·어깨(26단계 5차) — 앉았다 일어나도 같은 얼굴
+        src, g = boss("idle"), Grid(16, 12)
+        for y in range(12):
+            for x in range(16):
+                if src.px[y][x] not in (None, "."):
+                    g.dot(x, y, src.px[y][x])
+        return g
     hair, dark, shirt, shade = {"a": ("b", "1", "W", "2"), "b": ("A", "A", "U", "u"), "c": ("t", "b", "E", "e"),
                                 "boss": ("W", "L", "N", "J")}[kind]
     k = kenney(120, {"Q": hair, "P": dark, "L": shirt, "B": shade})
@@ -889,6 +939,7 @@ if __name__ == "__main__":
     write("p_gift", (8, 8), [(f"{k}_{s}", gift(k, s)) for k in ("up", "down", "flat") for s in ("s", "m", "l")], H)
     write("p_rack", (28, 28), [("rack", rack())], H)
     write("p_crate", (8, 6), [(k, crate(k)) for k in ("box", "up", "down", "ghost")], H)
+    write("p_boss", (16, 16), [(p, boss(p)) for p in ("idle", "blink", "walk0", "walk1")], H)
     write("p_worker", (16, 16), [(f"{h}_{p}", worker(h, p)) for h in KHATS for p in ("idle", "blink", "carry", "walk0", "walk1", "cwalk0", "cwalk1")], H)
     write("p_seated", (16, 12), [(k, seated(k)) for k in ("a", "b", "c", "boss")], H)
     write("p_desk", (36, 14), [("desk", kc(desk()))], H)

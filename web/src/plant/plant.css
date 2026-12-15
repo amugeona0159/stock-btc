@@ -562,3 +562,8 @@
 
 /* 전광판 선의 봉 단위 — 일봉 고정(26단계 5차, 사용자: "몇분짜리 차트인지 모르잖아"). 지수 이름 뒤 작은 꼬리표 */
 .plant-banner > .pb-tf { position: absolute; left: calc(4 * var(--u)); top: calc(-11 * var(--u)); padding: 0 var(--u); color: #c0cbdc; background: #262b44; font-size: var(--fs-s, 8px); font-family: var(--ff-s, "Galmuri7"); line-height: 1.2; }
+
+/* 사장실 문패(26단계 5차) — 놋쇠 판(btn-on 9칸 틀) 위 짙은 글. 누르는 것이 아니라 이름표라 마우스를 받지 않는다. */
+.plant-boss-sign { position: absolute; padding: var(--u) calc(2 * var(--u)) 0; font: var(--fs-s) / 1 var(--ff-s); color: #3f2631;
+  border-style: solid; border-color: transparent; border-width: var(--u) var(--u) calc(2 * var(--u)); white-space: nowrap; pointer-events: none;
+  border-image: url(/sprites/ui/btn-on.png) 3 fill / calc(3 * var(--u)) stretch; image-rendering: pixelated; }

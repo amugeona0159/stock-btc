@@ -106,6 +106,13 @@ interface Pallet { c: Phaser.GameObjects.Container; boxes: Phaser.GameObjects.Im
 interface Hand { s: Phaser.GameObjects.Sprite; busy: boolean }
 interface Lift { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Rectangle; busy: boolean }
 interface Parcel { img: Phaser.GameObjects.Image; line: number; leg: "belt" | "trunk" | "floor"; x: number; y: number }
+interface Boss {
+  s: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Rectangle;
+  /** 발 위치(x 는 그림 왼쪽, y 는 발 줄). `feet` = 앞줄 발 높이. */
+  x: number; y: number; feet: number; path: Array<{ x: number; y: number }>;
+  t: number; act: "stand" | "walk" | "sit"; spots: number[]; blink: number; moves: number;
+  desk: { sit: Phaser.GameObjects.Image; chair: { x: number; y: number }; side: number } | null;
+}
 interface Worker { s: Phaser.GameObjects.Image; hat: string; home: number; blink: number; dx: number; act: "stand" | "walk" | "look" | "lift"; t: number; to: number }
 interface LineObjs {
   box: LineBox;
@@ -161,6 +168,8 @@ export class PlantScene extends Phaser.Scene {
   private cash: Phaser.GameObjects.Image[] = [];
   private pallets: Phaser.GameObjects.Image[] = [];
   private cashFill?: Phaser.GameObjects.Graphics;
+  /** 사장(플레이어) — 사장실을 오간다. */
+  private boss: Boss | null = null;
   private staff: Array<{ who: Phaser.GameObjects.Image; screen: Phaser.GameObjects.Image | null; y: number; beat: number }> = [];
   private fx?: Phaser.GameObjects.Graphics;
   private tvG?: Phaser.GameObjects.Graphics;
@@ -254,6 +263,8 @@ export class PlantScene extends Phaser.Scene {
     const name = (o: LineObjs) => (ATLAS.p_machine.frames as readonly string[])[Number(o.machine.frame.name)];
     return {
       tube: !!this.tube, post: { ...this.postTrips }, envelope: !!this.envelope?.visible,
+      boss: this.boss ? { act: this.boss.act, x: Math.round(this.boss.x), y: Math.round(this.boss.y), shown: this.boss.s.visible || !!this.boss.desk?.sit.visible,
+        desk: !!this.boss.desk, inVault: this.boss.x >= this.plan.vault.x && this.boss.x + 16 <= this.plan.vault.x + this.plan.vault.w } : null,
       lift: { hauled: this.dock?.hauled ?? 0, out: this.dock?.lifts.filter((l) => l.busy).length ?? 0, fleet: this.dock?.lifts.length ?? 0,
         boxes: this.dock?.pallets.map((p) => p.n) ?? [], speeds: this.lines.map((o) => Math.round(o.speed)) },
       lines: this.lines.map((o) => ({
@@ -313,8 +324,8 @@ export class PlantScene extends Phaser.Scene {
       fg.fillStyle(0x57b57a, 1).fillRect(cc.x + 5, cc.y + 50 - rows * 5 - 1, 54, 1);
     }
     const desk = s.dark ? "off" : s.weather === "sun" ? "up" : s.weather === "rain" ? "down" : "flat";
-    // 장이 다 닫히면 직원은 퇴근, 사장(가운데)은 남는다 — 빈 방이 아니라 '닫힌 공장'.
-    this.staff.forEach((st, k) => { st.who.setVisible(!s.dark || this.plan.desks[k]?.who === "boss"); st.screen?.setFrame(frame("p_monitor", desk)); });
+    // 장이 다 닫히면 직원은 퇴근 — 사장(플레이어)은 사장실에 남는다.
+    this.staff.forEach((st) => { st.who.setVisible(!s.dark); st.screen?.setFrame(frame("p_monitor", desk)); });
   }
 
   private applyLine(o: LineObjs, l: LineState) {
@@ -392,7 +403,7 @@ export class PlantScene extends Phaser.Scene {
   private build(n: number) {
     this.children.removeAll(true);
     this.tube = null; this.envelope = null;
-    this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.dock = null; this.gold = []; this.cash = []; this.pallets = []; this.staff = []; this.lastVault = null;
+    this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.dock = null; this.gold = []; this.cash = []; this.pallets = []; this.staff = []; this.lastVault = null; this.boss = null;
     this.plan = planOf(n, this.size ?? undefined);
     const P = this.plan;
     const img = (sheet: keyof typeof ATLAS, name: string, x: number, y: number, depth = 0) =>
@@ -405,7 +416,19 @@ export class PlantScene extends Phaser.Scene {
     };
     tile(P.hall.x, P.hall.y, P.hall.x + P.hall.w, P.hall.y + P.hall.h);
     if (P.slate.y - 3 > P.officeFloor) tile(O.x, P.officeFloor, OR, P.slate.y);
-    tile(O.x, P.vault.y, OR, B);
+    // 사장실(26단계 5차, 사용자: "배당 금고 현금도 저기가 제일 중요한 곳 … 사장실이라고 하고 플레이어 캐릭터 하나") — 타일 대신 나무 마루.
+    //   널은 4칸 높이, 이음매는 줄마다 엇갈리게(고르지 않게). 아래 출하 통로가 그 위를 덮는다.
+    {
+      const wg = this.add.graphics().setDepth(-3), y0 = P.vault.y, y1 = B;
+      wg.fillStyle(0xb48355, 1).fillRect(O.x, y0, O.w, y1 - y0);
+      for (let y = y0, r = 0; y < y1; y += 4, r++) {
+        wg.fillStyle(0xc8a480, 1).fillRect(O.x, y, O.w, 1);
+        wg.fillStyle(0x8f673f, 1).fillRect(O.x, y + 3, O.w, 1);
+        const len = [37, 29, 43, 33][r % 4];
+        for (let x = O.x + ((r * 17) % len); x < OR; x += len) wg.fillStyle(0x8f673f, 1).fillRect(x, y, 1, 3);
+        if (r % 3 === 1) wg.fillStyle(0xa8703f, 1).fillRect(O.x + ((r * 23) % Math.max(8, O.w - 10)), y + 2, 3, 1);   // 나뭇결 — 띄엄띄엄
+      }
+    }
     // 벽·틀(그래픽 한 장)
     const g = this.add.graphics().setDepth(-1);
     g.fillStyle(0xf4e6c8, 1).fillRect(FRAME, FRAME, P.W - 2 * FRAME, BAND - FRAME);                 // 위 크림 벽
@@ -458,14 +481,14 @@ export class PlantScene extends Phaser.Scene {
     this.clockImg = this.add.image(P.clock.x + CLOCK.cx + 0.5, P.clock.y + CLOCK.cy + 0.5, "p_clock", 0)
       .setOrigin((CLOCK.cx + 0.5) / CLOCK.w, (CLOCK.cy + 0.5) / CLOCK.h).setDepth(1);
     this.hands = this.add.graphics().setDepth(2);
-    // 사무실: 칠판 둘, 책상 셋(직원·사장)
+    // 사무실: 칠판 둘, 직원 책상 셋(가운데는 전화 담당 — VI·경보 때 울린다). 사장은 아래 사장실에 있다.
     for (const b of P.boards) img("p_board", "board", b.x, b.y, 1);
     this.phone = img("p_phone", "phone", P.phone.x, P.phone.y, 5);
     this.rings = this.add.graphics().setDepth(6);
     for (const d of P.desks) {
-      // 직원: 모니터(왼쪽) + 사람. 사장: 모니터 대신 전화(layout.phone) — VI·경보 때 사장 바로 옆에서 울린다.
+      // 직원: 모니터(왼쪽) + 사람. 가운데 책상은 모니터 대신 전화(layout.phone).
       const who = img("p_seated", d.who, d.x + 17, d.y - 11, 2);
-      const screen = d.who === "boss" ? null : img("p_monitor", "flat", d.x + 2, d.y - 10, 3);
+      const screen = d.phone ? null : img("p_monitor", "flat", d.x + 2, d.y - 10, 3);
       img("p_desk", "desk", d.x, d.y, 4);
       this.staff.push({ who, screen, y: who.y, beat: Math.random() });
     }
@@ -520,6 +543,38 @@ export class PlantScene extends Phaser.Scene {
     }
     // 결제 대기 봉투 — 금고 문 아래 왼쪽에 꽂는다(지붕 위는 '현금' 이름표 자리).
     this.envelope = img("p_envelope", "env", P.safe.x + 4, P.safe.y + P.safe.h - 11, 3).setVisible(false);
+    // 사장(플레이어) — 사장실 바닥 앞줄을 오가며 진열장·현금 금고 사이에 서서 둘러보고, 책상이 있으면 가끔 돌아가 앉는다.
+    {
+      const roomBottom = Math.max(P.safe.y + P.safe.h, ...P.cases.map((c) => c.y + c.h));
+      const laneTop = P.dump ? P.dump.y - 28 : B;
+      const feet = P.dump ? (roomBottom <= laneTop - 9 ? laneTop - 9 : laneTop - 2) : B - 2;
+      // 설 자리 = 진열장·금고·화분·휴지통 사이 빈 틈(16칸 이상)의 가운데. 틈이 모자라면(좁은 창) 진열장 옆 틀 앞.
+      const lo = P.vault.x + 2, hi = R - 2;
+      const things = [...P.cases, P.safe, ...P.decor.filter((d) => d.y >= P.vault.y).map((d) => ({ x: d.x, w: 12 }))].sort((a, b) => a.x - b.x);
+      const gaps: Array<[number, number]> = [];
+      let at = lo;
+      for (const t of [...things, { x: hi, w: 0 }]) { gaps.push([at, t.x]); at = Math.max(at, t.x + t.w); }
+      let spots = gaps.filter(([a, z]) => z - a >= 16).map(([a, z]) => Math.round((a + z) / 2) - 8);
+      // 틈이 모자라면(폰) 틈 가운데에 걸쳐 선다 — 양쪽 틀만 가리고 금괴·지폐 칸(틀 안 6칸부터)은 거의 안 가린다.
+      if (spots.length < 2) spots = gaps.slice(1, -1).map(([a, z]) => Math.max(lo, Math.min(hi - 16, Math.round((a + z) / 2) - 8)));
+      let desk: Boss["desk"] = null;
+      if (P.bossDesk) {
+        // 사장 책상 — 붉은 양탄자 위 넓은 책상 + 모니터. 앉은 사장(머리·어깨)은 책상 뒤.
+        const d = P.bossDesk, rg = this.add.graphics().setDepth(-2.8);
+        rg.fillStyle(0x3f2631, 1).fillRect(d.x - 8, d.y - 14, 52, 32);
+        rg.fillStyle(0x8a3b2b, 1).fillRect(d.x - 7, d.y - 13, 50, 30);
+        rg.fillStyle(0xe0b23a, 1).fillRect(d.x - 5, d.y - 11, 46, 1).fillRect(d.x - 5, d.y + 14, 46, 1).fillRect(d.x - 5, d.y - 11, 1, 26).fillRect(d.x + 40, d.y - 11, 1, 26);
+        rg.fillStyle(0xb2412c, 1);
+        for (let y = d.y - 9; y < d.y + 13; y += 4) for (let x = d.x - 3 + ((y >> 2) % 2) * 2; x < d.x + 39; x += 4) rg.fillRect(x, y, 1, 1);
+        const sit = img("p_seated", "boss", d.x + 17, d.y - 11, 2).setVisible(false);
+        img("p_monitor", "flat", d.x + 2, d.y - 10, 3);
+        img("p_desk", "desk", d.x, d.y, 4);
+        desk = { sit, chair: { x: d.x + 17, y: d.y + 3 }, side: Math.min(hi - 16, d.x + 40) };
+      }
+      const shadow = this.add.rectangle(0, feet, 10, 1, 0x8f673f).setOrigin(0, 0).setDepth(5.9);
+      const s = this.add.image(spots[0], feet - 16, "p_boss", frame("p_boss", "idle")).setOrigin(0, 0).setDepth(6);
+      this.boss = { s, shadow, x: spots[spots.length - 1], y: feet, feet, path: [], t: 2, act: "stand", spots, blink: 1.5, moves: 1, desk };
+    }
     if (P.dump) {
       const base = P.dump.y;
       // 출하 통로(26단계 5차, 사용자: "금고랑 있는게 안어울리잖아, 현실성은 갖춰야지") — 하역 더미·지게차·셔터가 금고 방 바닥에 그냥 놓여 있었다.
@@ -728,6 +783,7 @@ export class PlantScene extends Phaser.Scene {
       if (any && !t.anims.isPlaying) t.play(key); else if (!any && t.anims.isPlaying) t.anims.stop();
     }
     for (const o of this.lines) this.tickLine(o, dt);
+    this.tickBoss(dt);
     // 사무실 — 도는 라인이 있으면 직원이 자판을 두드린다(1px 까딱). 빠르기 = 전체 체결 속도(초당 건수), 사장은 가만히.
     const tps = this.lines.reduce((n, o) => n + (o.state?.open && !o.state.auction ? o.tps : 0), 0);
     for (const st of this.staff) {
@@ -761,7 +817,56 @@ export class PlantScene extends Phaser.Scene {
     this.drawFx();
   }
 
-  /** VI·경보가 하나라도 있으면 사장 책상 전화가 울린다(비상 연락). */
+  /** 사장 — 한 자리에 몇 초 서서(가끔 눈 깜빡) 둘러보고, 다른 자리로 걸어간다(발 번갈아, 가는 쪽을 본다).
+   *  책상이 있으면 가끔 책상 옆으로 돌아 의자에 앉아 한동안 일하고(모니터 앞에서 1px 까딱) 다시 일어난다. */
+  private tickBoss(dt: number) {
+    const b = this.boss;
+    if (!b) return;
+    const F = (pose: string) => frame("p_boss", pose);
+    b.t -= dt;
+    if (b.act === "walk") {
+      const p = b.path[0];
+      const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy), v = Math.min(d, dt * 12);
+      if (d > 0) { b.x += (dx / d) * v; b.y += (dy / d) * v; }
+      if (Math.abs(dx) > 0.05) b.s.setFlipX(dx < 0);
+      b.s.setFrame(F(Math.floor(this.time.now / 170) % 2 ? "walk0" : "walk1"));
+      if (d - v < 0.1) {
+        b.x = p.x; b.y = p.y; b.path.shift();
+        if (!b.path.length) {
+          if (b.desk && b.x === b.desk.chair.x && b.y === b.desk.chair.y) { b.act = "sit"; b.t = 8 + Math.random() * 8; b.s.setVisible(false); b.shadow.setVisible(false); b.desk.sit.setVisible(true); }
+          else { b.act = "stand"; b.t = 3 + Math.random() * 5; b.s.setFrame(F("idle")); }
+        }
+      }
+    } else if (b.act === "sit") {
+      const st = b.desk!.sit;
+      st.y = b.desk!.chair.y - 14 + (Math.floor(this.time.now / 260) % 2);
+      if (b.t <= 0) {   // 일어나 책상 옆으로 나와 앞줄로
+        st.setVisible(false); b.s.setVisible(true); b.shadow.setVisible(true);
+        b.act = "walk"; b.path = [{ x: b.desk!.side, y: b.desk!.chair.y }, { x: b.desk!.side, y: b.feet }];
+      }
+    } else {
+      b.blink -= dt;
+      if (b.blink <= 0) {
+        b.blink = 2 + Math.random() * 3; b.s.setFrame(F("blink"));
+        this.time.delayedCall(140, () => { if (b.s.active && b.act === "stand") b.s.setFrame(F("idle")); });
+      }
+      if (b.t <= 0) {
+        if (b.desk && ++b.moves % 3 === 0) {   // 세 번 옮길 때 한 번은 책상으로
+          b.path = [{ x: b.desk.side, y: b.feet }, { x: b.desk.side, y: b.desk.chair.y }, { ...b.desk.chair }];
+        } else {
+          const others = b.spots.filter((x) => x !== b.x);
+          b.path = others.length ? [{ x: others[Math.floor(Math.random() * others.length)], y: b.feet }] : [];
+        }
+        if (b.path.length) b.act = "walk"; else b.t = 4;
+      }
+    }
+    b.s.setPosition(Math.round(b.x), Math.round(b.y) - 16);
+    // 책상 줄보다 뒤(위)에 있으면 책상 뒤로 — 다리가 책상에 가린다
+    b.s.setDepth(b.desk && b.y <= b.desk.chair.y + 1 ? 2 : 6);
+    b.shadow.setPosition(b.s.x + 3, Math.round(b.y)).setDepth(b.s.depth - 0.1);
+  }
+
+  /** VI·경보가 하나라도 있으면 가운데 책상 전화가 울린다(비상 연락). */
   private ringing(): boolean {
     return !!this.plant?.lines.some((l) => l.vi || l.alarm);
   }

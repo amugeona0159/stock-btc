@@ -167,7 +167,7 @@ async function tapWorld(page, x, y) {
     await page.keyboard.press("Escape");
     await tapWorld(page, P.vault.x + 30, P.vault.y + 30);
     const vault = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
-    return [talk.includes("삼성전자") && full.includes("30주") && !full.includes("주문은 아직") && vault.includes("금고지기") && vault.includes("어림")
+    return [talk.includes("삼성전자") && full.includes("30주") && !full.includes("주문은 아직") && vault.includes("사장실") && vault.includes("어림")
       && !/사세요|파세요|하세요/.test(full + vault), `${full.slice(0, 90)} | ${vault.slice(0, 60)}`];
   });
   await check("P6", "날것 오류·계좌번호 글이 화면에 없다", async () => [!RAW.test(t), RAW.exec(t)?.[0] ?? "깨끗"]);
@@ -244,6 +244,12 @@ async function tapWorld(page, x, y) {
   await check("P21", "그림 범례 — 「?」 로 열고 Esc 로 닫는 창, 그림 조각과 한 줄 뜻(더미·원금선·체결·경광등·테이프·창밖·칠판·전광판·전화)", async () =>
     [hidden && closed && sprites >= 12 && ["원금선", "사는 쪽 체결", "파는 쪽 체결", "빨간 상자", "파란 상자", "경광등", "테이프", "창밖", "칠판", "전광판", "전화"].every((w) => key.includes(w)),
       `처음 숨김 ${hidden} · 그림 ${sprites}개 · 닫힘 ${closed}`]);
+  // 사장(플레이어) — 사장실 안에 늘 보이고, 서 있다가 걸어간다(10초 안에 자리를 옮기거나 책상에 앉는다).
+  const b0 = (await snap()).boss;
+  let b1 = b0;
+  for (let i = 0; i < 25 && b1 && b1.x === b0.x && b1.act === b0.act; i++) { await page.waitForTimeout(400); b1 = (await snap()).boss; }
+  await check("P44", "사장실 — 사장(플레이어)이 진열장·금고 사이를 오간다(사장실 밖으로 안 나간다)", async () =>
+    [!!b0 && b0.shown && b0.inVault && b1.shown && b1.inVault && (b1.x !== b0.x || b1.act !== b0.act), `${JSON.stringify(b0)} → ${JSON.stringify(b1)}`]);
   // 전광판 = 지금 도는 시장(국장 정규장)의 지수 — 선은 장면이, 수준·등락은 글로. 칠판엔 오늘 변화까지.
   const tv = await page.$eval(".plant-banner", (e) => e.textContent).catch(() => "");
   const sTv = await snap();

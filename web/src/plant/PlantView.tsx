@@ -494,13 +494,13 @@ export default function PlantView() {
       if (news?.fx) cash1.push(["달러 환율", `${news.fx.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원 ${news.fx.change === "up" ? "▲" : news.fx.change === "down" ? "▼" : "·"}`, news.fx.change === "flat" ? undefined : news.fx.change]);
       // 시장별 수익률은 막대로 — 비율이라 원화·달러를 더하지 않고도 한 자로 견줄 수 있다
       const mkBars: Bar[] = (["kr", "us"] as const).flatMap((m) => { const x = mk(m); return x?.pnlRate != null ? [{ k: `${MARKET_NAME[m]} 수익률`, v: x.pnlRate, text: rate(x.pnlRate) }] : []; });
-      return { who: "관제 요원 · 사무실", face: { sheet: "p_seated", frame: "boss" }, lines, sheet: [{ head: "시장", rows: mk1, bars: mkBars }, { head: "현금·주문", rows: cash1 }] };
+      return { who: "관제 요원 · 사무실", face: { sheet: "p_seated", frame: "b" }, lines, sheet: [{ head: "시장", rows: mk1, bars: mkBars }, { head: "현금·주문", rows: cash1 }] };
     }
     if (talk === "vault") {
       const lines: string[] = [];
       if (!inc) {
         lines.push(account?.incomeLoading ? "장부 넘기는 중… 토스 거래내역을 받는 대로 채운다." : "장부(토스 거래내역)를 아직 못 받았다.");
-        return { who: "금고지기", face: { sheet: "p_seated", frame: "b" }, lines };
+        return { who: "사장(나) · 사장실", face: { sheet: "p_boss", frame: "idle" }, lines };
       }
       const earn: Row[] = [], money1: Row[] = [];
       for (const c of curs) earn.push([`${inc.year}년 배당 ${c === "KRW" ? "원화" : "달러"}`, `${money(divs[c] ?? 0, c)} (세후)`]);
@@ -527,7 +527,7 @@ export default function PlantView() {
         const e = flows.last[0];
         if (e) money1.push([`마지막 ${e.at.slice(5, 10).replace("-", "/")}`, `${names[e.kind] ?? e.kind} ${e.kind.startsWith("securities") ? qty(e.quantity ?? 0, true) : money(e.amount, e.currency as "KRW" | "USD")}`]);
       }
-      return { who: "금고지기", face: { sheet: "p_seated", frame: "b" }, lines, sheet: [{ head: "번 돈", rows: earn }, { head: "드나든 돈", rows: money1 }] };
+      return { who: "사장(나) · 사장실", face: { sheet: "p_boss", frame: "idle" }, lines, sheet: [{ head: "번 돈", rows: earn }, { head: "드나든 돈", rows: money1 }] };
     }
     const it = items[Number(talk.split(":")[1])];
     if (!it) return null;
@@ -848,6 +848,8 @@ export default function PlantView() {
                 </div>
               );
             })}
+            {/* 사장실 문패 — 칸막이 아래 왼쪽 벽에 건 놋쇠 판(왼쪽 벽이 좁으면 현금 금고 위) */}
+            <div className="plant-boss-sign" style={plan.cases[0].x - plan.vault.x >= 26 ? at(plan.vault.x + 4, plan.vault.y + 3) : at(plan.safe.x + 6, plan.vault.y + 2)}>사장실</div>
             {/* 현금 금고 — 주문 가능 현금(통화 따로, 더하지 않는다) */}
             <div className="plant-tab" data-tone="steel" title="미수 없이 지금 주문에 쓸 수 있는 현금(토스 매수 가능 금액)"
               style={at(plan.safe.x + 8, plan.safe.y - 10, plan.safe.w - 16)}>현금</div>
@@ -856,7 +858,7 @@ export default function PlantView() {
                 : <span>{account?.available ? "—" : ""}</span>}
             </div>
             {(flows?.unsettled.length ?? 0) > 0 && <div className="pc-settle" style={at(plan.safe.x + 3, plan.safe.y + plan.safe.h - 1)}
-              title="산·판 돈이 아직 결제되지 않았다(국내 D+2) — 금고지기에게 물으면 날짜와 금액">결제 대기 {flows!.unsettled.length}</div>}
+              title="산·판 돈이 아직 결제되지 않았다(국내 D+2) — 사장실을 누르면 날짜와 금액">결제 대기 {flows!.unsettled.length}</div>}
             {/* 진열장 이름표 — 유리장 위 틀에 걸린 탭, 안쪽 눈금 글자 */}
             {/* 참고 그림처럼 숫자는 유리장 위 탭에, 눈금은 유리 안 오른쪽 딱지에. */}
             <div className="plant-tab" style={at(plan.cases[0].x + 6, plan.cases[0].y - 2, plan.cases[0].w - 12)}>{inc?.year ?? ""} 배당</div>
