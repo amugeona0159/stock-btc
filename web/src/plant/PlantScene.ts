@@ -561,7 +561,7 @@ export class PlantScene extends Phaser.Scene {
       }
     }
     // 입고 대기 팔레트 — 안 가진 종목에 건 매수 주문(빈 자리 앞에서부터, 구획 안 가운데)
-    for (const b of this.props ? P.bays : []) this.pallets.push(img("p_pallet", "wait", b.x + Math.floor((b.w - 28) / 2), b.y + b.h - 13, 2).setVisible(false));
+    for (const b of this.props ? P.bays : []) this.pallets.push(img("p_pallet", "wait", b.x + 2, b.y + b.h - 13, 2).setVisible(false));   // 기계 앉을 자리(볼트 위) — 명판도 그 위
     this.shade = this.add.rectangle(P.hall.x, P.hall.y, P.hall.w, P.hall.h, 0x15131b, 0).setOrigin(0, 0).setDepth(20);
     this.fx = this.add.graphics().setDepth(30);
     this.built = n;
