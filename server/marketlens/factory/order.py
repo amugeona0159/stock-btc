@@ -331,7 +331,12 @@ async def preview(provider: str, symbol: str, side: str, kind: str, quantity: An
     sellable = None
     if side == "buy":
         if cash is not None and total is not None and Decimal(str(cash)) < total:
-            notes.append(f"매수 가능 금액 {money(cash, cur)} 보다 크다 — 토스가 받지 않을 수 있다")
+            # 국내 지정가는 원화 현금이 곧 한도라 토스가 반드시 거절한다 — 확인표에서 막는다(실계좌 확인표에서 눌리던 것).
+            # 시장가(토스가 상한가로 잡는다)·달러(원화 자동 환전이 있을 수 있다)는 토스가 다시 재므로 알리기만.
+            if market == "kr" and kind == "limit":
+                problems.append(f"매수 가능 금액 {money(cash, cur)} 으로는 모자란다 — 필요한 돈 {money(total, cur)}")
+            else:
+                notes.append(f"매수 가능 금액 {money(cash, cur)} 보다 크다 — 토스가 받지 않을 수 있다")
     else:
         sellable = await desk.sellable(seq, symbol)
         if sellable is None:

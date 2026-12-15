@@ -84,7 +84,7 @@ const STOCK = { sellable: 27, trends: { flows: { day: { date: "2026-12-13", fore
 const order = (symbol, side, quantity, price, currency = "KRW", name = null) => ({ symbol, name, side, kind: "limit", price, quantity, filled: 0, amount: null,
   currency, status: "PENDING", at: "2026-12-14T09:10:00+09:00" });
 const PAPERS = {
-  orders: [{ ...order("005930", "buy", 3, 99000), ref: "r-samsung" }, order("AAPL", "sell", 1, 240, "USD"), order("035720", "buy", 5, 41000, "KRW", "카카오")],
+  orders: [{ ...order("005930", "buy", 3, 99000), ref: "r-samsung" }, order("AAPL", "sell", 1, 240, "USD"), { ...order("035720", "buy", 5, 41000, "KRW", "카카오"), ref: "r-kakao" }],
   conditional: [{ symbol: "000660", name: "SK하이닉스", market: "kr", type: "SINGLE", status: "WATCHING", quantity: 4, expire: "2027-03-31",
     legs: [{ kind: "price", side: "sell", trigger: 160000, rate: null, price: null, status: "WATCHING" }] }],
   cash: { KRW: 1234567, USD: 12.5 }, fees: { kr: 0.00015, us: 0.001 } };
@@ -95,6 +95,9 @@ const ORDER_SHEET = { ok: true, ticket: "T-plant", ttl: 120, highValue: false, p
     estimate: { price: 101000, gross: 101000, fee: 15, feeRate: 0.00015, total: 101015, won: null }, cash: 1234567 } };
 const ORDER_DONE = { ok: true, message: "토스에 주문을 넣었다 — 삼성전자 1주 지정가 101,000원 매수(끼운 응답)", ref: "r-new" };
 const ORDERS_SENT = [];
+// 통합 검색(`/api/search`) 모양 — 카카오는 토스 국내, 같은 이름의 코인 거래쌍은 토스 밖이라 안 나와야 한다.
+const SEARCH = { groups: [{ provider: "toss_kr", items: [{ symbol: "035720", label: "카카오 035720", name: "카카오", market: "kr", kind: "stock" }] },
+  { provider: "upbit", items: [{ symbol: "KRW-KAKAO", label: "카카오 코인", name: "카카오 코인", market: "crypto", kind: "crypto" }] }], sources: {} };
 const browser = await ({ firefox, webkit }[process.env.BROWSER] ?? chromium).launch();
 const rows = [];
 const check = async (id, name, fn) => {
@@ -118,7 +121,9 @@ async function open({ account = accountOf(), floor = floorOf("regular", allLanes
     if (url.includes("/api/setup/")) return route.fulfill({ json: setup ? setup(url, route.request()) : { ok: true, problem: null, accounts: 1, chosen: 0 } });
     // 주문(27단계) — 실제 토스로 절대 안 나가게 늘 끼운다. 보낸 몸통은 ORDERS_SENT 에 남는다.
     if (url.includes("/factory/order/")) { ORDERS_SENT.push({ url, body: route.request().postDataJSON?.() ?? null }); return route.fulfill({ json: url.includes("/confirm") ? ORDER_DONE : ORDER_SHEET }); }
-    const body = url.includes("/factory/account") ? account : url.includes("/factory/pulse") ? pulseOf(isOpen)
+    if (url.includes("/api/search")) return route.fulfill({ json: SEARCH });
+    const body = url.includes("/factory/quotes") ? { quotes: [{ provider: "toss_kr", symbol: "035720", name: "카카오", price: 41000 }] }
+      : url.includes("/factory/account") ? account : url.includes("/factory/pulse") ? pulseOf(isOpen)
       : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
       : url.includes("/factory/outside") ? outside : url.includes("/factory/market") ? (news ?? NEWS0)
       : url.includes("/factory/stock") ? STOCK : url.includes("/factory/sectors") ? SECTORS
@@ -460,6 +465,26 @@ async function tapWorld(page, x, y) {
   await check("P29", "현금 금고 = 주문 가능 현금(₩·$ 따로), 사무실이 현금·대기 주문·조건주문·수수료율·환율을 말한다", async () =>
     [cash.includes("₩123.5만") && cash.includes("$12.50") && office.includes("₩1,234,567") && office.includes("수수료율") && office.includes("0.015%")
       && office.includes("대기 주문 3건") && office.includes("1330.15") === false && office.includes("1,330.15"), `${cash} · ${office.slice(0, 260)}`]);
+  // P47 — 사무실에서 안 가진 종목 새로 사기: 찾기(토스 종목만) → 고르기 → 주문판 → 확인표. 라인이 없는 입고 대기 주문도 여기서 정정·취소.
+  ORDERS_SENT.length = 0;
+  const officePending = await page.$$eval(".plant-order .ord-po-what", (es) => es.map((e) => e.textContent)).catch(() => []);
+  await page.fill(".plant-order .ord-new-find input", "카카오").catch(() => {});
+  await page.waitForSelector(".plant-order .ord-hits button", { timeout: 4000 }).catch(() => {});
+  const hitsText = await page.$$eval(".plant-order .ord-hits button", (es) => es.map((e) => e.textContent)).catch(() => []);
+  await page.click(".plant-order .ord-hits button").catch(() => {});
+  await page.waitForSelector(".plant-order .ord-new .ord", { timeout: 4000 }).catch(() => {});
+  await page.waitForTimeout(600);
+  const newHead = await page.$eval(".plant-order .ord-new-head", (e) => e.textContent).catch(() => "");
+  const newPrice = await page.$eval(".plant-order .ord-new .ord-field input", (e) => e.value).catch(() => "");
+  await page.click(".plant-order .ord-new .ord-ask").catch(() => {});
+  await page.waitForSelector(".plant-order .ord-new .ord-sheet", { timeout: 3000 }).catch(() => {});
+  await page.screenshot({ path: shot("office-newbuy") });
+  const pv = ORDERS_SENT.find((x) => x.url.includes("/preview"));
+  await check("P47", "사무실 「새 종목 사기」 — 찾기(토스 종목만) → 고르기 → 주문판(지금 값) → 확인표만, 입고 대기 주문도 정정·취소", async () =>
+    [hitsText.length === 1 && hitsText[0].includes("카카오") && newHead.includes("카카오") && newPrice === "41000"
+      && pv && pv.body.symbol === "035720" && pv.body.provider === "toss_kr" && pv.body.side === "buy" && !ORDERS_SENT.some((x) => x.url.includes("/confirm"))
+      && officePending.some((t) => t.includes("카카오")) && officePending.length === 2,
+      JSON.stringify({ hitsText, newHead, newPrice, pv: pv?.body, officePending })]);
   await page.keyboard.press("Escape");
   const tapeAt = () => page.$eval(".pb-run", (e) => [e.textContent, new DOMMatrix(getComputedStyle(e).transform).m41]);
   const [tape, x0] = await tapeAt(); await page.waitForTimeout(1500); const [, x1] = await tapeAt();

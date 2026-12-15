@@ -213,9 +213,12 @@ def test_notes_do_not_block(fake_toss):
     state["phase"] = "closed"
     state["warn"] = [{"warningType": "INVESTMENT_WARNING"}]
     state["cash"]["KRW"] = 1000.0
-    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1", price="100000"))
+    r = run(order.preview("toss_kr", "111110", "buy", "market", quantity="1"))
     assert r["ok"] and r["ticket"]
     assert any("장이 닫힌" in n for n in r["notes"]) and "투자경고 종목이다" in r["notes"] and any("매수 가능 금액" in n for n in r["notes"])
+    # 국내 지정가는 원화가 곧 한도 — 모자라면 확인표를 안 준다
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1", price="100000"))
+    assert not r["ok"] and "ticket" not in r and any("매수 가능 금액" in p for p in r["problems"])
     assert not any(w in " ".join(r["notes"] + r["problems"]) for w in ("사세요", "파세요"))
 
 

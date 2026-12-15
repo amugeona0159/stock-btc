@@ -11,6 +11,7 @@ import type { FactoryOutside, FactoryPulse, OutsideIndex } from "../types";
 import { outsideWords, useVisible } from "../factory/words";
 import { type Bar, Talk, type TalkView } from "./Talk";
 import OrderPanel, { PendingOrders } from "../order/OrderPanel";
+import NewBuy from "../order/NewBuy";
 import { type Phase, PlantScene, type PlantState, type Tick, hatOf, pileOf } from "./PlantScene";
 import { CARD, COL_W, LAND_MIN, PILE, type Plan, fitsLandscape, fitsPortrait, planOf } from "./layout";
 import { Legend, Sprite } from "./Legend";
@@ -573,7 +574,21 @@ export default function PlantView() {
       if (news?.fx?.mid != null) cash1.push(["매매기준율", `${news.fx.mid.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원${news.fx.bp != null ? ` (대비 ${news.fx.bp > 0 ? "+" : ""}${news.fx.bp}bp)` : ""}`]);
       // 시장별 수익률은 막대로 — 비율이라 원화·달러를 더하지 않고도 한 자로 견줄 수 있다
       const mkBars: Bar[] = (["kr", "us"] as const).flatMap((m) => { const x = mk(m); return x?.pnlRate != null ? [{ k: `${MARKET_NAME[m]} 수익률`, v: x.pnlRate, text: rate(x.pnlRate) }] : []; });
-      return { who: "관제 요원 · 사무실", face: { sheet: "p_seated", frame: "b" }, lines, sheet: [{ head: "시장", rows: mk1, bars: mkBars }, { head: "현금·주문", rows: cash1 }] };
+      // 주문(27단계) — 안 가진 종목 새로 사기 + 체결 대기 전부(입고 대기처럼 라인이 없는 종목도 여기서 정정·취소)
+      const heldMap = Object.fromEntries(items.map((it) => [`${it.provider}:${it.symbol}`, it.quantity]));
+      const names = new Map(items.map((it) => [it.symbol, it.name]));
+      const refs = (ords ?? []).filter((o) => o.ref).map((o) => ({ ...o, name: o.name ?? names.get(o.symbol) ?? null }));
+      const extra = account?.available ? (
+        <div className="plant-order">
+          <h4>새 종목 사기 <small>토스 실제 계좌 · 확인표를 거쳐야 나간다</small></h4>
+          <NewBuy skin="plant" cash={account.cash} held={heldMap} onDone={() => setAgain((n) => n + 1)} />
+          {refs.length > 0 && <>
+            <h4>체결 대기 정정·취소 <small>{refs.length}건</small></h4>
+            <PendingOrders orders={refs} skin="plant" onDone={() => setAgain((n) => n + 1)} />
+          </>}
+        </div>
+      ) : undefined;
+      return { who: "관제 요원 · 사무실", face: { sheet: "p_seated", frame: "b" }, lines, extra, sheet: [{ head: "시장", rows: mk1, bars: mkBars }, { head: "현금·주문", rows: cash1 }] };
     }
     if (talk === "vault") {
       const lines: string[] = [];

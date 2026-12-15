@@ -76,3 +76,17 @@
 [data-skin="plant"] .ord-result { border-left: calc(2 * var(--u)) solid #e0b23a; background: rgba(24, 20, 37, 0.6); }
 [data-skin="plant"] .ord-result[data-ok="false"] { border-left-color: #e05c3c; color: #ff8a73; }
 [data-skin="plant"] .ord-high input { accent-color: #e0b23a; }
+
+/* 새 종목 사기(`NewBuy`) — 찾기 → 고르기 → 같은 주문판 */
+.ord-new { display: flex; flex-direction: column; gap: 8px; }
+.ord-new .dim { opacity: 0.7; }
+.ord-new-head { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ord-new-head .ord-new-back { margin-left: auto; }
+.ord-new-find { grid-template-columns: 5.4em 1fr; }
+.ord-new-find input { text-align: left; padding: 4px 6px; }
+.ord-hits { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.ord-hits button { width: 100%; text-align: left; display: flex; gap: 8px; align-items: baseline; }
+.ord-hits button b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ord-new[data-skin="app"] button { padding: 9px 12px; }
+.ord-new[data-skin="app"] .ord-step { background: var(--panel-2); border-radius: 10px; }
+.ord-new[data-skin="app"] .ord-hits button { background: var(--panel-2); border-radius: 10px; }
