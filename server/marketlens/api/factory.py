@@ -744,3 +744,14 @@ async def factory_account() -> dict:
     from ..factory import account
 
     return await account.view()
+
+
+@router.get("/logo/{symbol}")
+async def factory_logo(symbol: str):
+    """종목 도트 로고(25단계) — 손그림이 없는 종목도 같은 13×13 동그라미로. 토스에 로고가 없으면 404(화면은 글자 배지)."""
+    from fastapi import Response
+    from ..factory import logos
+    png = await logos.logo_png(symbol)
+    if png is None:
+        raise HTTPException(404, "로고 없음")
+    return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=604800"})

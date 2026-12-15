@@ -280,7 +280,7 @@ async def _history(seq: int) -> tuple[list[dict], bool]:
 async def view(now: dt.datetime | None = None) -> dict:
     """공장 한 장 — {available, reason?, markets, all, items, income, orders, conditional, cash, fees}. 실패는 사람 말 한 줄로."""
     if not toss.client.configured:
-        return {"available": False, "reason": "토스 키가 없어 계좌를 읽지 못했다."}
+        return {"available": False, "setup": "keys", "reason": "토스 키가 없어 계좌를 읽지 못했다."}
     now = now or dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
     try:
         seq = await _seq()

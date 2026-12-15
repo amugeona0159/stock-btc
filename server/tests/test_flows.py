@@ -11,9 +11,9 @@ def tx(kind, amount, cur="KRW", settled=True, day="2026-12-10", **kw):
 
 
 def test_unsettled_trades_come_first_and_alone():
-    f = flows_of([tx("BUY", 300000, settled=False, day="2026-12-17", symbol="006360", quantity="10"),
+    f = flows_of([tx("BUY", 300000, settled=False, day="2026-12-17", symbol="005380", quantity="10"),
                   tx("DEPOSIT", 500000)], NOW)
-    assert f["unsettled"] == [{"side": "buy", "symbol": "006360", "quantity": 10.0, "amount": 300000.0,
+    assert f["unsettled"] == [{"side": "buy", "symbol": "005380", "quantity": 10.0, "amount": 300000.0,
                                "currency": "KRW", "date": "2026-12-17"}]
     assert f["recent"]["KRW"]["deposit"] == 500000
     assert [e["kind"] for e in f["last"]] == ["deposit"] and f["last"][0]["dir"] == 1
@@ -42,7 +42,7 @@ def test_standing_of_listing_states():
 
 
 def test_standing_of_otc_even_when_active():
-    """상장폐지 뒤 장외로 옮겨 거래되는 종목은 토스에서 ACTIVE + US_ETC 로 온다(팅고 그룹)."""
+    """상장폐지 뒤 장외로 옮겨 거래되는 종목은 토스에서 ACTIVE + US_ETC 로 온다(장외 종목)."""
     from marketlens.factory.stockinfo import standing_of
     assert standing_of({"market": "US_ETC", "status": "ACTIVE", "suspended": False})["kind"] == "otc"
     assert standing_of({"market": "NASDAQ", "status": "ACTIVE"}) is None

@@ -6,7 +6,7 @@ from marketlens.factory.stockinfo import is_kr_symbol
 def test_kr_symbols_with_letters_are_domestic():
     for s in ("005930", "0126Z0", "0015G0", "00680K", "0130H0"):
         assert is_kr_symbol(s), s
-    for s in ("AAPL", "TIOG", "BRK.B", "SELXF", "QQQM", ""):
+    for s in ("AAPL", "BRK.B", "SELXF", "QQQM", ""):
         assert not is_kr_symbol(s), s
 
 

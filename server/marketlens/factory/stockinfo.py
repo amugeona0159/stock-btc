@@ -57,7 +57,7 @@ def standing_of(row: dict | None) -> dict | None:
     {kind: "delisted"|"suspended"|"liquidation"|"otc"|"scheduled", delistDate, market}
 
     **장외(otc)** — 토스가 상장 시장을 US_ETC·KR_ETC(나스닥·뉴욕·아멕스·코스피·코스닥 밖)로 주는 종목. 상장폐지된 뒤 장외로 옮겨 가
-    거래되는 종목도 토스에선 `status=ACTIVE` 로 온다(예: 팅고 그룹 TIOG — 사용자 2026-12-15 "상장폐지 됐는데 거래하는 곳이 있다").
+    거래되는 종목도 토스에선 `status=ACTIVE` 로 온다(사용자 계좌에서 확인 2026-12-15 — "상장폐지 됐는데 거래하는 곳이 있다").
     그래서 상태만 보면 놓친다 — 시장 칸을 같이 본다. 토스 Open API 는 이런 종목의 캔들·체결·호가를 안 주고, 보유의 현재가가 0 으로 온다."""
     if not row:
         return None

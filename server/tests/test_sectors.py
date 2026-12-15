@@ -10,7 +10,7 @@ ROWS = [
     {"sectorId": "101", "name": "통신", "depth": 1, "parentSectorId": "10"},
     {"sectorId": "1000", "name": "메모리", "depth": 2, "parentSectorId": "100"},
 ]
-MEMBERS = {"10": ["005930", "017670", "000660"], "100": ["005930", "000660"], "101": ["017670"], "20": ["006360"]}
+MEMBERS = {"10": ["005930", "030200", "000660"], "100": ["005930", "000660"], "101": ["030200"], "20": ["005380"]}
 
 
 def test_tree_orders_by_number():
@@ -27,8 +27,8 @@ def test_find_narrows_top_then_mid(monkeypatch):
         return [{"symbol": s} for s in MEMBERS.get(sid, [])]
     monkeypatch.setattr(sectors.toss, "sector_stocks", fake)
     tops, kids = sectors.tree(ROWS)
-    got = asyncio.run(sectors._find(["005930", "017670", "006360", "QQQ"], "KR", tops, kids))
-    assert got == {"005930": {"id": "100", "name": "반도체"}, "017670": {"id": "101", "name": "통신"}, "006360": {"id": "20", "name": "소재"}}
+    got = asyncio.run(sectors._find(["005930", "030200", "005380", "QQQ"], "KR", tops, kids))
+    assert got == {"005930": {"id": "100", "name": "반도체"}, "030200": {"id": "101", "name": "통신"}, "005380": {"id": "20", "name": "소재"}}
     assert "QQQ" not in got                  # ETF 는 섹터에 없다
     assert calls == ["10", "100", "101", "20"]   # 내 종목이 없는 대분류의 중분류는 안 부른다
 

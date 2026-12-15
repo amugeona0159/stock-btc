@@ -44,6 +44,7 @@
 /* 도트 로고(13×13 × 배율) — 배지 칸 가운데에 걸어 명판 위아래로 1px 씩 나온다. 테두리는 그림의 자두 외곽선. */
 .pc-badge[data-logo] { background: none; box-shadow: none; position: relative; overflow: visible; width: 3.07em; margin-left: -0.3em; }
 .pc-badge[data-logo] > .plant-sprite { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.pc-badge[data-logo] > .pc-auto { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); image-rendering: pixelated; display: block; }
 .pc-l, .pc-r { display: flex; flex-direction: column; min-width: 0; }
 .pc-l b { font-weight: bold; overflow: hidden; text-overflow: ellipsis; }
 .pc-l span { color: #8d93a8; font-size: 0.88em; overflow: hidden; text-overflow: ellipsis; }

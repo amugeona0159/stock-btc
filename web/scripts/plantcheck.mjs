@@ -360,11 +360,11 @@ async function tapWorld(page, x, y) {
   await ctx.close();
 }
 // P28~P31 — 토스 계좌의 나머지(22단계): 대기 주문 지시서·조건주문 센서·입고 대기·현금 금고·수수료·전광판 넘김·라인 상세
-// P39 — 장외 종목(24단계): 상장폐지 뒤 장외로 옮겨 거래되는 종목은 토스에서 ACTIVE + US_ETC, 현재가 0 으로 온다(팅고 그룹).
+// P39 — 장외 종목(24단계): 상장폐지 뒤 장외로 옮겨 거래되는 종목은 토스에서 ACTIVE + US_ETC, 현재가 0 으로 온다(실제 계좌에서 확인).
 {
-  const OTC = ["toss_us", "TIOG", "팅고 그룹", "us", "USD", 100, 0, 0.8];
+  const OTC = ["toss_us", "OTCX", "장외 예시", "us", "USD", 100, 0, 0.8];
   const { ctx, page, snap } = await open({ account: accountOf({ ...PAPERS, items: [...ITEMS, OTC].map(item) }), news: NEWS,
-    standing: { standing: { TIOG: { kind: "otc", delistDate: null, market: "US_ETC" } } } });
+    standing: { standing: { OTCX: { kind: "otc", delistDate: null, market: "US_ETC" } } } });
   {
     const so = await snap();
     const card = await page.$eval('.plant-card[data-line="5"]', (e) => e.textContent).catch(() => "");

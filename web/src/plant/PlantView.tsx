@@ -51,6 +51,22 @@ export interface Cond { symbol: string; name?: string | null; market: Market | n
 interface Flow { date: string | null; foreigner: number | null; institution: number | null; individual?: number | null }
 /** 도트 로고가 있는 종목(`web/art/gen_plant.py` LOGOS — 토스 로고 판을 13×13 으로 다시 그림). 없으면 글자 배지. */
 const HAS_LOGO = new Set<string>(ATLAS.p_logo.frames as readonly string[]);
+
+/** 라인 명판의 로고(25단계) — 손그림이 있으면 그것, 없으면 서버가 토스 로고를 13×13 도트로 줄인 것, 그것도 없으면 이름 첫 글자.
+ *  다른 사람 계좌의 아무 종목이나 같은 동그라미 꼴로 보이게 한다. 못 받으면 조용히 글자로 내려간다. */
+function Badge({ it, z }: { it: { provider: string; symbol: string; name: string }; z: number }) {
+  const [miss, setMiss] = useState(false);
+  const letter = <i className="pc-badge" aria-hidden="true">{it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1)}</i>;
+  if (HAS_LOGO.has(it.symbol))
+    return <i className="pc-badge" data-logo="true" aria-hidden="true"><Sprite sheet="p_logo" frame={it.symbol} scale={z} /></i>;
+  if (miss || !(it.provider === "toss_kr" || it.provider === "toss_us")) return letter;
+  return (
+    <i className="pc-badge" data-logo="auto" aria-hidden="true">
+      <img className="pc-auto" src={`/api/factory/logo/${encodeURIComponent(it.symbol)}`} alt="" width={13 * z} height={13 * z}
+        onError={() => setMiss(true)} draggable={false} />
+    </i>
+  );
+}
 /** 시장 소식(`factory/news.py`). */
 interface MarketNews {
   ranks: Partial<Record<Market, Record<string, number>>>;
@@ -222,8 +238,8 @@ export default function PlantView() {
   // 상장 상태(24단계) — 거래정지·정리매매·상장폐지. 10분마다(서버도 10분 묵힘).
   const [standView] = usePoll(allPairs.length ? () => factory.standing(allPairs) : null, 600_000, [allSig]);
   const haltOf = (sym: string) => standView?.standing?.[sym]?.kind ?? null;
-  /** 장외 종목인데 토스가 현재가를 0 으로 준다 — 시세를 모르는 것이지 값이 0 인 게 아니다(팅고 그룹). */
-  /** 토스가 현재가를 0(또는 비움)으로 준다 — 장외(팅고 그룹)·상장 예정·오래 멈춘 종목. 시세를 모르는 것이지 값이 0 인 게 아니다.
+  /** 장외 종목인데 토스가 현재가를 0 으로 준다 — 시세를 모르는 것이지 값이 0 인 게 아니다(실제 계좌에서 확인한 일). */
+  /** 토스가 현재가를 0(또는 비움)으로 준다 — 장외·상장 예정·오래 멈춘 종목. 시세를 모르는 것이지 값이 0 인 게 아니다.
    *  가진 수량이 있고 산 값이 있을 때만(빈 줄을 시세 없음으로 그리지 않는다). */
   const blind = (it: AccountItem) => !it.last && (it.quantity ?? 0) > 0;
   /** 상장 상태 꼬리표 낱말 — 장외 중 국내(KR_ETC)는 무엇인지 명세에 없어 '기타 시장'(코넥스일 수도 있어 '장외'라 하면 틀릴 수 있다). */
@@ -615,9 +631,7 @@ export default function PlantView() {
                 <div key={l.i} className="plant-card" data-line={l.i} data-open={state.lines[l.i]?.open ?? false} data-hat={hatOf(l.i)}
                   title={`${it.name} · ${money(it.value, it.currency)} · ${qty(it.quantity)} · 산 값 대비 ${rate(it.pnlRate)} · 오늘 ${rate(it.dailyRate)}`}
                   style={at(l.card.x, l.card.y, l.card.w, CARD.h)}>
-                  {HAS_LOGO.has(it.symbol)
-                    ? <i className="pc-badge" data-logo="true" aria-hidden="true"><Sprite sheet="p_logo" frame={it.symbol} scale={z} /></i>
-                    : <i className="pc-badge" aria-hidden="true">{it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1)}</i>}
+                  <Badge it={it} z={z} />
                   <div className="pc-l"><b>{it.name}</b><span>{qty(it.quantity, true)}</span></div>
                   {blind(it)
                     ? <div className="pc-r" title="토스가 이 종목 현재가를 0 으로 준다 — 시세를 모르는 것이지 값이 0 이라는 뜻이 아니다(장외·상장 전·오래 멈춘 종목)."><strong>시세 없음</strong><em className="flat">{haltWord(it.symbol) ?? "값 모름"}</em></div>
