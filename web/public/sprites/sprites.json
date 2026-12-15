@@ -204,13 +204,6 @@
    "desk"
   ]
  },
- "p_pallet": {
-  "frameWidth": 28,
-  "frameHeight": 12,
-  "frames": [
-   "wait"
-  ]
- },
  "p_phone": {
   "frameWidth": 10,
   "frameHeight": 7,
@@ -232,6 +225,13 @@
    "rack"
   ]
  },
+ "p_rail": {
+  "frameWidth": 44,
+  "frameHeight": 9,
+  "frames": [
+   "rail"
+  ]
+ },
  "p_seated": {
   "frameWidth": 16,
   "frameHeight": 12,
@@ -249,6 +249,22 @@
   "frames": [
    "on",
    "off"
+  ]
+ },
+ "p_site": {
+  "frameWidth": 28,
+  "frameHeight": 18,
+  "frames": [
+   "frame"
+  ]
+ },
+ "p_sitebits": {
+  "frameWidth": 16,
+  "frameHeight": 10,
+  "frames": [
+   "pile",
+   "barrier",
+   "cone"
   ]
  },
  "p_slip": {
@@ -272,6 +288,18 @@
   "frames": [
    "a",
    "b"
+  ]
+ },
+ "p_tool": {
+  "frameWidth": 8,
+  "frameHeight": 8,
+  "frames": [
+   "hdown",
+   "torch",
+   "hit",
+   "spark0",
+   "spark1",
+   "spark2"
   ]
  },
  "p_trophy": {
@@ -337,7 +365,12 @@
    "white_walk0",
    "white_walk1",
    "white_cwalk0",
-   "white_cwalk1"
+   "white_cwalk1",
+   "orange_beam",
+   "orange_bwalk0",
+   "orange_bwalk1",
+   "orange_visor",
+   "orange_hup"
   ]
  }
 }

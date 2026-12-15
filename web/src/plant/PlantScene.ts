@@ -11,7 +11,7 @@
 import Phaser from "phaser";
 
 import { ATLAS } from "./atlas.gen";
-import { BELT_H, BELT_W, FRAME, MACHINE, PILE, TRUNK_W, type LineBox, type Plan, planOf } from "./layout";
+import { BELT_H, BELT_W, FRAME, MACHINE, PILE, TRUNK_W, type LineBox, type Plan, type Rect, planOf } from "./layout";
 
 export type Weather = "sun" | "cloud" | "rain" | null;
 export type Phase = "pre" | "open_auction" | "regular" | "close_auction" | "after" | "day" | "closed" | "holiday";
@@ -64,8 +64,9 @@ export interface PlantState {
   dark: boolean;
   /** 사무실 전광판 = 지금 열린(가장 최근) 시장의 지수 — 최근 일봉 종가들과 오늘 등락. 없으면 빈 화면. */
   tv?: { closes: number[]; change: number | null; open: boolean } | null;
-  /** 안 가진 종목에 걸어 둔 매수 주문 수 — 빈 자리에 입고 대기 팔레트(앞에서부터). */
-  incoming?: number;
+  /** 안 가진 종목에 걸어 둔 매수 주문(종목마다 하나) — 빈 자리에서 라인 공사(앞에서부터, 30단계). 값 = 그 종목 시장이 지금 체결될 수 있는 단계인가
+   *  (참이면 작업자가 일하고, 장이 닫혔으면 현장만 남는다). */
+  incoming?: boolean[];
   /** 장 단계가 바뀐 횟수(개장·마감 등) — 바뀔 때마다 시계 종이 울린다. 화면이 센다. */
   bell?: number;
   /** 아직 결제 안 된 매매 수(토스 settled=false) — 현금 금고에 결제 대기 봉투. */
@@ -112,6 +113,12 @@ interface Parcel { img: Phaser.GameObjects.Image; line: number; leg: "belt" | "c
 interface Boss {
   /** 사장 책상 뒤에 앉은 사장(머리·어깨). */
   sit: Phaser.GameObjects.Image; y: number; blink: number; beat: number;
+}
+/** 라인 공사 현장(30단계) — parts 는 늘 서 있는 것(뼈대·레일·더미·바리케이드), 사람·불꽃은 장이 체결될 수 있는 단계일 때만. */
+interface Site {
+  parts: Phaser.GameObjects.Image[]; x: number; y: number;
+  welder: Phaser.GameObjects.Sprite; spark: Phaser.GameObjects.Sprite; hammer: Phaser.GameObjects.Sprite; tool: Phaser.GameObjects.Sprite; hit: Phaser.GameObjects.Sprite;
+  carrier: Phaser.GameObjects.Sprite; t: number; weld: number; cx: number; to: number; load: boolean; rest: number;
 }
 interface Worker { s: Phaser.GameObjects.Image; hat: string; home: number; blink: number; dx: number; act: "stand" | "walk" | "look" | "lift"; t: number; to: number }
 interface LineObjs {
@@ -166,7 +173,8 @@ export class PlantScene extends Phaser.Scene {
   private shade?: Phaser.GameObjects.Rectangle;
   private gold: Phaser.GameObjects.Image[] = [];
   private cash: Phaser.GameObjects.Image[] = [];
-  private pallets: Phaser.GameObjects.Image[] = [];
+  /** 라인 공사 현장(30단계) — 빈 자리마다 하나. 안 가진 종목에 건 매수 주문이 체결되기 전까지 선다. */
+  private sites: Site[] = [];
   private cashFill?: Phaser.GameObjects.Graphics;
   /** 사장(플레이어) — 사장실을 오간다. */
   private boss: Boss | null = null;
@@ -307,7 +315,7 @@ export class PlantScene extends Phaser.Scene {
         slips: { buy: o.slipBuy.visible, sell: o.slipSell.visible }, sensor: o.sensor.visible ? (Number(o.sensor.frame.name) === frame("p_sensor", "off") ? "off" : "on") : null,
       })),
       parcels: this.parcels.length, moved: { ...this.moved }, gold: this.gold.filter((g) => g.visible).length,
-      cash: this.cash.filter((c) => c.visible && String(c.frame.name) !== String(frame("p_cash", "ghost"))).length, cashGhosts: this.cash.filter((c) => c.visible && String(c.frame.name) === String(frame("p_cash", "ghost"))).length, pallets: this.pallets.filter((p) => p.visible).length, safe: !!this.plan.safe,
+      cash: this.cash.filter((c) => c.visible && String(c.frame.name) !== String(frame("p_cash", "ghost"))).length, cashGhosts: this.cash.filter((c) => c.visible && String(c.frame.name) === String(frame("p_cash", "ghost"))).length, sites: this.sites.filter((t) => t.parts[0].visible).length, siteCrew: this.sites.filter((t) => t.parts[0].visible && t.hammer.visible).length, safe: !!this.plan.safe,
       ringing: this.ringing(), bells: this.rung, tv: this.plant?.tv?.closes.length ?? 0,
       dark: (this.shade?.alpha ?? 0) > 0.05, W: this.plan.W, H: this.plan.H,
     };
@@ -328,7 +336,12 @@ export class PlantScene extends Phaser.Scene {
       this.posted = p.id;
       if (this.tube && this.tube.jobs.length < 4) { this.tube.jobs.push({ dir: p.dir, cur: p.cur }); this.runTube(); }
     }
-    this.pallets.forEach((p, k) => p.setVisible(k < (s.incoming ?? 0)));
+    this.sites.forEach((t, k) => {
+      const on = k < (s.incoming?.length ?? 0), busy = on && !!s.incoming?.[k];
+      for (const o of t.parts) o.setVisible(on);
+      for (const o of [t.hammer, t.welder, t.carrier]) o.setVisible(busy);
+      if (!busy) for (const o of [t.tool, t.hit, t.spark]) o.setVisible(false);
+    });
     if (s.bell != null && s.bell !== this.bellSeen) {
       if (this.bellSeen >= 0) this.ringBell();
       this.bellSeen = s.bell;
@@ -437,7 +450,7 @@ export class PlantScene extends Phaser.Scene {
   private build(n: number) {
     this.children.removeAll(true);
     this.tube = null; this.envelope = null;
-    this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.dock = null; this.gold = []; this.cash = []; this.pallets = []; this.staff = []; this.lastVault = null; this.boss = null;
+    this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.dock = null; this.gold = []; this.cash = []; this.sites = []; this.staff = []; this.lastVault = null; this.boss = null;
     this.plan = planOf(n, this.size ?? undefined);
     const P = this.plan;
     const img = (sheet: keyof typeof ATLAS, name: string, x: number, y: number, depth = 0) =>
@@ -717,12 +730,60 @@ export class PlantScene extends Phaser.Scene {
         bay.fillStyle(0x8b9bb4, 1).fillRect(lx, y + h - 7, 6, 2);
       }
     }
-    // 입고 대기 팔레트 — 안 가진 종목에 건 매수 주문(빈 자리 앞에서부터, 구획 안 가운데)
-    for (const b of this.props ? P.bays : []) this.pallets.push(img("p_pallet", "wait", b.x + 2, b.y + b.h - 13, 2).setVisible(false));   // 기계 앉을 자리(볼트 위) — 명판도 그 위
+    // 라인 공사 현장(30단계) — 안 가진 종목에 건 매수 주문(빈 자리 앞에서부터). 뼈대·레일은 실제 라인의 기계·벨트 자리 그대로라 체결되면 그 자리에 라인이 선다.
+    for (const b of this.props ? P.bays : []) this.sites.push(this.buildSite(b, img));
     this.shade = this.add.rectangle(P.hall.x, P.hall.y, P.hall.w, P.hall.h, 0x15131b, 0).setOrigin(0, 0).setDepth(20);
     this.fx = this.add.graphics().setDepth(30);
     this.built = n;
     this.events.emit("built", P);
+  }
+
+  private buildSite(b: Rect, img: (s: keyof typeof ATLAS, n: string, x: number, y: number, d?: number) => Phaser.GameObjects.Image): Site {
+    const at = (sheet: keyof typeof ATLAS, n: string, x: number, y: number, d: number) => img(sheet, n, b.x + x, b.y + y, d).setVisible(false);
+    const spr = (sheet: keyof typeof ATLAS, n: string, x: number, y: number, d: number) =>
+      this.add.sprite(b.x + x, b.y + y, sheet, frame(sheet, n)).setOrigin(0, 0).setDepth(d).setVisible(false);
+    const parts = [
+      at("p_site", "frame", 2, 6, 2),            // 기계 자리의 철골 뼈대
+      at("p_rail", "rail", 30, 15, 3),           // 벨트 자리의 깔다 만 레일
+      at("p_sitebits", "pile", 78, 15, 2.5),     // 선반 자리의 철골 더미
+      at("p_sitebits", "barrier", 46, 18, 3.5), at("p_sitebits", "cone", 62, 18, 3.5),
+    ];
+    return {
+      parts, x: b.x, y: b.y,
+      welder: spr("p_worker", "orange_visor", 36, 2, 2),          // 레일 뒤에서 용접(가면)
+      spark: spr("p_tool", "spark0", 42, 9, 3.1),
+      hammer: spr("p_worker", "orange_idle", 30, 11, 3.2).setFlipX(true),   // 뼈대 오른쪽 기둥을 망치로
+      tool: spr("p_tool", "hdown", 25, 19, 3.3).setFlipX(true),
+      hit: spr("p_tool", "hit", 22, 15, 3.4),
+      carrier: spr("p_worker", "orange_beam", 68, 2, 2.05),      // 더미 ↔ 레일 끝, 철골을 나른다
+      t: Math.random() * 2, weld: Math.random() * 1.5, cx: 68, to: 52, load: true, rest: 0.4,
+    };
+  }
+
+  /** 공사 현장 — 망치질(들기 → 내려치기 + 불꽃), 용접(켰다 쉬었다, 불꽃 깜빡임), 운반(더미에서 철골을 들고 레일 끝으로, 내려놓고 빈손으로 돌아감). */
+  private tickSite(t: Site, dt: number) {
+    if (!t.hammer.visible) return;
+    t.t = (t.t + dt) % 0.7;
+    const down = t.t >= 0.4;
+    t.hammer.setFrame(frame("p_worker", down ? "orange_idle" : "orange_hup"));
+    t.hammer.y = t.y + 11 + (down && t.t < 0.5 ? 1 : 0);
+    t.tool.setVisible(down);
+    t.hit.setVisible(down && t.t < 0.52);
+    t.weld = (t.weld + dt) % 1.8;
+    const lit = t.weld < 1.2;
+    t.spark.setVisible(lit);
+    if (lit) t.spark.setFrame(frame("p_tool", `spark${Math.floor(t.weld / 0.08) % 3}`));
+    if (t.rest > 0) {
+      t.rest -= dt;
+      t.carrier.setFrame(frame("p_worker", t.load ? "orange_beam" : "orange_idle"));
+      return;
+    }
+    const step = Math.sign(t.to - t.cx) * 12 * dt;
+    t.cx = Math.abs(t.to - t.cx) <= Math.abs(step) ? t.to : t.cx + step;
+    const beat = Math.floor(t.cx / 3) % 2;
+    t.carrier.setFrame(frame("p_worker", t.load ? `orange_bwalk${beat}` : `orange_walk${beat}`));
+    t.carrier.x = t.x + Math.round(t.cx);
+    if (t.cx === t.to) { t.load = !t.load; t.to = t.load ? 52 : 68; t.rest = 0.6; }
   }
 
   private buildLine(box: LineBox, img: (s: keyof typeof ATLAS, n: string, x: number, y: number, d?: number) => Phaser.GameObjects.Image): LineObjs {
@@ -818,6 +879,7 @@ export class PlantScene extends Phaser.Scene {
       if (any && !t.anims.isPlaying) t.play(key); else if (!any && t.anims.isPlaying) t.anims.stop();
     }
     for (const o of this.lines) this.tickLine(o, dt);
+    for (const t of this.sites) this.tickSite(t, dt);
     this.tickBoss(dt, any);
     // 사무실 — 도는 라인이 있으면 직원이 자판을 두드린다(1px 까딱). 빠르기 = 전체 체결 속도(초당 건수), 사장은 가만히.
     const tps = this.lines.reduce((n, o) => n + (o.state?.open && !o.state.auction ? o.tps : 0), 0);

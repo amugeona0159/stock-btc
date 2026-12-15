@@ -275,6 +275,28 @@ def worker(hat, pose):
     if pose.startswith("carry") or pose.startswith("cwalk"):
         g.box(4, 10, 8, 5, "T", "A"); g.rect(5, 11, 6, 1, "V"); g.rect(7, 11, 2, 3, "Z")
         g.dot(3, 12, "i"); g.dot(12, 12, "i")
+    if pose.startswith("beam") or pose.startswith("bwalk"):
+        # 30단계 공사 — 철골 하나를 가슴 앞에 가로로 든다(몸보다 넓다)
+        g.rect(0, 10, 16, 3, "A"); g.rect(1, 11, 14, 1, "L"); g.dot(1, 11, "z"); g.dot(14, 11, "z")
+        g.dot(4, 12, "i"); g.dot(11, 12, "i")
+    if pose == "hup":
+        # 30단계 공사 — 오른팔을 들어 망치를 머리 옆으로 올린다(옆 손을 지우고 팔·손·자루·머리를 새로)
+        for y in range(11, 15):
+            for x in range(12, 16):
+                if g.px[y][x] in ("i", "A"):
+                    g.px[y][x] = "."
+        g.rect(11, 11, 1, 3, "A")
+        g.rect(12, 5, 3, 7, "A"); g.rect(13, 6, 1, 5, "B")
+        g.rect(13, 4, 2, 2, "i"); g.rect(12, 3, 4, 1, "A")
+        g.rect(13, 0, 1, 4, "b")
+        g.rect(10, 0, 6, 3, "A"); g.rect(11, 1, 4, 1, "L")
+    if pose == "visor":
+        # 30단계 공사 — 용접 가면(눈 줄을 짙은 유리로 덮는다)
+        for x in range(3, 13):
+            for y in (7, 8):
+                if g.px[y][x] not in (".", None, "A"):
+                    g.px[y][x] = "J"
+        g.rect(4, 7, 2, 1, "z")
     if pose[-1] in "01" and ("walk" in pose):
         # 걷기 두 박자(26단계 5차) — 한 발을 들어 정강이 자리에 신발(T), 디딘 발은 그대로. 박자마다 반대 발.
         fx = (5, 6) if pose[-1] == "0" else (9, 10)
@@ -826,22 +848,77 @@ def sensor(state):
     ])
 
 
-def pallet():
-    """입고 대기 팔레트(안 가진 종목에 걸어 둔 매수 주문) 28×12 — 나무 팔레트 위에 투명 비닐로 싼 상자 셋(점선 = 아직 안 들어온 것)."""
-    g = Grid(28, 12)
-    g.rect(1, 11, 26, 1, "q")
-    g.rect(0, 8, 28, 3, "A")
-    g.rect(1, 8, 26, 1, "c"); g.rect(1, 9, 26, 1, "t")
-    for x in (2, 12, 23):
-        g.rect(x, 9, 3, 1, "b")
-    for k in range(3):
-        x = 1 + k * 9
-        for i in range(0, 8, 2):
-            g.dot(x + i, 1, "u"); g.dot(x + i, 7, "u")
-        for j in range(1, 8, 2):
-            g.dot(x, j, "u"); g.dot(x + 7, j, "u")
-        g.dot(x + 7, 1, "u"); g.dot(x + 7, 7, "u")
+# ── 30단계 라인 공사 현장(사용자: "매수 되기 전까지 … 바쁘게 공장 라인 만드는 것 같은 모션으로, 공사중인 것처럼") ──
+# 안 가진 종목에 건 매수 주문 = 그 라인이 들어설 빈 자리에서 공사 중. 기계 자리에 철골 뼈대, 벨트 자리에 깔다 만 레일, 오른쪽에 철골 더미,
+# 앞에 주황·흰 바리케이드(노랑·검정 줄무늬는 '유의' 테이프 뜻이라 안 쓴다). 크기·자리는 실제 라인(기계 28×18·벨트 44×9)과 같다 — 체결되면 그 자리에 그대로 선다.
+def site_frame():
+    """기계 뼈대 28×18 — 기계와 같은 발자국. 기둥 둘(Kenney 철골 기둥 116 을 4px 로) + 위·가운데 보 + 가새 + 아래쪽에 붙이다 만 판."""
+    g = Grid(28, 18)
+    g.rect(0, 16, 28, 2, "A"); g.rect(1, 16, 26, 1, "D")                       # 기초판
+    for x0 in (0, 24):                                                         # 기둥(구멍 뚫린 철골)
+        g.rect(x0, 0, 4, 16, "A"); g.rect(x0 + 1, 1, 1, 15, "L"); g.rect(x0 + 2, 1, 1, 15, "B")
+        for y in range(3, 15, 4):
+            g.dot(x0 + 2, y, "N")
+    g.rect(0, 0, 28, 4, "A"); g.rect(1, 1, 26, 1, "L"); g.rect(1, 2, 26, 1, "B")   # 위 보
+    for x in range(4, 24, 5):
+        g.dot(x + 2, 2, "N")
+    g.rect(4, 8, 20, 3, "A"); g.rect(4, 9, 20, 1, "z")                        # 가운데 보
+    for k in range(5):                                                         # 가새(아래 오른쪽 칸, 왼쪽 아래 → 오른쪽 위)
+        g.rect(14 + 2 * k, 15 - k, 2, 1, "z"); g.rect(14 + 2 * k, 16 - k, 2, 1, "A")
+    g.rect(4, 11, 10, 5, "B"); g.rect(4, 11, 10, 1, "L"); g.rect(4, 11, 1, 5, "L")  # 붙인 판(기계 몸 왼쪽 아래)
+    g.rect(13, 11, 1, 5, "D")
+    for (x, y) in ((6, 13), (11, 13)):
+        g.dot(x, y, "N")                                                       # 판 볼트
     return g
+
+
+def site_rail():
+    """깔다 만 벨트 레일 44×9 — 앞 16px 은 철판을 깔았고(갈매기 없음 = 아직 안 돈다), 그 뒤는 옆 레일과 받침대만, 끝 10px 은 아직 비었다."""
+    g = Grid(44, 9)
+    g.rect(0, 0, 34, 2, "A"); g.rect(0, 2, 34, 1, "L")
+    g.rect(0, 7, 34, 2, "A"); g.rect(0, 7, 34, 1, "D")
+    g.rect(0, 3, 16, 4, "B"); g.rect(0, 3, 16, 1, "L")                         # 깐 철판
+    for x in range(20, 34, 6):                                                 # 받침대(가로대)
+        g.rect(x, 3, 2, 4, "A"); g.dot(x, 3, "z")
+    g.rect(33, 0, 1, 9, "A")
+    return g
+
+
+def site_bits(kind):
+    """공사 소품 16×10 — pile(철골 더미) · barrier(주황·흰 바리케이드) · cone(고깔 둘)."""
+    g = Grid(16, 10)
+    if kind == "pile":
+        for k, (x, y) in enumerate(((0, 6), (1, 3), (2, 0))):
+            g.rect(x, y, 14, 3, "A"); g.rect(x + 1, y + 1, 12, 1, "L" if k == 2 else "B")
+            g.dot(x + 1, y + 1, "z"); g.dot(x + 12, y + 1, "z")
+        g.rect(1, 9, 3, 1, "t"); g.rect(10, 9, 3, 1, "t")                      # 받침목
+    elif kind == "barrier":
+        g.rect(0, 1, 16, 5, "A")
+        for x in range(1, 15):
+            for y in range(2, 5):
+                g.dot(x, y, "P" if ((x + y) // 3) % 2 == 0 else "2")
+        for x in (2, 12):
+            g.rect(x, 6, 2, 3, "A"); g.dot(x + 1, 6, "D")
+            g.rect(x - 1, 9, 4, 1, "A")
+    elif kind == "cone":
+        for x0 in (0, 9):
+            g.rect(x0 + 2, 1, 3, 2, "A"); g.dot(x0 + 3, 2, "P")
+            g.rect(x0 + 1, 3, 5, 3, "A"); g.rect(x0 + 2, 3, 3, 1, "2"); g.rect(x0 + 2, 4, 3, 2, "P"); g.dot(x0 + 2, 4, "Q")
+            g.rect(x0, 6, 7, 3, "A"); g.rect(x0 + 1, 6, 5, 1, "2"); g.rect(x0 + 1, 7, 5, 1, "P")
+    return g
+
+
+def site_tool(kind):
+    """작업자 손에 쥐는 것 8×8 — hdown(내려친 망치) · torch(용접봉) · hit(망치 불꽃) · spark0..2(용접 불꽃)."""
+    rows = {
+        "hdown": ["........", "........", ".....AAA", "AAAAAALA", "bbbbbALA", "AAAAAAzA", ".....AAA", "........"],
+        "torch": ["........", "........", "........", "....A...", "...AzA..", "..ANA...", ".ANA....", "..A....."],
+        "hit": ["........", "...Y....", ".Q...Q..", "...Y....", ".Y.2.Y..", "...Y....", "..Q.Q...", "........"],
+        "spark0": ["........", "........", "...2....", "..2Y2...", "...2.Y..", ".Y......", "........", "........"],
+        "spark1": ["........", ".....Y..", "..Y.....", "...22...", "...22.S.", "........", "..Y.....", "........"],
+        "spark2": ["........", "........", ".S......", "...2Y...", "..Y2....", "....Y...", "........", "........"],
+    }[kind]
+    return art(rows)
 
 
 # 우리 그림(사무실·창고 소품)을 생산동(Kenney) 그림체 색으로 — 외곽선 먹 → 자두 먹, 중성 회색 → 푸른 철판.
@@ -965,7 +1042,8 @@ if __name__ == "__main__":
     write("p_rack", (28, 28), [("rack", rack())], H)
     write("p_crate", (8, 6), [(k, crate(k)) for k in ("box", "up", "down", "ghost")], H)
     write("p_boss", (16, 16), [(p, boss(p)) for p in ("idle", "blink")], H)
-    write("p_worker", (16, 16), [(f"{h}_{p}", worker(h, p)) for h in KHATS for p in ("idle", "blink", "carry", "walk0", "walk1", "cwalk0", "cwalk1")], H)
+    write("p_worker", (16, 16), [(f"{h}_{p}", worker(h, p)) for h in KHATS for p in ("idle", "blink", "carry", "walk0", "walk1", "cwalk0", "cwalk1")]
+          + [(f"orange_{p}", worker("orange", p)) for p in ("beam", "bwalk0", "bwalk1", "visor", "hup")], H)
     write("p_seated", (16, 12), [(k, seated(k)) for k in ("a", "b", "c", "boss", "boss_blink")], H)
     write("p_odesk", (46, 14), [("desk", kc(odesk()))], H)
     write("p_bigmon", (28, 18), [(k, kc(bigmon(k))) for k in ("on", "off")], H)
@@ -993,7 +1071,10 @@ if __name__ == "__main__":
     write("p_capsule", (5, 8), [(k, capsule(k)) for k in ("krw", "usd")], H)
     write("p_envelope", (9, 7), [("env", envelope())], H)
     write("p_sensor", (9, 7), [(k, sensor(k)) for k in ("on", "off")], H)
-    write("p_pallet", (28, 12), [("wait", pallet())], H)
+    write("p_site", (28, 18), [("frame", site_frame())], H)
+    write("p_rail", (44, 9), [("rail", site_rail())], H)
+    write("p_sitebits", (16, 10), [(k, site_bits(k)) for k in ("pile", "barrier", "cone")], H)
+    write("p_tool", (8, 8), [(k, site_tool(k)) for k in ("hdown", "torch", "hit", "spark0", "spark1", "spark2")], H)
     write("p_lift", (30, 20), [(f"w{k}", forklift(k)) for k in range(4)], H)
     write("beacon", (8, 8), [(f"b{k}", beacon(k)) for k in range(4)], H)
     write("p_logo", (13, 13), [(k, logo(k)) for k in LOGOS], H)

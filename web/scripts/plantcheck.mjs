@@ -461,10 +461,11 @@ async function tapWorld(page, x, y) {
   await check("P42", "게시판 쪽지를 누르면 순위 창(급등·급락·거래대금·외인 순매수 탭) — 누른 쪽지의 탭으로 열리고, 쪽지 제목은 같은 꼴(「오늘」 없이)", async () =>
     [rk1 && rk1.tab === "급락" && rk1.rows >= 1 && rk1.first.includes("−14.9%") && rk2.includes("+30.0%") && gone
       && rk1.heads.every((h) => !h.startsWith("오늘") && h.endsWith("1위")), JSON.stringify({ rk1, rk2, gone })]);
-  await check("P28", "대기 주문 = 지시서(삼성 매수 빨강·애플 매도 파랑), 조건주문 = 선반 위 센서(하이닉스), 명판 위 딱지, 안 가진 카카오 = 빈 자리 입고 대기", async () =>
+  await check("P28", "대기 주문 = 지시서(삼성 매수 빨강·애플 매도 파랑), 조건주문 = 선반 위 센서(하이닉스), 명판 위 딱지, 안 가진 카카오 = 빈 자리 라인 공사(장이 체결될 수 있으면 작업자, 닫혔으면 현장만)", async () =>
     [s.lines[0].slips.buy && !s.lines[0].slips.sell && s.lines[3].slips.sell && s.lines[1].sensor === "on" && !s.lines[2].sensor
-      && chips.includes("매수 대기 3주") && chips.includes("거래대금 3위") && chips.includes("감시 1") && s.pallets === 1 && incoming.includes("카카오"),
-      `${JSON.stringify(s.lines.map((l) => [l.slips, l.sensor]))} · ${chips} · 팔레트 ${s.pallets} · ${incoming}`]);
+      && chips.includes("매수 대기 3주") && chips.includes("거래대금 3위") && chips.includes("감시 1") && s.sites === 1 && incoming.includes("카카오")
+      && (incoming.includes("라인 공사 중") ? s.siteCrew === 1 : incoming.includes("공사 쉼") && s.siteCrew === 0),
+      `${JSON.stringify(s.lines.map((l) => [l.slips, l.sensor]))} · ${chips} · 공사 ${s.sites}(작업 ${s.siteCrew}) · ${incoming}`]);
   const cash = await page.$eval(".plant-cash", (e) => e.textContent);
   const P = await page.evaluate(() => window.__plant.planOf());
   await tapWorld(page, P.office.x + 20, P.office.y + 8);

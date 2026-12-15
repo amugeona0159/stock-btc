@@ -1,0 +1,35 @@
+# gen_plant.py 가 만든다 — 손으로 고치지 말 것.
+@size 16x10
+== pile
+..AAAAAAAAAAAAAA
+..AzLLLLLLLLLLzA
+..AAAAAAAAAAAAAA
+.AAAAAAAAAAAAAA.
+.AzBBBBBBBBBBzA.
+.AAAAAAAAAAAAAA.
+AAAAAAAAAAAAAA..
+AzBBBBBBBBBBzA..
+AAAAAAAAAAAAAA..
+.ttt......ttt...
+== barrier
+................
+AAAAAAAAAAAAAAAA
+A222PPP222PPP22A
+A22PPP222PPP222A
+A2PPP222PPP222PA
+AAAAAAAAAAAAAAAA
+..AD........AD..
+..AA........AA..
+..AA........AA..
+.AAAA......AAAA.
+== cone
+................
+..AAA......AAA..
+..APA......APA..
+.A222A....A222A.
+.AQPPA....AQPPA.
+.APPPA....APPPA.
+A22222A..A22222A
+APPPPPA..APPPPPA
+AAAAAAA..AAAAAAA
+................

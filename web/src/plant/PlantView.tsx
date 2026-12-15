@@ -343,8 +343,16 @@ export default function PlantView() {
   const items = useMemo(() => all.slice(pg * MAX_LINES, pg * MAX_LINES + MAX_LINES), [all, pg]);
   const pairs = useMemo(() => items.map((i) => ({ provider: i.provider, symbol: i.symbol })), [items]);
   const sig = pairs.map((p) => `${p.provider}:${p.symbol}`).join(",");
-  const [floor] = usePoll<FloorView>(() => (pairs.length ? factory.floor<FloorView>(pairs, false)
-    : factory.phase<{ phases: FloorView["phases"] }>(["kr", "us"]).then((p) => ({ lanes: [], phases: p.phases }))), 3_000, [sig]);
+  // 라인 공사(30단계)는 안 가진 종목의 시장 단계도 본다 — 바닥(`/floor`)은 가진 종목의 시장만 답하므로, 빠진 시장은 장 운영 정보로 채운다.
+  const extra = useMemo(() => {
+    const held = new Set(items.map((i) => (i.market === "kr" ? "kr" : "us")));
+    const want = new Set((account?.orders ?? []).filter((o) => o.side === "buy" && !all.some((i) => i.symbol === o.symbol)).map((o) => (o.currency === "KRW" ? "kr" : "us")));
+    return (["kr", "us"] as const).filter((m) => want.has(m) && !held.has(m));
+  }, [items, all, account?.orders]);
+  const [floor] = usePoll<FloorView>(() => (pairs.length
+    ? Promise.all([factory.floor<FloorView>(pairs, false), extra.length ? factory.phase<{ phases: FloorView["phases"] }>([...extra]) : null])
+      .then(([f, p]) => (p ? { ...f, phases: { ...p.phases, ...f.phases } } : f))
+    : factory.phase<{ phases: FloorView["phases"] }>(["kr", "us"]).then((p) => ({ lanes: [], phases: p.phases }))), 3_000, [sig, extra.join(",")]);
   const [pulse] = usePoll<{ pulse: FactoryPulse[] }>(pairs.length ? () => factory.pulse(pairs) : null, 30_000, [sig]);
   const [news] = usePoll<MarketNews>(() => factory.market<MarketNews>(), 60_000, []);
   const [showCur, setShowCur] = useState<ShowCur>(() => { const v = localStorage.getItem("plant-cur"); return v === "KRW" || v === "USD" ? v : "own"; });
@@ -438,7 +446,7 @@ export default function PlantView() {
 
   const ordersOf = (sym: string) => (account?.orders ?? []).filter((o) => o.symbol === sym);
   const condsOf = (sym: string) => (account?.conditional ?? []).filter((c) => c.symbol === sym);
-  // 안 가진 종목에 건 매수 주문 — 빈 자리의 입고 대기 팔레트(종목마다 하나, 첫 창고에만)
+  // 안 가진 종목에 건 매수 주문 — 빈 자리의 라인 공사 현장(종목마다 하나, 첫 창고에만, 30단계)
   const incoming = useMemo(() => {
     const held = new Set(all.map((i) => i.symbol));
     const by = new Map<string, Order[]>();
@@ -470,12 +478,12 @@ export default function PlantView() {
       vault: { krw: Math.min(18, Math.ceil(Math.max(0, divs.KRW ?? 0) / GOLD_UNIT.krw)), usd: Math.min(18, Math.ceil(Math.max(0, divs.USD ?? 0) / GOLD_UNIT.usd)) },
       total: account?.all?.pnlRate != null ? 1 + account.all.pnlRate : null,
       tv: tvMain?.closes?.length ? { closes: tvMain.closes, change: tvMain.change, open: !!tvMain.open } : null,
-      bell, incoming: pg === 0 ? incoming.length : 0,
+      bell, incoming: pg === 0 ? incoming.map((os) => busy(os[0].currency === "KRW" ? "kr" : "us")) : [],
       pending: flows?.unsettled.length ?? 0, post,
       dark: lines.length > 0 && lines.every((l) => !l.open && !l.auction),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, floor, pulse, index, hour, divs.KRW, divs.USD, account?.activity, account?.all?.pnlRate, tvMain, bell, account?.orders, account?.conditional, incoming.length, pg, flows?.unsettled.length, post, standView, fills]);
+  }, [items, floor, pulse, index, hour, divs.KRW, divs.USD, account?.activity, account?.all?.pnlRate, tvMain, bell, account?.orders, account?.conditional, incoming, pg, flows?.unsettled.length, post, standView, fills]);
 
   // ── Phaser ──
   const host = useRef<HTMLDivElement>(null);
@@ -1058,7 +1066,7 @@ export default function PlantView() {
                 <b data-wait={inc ? undefined : ""}>{inc ? curs.map((c) => realWord(c, true)).join(" · ")
                   : account?.incomeLoading ? "장부 넘기는 중…" : account?.available ? "장부를 못 받았다" : "—"}</b></div>
             </div>
-            {/* 입고 대기 — 안 가진 종목에 건 매수 주문(빈 자리 앞에서부터, 첫 창고에만) */}
+            {/* 라인 공사 — 안 가진 종목에 건 매수 주문(빈 자리 앞에서부터, 첫 창고에만). 장이 닫혔으면 공사 쉼 */}
             {pg === 0 && incoming.slice(0, plan.bays.length).map((os, k) => {
               const b = plan.bays[k], o = os[0];
               const n = os.reduce((m, x) => m + left(x), 0);
@@ -1066,7 +1074,7 @@ export default function PlantView() {
                 <div key={o.symbol} className="plant-card plant-incoming" style={at(b.x + 2, b.y - 12, CARD.w, CARD.h)}
                   title={os.map(orderWords).join(" · ")}>
                   <i className="pc-badge" aria-hidden="true"><span className="pc-ch">+</span></i>
-                  <div className="pc-l"><b>{o.name ?? o.symbol}</b><span>입고 대기</span></div>
+                  <div className="pc-l"><b>{o.name ?? o.symbol}</b><span>{busy(o.currency === "KRW" ? "kr" : "us") ? "라인 공사 중" : "공사 쉼 · 장 닫힘"}</span></div>
                   <div className="pc-r"><strong>{n ? qty(n, true) : money(o.amount, o.currency)}</strong><em>{o.price != null ? money(o.price, o.currency) : KIND_WORD[o.kind]}</em></div>
                 </div>
               );
