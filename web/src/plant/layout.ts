@@ -218,7 +218,7 @@ function landscape(n: number, Wd: number, Hd: number): Plan {
     W: Wd, H: Hd, portrait: false, cols, rows, cap: cols * rows,
     hall: { x: FRAME, y: BAND, w: pillarX - FRAME, h: B - BAND },
     pillar: { x: pillarX, y: BAND, w: 8, h: B - BAND },
-    lines, bays, trunks, trunkTop: TOP + 18, floorBelt: Hd - 20, beltX0: hallX, beltX1: OX + 24,
+    lines, bays, trunks, trunkTop: TOP + 18, floorBelt: Hd - 20, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: OX + 24,
     boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: 50, w: 84, h: 36 })),
     banner, tv, clock, windows, notice,
     phone: flat ? { x: R - 13, y: vault.y + 2 } : { x: desks[1].x + 5, y: officeFloor + 14 - 6 },   // 사장 책상 왼쪽(모니터 자리) · 낮으면 금고 옆
@@ -266,7 +266,7 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
     W: Wd, H: Hd, portrait: true, cols, rows, cap: cols * rows,
     hall: { x: FRAME, y: BAND, w: inner, h: beamY - BAND },
     pillar: { x: FRAME, y: beamY, w: inner, h: 8 },
-    lines, bays, trunks, trunkTop: TOP + 18, floorBelt: beamY - 14, beltX0: hallX, beltX1: R,
+    lines, bays, trunks, trunkTop: TOP + 18, floorBelt: beamY - 14, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: R,
     boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: officeY + 3, w: 84, h: 36 })),
     banner, tv, clock, windows, notice,
     phone: { x: R - 13, y: vault.y + caseTop - 6 },

@@ -578,10 +578,23 @@ export class PlantScene extends Phaser.Scene {
     floorShade.fillRect(P.beltX0 + 2, P.floorBelt + BELT_H, P.beltX1 - P.beltX0, 1);
     for (const tx of P.trunks) {
       for (let y = P.trunkTop + 12; y < P.floorBelt - 8; y += 32) {
-        rig.fillStyle(0x3f2631, 1).fillRect(tx - 2, y, TRUNK_W + 4, 3);
-        rig.fillStyle(0x8b9bb4, 1).fillRect(tx - 1, y + 1, TRUNK_W + 2, 1);
-        rig.fillStyle(0xc0cbdc, 1).fillRect(tx - 1, y + 1, 1, 1).fillRect(tx + TRUNK_W, y + 1, 1, 1);   // 볼트
+        rig.fillStyle(0x3f2631, 1).fillRect(tx - 1, y, TRUNK_W + 2, 3);
+        rig.fillStyle(0x8b9bb4, 1).fillRect(tx, y + 1, TRUNK_W, 1);
+        rig.fillStyle(0xc0cbdc, 1).fillRect(tx, y + 1, 1, 1).fillRect(tx + TRUNK_W - 1, y + 1, 1, 1);   // 볼트
       }
+    }
+    // 아래 벨트 왼끝 롤러 마개 — 첫 세로 벨트 밑에서 시작한다(그 왼쪽은 상자가 지나지 않는 빈 벨트였다)
+    rig.fillStyle(0x3f2631, 1).fillRect(P.beltX0 - 3, P.floorBelt - 1, 4, BELT_H + 2);
+    rig.fillStyle(0x8b9bb4, 1).fillRect(P.beltX0 - 2, P.floorBelt, 2, BELT_H);
+    rig.fillStyle(0xc0cbdc, 1).fillRect(P.beltX0 - 2, P.floorBelt, 1, BELT_H - 2);
+    rig.fillStyle(0x5a6988, 1).fillRect(P.beltX0 - 2, P.floorBelt + Math.floor(BELT_H / 2) - 1, 2, 2);
+    // 세로 벨트 위 덮개(먼지막이) — 벨트가 천장 밑에서 칼로 자른 듯 끝나지 않게
+    for (const tx of P.trunks) {
+      const y = P.trunkTop - 4;
+      rig.fillStyle(0x3f2631, 1).fillRect(tx - 2, y, TRUNK_W + 4, 6);
+      rig.fillStyle(0x8b9bb4, 1).fillRect(tx - 1, y + 1, TRUNK_W + 2, 3);
+      rig.fillStyle(0xc0cbdc, 1).fillRect(tx - 1, y + 1, TRUNK_W + 2, 1);
+      rig.fillStyle(0x5a6988, 1).fillRect(tx - 1, y + 4, TRUNK_W + 2, 1);
     }
     const legY = P.floorBelt + BELT_H, room = Math.min(4, P.H - FRAME - legY);
     if (room >= 2) {
@@ -688,7 +701,8 @@ export class PlantScene extends Phaser.Scene {
     const flash = this.add.rectangle(0, 0, PILE.w + 2, PILE.h + 2, UP, 0.8).setOrigin(0, 0).setDepth(6).setVisible(false);
     // 배당 동전 — 기계 발치
     // 배당 동전은 기계 발치 바닥에(26단계 4차) — 예전엔 기계 왼쪽 아래 모서리 테 위에 걸쳐 테가 지저분해 보였다.
-    const coins = [0, 1, 2, 3].map((k) => img("p_coin", "coin", box.mx + 2 + k * 6, box.my + MACHINE.h + (k % 2), 5).setVisible(false));
+    // 배당 동전은 기계 앞 받침 위에 한 줄로 쌓는다(바닥에 흩어 두면 떨어진 부스러기로 읽혔다, 26단계 5차)
+    const coins = [0, 1, 2, 3].map((k) => img("p_coin", "coin", box.mx + 2, box.my + MACHINE.h - 1 - k * 2, 5 + k * 0.01).setVisible(false));
     // 대기 주문 지시서 — 사는 주문은 기계 왼쪽 위에 꽂고, 파는 주문은 선반 왼쪽 기둥에 건다. 조건주문 센서는 선반 지붕 위.
     const slipBuy = img("p_slip", "buy", box.mx + 1, box.my - 6, 6).setVisible(false);
     const slipSell = img("p_slip", "sell", box.pile.x - 5, box.pile.y - 20, 6).setVisible(false);
