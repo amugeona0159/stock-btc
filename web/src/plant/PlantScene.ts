@@ -540,15 +540,22 @@ export class PlantScene extends Phaser.Scene {
       this.moving.push(b);
     }
     for (const box of P.lines.slice(0, n)) this.lines.push(this.buildLine(box, img));
-    // 라인이 없는 자리 — 바닥에 노란 구획선(모서리 꺾쇠 + 점선): 새 종목을 사면 라인이 들어설 자리. 움직이지 않는다.
-    const bay = this.add.graphics().setDepth(1);
+    // 라인이 없는 자리(25단계 다시 그림) — 실제 공장의 예약 구역처럼: 한 톤 어두운 기초판 + 노란 페인트 테두리(안쪽 그림자 1px)
+    //   + 기계가 앉을 자리의 앵커 볼트 넷 + 벨트 다리 받침 둘. 흐린 점선은 '비어 있는 바닥'으로만 읽혀 화면이 휑해 보였다. 움직이지 않는다.
+    const bay = this.add.graphics().setDepth(-2);
+    const bolt = (bx: number, by: number) => {
+      bay.fillStyle(0x3f2631, 1).fillRect(bx, by, 3, 3);
+      bay.fillStyle(0x8b9bb4, 1).fillRect(bx, by, 2, 2);
+      bay.fillStyle(0xc0cbdc, 1).fillRect(bx, by, 1, 1);
+    };
     for (const { x, y, w, h } of this.props ? P.bays : []) {
-      bay.fillStyle(0xe0b23a, 0.55);
-      for (let d = 6; d < w - 6; d += 5) bay.fillRect(x + d, y, 3, 1).fillRect(x + d, y + h - 1, 3, 1);
-      for (let d = 6; d < h - 6; d += 5) bay.fillRect(x, y + d, 1, 3).fillRect(x + w - 1, y + d, 1, 3);
-      bay.fillStyle(0xe0b23a, 1);
-      for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w - 1, y, -1, 1], [x, y + h - 1, 1, -1], [x + w - 1, y + h - 1, -1, -1]]) {
-        bay.fillRect(sx > 0 ? cx : cx - 3, cy, 4, 1).fillRect(cx, sy > 0 ? cy : cy - 3, 1, 4);
+      bay.fillStyle(SHADE, 0.55).fillRect(x + 1, y + 1, w - 2, h - 2);                         // 기초판
+      bay.fillStyle(0xe0b23a, 1).fillRect(x, y, w, 1).fillRect(x, y + h - 1, w, 1).fillRect(x, y, 1, h).fillRect(x + w - 1, y, 1, h);
+      bay.fillStyle(0xc98f55, 1).fillRect(x + 1, y + 1, w - 2, 1).fillRect(x + 1, y + 1, 1, h - 2);   // 페인트 안쪽 그림자
+      for (const [bx, by] of [[x + 5, y + 7], [x + 24, y + 7], [x + 5, y + h - 8], [x + 24, y + h - 8]]) bolt(bx, by);   // 기계 자리
+      for (const lx of [x + 40, x + 64]) {                                                       // 벨트 다리 받침
+        bay.fillStyle(0x3f2631, 1).fillRect(lx, y + h - 7, 6, 3);
+        bay.fillStyle(0x8b9bb4, 1).fillRect(lx, y + h - 7, 6, 2);
       }
     }
     // 입고 대기 팔레트 — 안 가진 종목에 건 매수 주문(빈 자리 앞에서부터, 구획 안 가운데)

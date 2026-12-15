@@ -34,7 +34,7 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
   const groups: Array<{ title: string; rows: Row[] }> = [
     { title: "내 돈", rows: [
       { pic: S("p_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국장 먼저). 창 크기에 맞춰 한 화면에 다 놓는다 — 2배로도 안 들어갈 때만 창고 탭으로 나눈다(지금 한 창고 ${max}라인)` },
-      { pic: <span className="lg-bay" />, real: "아직 안 가진 자리", plant: "바닥의 노란 점선 구획 — 새 종목을 사면 여기에 라인이 들어선다" },
+      { pic: <span className="lg-bay" />, real: "아직 안 가진 자리", plant: "노란 테두리의 기초판(기계 앉을 앵커 볼트·벨트 받침만 박힌 자리) — 새 종목을 사면 여기에 라인이 들어선다" },
       { pic: <span className="lg-pile">{S("p_crate", "box")}{S("p_crate", "box")}<i className="lg-line" />{S("p_crate", "up")}</span>,
         real: "지금 가치", plant: "라인 끝 창고 선반에 쌓인 상자 높이 — 노란 원금선(6상자)까지가 산 값, 선반 꼭대기(12상자)가 2배" },
       { pic: S("p_crate", "up"), real: "번 몫(산 값 위)", plant: "원금선 위 빨간 띠 상자 — 한 상자 = 산 값의 1/6" },
