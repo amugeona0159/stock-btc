@@ -103,3 +103,5 @@
 .ord-box[data-skin="app"] .ord-mode button[aria-pressed="true"] { background: var(--line); }
 .ord-cond[data-skin="app"] .ord-leg { border-radius: 10px; border-color: var(--line); }
 [data-skin="plant"] .ord-leg { border: calc(3 * var(--u)) solid transparent; border-image: url(/sprites/ui/plate.png) 3 fill / calc(3 * var(--u)) stretch; }
+.ord-leg .ord-field, .ord-cond > .ord-field { grid-template-columns: 5.2em 1fr; }
+.ord-field > span:first-child { white-space: nowrap; }

@@ -808,7 +808,7 @@
     1억 원 이상은 확인표의 확인 칸을 눌러야 나간다. 주문 길은 **로컬에서만** 받는다(`_local_only`). 결과는 `alerts/orders.jsonl`(커밋 안 함).
     토스 쓰기 호출은 `toss.py` 의 `client.send` 세 곳, 그걸 부르는 곳은 `order.confirm` 하나뿐 — `test_desk_news.py` 가 문 하나를 지킨다. 다시 보내기는 `clientOrderId` 가 있는 새 주문만(정정·취소는 안 한다 — 두 번 들어간다).
     주문 번호는 화면에 안 준다 — 서버가 HMAC 으로 만든 `ref` 로 고른다. **검사는 `/api/factory/order/*` 를 늘 끼운다**(plantcheck P46·appcheck A6) — 실제 토스로 나가는 검사를 만들지 말 것.
-    **조건주문**(28단계, `factory/conditional.py`)도 같은 문이다 — 확인표만 거기서 만들고 보내는 건 `order.confirm`. 한 조건·익절·손절(OCO)·사고 나서 팔기(OTO).
+    **조건주문**(28단계, `factory/conditional.py`)도 같은 문이다 — 확인표만 거기서 만들고 보내는 건 `order.confirm`. 한 조건·익절·손절(OCO)·산 뒤 팔기(OTO).
     조건주문 표지는 `desk.cref_of`(앞에 `c:` 를 붙여 잰다) — 조건주문 번호로 일반 주문 취소가 나가지 않게 두 표지를 섞지 말 것. 취소만 DELETE(204).
     **실계좌 확인표로 잡은 것**: `toss.stock_info` 가 `securityType` 을 버려 국내 호가 단위 검사가 꺼져 있었다 — 테스트의 가짜 함수가 그 키를 지어내 넣어 줘서 몰랐다.
     그래서 `test_order.py` 는 토스 **원문 모양**을 진짜 `stock_info` 에 통과시킨다(「픽스처는 생산 코드가 만드는 것만 흉내낸다」 그대로).

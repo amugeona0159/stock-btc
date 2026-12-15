@@ -584,12 +584,12 @@
 | `OrderModifyRequest.orderType=MARKET` | 시장가 | 화면 | talk.line.order, app.order | 시장가 |
 | `ConditionalOrderCreateRequest.type=SINGLE` | 한 조건만 감시 | 화면 | talk.line.order, app.order | 한 조건 |
 | `ConditionalOrderCreateRequest.type=OCO` | OCO | 화면 | talk.line.order, app.order | 익절·손절(둘 중 하나) |
-| `ConditionalOrderCreateRequest.type=OTO` | OTO | 화면 | talk.line.order, app.order | 사고 나서 팔기 |
+| `ConditionalOrderCreateRequest.type=OTO` | OTO | 화면 | talk.line.order, app.order | 산 뒤 팔기 |
 | `ConditionalOrderCreateRequest.orderType=LIMIT` | LIMIT | 화면 | talk.line.order, app.order | 지정가 |
 | `ConditionalOrderCreateRequest.orderType=MARKET` | MARKET | 화면 | talk.line.order, app.order | 시장가 |
 | `ConditionalOrderModifyRequest.type=SINGLE` | SINGLE | 화면 | talk.line.order, app.order | 한 조건 |
 | `ConditionalOrderModifyRequest.type=OCO` | OCO | 화면 | talk.line.order, app.order | 익절·손절(둘 중 하나) |
-| `ConditionalOrderModifyRequest.type=OTO` | OTO | 화면 | talk.line.order, app.order | 사고 나서 팔기 |
+| `ConditionalOrderModifyRequest.type=OTO` | OTO | 화면 | talk.line.order, app.order | 산 뒤 팔기 |
 | `ConditionalOrderModifyRequest.orderType=LIMIT` | LIMIT | 화면 | talk.line.order, app.order | 지정가 |
 | `ConditionalOrderModifyRequest.orderType=MARKET` | MARKET | 화면 | talk.line.order, app.order | 시장가 |
 | `ConditionRequest.orderSide=BUY` | BUY | 화면 | talk.line.order, app.order | 매수 |

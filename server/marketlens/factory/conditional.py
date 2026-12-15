@@ -24,7 +24,7 @@ from .floor import _cached
 from .order import (HIGH_VALUE_KRW, MAX_KRW, PROVIDER_MARKET, SIDE_WORD, OrderProblem, _dec, _fx, _kr_won, _last_price,
                     _new_ticket, _plain, _try, money, nearest, qty_word, tick_of)
 
-TYPE_WORD = {"SINGLE": "한 조건", "OCO": "익절·손절(둘 중 하나)", "OTO": "사고 나서 팔기"}
+TYPE_WORD = {"SINGLE": "한 조건", "OCO": "익절·손절(둘 중 하나)", "OTO": "산 뒤 팔기"}
 KIND_WORD = {"limit": "지정가", "market": "시장가"}
 MAX_DAYS = 365
 
@@ -49,7 +49,7 @@ async def _check(market: str, symbol: str, ctype: str, kind: str, quantity: Any,
                  seq: int, stype: str | None) -> tuple[dict, dict, list[str], list[str], bool]:
     """모양·규칙 검사 → (토스 본문(심볼·멱등 키 빼고), 요약, 막히는 것, 알아 둘 것, 1억 이상)."""
     if ctype not in TYPE_WORD:
-        raise OrderProblem("조건주문 종류는 한 조건·익절·손절·사고 나서 팔기 중 하나다")
+        raise OrderProblem("조건주문 종류는 한 조건·익절·손절·산 뒤 팔기 중 하나다")
     if kind not in KIND_WORD:
         raise OrderProblem("지정가·시장가 중 하나다")
     cur = "KRW" if market == "kr" else "USD"
@@ -77,11 +77,11 @@ async def _check(market: str, symbol: str, ctype: str, kind: str, quantity: Any,
     if ctype == "SINGLE" and second:
         raise OrderProblem("한 조건 주문에는 둘째 조건이 없다")
     if ctype != "SINGLE" and kind != "limit":
-        problems.append("익절·손절과 사고 나서 팔기는 지정가만 된다")
+        problems.append("익절·손절과 산 뒤 팔기는 지정가만 된다")
     if ctype == "OCO" and not (a["side"] == "sell" and b["side"] == "sell"):
         problems.append("익절·손절은 두 조건 다 매도다")
     if ctype == "OTO" and not (a["side"] == "buy" and b["side"] == "sell"):
-        problems.append("사고 나서 팔기는 첫째가 매수, 둘째가 매도다")
+        problems.append("산 뒤 팔기는 첫째가 매수, 둘째가 매도다")
 
     last = await _last_price(symbol)
     if ctype == "OCO" and b:

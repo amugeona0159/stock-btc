@@ -1,10 +1,10 @@
 /** 조건주문 판(28단계) — 「이 값에 닿으면 이렇게 주문」을 토스에 걸어 둔다. 주문판(`OrderPanel`)과 같은 두 걸음:
  *  고르기 → 확인표(아무것도 안 나감) → 「토스에 조건주문 걸기」(확인표 번호만 보냄).
  *
- *  종류 셋(토스 명세 그대로): 한 조건(SINGLE) · 익절·손절(OCO, 매도 둘 — 하나가 되면 나머지 취소) · 사고 나서 팔기(OTO, 매수가 체결되면 매도 감시).
+ *  종류 셋(토스 명세 그대로): 한 조건(SINGLE) · 익절·손절(OCO, 매도 둘 — 하나가 되면 나머지 취소) · 산 뒤 팔기(OTO, 매수가 체결되면 매도 감시).
  *  처음 값은 지금 값 근처로 채워 두기만 한다 — 어디에 걸지는 사람이 정한다(추천하지 않는다).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { factory, type CondBody, type OrderSheet } from "../api";
 import type { Cond } from "../plant/PlantView";
 import { SheetView, moneyOf, tickOf, type OrderTarget, type Skin } from "./OrderPanel";
@@ -12,7 +12,7 @@ import "./order.css";
 
 type CType = CondBody["type"];
 type Side = "buy" | "sell";
-const TYPE_WORD: Record<CType, string> = { SINGLE: "한 조건", OCO: "익절·손절", OTO: "사고 나서 팔기" };
+const TYPE_WORD: Record<CType, string> = { SINGLE: "한 조건", OCO: "익절·손절", OTO: "산 뒤 팔기" };
 const TYPE_HINT: Record<CType, string> = {
   SINGLE: "감시 가격에 닿으면 주문 하나를 낸다.",
   OCO: "매도 둘을 같이 걸고, 하나가 발동하면 나머지는 취소된다. 익절 감시가 > 지금 값 > 손절 감시가.",
@@ -56,6 +56,11 @@ export default function CondPanel({ t, edit, skin, onDone, onClose }: {
   const [qty, setQty] = useState(init?.qty ?? "1");
   const [expire, setExpire] = useState(init?.expire ?? dayPlus(30));
   const [legs, setLegs] = useState<[Leg, Leg]>(init?.legs ?? startLegs("SINGLE", t.last, cur, held));
+  // 지금 값이 판보다 늦게 오면(앱 종목 화면) 빈 칸을 그때 채운다 — 사람이 이미 넣은 값은 건드리지 않는다.
+  useEffect(() => {
+    if (edit || t.last == null) return;
+    setLegs((ls) => (ls[0].trigger === "" && ls[1].trigger === "" ? startLegs(type, t.last, cur, held) : ls));
+  }, [t.last]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [sheet, setSheet] = useState<OrderSheet | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
