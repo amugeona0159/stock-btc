@@ -76,6 +76,16 @@ def test_transfer_in_marks_partial():
     assert inc["partial"] == ["KRW"]
 
 
+def test_unknown_cost_is_never_counted_as_zero():
+    """산 값을 모르는 몫(옮겨 온 주식·내역 밖에서 산 것)을 단가 0 으로 치면 판 돈 전체가 수익이 된다(29단계, 가상 토스로 잡음)."""
+    only_sell = account.income_of([tx("SELL", "2026-03-03", "AAPL", 10, 178.5, cur="USD")], 2026, 12)
+    assert only_sell["realized"] == {} and only_sell["partial"] == ["USD"]          # 판 돈 $1,785 를 수익이라 하지 않는다
+    mixed = [tx("SECURITIES_TRANSFER_IN", "2026-01-02", "005930", 5), tx("BUY", "2026-01-03", "005930", 5, 100),
+             tx("SELL", "2026-02-02", "005930", 2, 150)]
+    inc = account.income_of(mixed, 2026, 2)
+    assert inc["realized"] == {"KRW": 50.0} and inc["partial"] == ["KRW"]           # 아는 몫(절반 = 1주)만 (150 − 100) × 1
+
+
 def test_view_hides_raw_errors_and_account_numbers(monkeypatch):
     monkeypatch.setenv("TOSS_CLIENT_ID", "x")
     monkeypatch.setenv("TOSS_CLIENT_SECRET", "y")

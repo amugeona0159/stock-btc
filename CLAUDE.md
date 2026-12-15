@@ -819,7 +819,7 @@
     주문 결과(성공)는 주문 칸 맨 위 한 줄 — 대기 목록 안에 두면 취소로 목록이 비는 순간 같이 사라진다(가상으로 돌려 잡았다).
   - **계좌번호(`accountNo`)·`accountSeq`·원문 오류를 화면으로 내보내지 않는다.** 실패는 사람 말 한 줄(`reason`).
   - **통화를 더하지 않는다** — 칠판·글판·금고가 원화와 달러를 따로 적는다. 전체 수익률은 토스가 낸 값(`all`)을 그대로.
-  - 산 값을 모르는 몫(옮겨 온 주식)이 있으면 **"어림"** 이라 적는다. 금괴는 받은 배당만 — 손익으로 무엇을 늘리거나 꾸미지 않는다(보상 금지).
+  - 산 값을 모르는 몫(옮겨 온 주식·거래내역보다 먼저 산 것)은 **판 차익을 세지 않고** "어림" 이라 적는다 — 단가 0 으로 치면 판 돈 전체가 수익이 된다(29단계). 금괴는 받은 배당만 — 손익으로 무엇을 늘리거나 꾸미지 않는다(보상 금지).
   - **토스 ↔ 공장 대응표는 `factory/toss_map.py` 한 벌**(26단계 7차, 사용자: "토스에 있는 기능이나 문장 어떠한 단어들이 전부 … 일대일·일대다·다대다 대응으로").
     왼쪽은 토스증권 Open API 명세의 기능·필드·상태값 전부(`toss_terms.json` ← `scripts/toss_terms.py <명세>`), 오른쪽은 화면 자리(`PLACES`).
     상태는 화면·안쪽·안 냄·보류(안 만든 쓰기 — 지금 0)·아직 — **아직은 0 이고 `test_toss_map.py` 가 늘어나면 막는다**, 공장 자리가 토스에 안 이어져도 막는다.
@@ -1008,7 +1008,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 684개
+.venv/Scripts/python -m pytest server/tests -q      # 686개
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지

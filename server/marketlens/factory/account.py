@@ -116,7 +116,10 @@ def income_of(txs: list[dict], year: int, month: int) -> dict:
     real: dict[str, float] = {}
     partial: set[str] = set()
     skipped: set[str] = set()
-    book: dict[tuple, tuple[float, float]] = {}      # (통화, 심볼) → (수량, 평균단가)
+    # (통화, 심볼) → (산 값을 아는 수량, 그 평균단가, 산 값을 모르는 수량). 모르는 몫(옮겨 온 주식·내역 앞쪽이 잘린 것)을
+    # 단가 0 으로 치면 판 돈 전체가 수익이 된다 — 가상 토스로 애플 10주를 팔아 보니 이익 $230 이 $1,783 으로 잡혔다(29단계).
+    # 그래서 팔 때 **아는 몫만큼만** 더하고, 모르는 몫이 섞였으면 `partial`(어림)로 밝힌다.
+    book: dict[tuple, tuple[float, float, float]] = {}
 
     def when(t: dict) -> str:
         return str(t.get("transactionTime") or t.get("settlementDate") or "")
@@ -139,22 +142,26 @@ def income_of(txs: list[dict], year: int, month: int) -> dict:
         if not sym or qty is None or qty <= 0:
             continue
         key = (cur, sym)
-        held, avg = book.get(key, (0.0, 0.0))
+        known, avg, unknown = book.get(key, (0.0, 0.0, 0.0))
+        total = known + unknown
         if kind == "BUY" and price is not None:
             cost = (_f(t.get("commission")) or 0.0)
-            book[key] = (held + qty, (held * avg + qty * price + cost) / (held + qty))
+            book[key] = (known + qty, (known * avg + qty * price + cost) / (known + qty), unknown)
         elif kind == "SECURITIES_TRANSFER_IN":
-            book[key] = (held + qty, avg)                # 들어온 값을 모른다 — 이 종목의 실현손익은 어림이 된다
+            book[key] = (known, avg, unknown + qty)      # 들어온 값을 모른다 — 이 종목의 실현손익은 어림이 된다
             partial.add(cur)
         elif kind == "SECURITIES_TRANSFER_OUT":
-            book[key] = (max(0.0, held - qty), avg)
+            share = min(1.0, qty / total) if total > 0 else 1.0
+            book[key] = (known * (1 - share), avg, unknown * (1 - share))
         elif kind == "SELL" and price is not None:
-            if held + 1e-9 < qty:
-                partial.add(cur)                         # 산 기록보다 많이 팔았다 — 앞쪽 내역이 잘렸다
+            if unknown > 1e-9 or total + 1e-9 < qty:
+                partial.add(cur)                         # 산 값을 모르는 몫이 섞였거나, 산 기록보다 많이 팔았다(앞쪽 내역이 잘렸다)
+            sold_known = min(qty, total) * (known / total) if total > 0 else 0.0
             fees = (_f(t.get("commission")) or 0.0) + (_f(t.get("tax")) or 0.0)
-            if day[:4] == str(year):
-                real[cur] = real.get(cur, 0.0) + (price - avg) * qty - fees
-            book[key] = (max(0.0, held - qty), avg)
+            if day[:4] == str(year) and sold_known > 0:
+                real[cur] = real.get(cur, 0.0) + (price - avg) * sold_known - fees * sold_known / qty
+            share = min(1.0, qty / total) if total > 0 else 1.0
+            book[key] = (known * (1 - share), avg, unknown * (1 - share))
     r = lambda d: {k: round(v, 4) for k, v in d.items()}   # noqa: E731
     return {"year": year, "month": month, "dividends": r(div_y), "monthDividends": r(div_m),
             "realized": r(real), "partial": sorted(partial), "skipped": sorted(skipped)}
@@ -290,6 +297,30 @@ async def _history(seq: int) -> tuple[list[dict], bool]:
     return await _cached("account-tx", str(seq), TX_TTL, pull, timeout=TX_TIMEOUT)
 
 
+_seen: dict[tuple[str, str], tuple] = {}   # (무엇, 계좌) → 지난번 본 모양 — 체결을 알아채는 표
+
+
+def stale_history(seq: int | str) -> None:
+    """거래내역·돈 길 묵힘을 '지났음' 으로만 표시한다 — 값은 남겨 다시 읽는 동안 `view` 가 지난 값을 보여 준다(읽는 중으로 사라지지 않게)."""
+    k = str(seq)
+    for kind in ("account-tx", "account-flow"):
+        hit = _cache.get((kind, k))
+        if hit:
+            _cache[(kind, k)] = (float("-inf"), hit[1])
+
+
+def _on_change(what: str, seq: int, sig: tuple) -> None:
+    """체결 신호가 바뀌었으면 거래내역을 다시 읽게 한다(29단계, 가상 토스로 잡음).
+
+    거래내역은 10분 묵힘이라, 팔고 나서도 실현수익·「들임·내보냄」 딱지·결제 대기가 최대 10분 옛 값이었다. 신호는 셋:
+    주문을 넣은 직후(`order._forget_account`), 보유 수량(20초 묵힘), 대기 주문의 번호·체결 수량·상태(지정가가 체결돼 빠지는 것) —
+    3주 사고 3주 팔면 보유 수량만으로는 안 바뀐 것처럼 보인다."""
+    key = (what, str(seq))
+    if key in _seen and _seen[key] != sig:
+        stale_history(seq)
+    _seen[key] = sig
+
+
 async def view(now: dt.datetime | None = None) -> dict:
     """공장 한 장 — {available, reason?, markets, all, items, income, orders, conditional, cash, fees}. 실패는 사람 말 한 줄로."""
     if not toss.client.configured:
@@ -300,6 +331,7 @@ async def view(now: dt.datetime | None = None) -> dict:
         h = await _cached("account-hold", str(seq), HOLD_TTL, lambda: toss.holdings(seq))
     except Exception:  # noqa: BLE001 — 원문(계좌·토큰 정보가 섞일 수 있다)은 내보내지 않는다
         return {"available": False, "reason": "토스 창고와 연락이 안 닿는다 — 잠시 뒤 다시 물건을 받으러 간다."}
+    _on_change("hold", seq, tuple(sorted((str(i.get("symbol")), str(i.get("quantity"))) for i in (h.get("items") or []) if isinstance(i, dict))))
     out = {"available": True, "accountType": ACCOUNT_WORD.get(_type, _type), **overview_of(h)}
     from . import desk                       # 대기 주문·조건주문·현금·수수료(22단계) — 보유와 같이 읽되 실패해도 보유는 낸다
     papers = asyncio.create_task(desk.view(seq))
@@ -324,4 +356,5 @@ async def view(now: dt.datetime | None = None) -> dict:
     except Exception:  # noqa: BLE001
         out["income"] = None
     out.update(await papers)
+    _on_change("orders", seq, tuple(sorted((str(o.get("ref")), str(o.get("filled")), str(o.get("status"))) for o in (out.get("orders") or []))))
     return out

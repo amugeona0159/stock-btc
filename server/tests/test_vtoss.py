@@ -15,7 +15,7 @@ import httpx
 import pytest
 
 from marketlens.factory import conditional as cond
-from marketlens.factory import desk, floor, order
+from marketlens.factory import account, desk, floor, order
 from marketlens.providers import toss
 from marketlens.sandbox import vtoss
 
@@ -31,7 +31,11 @@ def virtual(monkeypatch):
     order._tickets.clear()
     monkeypatch.setattr(order, "_log", lambda row: None)
     monkeypatch.setattr(cond, "_today", lambda: __import__("datetime").date(2026, 12, 15))
-    monkeypatch.setattr(vtoss, "now", lambda: __import__("datetime").datetime(2026, 12, 15, 10, 0, tzinfo=vtoss.KST))
+    # 고정 시계지만 부를 때마다 1ms 씩 흐른다 — 한 순간에 멈춰 두면 매수·매도 체결 시각이 같아 순서가 뒤집힌다(실제 토스는 시각이 다르다).
+    import datetime as _dt
+    import itertools
+    tick = itertools.count()
+    monkeypatch.setattr(vtoss, "now", lambda: _dt.datetime(2026, 12, 15, 10, 0, tzinfo=vtoss.KST) + _dt.timedelta(milliseconds=next(tick)))
     seen: list[str] = []
 
     def conn():
@@ -157,6 +161,22 @@ def test_oto_sells_only_after_the_buy_fills(virtual):
     assert c["first"]["status"] == "COMPLETED" and c["second"]["status"] == "WATCHING" and vtoss.book.holdings["005930"]["qty"] == 101
     run(vtoss.set_price(_req({"symbol": "005930", "price": "75000"})))
     assert c["status"] == "COMPLETED" and vtoss.book.holdings["005930"]["qty"] == 100
+
+
+def test_a_fill_refreshes_realized_without_waiting_ten_minutes(virtual):
+    """거래내역은 10분 묵힘이다 — 체결(보유 수량 바뀜)을 보면 다시 읽어 실현수익·들임 딱지가 바로 맞는다(29단계)."""
+    before = run(account.view())
+    assert before["income"]["realized"] == {}
+    r = run(order.preview("toss_kr", "005930", "buy", "market", quantity="3"))
+    assert run(order.confirm(r["ticket"]))["ok"]
+    run(vtoss.set_price(_req({"symbol": "005930", "price": "74000"})))
+    r = run(order.preview("toss_kr", "005930", "sell", "market", quantity="3"))
+    assert run(order.confirm(r["ticket"]))["ok"]
+    floor._cache.pop(("account-hold", "1"), None)          # 보유 20초 묵힘만 넘긴 셈 — 거래내역 10분 묵힘은 그대로 둔다
+    after = run(account.view())
+    fee_buy, fee_sell, tax = 32, 33, 444                    # 0.015% · 0.015% · 가상 매도세 0.20%(원 단위 버림)
+    assert after["income"]["realized"]["KRW"] == pytest.approx((74000 * 3 - fee_sell - tax) - (72000 * 3 + fee_buy), abs=1)
+    assert after["activity"]["005930"]["bought"] == 3 and after["activity"]["005930"]["sold"] == 3
 
 
 def test_toss_refusal_comes_back_as_plain_words(virtual):

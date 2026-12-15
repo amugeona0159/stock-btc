@@ -481,6 +481,8 @@ def _forget_account() -> None:
     """주문이 나간 뒤 계좌 묵힘을 버린다 — 다음 화면 읽기가 새 대기 주문·현금·보유를 본다."""
     for key in [k for k in list(_cache) if k[0] in ("acct-orders", "acct-closed", "acct-cash", "acct-sellable", "account-hold", "acct-cond")]:
         _cache.pop(key, None)
+    for key in [k for k in list(_cache) if k[0] == "account-tx"]:
+        account.stale_history(key[1])               # 시장가는 바로 체결된다 — 실현수익·들임 딱지도 다음 읽기에 새로(29단계)
 
 
 def _log(row: dict) -> None:

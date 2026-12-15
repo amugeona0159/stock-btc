@@ -549,7 +549,14 @@ export default function PlantView() {
   // 보이는 통화가 다 어림이면 머리줄에 한 번만 적는다(값마다 되풀이하면 숫자가 안 읽힌다).
   const allPartial = () => curs.length > 0 && curs.every((c) => inc?.partial.includes(c));
   const partial = (cur: string) => (inc?.partial.includes(cur) && !allPartial() ? " (어림)" : "");
-  const curs = (["KRW", "USD"] as const).filter((c) => items.some((i) => i.currency === c) || (divs[c] ?? 0) !== 0 || (inc?.realized[c] ?? 0) !== 0);
+  const curs = (["KRW", "USD"] as const).filter((c) => items.some((i) => i.currency === c) || (divs[c] ?? 0) !== 0 || (inc?.realized[c] ?? 0) !== 0
+    || !!inc?.partial.includes(c));
+  // 판 차익을 하나도 모르는 통화(산 값 모르는 주식만 팔았다)는 0 이 아니라 「모름」 — 0 으로 적으면 없는 숫자를 지어낸다(29단계).
+  const realWord = (c: "KRW" | "USD", withDiv: boolean) => {
+    const r = inc?.realized[c], d = withDiv ? divs[c] ?? 0 : 0;
+    if (r == null && inc?.partial.includes(c)) return d ? `${money(d, c)} + 차익 모름` : `${c === "KRW" ? "₩" : "$"} 모름`;
+    return `${money(d + (r ?? 0), c, true)}${partial(c)}`;
+  };
 
   // ── 말 거는 자리 → 대화. 일어난 일만, 명령형 없이. ──
   const talkView = ((): TalkView | null => {
@@ -623,9 +630,9 @@ export default function PlantView() {
       const earn: Row[] = [], money1: Row[] = [];
       for (const c of curs) earn.push([`${inc.year}년 배당 ${c === "KRW" ? "원화" : "달러"}`, `${money(divs[c] ?? 0, c)} (세후)`]);
       for (const c of curs) earn.push([`${inc.month}월 배당 ${c === "KRW" ? "원화" : "달러"}`, money(inc.monthDividends[c] ?? 0, c)]);
-      for (const c of curs) earn.push([`${inc.year}년 실현손익 ${c === "KRW" ? "원화" : "달러"}`, `${money(inc.realized[c] ?? 0, c, true)}${partial(c)}`, tone(inc.realized[c] ?? 0)]);
+      for (const c of curs) earn.push([`${inc.year}년 실현손익 ${c === "KRW" ? "원화" : "달러"}`, realWord(c, false), tone(inc.realized[c] ?? 0)]);
       earn.push(["금괴 하나", `배당 ${money(GOLD_UNIT.krw, "KRW")} · ${money(GOLD_UNIT.usd, "USD")}`]);
-      if (inc.partial.length) lines.push("어림: 다른 곳에서 옮겨 온 주식은 산 값을 몰라 0원에 산 것으로 셌다.");
+      if (inc.partial.length) lines.push("어림: 산 값을 모르는 주식(다른 곳에서 옮겨 온 것·거래내역보다 먼저 산 것)을 판 몫은 차익을 몰라 빼고 셌다.");
       if (inc.skipped?.length) lines.push(`${inc.skipped.map((k) => (k === "option" ? "옵션" : k === "bond" ? "채권" : k)).join("·")} 매매는 실현손익에서 뺐다(단위가 달라 이 셈이 안 맞는다).`);
       if (inc.truncated) lines.push("거래내역이 길어 앞쪽 일부는 못 읽었다.");
       if (account?.cash) for (const c of ["KRW", "USD"] as const) if (account.cash[c] != null) money1.push([`매수 가능 금액 ${c === "KRW" ? "원화" : "달러"}`, money(account.cash[c], c)]);
@@ -1046,9 +1053,9 @@ export default function PlantView() {
             <div className="plant-slate" style={at(plan.slate.x, plan.slate.y, plan.slate.w, plan.slate.h)}>
               <div><span><i data-dot="gold" />{inc ? `${inc.month}월 배당` : "이달 배당"}</span>
                 <b data-wait={inc ? undefined : ""}>{inc ? curs.map((c) => money(inc.monthDividends[c] ?? 0, c)).join(" · ") : account?.incomeLoading ? "장부 넘기는 중…" : "—"}</b></div>
-              <div data-wide title={inc ? curs.map((c) => `${money((divs[c] ?? 0) + (inc.realized[c] ?? 0), c, true)}${partial(c)}`).join(" · ") : undefined}>
+              <div data-wide title={inc ? curs.map((c) => realWord(c, true)).join(" · ") : undefined}>
                 <span><i data-dot="red" />{inc?.year ?? ""} 실현수익 (배당+매매차익{allPartial() ? ", 어림" : ""})</span>
-                <b data-wait={inc ? undefined : ""}>{inc ? curs.map((c) => `${money((divs[c] ?? 0) + (inc.realized[c] ?? 0), c, true)}${partial(c)}`).join(" · ")
+                <b data-wait={inc ? undefined : ""}>{inc ? curs.map((c) => realWord(c, true)).join(" · ")
                   : account?.incomeLoading ? "장부 넘기는 중…" : account?.available ? "장부를 못 받았다" : "—"}</b></div>
             </div>
             {/* 입고 대기 — 안 가진 종목에 건 매수 주문(빈 자리 앞에서부터, 첫 창고에만) */}
