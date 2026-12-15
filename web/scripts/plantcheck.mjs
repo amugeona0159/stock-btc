@@ -186,8 +186,15 @@ async function tapWorld(page, x, y) {
   const s2 = await snap();
   await check("P17", "오른 체결은 기계 → 더미로 들어가고, 내린 체결은 더미에서 빠져 나간다", async () =>
     [s2.moved.in >= 2 && s2.moved.out >= 2, JSON.stringify(s2.moved)]);
-  await check("P35", "시장처럼 바쁘게 — 대량 체결이면 지게차가 창고를 오가고(입고), 체결이 있는 라인은 벨트가 빨라진다(체결 없는 라인은 그대로)", async () =>
-    [s2.lift.in >= 1 && s2.lift.speeds[0] > 20 && s2.lift.speeds[1] === 20, JSON.stringify(s2.lift)]);
+  // 하역장 — 아래 벨트 끝 상자가 팔레트에 쌓이고(2열×3단), 찬 팔레트를 지게차가 싣고 나간다. 몰리면 지게차가 둘 이상.
+  await page.evaluate(() => window.__plant.dropToDock(14));
+  await page.waitForTimeout(1500);
+  const dk1 = (await snap()).lift;
+  await page.waitForTimeout(7000);
+  const dk2 = (await snap()).lift;
+  await check("P35", "시장처럼 바쁘게 — 체결 있는 라인은 벨트가 빨라지고(없는 라인은 그대로), 내려온 상자는 팔레트에 쌓여 차면 지게차가 실어 가며 몰리면 여러 대가 온다", async () =>
+    [s2.lift.speeds[0] > 20 && s2.lift.speeds[1] === 20 && dk1.boxes.reduce((a, b) => a + b, 0) >= 6 && dk2.hauled >= 2 && dk2.fleet >= 2,
+     JSON.stringify({ speeds: s2.lift.speeds, dk1, dk2 })]);
   // 24단계 — 주식의 나머지 과정: 호가(잔량 막대), 결제(D+2 봉투), 계좌를 드나드는 돈(기송관 캡슐)
   const bars = await page.$$eval(".plant-card .pc-book", (els) => els.map((e) => {
     const u = parseFloat(getComputedStyle(e).getPropertyValue("--u")), cells = e.getBoundingClientRect().width / u;
@@ -226,6 +233,11 @@ async function tapWorld(page, x, y) {
   await page.screenshot({ path: shot("legend") });
   const key = await page.$eval(".plant-key", (e) => e.textContent).catch(() => "");
   const sprites = await page.$$eval(".plant-key .plant-sprite", (els) => els.length);
+  // 내려 둔 채 화면이 다시 그려져도(게시판 넘김 5초·자료 갱신) 맨 위로 튀지 않는다 — 초점을 그릴 때마다 다시 주던 버그(26단계 5차)
+  const sc0 = await page.$eval(".plant-modal", (e) => { e.scrollTop = 300; return e.scrollTop; });
+  await page.waitForTimeout(6000);
+  const sc1 = await page.$eval(".plant-modal", (e) => e.scrollTop);
+  await check("P43", "「그림 읽는 법」을 내려 두면 다시 그려져도(5초 넘김) 그 자리에 있다", async () => [sc0 > 0 && sc1 === sc0, `${sc0} → ${sc1}`]);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(200);
   const closed = !(await page.$(".plant-key"));

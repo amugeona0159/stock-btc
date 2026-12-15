@@ -26,15 +26,18 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
   const [down, setDown] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
+  // 열릴 때 한 번만 — onClose 를 deps 에 두면 부모가 그릴 때마다 초점이 위로 튀고 상태·IP 를 다시 묻는다.
+  const closeFn = useRef(onClose);
+  closeFn.current = onClose;
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    closeRef.current?.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") closeFn.current(); };
     window.addEventListener("keydown", key);
     api.status().then(setView).catch(() => setDown(true));
     api.ip().then((r) => setIp(r.ip)).catch(() => setIp(null));
-    return () => { window.removeEventListener("keydown", key); back?.focus?.(); };
-  }, [onClose]);
+    return () => { window.removeEventListener("keydown", key); back?.focus?.({ preventScroll: true }); };
+  }, []);
 
   const done = (v: SetupView) => { setView(v); if (v.ok) onConnected(); };
   const connect = async () => {

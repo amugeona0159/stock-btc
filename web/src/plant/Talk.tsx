@@ -7,13 +7,32 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ATLAS } from "./atlas.gen";
 
 export interface Face { sheet: keyof typeof ATLAS; frame: string }
+/** 막대 한 줄 — 길이 = |v| ÷ 그 묶음의 가장 큰 |v|. 음수가 하나라도 있으면 가운데 축에서 좌(파랑)·우(빨강)로 뻗는다. */
+export interface Bar { k: string; v: number; text: string; tone?: string }
+function Bars({ bars }: { bars: Bar[] }) {
+  const max = Math.max(...bars.map((b) => Math.abs(b.v)), 1e-12);
+  const two = bars.some((b) => b.v < 0);
+  return (
+    <div className="talk-bars" data-two={two || undefined}>
+      {bars.map((b) => {
+        const w = Math.round((Math.abs(b.v) / max) * (two ? 50 : 100));
+        return (
+          <div key={b.k}><span>{b.k}</span>
+            <i><b className={b.tone ?? (b.v > 0 ? "up" : b.v < 0 ? "down" : "flat")}
+              style={two ? (b.v < 0 ? { right: "50%", width: `${w}%` } : { left: "50%", width: `${w}%` }) : { left: 0, width: `${Math.max(w, 1)}%` }} /></i>
+            <em className={b.tone ?? (b.v > 0 ? "up" : b.v < 0 ? "down" : "flat")}>{b.text}</em></div>
+        );
+      })}
+    </div>
+  );
+}
 export interface TalkView {
   /** 누가 말하나("반장 · 삼성전자 레인"). */
   who: string;
   face: Face;
   lines: string[];
   /** 글 아래 표 — 묶음마다 이름표 한 줄 + (항목, 값, 색) 줄들. 한 글자씩 쓰지 않고 글이 끝나면 한 번에 뜬다. */
-  sheet?: { head: string; rows: [string, string, string?][] }[];
+  sheet?: { head: string; rows: [string, string, string?][]; bars?: Bar[] }[];
   /** 글 아래에 붙는 것(사고팔기·게시판 보기). */
   extra?: ReactNode;
 }
@@ -60,7 +79,7 @@ export function Talk({ view, talkKey, place, onClose }: { view: TalkView; talkKe
       <div className="talk-body" onClick={() => setShown(Infinity)}>
         <b className="talk-who">{view.who}</b>
         {/* 화면 읽기 프로그램에는 다 쓴 글을 바로 준다 */}
-        <div className="sr-only">{view.lines.join(" ")}{view.sheet?.map((g) => ` ${g.head}: ${g.rows.map(([k, v]) => `${k} ${v}`).join(", ")}.`).join("")}</div>
+        <div className="sr-only">{view.lines.join(" ")}{view.sheet?.map((g) => ` ${g.head}: ${[...(g.bars ?? []).map((b) => `${b.k} ${b.text}`), ...g.rows.map(([k, v]) => `${k} ${v}`)].join(", ")}.`).join("")}</div>
         <div aria-hidden="true">
           {view.lines.map((l, k) => {
             const part = l.slice(0, Math.max(0, left));
@@ -71,8 +90,9 @@ export function Talk({ view, talkKey, place, onClose }: { view: TalkView; talkKe
         </div>
         {done && view.sheet && (
           <div className="talk-sheet" aria-hidden="true">
-            {view.sheet.filter((g) => g.rows.length).map((g) => (
+            {view.sheet.filter((g) => g.rows.length || g.bars?.length).map((g) => (
               <section key={g.head} data-k={g.head}><h4>{g.head}</h4>
+                {g.bars?.length ? <Bars bars={g.bars} /> : null}
                 <dl>{g.rows.map(([k, v, t], i) => <div key={i}><dt>{k}</dt><dd className={t}>{v}</dd></div>)}</dl></section>
             ))}
           </div>

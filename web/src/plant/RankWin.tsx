@@ -12,12 +12,14 @@ export function RankWin({ market, markets, boards, kind, at, onKind, onMarket, o
   onKind: (k: RankKind) => void; onMarket: (m: RankMarket) => void; onClose: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const closeFn = useRef(onClose);   // 초점은 열릴 때 한 번만(부모가 그릴 때마다 onClose 가 새 함수다)
+  closeFn.current = onClose;
   useEffect(() => {
-    closeRef.current?.focus();
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    closeRef.current?.focus({ preventScroll: true });
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") closeFn.current(); };
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
-  }, [onClose]);
+  }, []);
   const b = boards.find((x) => x.kind === kind) ?? boards[0];
   return (
     <div className="plant-modal" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>

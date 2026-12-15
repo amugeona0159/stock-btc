@@ -24,13 +24,16 @@ const S = (sheet: Sheet, frame: string, scale = 3) => <Sprite sheet={sheet} fram
 /** 「?」 를 누르면 뜨는 창. Esc·바깥 누르기·× 로 닫는다. 열리면 닫기 단추에 초점, 닫히면 「?」 로 돌아간다(화면이 다시 그린다). */
 export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  // 초점은 열릴 때 한 번만 — onClose 는 부모가 그릴 때마다 새 함수라 deps 에 두면 5초마다 닫기 단추로 초점이 돌아가 스크롤이 맨 위로 튀었다.
+  const closeFn = useRef(onClose);
+  closeFn.current = onClose;
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    closeRef.current?.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") closeFn.current(); };
     window.addEventListener("keydown", key);
-    return () => { window.removeEventListener("keydown", key); back?.focus?.(); };
-  }, [onClose]);
+    return () => { window.removeEventListener("keydown", key); back?.focus?.({ preventScroll: true }); };
+  }, []);
   const groups: Array<{ title: string; rows: Row[] }> = [
     { title: "내 돈", rows: [
       { pic: S("p_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국내 먼저). 창 크기에 맞춰 한 화면에 다 놓는다 — 2배로도 안 들어갈 때만 창고 탭으로 나눈다(지금 한 창고 ${max}라인)` },
@@ -57,7 +60,7 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
     { title: "사무실", rows: [
       { pic: S("p_board", "board", 1), real: "시장별 총 수익률", plant: "칠판 둘(국내 ₩ · 미국 $, 더하지 않는다 — 머리줄 ₩·$ 단추로 한 통화로 바꿔 볼 수 있다(토스 환율)) — 수익률·손익·평가·오늘 변화·종목 수" },
       { pic: <span className="pc-under lg-inline"><span className="pc-sector"><b className="up">▲</b><em>반도체</em></span><i className="pc-rank">거래대금 3위</i></span>, real: "내 종목의 업종(토스 업종 분류)과 거래대금 순위", plant: "명판 아래 매단 철판 꼬리표 — 왼쪽 파란 칸은 업종 이름과 그 업종의 오늘 방향(▲ 빨강 오름 · ▼ 파랑 내림, 마우스를 올리면 %). 내 종목이 업종과 같이 움직이는지 견줘 본다(ETF 는 없음). 오른쪽 끝 회색 칸은 그 시장 전체 거래대금 순위(실시간 100위 안) — 사람이 많이 사고파는 라인" },
-      { pic: S("p_lift", "w0", 2), real: "대량 체결(평소의 3배 넘는 한 번의 체결)", plant: "오른쪽 벽 하역 문의 지게차 — 오른 대량 체결은 빨간 테이프 상자를 싣고 들어와 하역 더미 빈 칸에 쌓고(입고), 내린 대량 체결은 맨 나중 상자에 파란 표를 붙여 싣고 나간다(출고). 더미는 보는 사이 그만큼 늘고 준다" },
+      { pic: S("p_lift", "w0", 2), real: "내 종목들에 체결이 몰림(시장에 사람이 많다)", plant: "사무실 아래 출하 통로 — 아래 벨트로 내려온 체결 상자를 작업자가 나무 팔레트에 2열 × 3단으로 쌓고, 다 차면 비닐 랩을 감아 지게차가 실어 간다. 상자가 몰리면 지게차가 둘·셋 온다. 내 잔고가 아니라 체결의 흐름이다(잔고는 라인 더미)" },
       { pic: <span className="lg-notice"><i /><i /><i /></span>, real: "오늘 시장에서 눈에 띈 종목(토스 실시간 순위)", plant: "전광판 오른쪽 코르크 게시판 — 쪽지 셋: 급등 1위 · 급락 1위(투자 유의 종목 뺌) · 외인 순매수 1위(국내, 미국은 거래대금 1위). 쪽지를 누르면 위 10. 내 종목과는 상관없는 시장 소식이다" },
       { pic: <span className="lg-tv"><i /></span>, real: "지금 도는 시장의 소식", plant: "가운데 전광판 — 위 줄은 지수(국내 코스피·코스닥, 미국 나스닥100·S&P 500 지수 ETF의 최근 선), 아래 줄은 흐르는 시세 띠: 다른 지수 → 거래대금 위 10 → 오늘 오른 업종 → 코스피 투자자별 순매수 → 달러 환율" },
       { pic: S("p_clock", "face", 2), real: "장 단계가 바뀜(개장·단일가·마감)", plant: "사무실 벽시계(이 PC 의 지금 시각, 빨간 초침)가 3초 흔들리며 울리고 위에 한 줄 알림" },
