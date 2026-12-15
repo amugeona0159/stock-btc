@@ -126,7 +126,7 @@
 .plant-away ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .plant-away li { position: relative; padding-left: 14px; }
 .plant-away li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 5px; height: 5px; background: #e0b23a; box-shadow: 1px 1px 0 #33302e; }
-.plant-away button { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; padding: 0; font: 12px/1 inherit;
+.plant-away button { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; padding: 0; display: grid; place-items: center;
   color: #a6a9ae; background: transparent; border: 2px solid transparent; cursor: pointer; }
 .plant-away button:hover, .plant-away button:focus-visible { color: #f6f6f6; border-color: #a6a9ae; }
 /* 창고 탭 · 「?」 — 머리줄 오른쪽. 공장 말투: 2px 자두 먹 테, 아래 두꺼운 그림자 테(눌리면 내려간다), 크림 판. */
@@ -161,7 +161,7 @@
 .plant-key h2 { display: inline-block; margin: 0 0 4px; font-size: 16px; font-weight: normal; color: #33302e; background: #e0b23a;
   border: 2px solid #33302e; border-radius: 6px; padding: 2px 12px; }
 .plant-key header p { margin: 0; color: var(--text-dim); font-size: 12px; }
-.plant-key-close { position: absolute; top: 0; right: 0; width: 30px; height: 30px; font: 16px/1 inherit; color: #f6f6f6; background: #33302e;
+.plant-key-close { position: absolute; top: 0; right: 0; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; color: #f6f6f6; background: #33302e;
   border: 2px solid #a6a9ae; border-radius: 6px; cursor: pointer; }
 .plant-key-close:hover, .plant-key-close:focus-visible { border-color: #fff4c9; color: #fff4c9; }
 .plant-key-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
@@ -213,7 +213,7 @@
 .talk-body p { margin: 0 0 3px; }
 .talk-caret { display: inline-block; width: 7px; height: 12px; background: #fff4c9; vertical-align: -1px; animation: talk-blink 0.6s steps(1) infinite; }
 @keyframes talk-blink { 50% { opacity: 0; } }
-.talk-close { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; padding: 0; font: 12px/1 inherit;
+.talk-close { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; padding: 0; display: grid; place-items: center;
   color: #a6a9ae; background: transparent; border: 2px solid transparent; cursor: pointer; }
 .talk-close:hover, .talk-close:focus-visible { color: #f6f6f6; border-color: #a6a9ae; }
 .talk-extra { margin-top: 8px; padding-top: 8px; border-top: 2px dashed #3a3448; }
@@ -343,3 +343,56 @@
 @media (max-width: 560px) { .plant-pass[data-on="true"] { display: none; } .pc-rank { display: none; } }
 /* 폰: 장 상태 칩은 램프만(국장·미장 순서, 글은 title). 글까지 두면 창고 탭이 넷일 때 칩이 반쯤 잘린 조각으로 남았다. */
 @media (max-width: 560px) { .plant-status { flex: none; max-width: 40px; } .ps-chip { font-size: 0; padding: 5px 4px 4px; gap: 0; } .ps-chip i { width: 7px; height: 7px; } }
+
+/* 픽셀 X — 단추 한가운데(PxX.tsx). 글자 기준선이 끼지 않게 블록으로. */
+.px-x { display: block; }
+
+/* ── 픽셀 틀(26단계) — 둥근 사각형·흐린 그림자 대신 손으로 찍은 9칸 틀(`web/art/gen_frames.py`, Kenney Pixel UI 의 짜임). ──
+   --u = 그림 1칸의 CSS 크기. 머리줄·창은 2px, 장면 위 글판은 그 장면의 배율(PlantView 가 .plant-labels 에 넣는다).
+   틀 그림은 border-image 로 늘리고(모서리 그대로) 판 면은 fill 로 채운다. 레이아웃 테두리는 1칸(아래 2칸)이라 글자 자리는 그대로다. */
+.plant { --u: 2px; }
+.plant-card, .plant-slate > div, .plant-tab, .plant-glass > span, .plant-cash span, .plant-offline, .plant-empty, .plant-notice,
+.plant-key-close, .plant-key-group, .sx-steps li {
+  border-style: solid; border-color: transparent; border-width: var(--u) var(--u) calc(2 * var(--u));
+  border-image: url(/sprites/ui/plate.png) 3 fill / calc(3 * var(--u)) stretch;
+  border-radius: 0; box-shadow: none; background: none; image-rendering: pixelated; }
+.plant-tab[data-tone="steel"], .plant-tab[data-tone="green"] { box-shadow: none; }
+.plant-pages button, .plant-help, .plant-pass {
+  border-style: solid; border-color: transparent; border-width: var(--u) var(--u) calc(3 * var(--u));
+  border-image: url(/sprites/ui/btn.png) 3 fill / calc(3 * var(--u)) stretch;
+  border-radius: 0; box-shadow: none; background: none; image-rendering: pixelated; }
+.plant-pages button[data-on="true"] { border-image-source: url(/sprites/ui/btn-on.png); background: none; box-shadow: none; }
+.plant-pages button:hover, .plant-pages button:focus-visible, .plant-help:hover, .plant-help:focus-visible,
+.plant-pass:hover, .plant-pass:focus-visible { background: none; filter: brightness(1.06); }
+.plant-pages button:active, .plant-help:active, .plant-pass:active { translate: 0 var(--u); border-bottom-width: calc(2 * var(--u)); }
+.plant-key { border-style: solid; border-color: transparent; border-width: calc(4 * var(--u));
+  border-image: url(/sprites/ui/wood.png) 4 fill / calc(4 * var(--u)) stretch;
+  border-radius: 0; box-shadow: none; background: none; image-rendering: pixelated; }
+.plant-key-close { color: #f6f6f6; border-width: var(--u); }   /* 위아래 같은 두께 — X 가 판 한가운데 */
+.plant-key-close:hover, .plant-key-close:focus-visible { color: #fff4c9; border-image-source: url(/sprites/ui/steel.png); }
+.plant-away button:hover, .plant-away button:focus-visible { color: #fff4c9; }
+/* 장면 위 글판은 레이아웃 테두리를 1px 로 둔다 — 글자 자리는 예전 그대로, 틀 그림은 그 위(안쪽 여백)까지 덮는다. */
+.plant-labels .plant-card, .plant-labels .plant-slate > div, .plant-labels .plant-tab, .plant-labels .plant-glass > span,
+.plant-labels .plant-cash span { border-width: 1px; }
+/* 입고 대기 카드는 점선 테가 뜻(아직 안 들어왔다)이라 틀을 씌우지 않는다. */
+.plant-labels .plant-card.plant-incoming { border: 1px dashed #e0b23a; border-image: none; background: rgba(31, 34, 51, 0.82); }
+/* 머리줄 칩 — 같은 남색 판. 램프는 흐린 빛 번짐 대신 1칸 밝은 점(픽셀엔 번짐이 없다). */
+.ps-chip { border: 2px solid transparent; border-image: url(/sprites/ui/plate.png) 3 fill / 6px stretch; background: none; image-rendering: pixelated; }
+.ps-chip i { box-shadow: 0 0 0 2px #3f2631; }
+.ps-chip[data-lamp="on"] i { box-shadow: 0 0 0 2px #3f2631; background: #57b57a linear-gradient(#c8f0c8, #c8f0c8) 0 0 / 2px 2px no-repeat; }
+.ps-chip[data-lamp="half"] i { box-shadow: 0 0 0 2px #3f2631; background: #f7a23b linear-gradient(#fff4c9, #fff4c9) 0 0 / 2px 2px no-repeat; }
+.plant-top h1 { border: 2px solid transparent; text-shadow: none; border-image: url(/sprites/ui/btn-on.png) 3 fill / 6px stretch;
+  background: none; box-shadow: none; border-radius: 0; image-rendering: pixelated; color: #3f2631; }
+/* 낮은 이름표는 5×5 틀(자르는 폭 2) — 9칸 틀은 위아래 모서리가 겹쳐 가운데가 꺾여 보였다. */
+.plant-tab, .plant-glass > span, .plant-cash span, .pc-under > *, .pc-halt, .pc-settle {
+  border-style: solid; border-color: transparent; border-width: 1px;
+  border-image: url(/sprites/ui/tag.png) 2 fill / calc(2 * var(--u)) stretch;
+  border-radius: 0 !important; box-shadow: none; background: none; image-rendering: pixelated; }
+.pc-under > * { border-top: 1px solid transparent; }
+.pc-rank, .pc-halt[data-halt="liquidation"], .pc-halt[data-halt="scheduled"], .pc-halt[data-halt="otc"] {
+  border-image-source: url(/sprites/ui/tag-steel.png); color: #262b44; }
+.pc-settle { color: #fff4c9; }
+.plant-pages button small { border-radius: 0; }
+/* 남은 둥근 모서리 걷기 — 픽셀 화면에 반쯤 흐린 둥근 모서리는 코드가 그린 티가 난다. 글자 배지(동그라미)·압정만 둥글다. */
+.plant *:not(.pc-badge):not(.pn-note > i), .plant-modal * { border-radius: 0 !important; }
+.plant-key h2 { border: 2px solid transparent; border-image: url(/sprites/ui/btn-on.png) 3 fill / 6px stretch; background: none; image-rendering: pixelated; color: #3f2631; }

@@ -3,13 +3,14 @@
 // 계좌번호도 안 보인다 — 계좌가 여럿이면 '첫째·둘째' 로만 고른다.
 import { useEffect, useRef, useState } from "react";
 import { setup as api, type SetupView } from "../api";
+import { PxX } from "./PxX";
 
 const PROBLEM: Record<NonNullable<SetupView["problem"]>, (ip: string | null) => string> = {
-  keys: () => "아직 키가 없다 — 아래 두 칸을 채우면 공장이 돌기 시작한다.",
+  keys: () => "아직 출입증이 없다 — 아래 두 칸을 채우면 공장 문이 열린다.",
   format: () => "키 모양이 아니다 — 앞뒤 빈칸이나 줄바꿈이 섞여 들어갔을 수 있다. 토스 화면에서 다시 복사해 붙인다.",
   auth: () => "토스가 이 키를 받지 않았다 — client_id 와 client_secret 이 서로 바뀌었거나, 키를 다시 발급해 옛 키가 무효가 됐을 수 있다.",
   ip: (ip) => `토스가 이 PC 의 IP${ip ? `(${ip})` : ""}를 막았다 — 「허용 IP 관리」에 이 IP 가 들어가면 풀린다. 집 인터넷은 IP 가 가끔 바뀌어, 잘 되다가 이렇게 막히기도 한다.`,
-  network: () => "토스에 닿지 않는다 — 인터넷이 끊겼거나 토스 쪽이 잠시 멈췄다. 조금 뒤 다시 확인한다.",
+  network: () => "토스 경비실과 연락이 안 닿는다 — 인터넷이 끊겼거나 토스 쪽이 잠시 멈췄다. 조금 뒤 다시 확인한다.",
   "no-account": () => "키는 맞는데 그릴 주식 계좌가 없다 — 이 게임은 토스증권 종합(주식) 계좌만 그린다. 연금저축·해외선물 계좌는 아직 못 그린다.",
 };
 
@@ -66,14 +67,14 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
           <p>{first
             ? "이 게임은 내 토스증권 계좌를 공장으로 그린다. 처음 한 번, 내 토스 키를 이 PC 에 넣어 공장 문을 연다."
             : "이 PC 가 내 토스 계좌를 읽는 열쇠. 키는 이 PC 안(.env)에만 있고 어디로도 보내지 않는다."}</p>
-          <button ref={closeRef} className="plant-key-close" onClick={onClose} aria-label="닫기">×</button>
+          <button ref={closeRef} className="plant-key-close" onClick={onClose} aria-label="닫기"><PxX /></button>
         </header>
 
         <div className={`sx-state ${ok ? "on" : view ? "off" : "wait"}`} role="status" data-problem={view?.problem ?? ""}>
           <i aria-hidden="true" />
           <div>
-            <b>{down ? "이 PC 의 서버와 끊겼다" : !view ? "연결 상태를 보는 중…" : ok ? "연결됨 — 공장이 내 계좌를 읽고 있다" : "아직 열리지 않았다"}</b>
-            {down ? <span>게임 서버(uvicorn)가 꺼져 있으면 이 창도 쓸 수 없다.</span> : say && <span>{say}</span>}
+            <b>{down ? "통신실이 꺼져 있다" : !view ? "출입증 확인하는 중…" : ok ? "출입 허가 — 공장이 내 계좌의 물건을 받고 있다" : "아직 공장 문이 잠겨 있다"}</b>
+            {down ? <span>통신실은 이 PC 에서 도는 게임 서버(uvicorn)다 — 그게 꺼져 있으면 출입증도 확인할 수 없다.</span> : say && <span>{say}</span>}
           </div>
         </div>
 
@@ -102,7 +103,7 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
               <b>이 PC 의 IP 허락하기</b>
               <span>같은 화면 아래 <q>허용 IP 관리</q> 에 이 IP 를 넣는다. 토스는 허락한 IP 에서 온 요청만 받는다.</span>
               <span className="sx-ip">
-                <code>{ip === undefined ? "찾는 중…" : ip ?? "못 찾았다"}</code>
+                <code>{ip === undefined ? "주소 찾는 중…" : ip ?? "못 찾았다"}</code>
                 <button onClick={copy} disabled={!ip}>{copied ? "복사됨" : "복사"}</button>
               </span>
             </div>
@@ -115,7 +116,7 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
               <form className="sx-form" onSubmit={(e) => { e.preventDefault(); if (cid && sec && !busy) connect(); }}>
                 <label><span>client_id</span><input value={cid} onChange={(e) => setCid(e.target.value)} autoComplete="off" spellCheck={false} /></label>
                 <label><span>client_secret</span><input type="password" value={sec} onChange={(e) => setSec(e.target.value)} autoComplete="new-password" /></label>
-                <button type="submit" disabled={!cid || !sec || busy}>{busy ? "토스에 묻는 중…" : "연결 확인"}</button>
+                <button type="submit" disabled={!cid || !sec || busy}>{busy ? "토스 경비실에 확인 중…" : "출입증 확인"}</button>
               </form>
             </div>
           </li>
@@ -125,7 +126,7 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
           <span>읽기만 한다 — 이 게임은 주문을 내지 않는다. 토스 약관상 키는 내 것만, 내 PC 에서만 쓴다(남에게 빌려주지 않는다).</span>
           {ok && (sure
             ? <span className="sx-sure">이 PC 에서 키를 지운다? <button onClick={forget} disabled={busy}>지운다</button><button onClick={() => setSure(false)}>그만</button></span>
-            : <button className="sx-cut" onClick={() => setSure(true)}>연결 끊기</button>)}
+            : <button className="sx-cut" onClick={() => setSure(true)}>출입증 반납</button>)}
         </footer>
       </section>
     </div>

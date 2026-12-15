@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 
 import type { AccountItem, AccountView } from "./PlantView";
+import { PxX } from "./PxX";
 
 const KEY = "plant.seen";
 const MIN_GAP_MS = 10 * 60_000;
@@ -80,7 +81,7 @@ export function Away({ view, onClose }: { view: AwayView; onClose: () => void })
     <section className="plant-away" role="status" aria-label="지난번 본 뒤로">
       <b>{when}에 본 뒤로</b>
       <ul>{view.bits.map((b) => <li key={b}>{b}</li>)}</ul>
-      <button onClick={onClose} aria-label="닫기">✕</button>
+      <button onClick={onClose} aria-label="닫기"><PxX /></button>
     </section>
   );
 }

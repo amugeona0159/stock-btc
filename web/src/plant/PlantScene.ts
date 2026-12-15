@@ -461,7 +461,7 @@ export class PlantScene extends Phaser.Scene {
     img("p_case", "cash", cc.x, cc.y, 2);
     // 배당 진열장 칸막이(25단계) — 왼쪽 원화·오른쪽 달러 금괴(통화를 더하지 않는다). 칸막이가 없으면 한쪽이 빈 자리가 '빠진 금괴'로 읽힌다.
     const wall = this.add.graphics().setDepth(2.5);
-    wall.fillStyle(0x5a6988, 1).fillRect(gc.x + 32, gc.y + 14, 1, 37);
+    wall.fillStyle(0x5a6988, 1).fillRect(gc.x + 32, gc.y + 14, 1, 35);
     wall.fillStyle(0x8b9bb4, 1).fillRect(gc.x + 32, gc.y + 14, 1, 1);
     for (let side = 0; side < 2; side++) {
       for (let k = 0; k < 18; k++) {
@@ -960,27 +960,39 @@ export class PlantScene extends Phaser.Scene {
     });
   }
 
-  /** 시계 바늘 — 이 PC 의 지금 시각(실시간, 초침까지). 시침 먹색 굵게, 분침 먹색, 초침 빨강. */
+  /** 시계 바늘 — 이 PC 의 지금 시각(실시간). 바늘은 판 가운데 칸에서 끝점까지 브레즌햄 한 줄(1px, 칸이 겹치지 않는 깨끗한 계단) —
+   *  점을 반 칸씩 찍어 반올림하면 같은 칸이 두 번 찍히며 바늘이 울퉁불퉁해진다. 시침은 짧고 짙게, 분침은 길게, 초는 판 가장자리를 도는 빨간 한 점. */
   private drawClock() {
     const g = this.hands!;
     const c = this.plan.clock;
     const now = new Date();
-    const cx = c.x + CLOCK.cx + 0.5, cy = c.y + CLOCK.cy + 0.5;
+    const cx = c.x + CLOCK.cx, cy = c.y + CLOCK.cy;
     const ang = ((this.clockImg?.angle ?? 0) * Math.PI) / 180;
-    const hand = (turn: number, len: number, col: number, wide = false) => {
-      const a = turn * Math.PI * 2 - Math.PI / 2 + ang;
+    const tip = (turn: number, len: number) => {
+      const a = turn * Math.PI * 2 + ang;
+      return [Math.round(Math.sin(a) * len), Math.round(-Math.cos(a) * len)];
+    };
+    const line = (turn: number, len: number, col: number) => {
+      const [ex, ey] = tip(turn, len);
       g.fillStyle(col, 1);
-      for (let r = 0; r <= len; r += 0.5) {
-        const x = Math.round(cx + Math.cos(a) * r - 0.5), y = Math.round(cy + Math.sin(a) * r - 0.5);
-        g.fillRect(x, y, wide ? 2 : 1, wide ? 2 : 1);
+      let x = 0, y = 0;
+      const dx = Math.abs(ex), dy = -Math.abs(ey), sx = ex > 0 ? 1 : -1, sy = ey > 0 ? 1 : -1;
+      let err = dx + dy;
+      for (;;) {
+        g.fillRect(cx + x, cy + y, 1, 1);
+        if (x === ex && y === ey) break;
+        const e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x += sx; }
+        if (e2 <= dx) { err += dx; y += sy; }
       }
     };
     g.clear();
     const sec = now.getSeconds();
-    hand((now.getHours() % 12 + now.getMinutes() / 60) / 12, 4, 0x3f2631, true);
-    hand((now.getMinutes() + sec / 60) / 60, 6.5, 0x3f2631);
-    hand(sec / 60, 7, 0xe05c3c);
-    g.fillStyle(0xe05c3c, 1).fillRect(Math.round(cx - 1), Math.round(cy - 1), 2, 2);
+    line(now.getMinutes() / 60, 6, 0x5a6988);
+    line((now.getHours() % 12 + now.getMinutes() / 60) / 12, 4, 0x3f2631);
+    const [sx, sy] = tip(sec / 60, 7.5);
+    g.fillStyle(0xe05c3c, 1).fillRect(cx + sx, cy + sy, 1, 1);
+    g.fillStyle(0x3f2631, 1).fillRect(cx, cy, 1, 1);
   }
 
   /** 누를 수 있는 곳에 마우스를 올리면 모서리 꺾쇠. */

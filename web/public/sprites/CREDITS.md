@@ -11,5 +11,7 @@
   생산동의 우리 그림(기계·벨트·선반·상자)도 이 팩의 색을 쓴다. 라이선스 원문 `web/art/kenney/tiny-factory-License.txt`.
 
 ## 이 저장소에서 그린 것
+- 화면 판·단추 틀(`ui/*.png`, `web/art/gen_frames.py`) — Kenney **Pixel UI Pack**(CC0, https://opengameart.org/content/pixel-ui-pack-750-assets)의
+  9칸 판 짜임(깎인 모서리·밝은 윗테·아래 그늘 띠)을 보고 우리 팔레트로 손으로 찍었다. 그 팩의 그림 파일은 들이지 않았다.
 - 나머지 시트(`worker`·`guard`·`truck_*`·`forklift_*`·`floor`·`wall`·`backwall`·`dock`·`conveyor`·`rack`·`box`·`pallet`·`beacon`)는
   `web/art/` 의 글자 격자에서 `scripts/build_sprites.py` 로 굽는다. 색은 Kenney 팩에서 뽑은 팔레트(`web/art/palette.txt`) 한 벌.

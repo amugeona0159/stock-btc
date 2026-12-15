@@ -300,11 +300,11 @@ async function tapWorld(page, x, y) {
 }
 // P13 — 계좌를 못 읽었다: 사람 말 한 줄, 라인 없음
 {
-  const { ctx, page, snap } = await open({ account: { available: false, reason: "지금은 토스 계좌에 닿지 않는다 — 잠시 뒤 다시 읽는다." } });
+  const { ctx, page, snap } = await open({ account: { available: false, reason: "토스 창고와 연락이 안 닿는다 — 잠시 뒤 다시 물건을 받으러 간다." } });
   const s = await snap();
   const t = await text(page);
   await check("P13", "계좌를 못 읽으면 사유 한 줄, 라인 0, 날것 오류 없음", async () =>
-    [s.lines.length === 0 && t.includes("토스 계좌에 닿지 않는다") && !RAW.test(t), `${s.lines.length}줄`]);
+    [s.lines.length === 0 && t.includes("토스 창고와 연락이 안 닿는다") && !RAW.test(t), `${s.lines.length}줄`]);
   await ctx.close();
 }
 // P14 — 끊김·숨김
@@ -471,7 +471,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   const sent = [];
   let state = { ok: false, problem: "keys", accounts: 0, chosen: null };
   const { ctx, page } = await open({
-    account: { available: false, setup: "keys", reason: "토스 키가 없어 계좌를 읽지 못했다." },
+    account: { available: false, setup: "keys", reason: "출입증(토스 키)이 없어 공장 문이 잠겨 있다." },
     setup: (url, req) => {
       if (url.endsWith("/api/setup/ip")) return { ip: "203.0.113.7" };
       if (url.endsWith("/api/setup/keys") && req.method() === "POST") {
@@ -505,8 +505,8 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   const headBtn = await page.$eval(".plant-pass", (e) => e.textContent).catch(() => "");
   await check("P40", "출입증 — 키 없으면 저절로 열림, 이 PC IP·발급 길 안내, IP 막힘을 IP 와 함께 말함, 통과하면 계좌를 '첫째·둘째' 로 고름(계좌번호 없음), 비밀값 칸 비움, 머리줄 단추", async () =>
     [first.includes("203.0.113.7") && first.includes("Open API Key 설정") && first.includes("허용 IP 관리") && ipSay.includes("203.0.113.7")
-      && okSay.includes("연결됨") && accts.join() === "첫째 계좌,둘째 계좌" && picked === "둘째 계좌" && cleared === "" && closed
-      && headBtn.includes("계좌 잇기") && sent.length === 2 && sent[0].clientId === "my-client-id-1",
+      && okSay.includes("출입 허가") && accts.join() === "첫째 계좌,둘째 계좌" && picked === "둘째 계좌" && cleared === "" && closed
+      && headBtn.includes("출입증 받기") && sent.length === 2 && sent[0].clientId === "my-client-id-1",
      `${ipSay.slice(0, 60)} · ${okSay.slice(0, 30)} · ${accts} · ${picked} · 닫힘 ${closed} · ${headBtn}`]);
   await ctx.close();
 }

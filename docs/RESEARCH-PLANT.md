@@ -117,6 +117,9 @@
 - 쓰는 법: 뜻이 없는 것(바닥·사람·서랍장)은 칸을 그대로, 뜻이 실린 것(기계 화면·등·선반·상자 띠)은 같은 색·외곽선으로 우리가 그린다(`docs/WORLD.md`).
 - 출처 표기: `web/public/sprites/CREDITS.md`.
 
+- (26단계) **Kenney Pixel UI Pack**(CC0, 750개, OpenGameArt) — `9-Slice/Ancient` 판을 8배로 보고 짜임만 배움(그림은 손으로 다시 찍음, `docs/WORLD.md` 「AI 티 걷기」).
+  OpenGameArt 「Simple Clock 16x16」(MSavioti) — 시계 짜임(깨끗한 원·바늘 둘·가운데 점). 9칸 나눔 길잡이: 테 두께만 배율로 곱하고 자르는 폭은 그림 그대로.
+
 ## 출처
 
 - [CNBC — Fidelity StockCity](https://www.cnbc.com/2014/11/18/coming-soon-a-virtual-world-for-your-real-stock-portfolio.html)

@@ -371,20 +371,42 @@ def board():
     return g
 
 
+def _plate(g, x, y, w, h, face="B", hi="L", band="D"):
+    """Kenney Ancient 판 짜임 — 모서리 한 칸 깎은 자두 먹 테 + 안쪽 꺾임 한 칸, 왼쪽·위 밝은 테 1칸, 아래 그늘 띠 2칸."""
+    g.rect(x + 1, y, w - 2, h, "A"); g.rect(x, y + 1, w, h - 2, "A")
+    g.rect(x + 1, y + 1, w - 2, h - 2, face)
+    for cx, cy in ((x + 1, y + 1), (x + w - 2, y + 1), (x + 1, y + h - 2), (x + w - 2, y + h - 2)):
+        g.dot(cx, cy, "A")
+    g.rect(x + 2, y + 1, w - 4, 1, hi); g.rect(x + 1, y + 2, 1, h - 5, hi)
+    g.rect(x + 2, y + h - 3, w - 4, 2, band)
+
+
+def _rivet(g, x, y):
+    g.dot(x, y, "N"); g.dot(x - 1, y - 1, "L")
+
+
 def case(kind):
-    """유리 진열장 64×56 — 회색 쇠틀, 짙은 유리(사선 빛 두 줄), 오른쪽 눈금. 안의 금괴·지폐 묶음은 장면이 쌓는다.
-    kind: gold(배당) · cash(내 금고)."""
+    """유리 진열장 64×56 — Kenney 철판 틀(`_plate`), 리벳은 일부러 고르지 않은 간격, 짙은 유리(안쪽 오른쪽·아래가 빛 받는 턱),
+    유리 빛은 길이가 다른 짧은 줄 둘, 오른쪽 눈금은 길고 짧게 번갈아. 안의 금괴·지폐 묶음은 장면이 쌓는다(유리 안 = x 5..58, y 7..49).
+    kind: gold(배당) · cash(내 금고) — 그림은 같고 이름판(DOM)이 다르다."""
     g = Grid(64, 56)
-    g.rect(2, 53, 60, 3, "q")
-    g.box(0, 0, 64, 54, "g", "k")
-    g.rect(1, 1, 62, 1, "l"); g.rect(1, 1, 1, 52, "G"); g.rect(62, 1, 1, 52, "d")
-    g.box(4, 6, 56, 44, "n", "k")
-    for k in range(14):
-        g.dot(10 + k, 22 - k, "w"); g.dot(14 + k, 22 - k, "w")
-    for y in (14, 22, 30, 38):
-        g.rect(54, y, 4, 1, "W")
-    g.rect(4, 50, 56, 2, "d")
-    g.rect(20, 1, 24, 4, "e" if kind == "cash" else "t"); g.rect(20, 1, 24, 1, "E" if kind == "cash" else "c")   # 이름판 자리(글은 DOM)
+    g.rect(2, 53, 60, 3, "q")                                   # 바닥 그림자
+    _plate(g, 0, 0, 64, 54)
+    for x in (6, 15, 49, 58):                                   # 위 리벳 — 가운데는 이름판 자리
+        _rivet(g, x, 3)
+    for x in (8, 27, 40, 56):
+        g.dot(x, 51, "N")                                       # 아래 띠 리벳
+    g.rect(4, 6, 56, 44, "A")                                   # 유리 테
+    g.rect(5, 7, 54, 42, "J")
+    g.rect(5, 48, 54, 1, "N"); g.rect(58, 7, 1, 42, "N")        # 안쪽 턱(빛 받는 쪽)
+    g.rect(4, 50, 56, 1, "L")                                   # 받침 턱
+    for k in range(6):                                          # 유리 빛 — 긴 줄 하나, 떨어진 짧은 줄 하나
+        g.dot(9 + k, 19 - k, "W")
+    for k in range(3):
+        g.dot(12 + k, 21 - k, "L")
+    g.dot(54, 9, "N"); g.dot(55, 9, "N"); g.dot(55, 10, "N")    # 오른쪽 위 구석 반사
+    for y, n in ((14, 3), (22, 2), (30, 3), (38, 2)):            # 눈금
+        g.rect(57 - n, y, n, 1, "L")
     return g
 
 
@@ -490,60 +512,48 @@ def window(kind):
 CLOCK = {"w": 28, "h": 32, "cx": 13, "cy": 18}
 
 
-def clock():
-    """공장 벽시계 28×32 — 위에 종 둘(장 단계가 바뀌면 울린다 — 장면이 흔든다)과 망치, Kenney 철판 테(2px 자두 먹 외곽,
-    밝은 왼쪽 위·짙은 오른쪽 아래), 크림 판, 눈금 열둘(3·6·9·12 는 굵게), 판 위 빛 한 점, 벽 그림자.
-    판 가운데 = (13, 18). 바늘·초침은 장면이 지금 시각으로 그린다."""
+def _spans(d):
+    """홀수 지름 d 원의 줄마다 반폭. 계단이 1·2칸씩 고르게 줄어드는 표 — hypot 문턱으로 칸마다 재면 계단이 울퉁불퉁해진다."""
     import math
+    r = d / 2
+    return [int(math.floor(math.sqrt(max(0, r * r - dy * dy)))) for dy in range(-(d // 2), d // 2 + 1)]
+
+
+def _disc(g, cx, cy, d, ch):
+    for i, h in enumerate(_spans(d)):
+        g.rect(cx - h, cy - d // 2 + i, 2 * h + 1, 1, ch)
+
+
+def clock():
+    """공장 벽시계 28×32 — 에셋 시계의 짜임(깨끗한 원 외곽·테 한 겹·크림 판·눈금 넷은 굵게·가운데 한 점)을 따른다.
+    원은 반폭 표(`_spans`)로 한 줄씩 찍어 계단을 고르게, 지름은 홀수라 가운데가 한 칸에 선다. 종 둘은 다리로 테에 붙는다(장 단계가 바뀌면 장면이 흔든다).
+    판 가운데 = (13, 18). 바늘·초침은 장면이 지금 시각으로 그린다."""
     W, H, cx, cy = CLOCK["w"], CLOCK["h"], CLOCK["cx"], CLOCK["cy"]
     g = Grid(W, H)
-    # 벽 그림자(오른쪽 아래로 한 칸)
-    for y in range(H):
-        for x in range(W):
-            if math.hypot(x - cx - 1, y - cy - 1) <= 12.4:
-                g.dot(x, y, "M")
-    # 종 둘(왼쪽 위·오른쪽 위) — 노랑 놋쇠, 자두 먹 테, 위 손잡이
-    for bx in (1, 20):
-        bell = ["..AAA..", ".AQQQA.", "AQYQQQA", "AQQQQTA", "AAAAAAA"]
+    _disc(g, cx + 1, cy + 1, 25, "M")                       # 벽 그림자(오른쪽 아래 한 칸)
+    bell = ["...A...", "..AQA..", ".AYQQA.", "AQYQQQA", "AQQQQyA", "AAAAAAA"]
+    for bx, mir in ((0, False), (21, True)):
         for y, row in enumerate(bell):
-            for x, ch in enumerate(row):
+            for x, ch in enumerate(row[::-1] if mir else row):
                 if ch != ".":
                     g.dot(bx + x, 2 + y, ch)
-        g.dot(bx + 3, 1, "A")
-        lx, d = bx + 3, (1 if bx < CLOCK["cx"] else -1)        # 종 다리 — 테까지 비스듬히
-        g.dot(lx + d, 7, "A"); g.dot(lx + 2 * d, 8, "A")
-    g.rect(12, 3, 3, 3, "A"); g.dot(13, 2, "A")              # 망치 받침
-    # 테·판
-    for y in range(H):
-        for x in range(W):
-            r = math.hypot(x - cx, y - cy)
-            if r <= 12.4:
-                if r > 11.2:
-                    ch = "A"
-                elif r > 9.6:
-                    # 철판 테 — 빛 방향(왼쪽 위)에 따라
-                    d = (x - cx) + (y - cy)
-                    ch = "L" if d < -5 else "D" if d > 5 else "B"
-                elif r > 8.9:
-                    ch = "A"
-                else:
-                    ch = "m"
-                g.dot(x, y, ch)
-    # 판 그늘(아래 오른쪽 가장자리 한 줄)
-    for y in range(H):
-        for x in range(W):
-            r = math.hypot(x - cx, y - cy)
-            if 7.9 < r <= 8.9 and (x - cx) + (y - cy) > 3:
-                g.dot(x, y, "M")
-    for h in range(12):
-        a = h / 12 * 2 * math.pi
-        sx, sy = math.sin(a), -math.cos(a)
-        if h % 3 == 0:
-            for rr in (6.6, 7.6):
-                g.dot(round(cx + sx * rr), round(cy + sy * rr), "A")
-        else:
-            g.dot(round(cx + sx * 7.6), round(cy + sy * 7.6), "z")
-    g.dot(cx - 5, cy - 5, "W"); g.dot(cx - 4, cy - 6, "W")    # 유리 빛
+        for x, y in (((4, 8), (5, 8), (5, 9)) if not mir else ((22, 8), (21, 8), (21, 9))):
+            g.dot(x, y, "A")                                 # 다리 — 종 밑에서 테까지
+    g.rect(cx - 1, 2, 3, 3, "A"); g.dot(cx, 3, "B"); g.dot(cx, 5, "A")   # 망치 받침
+    _disc(g, cx, cy, 25, "A")
+    s23, s21 = _spans(23), _spans(21)
+    for i, h in enumerate(s23):                              # 철판 테 2칸 — 빛은 왼쪽 위
+        y = cy - 11 + i
+        for x in range(cx - h, cx + h + 1):
+            d = (x - cx) + (y - cy)
+            g.dot(x, y, "L" if d < -4 else "D" if d > 4 else "B")
+    _disc(g, cx, cy, 19, "A")
+    _disc(g, cx, cy, 17, "m")
+    for dx, dy in ((0, -7), (0, -6), (7, 0), (6, 0), (0, 7), (0, 6), (-7, 0), (-6, 0)):
+        g.dot(cx + dx, cy + dy, "A")                         # 3·6·9·12 — 두 칸
+    for dx, dy in ((4, -6), (6, -4), (6, 4), (4, 6), (-4, 6), (-6, 4), (-6, -4), (-4, -6)):
+        g.dot(cx + dx, cy + dy, "z")
+    g.rect(cx - 5, cy - 3, 1, 2, "W"); g.dot(cx - 4, cy - 4, "W")   # 유리 빛 — 왼쪽 위 짧은 호(눈금과 안 닿게)
     return g
 
 
@@ -677,37 +687,37 @@ def sensor(state):
 
 
 def safe():
-    """현금 금고(주문 가능 현금) 36×42 — Kenney 철판 몸통(2px 자두 먹 외곽, 밝은 왼쪽 위·짙은 오른쪽 아래), 문틀, 다이얼, 손잡이, 경첩, 발, 벽 그림자.
-    돈이 얼마인지는 그림이 아니라 글(DOM)이 말한다 — 현금으로 무엇을 키우거나 꾸미지 않는다."""
+    """현금 금고(주문 가능 현금) 36×42 — Kenney 철판 몸통(`_plate`), 한 칸 들어간 문(밝은 위·왼쪽 = 튀어나온 문), 경첩 둘, 고른 원 다이얼(`_disc`),
+    손잡이, 발, 바닥 그림자. 리벳 간격은 일부러 고르지 않다. 돈이 얼마인지는 그림이 아니라 글(DOM)이 말한다."""
     g = Grid(36, 42)
-    g.rect(2, 39, 34, 3, "q")                     # 바닥 그림자
-    g.rect(0, 0, 36, 39, "A")
-    g.rect(2, 2, 32, 35, "B")
-    g.rect(2, 2, 32, 2, "L"); g.rect(2, 2, 2, 35, "L")
-    g.rect(2, 35, 32, 2, "D"); g.rect(32, 2, 2, 35, "D")
-    # 문 — 한 칸 안쪽 틀, 문판
-    g.rect(5, 5, 26, 29, "A")
-    g.rect(6, 6, 24, 27, "z")
-    g.rect(6, 6, 24, 1, "B"); g.rect(6, 6, 1, 27, "B")
-    # 경첩(왼쪽)
-    for y in (9, 27):
-        g.rect(4, y, 3, 4, "A"); g.rect(5, y + 1, 1, 2, "N")
-    # 다이얼 — 가운데 왼쪽
-    import math
-    cx, cy = 15, 19
-    for y in range(42):
-        for x in range(36):
-            r = math.hypot(x - cx, y - cy)
-            if r <= 5.4:
-                g.dot(x, y, "A" if r > 4.4 else "L" if (x - cx) + (y - cy) < -2 else "B" if r > 1.4 else "N")
-    for a in range(0, 360, 45):
-        g.dot(round(cx + math.cos(math.radians(a)) * 3.2), round(cy + math.sin(math.radians(a)) * 3.2), "D")
-    g.dot(cx, cy - 4, "Q")                         # 눈금 표시
-    # 손잡이 — 오른쪽 세로 막대(밝은 왼쪽), 노란 꼭지
-    g.rect(24, 13, 4, 13, "A"); g.rect(25, 14, 1, 11, "L"); g.rect(26, 14, 1, 11, "D")
-    g.rect(25, 18, 2, 3, "Q"); g.dot(25, 18, "Y")
-    # 발
-    g.rect(3, 37, 5, 2, "A"); g.rect(28, 37, 5, 2, "A")
+    g.rect(2, 39, 34, 3, "q")                                   # 바닥 그림자
+    g.rect(3, 37, 6, 2, "A"); g.rect(27, 37, 6, 2, "A")          # 발
+    _plate(g, 0, 0, 36, 38)
+    for x, y in ((4, 3), (31, 3), (4, 33), (31, 33)):
+        _rivet(g, x, y)
+    # 문 — 자두 먹 홈 한 줄, 그 안 문판(위·왼쪽 밝음, 아래·오른쪽 그늘)
+    g.rect(6, 5, 24, 28, "A")
+    g.rect(7, 6, 22, 26, "z")
+    g.rect(7, 6, 22, 1, "B"); g.rect(7, 6, 1, 26, "B")
+    g.rect(8, 31, 21, 1, "D"); g.rect(28, 7, 1, 25, "D")
+    for y in (9, 25):                                           # 경첩
+        g.rect(5, y, 3, 4, "A"); g.dot(6, y + 1, "L"); g.dot(6, y + 2, "B")
+    cx, cy = 15, 19                                             # 다이얼
+    _disc(g, cx, cy, 11, "A")
+    _disc(g, cx, cy, 9, "B")
+    for i, h in enumerate(_spans(9)):                           # 왼쪽 위 빛
+        y = cy - 4 + i
+        for x in range(cx - h, cx + h + 1):
+            if (x - cx) + (y - cy) < -3:
+                g.dot(x, y, "L")
+            elif (x - cx) + (y - cy) > 3:
+                g.dot(x, y, "D")
+    _disc(g, cx, cy, 3, "N")
+    for dx, dy in ((0, -3), (3, 0), (0, 3), (-3, 0)):
+        g.dot(cx + dx, cy + dy, "A")
+    g.dot(cx, cy - 4, "Q")                                      # 눈금 표시
+    g.rect(23, 13, 4, 13, "A"); g.rect(24, 14, 1, 11, "L"); g.rect(25, 14, 1, 11, "D")   # 손잡이
+    g.rect(24, 18, 2, 3, "Q"); g.dot(24, 18, "Y")
     return g
 
 
