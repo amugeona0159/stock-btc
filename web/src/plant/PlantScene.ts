@@ -457,6 +457,10 @@ export class PlantScene extends Phaser.Scene {
     const [gc, cc] = P.cases;
     img("p_case", "gold", gc.x, gc.y, 2);
     img("p_case", "cash", cc.x, cc.y, 2);
+    // 배당 진열장 칸막이(25단계) — 왼쪽 원화·오른쪽 달러 금괴(통화를 더하지 않는다). 칸막이가 없으면 한쪽이 빈 자리가 '빠진 금괴'로 읽힌다.
+    const wall = this.add.graphics().setDepth(2.5);
+    wall.fillStyle(0x5a6988, 1).fillRect(gc.x + 32, gc.y + 14, 1, 37);
+    wall.fillStyle(0x8b9bb4, 1).fillRect(gc.x + 32, gc.y + 14, 1, 1);
     for (let side = 0; side < 2; side++) {
       for (let k = 0; k < 18; k++) {
         const c = k % 3, r = Math.floor(k / 3);

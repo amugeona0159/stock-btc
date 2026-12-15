@@ -331,3 +331,8 @@
 .sx-cut { flex: none; background: #33302e !important; color: #f6f6f6 !important; border-color: #15131b !important; }
 .sx-sure { flex: none; display: inline-flex; gap: 6px; align-items: center; color: #e9c98f; }
 @media (max-width: 560px) { .sx-form label { grid-template-columns: 1fr; gap: 3px; } .sx-foot { flex-direction: column; align-items: stretch; } }
+/* 폰: 머리줄 자리가 창고 탭 몫 — 연결된 동안 출입증 단추는 숨긴다(끊기면 깜빡이며 나온다). 순위 꼬리표는 작업자 머리에 닿아 숨기고,
+   라인을 누르면 반장이 순위를 말한다(P31). */
+@media (max-width: 560px) { .plant-pass[data-on="true"] { display: none; } .pc-rank { display: none; } }
+/* 폰: 장 상태 칩은 램프만(국장·미장 순서, 글은 title). 글까지 두면 창고 탭이 넷일 때 칩이 반쯤 잘린 조각으로 남았다. */
+@media (max-width: 560px) { .plant-status { flex: none; max-width: 40px; } .ps-chip { font-size: 0; padding: 5px 4px 4px; gap: 0; } .ps-chip i { width: 7px; height: 7px; } }

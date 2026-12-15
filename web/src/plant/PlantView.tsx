@@ -544,7 +544,7 @@ export default function PlantView() {
             const ph = phaseOf(m);
             if (!ph) return null;
             const lamp = ph.phase === "regular" ? "on" : ph.phase === "closed" || ph.phase === "holiday" ? "off" : "half";
-            return <span key={m} className="ps-chip" data-lamp={lamp}><i aria-hidden="true" />{MARKET_NAME[m]} <b>{PHASE_WORDS[ph.phase].split(" — ")[0]}</b></span>;
+            return <span key={m} className="ps-chip" data-lamp={lamp} title={`${MARKET_NAME[m]} ${PHASE_WORDS[ph.phase]}`}><i aria-hidden="true" />{MARKET_NAME[m]} <b>{PHASE_WORDS[ph.phase].split(" — ")[0]}</b></span>;
           })}
           {!phaseOf("kr") && !phaseOf("us") && <span className="ps-chip" data-lamp="off"><i aria-hidden="true" />장 운영 시간을 받는 중</span>}
           {index && <span className="ps-chip ps-sky">창밖 <b>{outsideWords(index)}</b></span>}
