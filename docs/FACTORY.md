@@ -467,7 +467,7 @@ web/src/factory/factory.css
 - **크기가 맞는 세상**(`docs/WORLD.md`): 1칸 16px ≈ 1.5m. 사람 1칸, 승용차 3칸, 탑차 88×40(세로 28×72), 지게차 32×24, 도크 문 32×32.
   트럭은 늘 사람보다 훨씬 크다. 정수 배율만, 캔버스에 한글을 그리지 않는다(이름표·문장은 DOM).
 - **그림 파이프라인**: `web/art/*.txt`(팔레트 글자 격자) → `scripts/build_sprites.py`(시스템 python, Pillow) →
-  `web/public/sprites/*.png`·`web/src/world/atlas.gen.ts`. 차량·설비는 `web/art/gen_vehicles.py`·`gen_building.py` 가 격자를 만든다.
+  `web/public/sprites/*.png`·`web/src/world/atlas.gen.ts`. (옛) 차량·설비는 `gen_vehicles.py`·`gen_building.py` 가 격자를 만들었다 — 26단계 8차에 걷음(태그 `logistics-center` 에 남아 있다).
 - **센터**(`web/src/world/`): 왼쪽 사무동·휴게실, 레인(가진 종목 하나 = 레인 하나, 최대 8) — 랙·입고 벨트·출고 벨트 —, 남쪽 외벽의
   입고·출고 도크 문, 마당·도로. 국내공장(`toss_kr`)·해외공장(`toss_us`)을 위에서 고른다.
 

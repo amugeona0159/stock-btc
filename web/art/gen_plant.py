@@ -5,7 +5,7 @@
 
     python web/art/gen_plant.py
 """
-from gen_vehicles import Grid, write
+from pixgrid import Grid, write
 
 
 def art(rows, sub=None):
@@ -18,6 +18,15 @@ def art(rows, sub=None):
             ch = (sub or {}).get(ch, ch)
             if ch != ".":
                 g.dot(x, y, ch)
+    return g
+
+
+def beacon(frame):
+    """경광등 8×8, 4프레임 — 빛이 한 바퀴 돈다(VI). 옛 gen_building.py 에서 옮김."""
+    g = Grid(8, 8)
+    g.box(1, 2, 6, 5, "r", "k"); g.rect(0, 7, 8, 1, "d")
+    lit = [(2, 3), (4, 3), (5, 4), (3, 5)][frame]
+    g.rect(lit[0], lit[1], 2, 2, "R"); g.dot(lit[0], lit[1], "Y")
     return g
 
 
@@ -69,25 +78,6 @@ def tile(kind):
     g.rect(0, 0, 15, 1, "~" if kind == "a" else "V"); g.rect(0, 0, 1, 15, "~" if kind == "a" else "V")
     g.rect(15, 0, 1, 16, "a"); g.rect(0, 15, 16, 1, "a")
     return g
-
-def wood_floor(kind):
-    """사무실 나무 바닥 16×8 — 널 한 장(위 밝은 줄, 아래 줄눈), 이음매는 줄마다 엇갈린다."""
-    g = Grid(16, 8)
-    g.rect(0, 0, 16, 8, "c")
-    g.rect(0, 0, 16, 1, "C"); g.rect(0, 7, 16, 1, "t")
-    x = 5 if kind == "a" else 11
-    g.rect(x, 1, 1, 6, "t"); g.dot(x + 1, 1, "C")
-    return g
-
-
-def cream(kind):
-    """크림 벽 16×16 — 거의 민무늬. low 는 아래 걸레받이(나무)."""
-    g = Grid(16, 16)
-    g.rect(0, 0, 16, 16, "m")
-    if kind == "low":
-        g.rect(0, 12, 16, 4, "t"); g.rect(0, 12, 16, 1, "c"); g.rect(0, 15, 16, 1, "b")
-    return g
-
 
 # ── 라인 ─────────────────────────────────────────────────
 
@@ -392,22 +382,6 @@ def seated(kind):
 
 # ── 사무실·창고 소품 ─────────────────────────────────────
 
-def desk():
-    """책상 36×14 — 상판 윗면(밝은 나무 + 빛 한 토막 + 앞 모서리 그늘), 앞판(서랍장 둘·서랍 나눔·손잡이), 가운데 다리 사이 짙은 틈, 바닥 그림자."""
-    g = Grid(36, 14)
-    g.rect(2, 12, 33, 2, "q")
-    g.rect(0, 0, 36, 4, "k")
-    g.rect(1, 1, 34, 1, "C"); g.rect(1, 2, 34, 1, "t")
-    g.rect(3, 1, 6, 1, "Z")
-    g.rect(1, 3, 34, 9, "k")
-    for x0 in (2, 23):
-        g.rect(x0, 4, 11, 7, "c"); g.rect(x0, 4, 11, 1, "C"); g.rect(x0, 7, 11, 1, "k")
-        g.rect(x0 + 4, 5, 3, 1, "b"); g.rect(x0 + 4, 9, 3, 1, "b")
-    g.rect(14, 4, 8, 7, "b"); g.rect(14, 4, 8, 1, "t")
-    return g
-
-
-
 def odesk():
     """사무실 데스크 46×14(26단계 5차, 사용자: "사무실 다시 배치·디자인 — 저기에 필요한 정보를") — 옛 책상(36)과 같은 나무·서랍 짜임을 넓혀
     큰 모니터와 사람이 함께 앉는다. 앞판 가운데 짙은 틈에 데스크 이름(DOM)이 붙는다."""
@@ -435,23 +409,6 @@ def bigmon(state):
     g.rect(12, 15, 4, 2, "K"); g.rect(9, 17, 10, 1, "k")
     return g
 
-def monitor(state):
-    """책상 모니터 14×11 — 화면은 오름(빨간 선)·내림(파란 선)·꺼짐. 시장 지수 방향."""
-    g = Grid(14, 11)
-    g.box(0, 0, 14, 8, "n" if state != "off" else "K", "k")
-    g.rect(1, 1, 12, 1, "K")
-    if state in ("up", "down"):
-        c = "R" if state == "up" else "S"
-        pts = [(2, 6), (4, 5), (6, 6), (8, 4), (10, 3), (11, 2)] if state == "up" else [(2, 2), (4, 3), (6, 2), (8, 4), (10, 5), (11, 6)]
-        for x, y in pts:
-            g.dot(x, y, c)
-        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
-            if x2 - x1 == 2:
-                g.dot(x1 + 1, (y1 + y2) // 2, c)
-    g.rect(6, 8, 2, 2, "d"); g.rect(4, 10, 6, 1, "k")
-    return g
-
-
 def plant():
     """화분 12×16 — 잎 세 덩이(밝은 왼쪽 위), 테라코타 화분."""
     return art([
@@ -472,18 +429,6 @@ def plant():
         "...qqqqqq...",
         "............",
     ])
-
-
-def poster():
-    """벽 차트 포스터 18×22 — 흰 종이에 오르는 막대 넷(빨강, 한국식 오름)과 선."""
-    g = Grid(18, 22)
-    g.box(0, 0, 18, 22, "t", "k"); g.box(2, 2, 14, 18, "W", "w")
-    for i, h in enumerate((4, 6, 8, 11)):
-        x = 4 + i * 3
-        g.rect(x, 17 - h, 2, h, "R" if i % 2 else "r")
-    for x, y in ((4, 11), (7, 9), (10, 7), (13, 4)):
-        g.dot(x, y, "E"); g.dot(x + 1, y, "E")
-    return g
 
 
 def board():
@@ -650,13 +595,6 @@ def box(g, x, y, w=14, h=14, label=None, cross=False, tape="Z"):
         g.rect(x + lx, y + ly, 4, 3, "2"); g.rect(x + lx + 1, y + ly + 1, 2, 1, "z")
     if cross:
         g.rect(x + 2, y + h - 5, w - 4, 1, "V")
-
-
-def dock_box(kind):
-    """하역 더미의 낱개 상자 14×12(26단계 4차) — 지게차가 한 개씩 싣고 내린다. 윗면 테이프 색이 뜻: 보통(골판지)·오른 대량 체결(빨강)·내린 대량 체결(파랑)."""
-    g = Grid(14, 12)
-    box(g, 0, 0, w=14, h=12, label=(2, 6) if kind == "plain" else None, tape={"plain": "Z", "up": "R", "down": "U"}[kind])
-    return g
 
 
 def dock():
@@ -1019,8 +957,6 @@ def forklift(k=0):
 if __name__ == "__main__":
     H = "# gen_plant.py 가 만든다 — 손으로 고치지 말 것."
     write("p_tile", (16, 16), [(k, tile(k)) for k in ("a", "b")], H)
-    write("p_wood", (16, 8), [(k, wood_floor(k)) for k in ("a", "b")], H)
-    write("p_cream", (16, 16), [(k, cream(k)) for k in ("plain", "low")], H)
     write("p_machine", (28, 18), [(k, machine(k)) for k in ("on", "up", "down", "off", "alarm")], H)
     write("p_belt", (16, 9), [(f"b{k}", belt(k)) for k in range(4)], H)
     write("p_trunk", (10, 16), [(f"t{k}", trunk(k)) for k in range(4)], H)
@@ -1031,12 +967,9 @@ if __name__ == "__main__":
     write("p_boss", (16, 16), [(p, boss(p)) for p in ("idle", "blink")], H)
     write("p_worker", (16, 16), [(f"{h}_{p}", worker(h, p)) for h in KHATS for p in ("idle", "blink", "carry", "walk0", "walk1", "cwalk0", "cwalk1")], H)
     write("p_seated", (16, 12), [(k, seated(k)) for k in ("a", "b", "c", "boss", "boss_blink")], H)
-    write("p_desk", (36, 14), [("desk", kc(desk()))], H)
     write("p_odesk", (46, 14), [("desk", kc(odesk()))], H)
     write("p_bigmon", (28, 18), [(k, kc(bigmon(k))) for k in ("on", "off")], H)
-    write("p_monitor", (14, 11), [(k, kc(monitor(k))) for k in ("up", "down", "flat", "off")], H)
     write("p_plant", (12, 16), [("pot", kc(plant()))], H)
-    write("p_poster", (18, 22), [("chart", kc(poster()))], H)
     write("p_board", (84, 38), [("board", kc(board()))], H)
     write("p_cash", (6, 3), [(k, cash(k)) for k in ("stack", "gain", "ghost")], H)
     write("p_gold", (7, 3), [("bar", gold())], H)
@@ -1046,7 +979,6 @@ if __name__ == "__main__":
     write("p_strongbox", (30, 34), [("box", strongbox())], H)
     write("p_bdesk", (44, 24), [("desk", bdesk())], H)
     write("p_coin", (6, 5), [("coin", kc(coin()))], H)
-    write("p_crate14", (14, 12), [(k, kc(dock_box(k))) for k in ("plain", "up", "down")], H)
     write("p_dock", (26, 26), [("door", dock())], H)
     write("p_bin", (11, 15), [("bin", kc(bin_()))], H)
     write("p_window", (34, 26), [(k, window(k)) for k in ("frame", "glass")], H)
@@ -1063,5 +995,6 @@ if __name__ == "__main__":
     write("p_sensor", (9, 7), [(k, sensor(k)) for k in ("on", "off")], H)
     write("p_pallet", (28, 12), [("wait", pallet())], H)
     write("p_lift", (30, 20), [(f"w{k}", forklift(k)) for k in range(4)], H)
+    write("beacon", (8, 8), [(f"b{k}", beacon(k)) for k in range(4)], H)
     write("p_logo", (13, 13), [(k, logo(k)) for k in LOGOS], H)
     print("ok")

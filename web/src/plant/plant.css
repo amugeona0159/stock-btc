@@ -111,7 +111,7 @@
 .plant-glass > span { font-size: 0.72em; line-height: 1.3; color: #f6f6f6; background: #1f2233; border: 1px solid #5d6680;
   border-radius: 0.3em; padding: 0 0.3em; white-space: nowrap; }
 
-.plant-tag { position: absolute; right: -1px; top: -1.05em; font-style: normal; font-size: 0.8em; line-height: 1.2; padding: 0 0.35em;
+.plant-tag { position: absolute; right: -1px; bottom: calc(100% - 1px); font-style: normal; font-size: 0.8em; line-height: 1.2; padding: 0 0.35em;
   border: 1px solid #33302e; border-radius: 0.3em; white-space: nowrap; }
 .plant-tag[data-tag="in"] { background: #e05c3c; color: #fff4c9; }
 .plant-tag[data-tag="out"] { background: #3f6aa8; color: #f6f6f6; }
@@ -306,6 +306,8 @@
 .pc-book { position: absolute; left: calc(4 * var(--u) - 1px); right: calc(4 * var(--u) - 1px); bottom: calc(var(--u) - 1px); height: var(--u); font-style: normal; pointer-events: auto;
   background: linear-gradient(90deg, #d0342c 0 calc(var(--bidu) * var(--u)), #3f6aa8 calc(var(--bidu) * var(--u)) 100%); }
 .plant-card[data-open="false"] .pc-book { opacity: 0.55; }
+/* 호가 막대가 있는 명판은 글을 막대 위로 올린다 — 폰(2배)·큰 창(4배)에서 아랫줄(수량·수익률) 밑이 막대에 덮여 잘려 보였다. */
+.plant-card:has(> .pc-book) { padding-bottom: calc(2 * var(--u)); }
 /* 결제 대기(24단계) — 현금 금고 문 글 아래 노란 줄. 봉투 그림과 같은 뜻. */
 .pc-settle { position: absolute; font-size: 0.7em; line-height: 1.2; padding: 0 0.3em; white-space: nowrap; pointer-events: auto;
   background: #fdbe53; color: #33302e; border: 1px solid #3f2631; border-top: none; border-radius: 0 0 0.3em 0.3em; }

@@ -44,7 +44,7 @@
 - 바탕: Kenney CC0(`web/public/sprites/kenney/`) — 아스팔트·보도·길 표시·사무실 가구.
 - 우리 그림: `web/art/*.txt` 글자 격자 → `python scripts/build_sprites.py [--preview]` → `web/public/sprites/*.png` + `sprites.json`.
   - 사람처럼 모양이 미묘한 것은 손으로 적는다(`worker.txt`).
-  - 트럭·설비처럼 직사각형 덩어리는 `gen_vehicles.py`·`gen_building.py` 가 도형으로 찍어 같은 격자를 쓴다(손으로 고치지 말 것).
+  - 직사각형 덩어리는 `gen_plant.py` 가 `pixgrid.Grid` 로 도형을 찍어 같은 격자를 쓴다(손으로 고치지 말 것). 옛 `gen_vehicles.py`·`gen_building.py`·`gen_front.py` 와 화면이 안 쓰던 시트 45개는 26단계 8차에 걷었다 — 장면이 시트를 전부 미리 불러오므로 안 쓰는 시트는 여는 시간만 늘린다.
   - 경비원은 작업자 그림의 **색만 바꾼** 것 — 모양은 한 벌이다.
   - 사장(`boss.txt`)은 손으로 — 흰 관리자 안전모·남색 정장·흰 셔츠·빨간 넥타이. 다리 박자는 작업자와 같다. 대화창 얼굴은 이 시트들을 4배로 잘라 쓴다(그림 두 벌 금지).
 - PNG 는 무료 Piskel·LibreSprite 로 열어 볼 수 있다. 다만 원본은 격자 파일이다 — PNG 를 고치면 다음 굽기에 덮인다.

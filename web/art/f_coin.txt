@@ -1,7 +1,0 @@
-# 배당 동전. gen_front.py 가 만든다.
-@size 6x4
-== coin
-.YYYY.
-yyyyyy
-yyyyyy
-.oooo.
