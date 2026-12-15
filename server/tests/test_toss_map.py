@@ -12,7 +12,7 @@ from pathlib import Path
 from marketlens.factory import toss_map as m
 
 STATUSES = {"screen", "inner", "rule", "hold", "todo"}
-TODO_MAX = 142   # 채운 만큼 내린다 — 목표는 0
+TODO_MAX = 0   # 26단계 7차에 142 → 0. 늘어나면 실패
 ROOT = Path(m.__file__).resolve().parents[1]
 
 

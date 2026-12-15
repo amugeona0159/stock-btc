@@ -446,9 +446,10 @@ async function tapWorld(page, x, y) {
   await page.waitForTimeout(800);
   const line = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
   await page.screenshot({ path: shot("papers-talk") });
-  await check("P31", "라인을 누르면 그 종목 정보만 표로(내 몫·오늘·주문) — 대기 주문·거래대금 순위·팔 수 있는 수량·하루 단위 동향, 그림 뜻풀이(더미·지시서·센서·벨트) 없음", async () =>
+  await check("P31", "라인을 누르면 그 종목 정보만 표로(내 몫·오늘·주문) — 체결 대기·거래대금 순위·판매 가능 수량·하루 단위 동향(토스 낱말), 그림 뜻풀이(더미·지시서·센서·벨트) 없음", async () =>
     [line.includes("내 몫:") && line.includes("오늘:") && line.includes("주문:") && !/더미|지시서|센서|벨트|동전|테이프/.test(line)
-      && line.includes("대기 주문 매수 지정가 3주") && line.includes("거래대금 국내 3위") && line.includes("팔 수 있는 수량 27주") && line.includes("외국인 −120,000주")
+      && /체결 대기[^,]* 매수 지정가 3주/.test(line) && line.includes("거래대금 국내 3위") && line.includes("판매 가능 수량 27주") && line.includes("외국인 −120,000주")
+      && line.includes("매수 평균가") && line.includes("평가금액") && line.includes("매입금액")   // 토스 낱말 그대로(26단계 7차, docs/TOSS-MAP.md)
       && line.includes("공매도 비중 1.23%") && line.includes("신용 잔고율"), line.slice(0, 400)]);
   await page.keyboard.press("Escape");
   const cards = () => page.$$eval(".plant-card .pc-r strong", (es) => es.map((e) => e.textContent));

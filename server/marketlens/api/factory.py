@@ -729,13 +729,15 @@ async def factory_stock(provider: str, symbol: str) -> dict:
     from ..factory import account, desk, news
     from ..providers import toss
     if provider not in ("toss_kr", "toss_us") or not toss.client.configured:
-        return {"sellable": None, "trends": None}
+        return {"sellable": None, "trends": None, "card": None}
     try:
         seq = await account._seq()
         sell = await desk.sellable(seq, symbol)
     except Exception:  # noqa: BLE001 — 원문은 내보내지 않는다
         sell = None
-    return {"sellable": sell, "trends": await news.trends(symbol) if provider == "toss_kr" else None}
+    from ..factory import stockcard
+    trends, card = await asyncio.gather(news.trends(symbol) if provider == "toss_kr" else asyncio.sleep(0), stockcard.card(provider, symbol))
+    return {"sellable": sell, "trends": trends, "card": card}
 
 
 @router.get("/account")

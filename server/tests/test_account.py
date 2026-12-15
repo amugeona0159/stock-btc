@@ -34,10 +34,11 @@ def tx(kind, day, sym=None, qty=None, price=None, cur="KRW", net=None, amount=No
 
 def test_overview_splits_markets_and_keeps_toss_rates():
     v = account.overview_of(HOLD)
-    assert v["markets"]["kr"] == {"currency": "KRW", "invested": 551000.0, "value": 451600.0, "pnl": -99400.0,
-                                  "pnlRate": -99400 / 551000, "daily": 1200.0}
+    kr = {k: v["markets"]["kr"][k] for k in ("currency", "invested", "value", "pnl", "pnlRate", "daily")}
+    assert kr == {"currency": "KRW", "invested": 551000.0, "value": 451600.0, "pnl": -99400.0, "pnlRate": -99400 / 551000, "daily": 1200.0}
+    assert {"valueAfter", "pnlAfter", "pnlRateAfter"} <= set(v["markets"]["kr"])   # 세금·수수료 공제 후(토스 amountAfterCost)
     assert v["markets"]["us"]["currency"] == "USD" and v["markets"]["us"]["pnl"] == -5927.91
-    assert v["all"] == {"pnlRate": -0.9277, "dailyRate": 0.0012}
+    assert v["all"]["pnlRate"] == -0.9277 and v["all"]["dailyRate"] == 0.0012
     # 국내 먼저, 그 안에서는 평가액 큰 순
     assert [i["symbol"] for i in v["items"]] == ["005930", "AAPL"]
     s = v["items"][0]

@@ -22,6 +22,7 @@ from . import stockinfo
 from .floor import _cached
 
 ORDER_TTL = 15.0
+CLOSED_TTL = 300.0
 COND_TTL = 60.0
 CASH_TTL = 30.0
 FEE_TTL = 86400.0
@@ -50,9 +51,18 @@ def orders_of(rows: list[dict]) -> list[dict]:
             "filled": _f((o.get("execution") or {}).get("filledQuantity")) or 0.0, "amount": _f(o.get("orderAmount")),
             "currency": o.get("currency") or ("KRW" if stockinfo.is_kr_symbol(sym) else "USD"),
             "status": str(o.get("status") or "PENDING"), "at": o.get("orderedAt"),
+            # 26단계 7차 — 주문 유효 조건(DAY·CLS·OPG)과 체결 결과(부분 체결이면 평균 체결가·금액·수수료·세금·결제 예정일)
+            "tif": o.get("timeInForce"), "canceledAt": o.get("canceledAt"), "exec": _exec(o.get("execution")),
         })
     out.sort(key=lambda x: str(x["at"] or ""))
     return out
+
+
+def _exec(x: Any) -> dict | None:
+    if not isinstance(x, dict) or not _f(x.get("filledQuantity")):
+        return None
+    return {"avg": _f(x.get("averageFilledPrice")), "amount": _f(x.get("filledAmount")), "commission": _f(x.get("commission")),
+            "tax": _f(x.get("tax")), "at": x.get("filledAt"), "settle": x.get("settlementDate")}
 
 
 def _leg(c: Any) -> dict | None:
@@ -73,17 +83,22 @@ def conditional_of(rows: list[dict]) -> list[dict]:
             continue
         legs = [x for x in (_leg(c.get("first")), _leg(c.get("second"))) if x]
         out.append({"symbol": sym, "market": str(c.get("market") or "").lower() or None, "type": c.get("type"),
-                    "status": str(c.get("status") or ""), "quantity": _f(c.get("quantity")), "expire": c.get("expireDate"), "legs": legs})
+                    "status": str(c.get("status") or ""), "quantity": _f(c.get("quantity")), "expire": c.get("expireDate"), "legs": legs,
+                    "orderType": c.get("orderType"), "createdAt": c.get("createdAt")})
     return out
 
 
 def fees_of(rows: list[dict]) -> dict:
-    """수수료율 → {kr: 0.00015, us: 0.001}(소수 비율). 기간이 걸린 행이 여럿이면 앞의 것(토스가 지금 것을 먼저 준다)."""
-    out: dict[str, float] = {}
+    """수수료율 → {kr: 0.00015, us: 0.001, period: {kr: [시작, 끝]}}(소수 비율). 기간이 걸린 행이 여럿이면 앞의 것(토스가 지금 것을 먼저 준다)."""
+    out: dict[str, Any] = {}
+    period: dict[str, list] = {}
     for r in rows:
         m, rate = str(r.get("marketCountry") or "").lower(), _f(r.get("commissionRate"))
         if m in ("kr", "us") and rate is not None and m not in out:
             out[m] = rate
+            period[m] = [r.get("startDate"), r.get("endDate")]
+    if period:
+        out["period"] = period
     return out
 
 
@@ -97,12 +112,16 @@ async def _try(coro) -> Any:
 async def view(seq: int) -> dict:
     """{orders, conditional, cash: {KRW, USD}, fees: {kr, us}} — 못 읽은 칸은 None."""
     k = str(seq)
-    rows, conds, krw, usd, fees = await asyncio.gather(
+    import datetime as dt
+    since = (dt.datetime.now(dt.timezone(dt.timedelta(hours=9))) - dt.timedelta(days=7)).date().isoformat()
+    rows, conds, krw, usd, fees, closed = await asyncio.gather(
         _try(_cached("acct-orders", k, ORDER_TTL, lambda: toss.orders(seq))),
         _try(_cached("acct-cond", k, COND_TTL, lambda: toss.conditional_orders(seq))),
         _try(_cached("acct-cash", k + ":KRW", CASH_TTL, lambda: toss.buying_power(seq, "KRW"))),
         _try(_cached("acct-cash", k + ":USD", CASH_TTL, lambda: toss.buying_power(seq, "USD"))),
         _try(_cached("acct-fees", k, FEE_TTL, lambda: toss.commissions(seq))),
+        # 최근 7일 끝난 주문(체결 완료·취소 완료·거부·정정됨) — 반장 말 「끝난 주문」(26단계 7차)
+        _try(_cached("acct-closed", k, CLOSED_TTL, lambda: toss.orders(seq, "CLOSED", since, 30))),
     )
     orders = orders_of(rows) if rows is not None else None
     cond = conditional_of(conds) if conds is not None else None
@@ -113,7 +132,8 @@ async def view(seq: int) -> dict:
         for row in (orders or []) + (cond or []):
             row["name"] = stockinfo.name(row["symbol"])
     cash = None if krw is None and usd is None else {c: v for c, v in (("KRW", krw), ("USD", usd)) if v is not None}
-    return {"orders": orders, "conditional": cond, "cash": cash, "fees": fees_of(fees) if fees is not None else None}
+    done = orders_of(closed) if closed is not None else None
+    return {"orders": orders, "conditional": cond, "cash": cash, "fees": fees_of(fees) if fees is not None else None, "closed": done}
 
 
 async def sellable(seq: int, symbol: str) -> float | None:

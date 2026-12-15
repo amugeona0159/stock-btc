@@ -30,7 +30,7 @@ def test_nothing_settled_yet_is_none_not_zero():
 def test_fx_reads_toss_shape():
     fx = board.fx_of({"baseCurrency": "USD", "quoteCurrency": "KRW", "rate": "1321", "midRate": "1320.8",
                       "rateChangeType": "DOWN", "validFrom": "2026-12-14T13:00:51.000+09:00"})
-    assert fx == {"pair": "USD/KRW", "rate": 1321.0, "change": "down", "at": "2026-12-14T13:00:51.000+09:00"}
+    assert fx == {"pair": "USD/KRW", "rate": 1321.0, "change": "down", "at": "2026-12-14T13:00:51.000+09:00", "mid": 1320.8, "bp": None}
     assert board.fx_of({}) is None
 
 

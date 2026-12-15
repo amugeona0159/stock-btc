@@ -58,7 +58,15 @@ def fx_of(body: dict) -> dict | None:
         return None
     change = str(body.get("rateChangeType") or "").upper()
     return {"pair": f"{body.get('baseCurrency', 'USD')}/{body.get('quoteCurrency', 'KRW')}", "rate": rate,
-            "change": "up" if change == "UP" else "down" if change == "DOWN" else "flat", "at": body.get("validFrom")}
+            "change": "up" if change == "UP" else "down" if change == "DOWN" else "flat", "at": body.get("validFrom"),
+            "mid": _f2(body.get("midRate")), "bp": _f2(body.get("basisPoint"))}   # 매매기준율·그 대비(26단계 7차)
+
+
+def _f2(v) -> float | None:
+    try:
+        return None if v is None else float(v)
+    except (TypeError, ValueError):
+        return None
 
 
 async def fx() -> dict | None:

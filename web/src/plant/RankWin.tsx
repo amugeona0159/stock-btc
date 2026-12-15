@@ -2,9 +2,9 @@
  *  이름과 숫자뿐 — 사라·팔라 없음. 「범례」 창과 같은 판(`plant-key`)을 작게 쓴다. */
 import { useEffect, useRef } from "react";
 
-export type RankKind = "up" | "down" | "hot" | "foreign";
+export type RankKind = "up" | "down" | "hot" | "foreign" | "foreignSell";
 export type RankMarket = "kr" | "us";
-export interface RankRow { name: string; value: string; tone?: string; mine?: boolean }
+export interface RankRow { name: string; value: string; tone?: string; mine?: boolean; sub?: string }
 export interface RankBoard { kind: RankKind; label: string; rows: RankRow[] }
 
 export function RankWin({ market, markets, boards, kind, at, onKind, onMarket, onClose }: {
@@ -40,7 +40,7 @@ export function RankWin({ market, markets, boards, kind, at, onKind, onMarket, o
         {b?.rows.length ? (
           <ol className="rk-list">
             {b.rows.map((r, i) => (
-              <li key={i} data-mine={r.mine || undefined}><span className="rk-n">{i + 1}</span><b>{r.name}{r.mine ? <small> 보유</small> : null}</b><em className={r.tone}>{r.value}</em></li>
+              <li key={i} data-mine={r.mine || undefined}><span className="rk-n">{i + 1}</span><b>{r.name}{r.mine ? <small> 보유</small> : null}{r.sub ? <small className="rk-sub">{r.sub}</small> : null}</b><em className={r.tone}>{r.value}</em></li>
             ))}
           </ol>
         ) : <p className="rk-none">아직 순위가 안 왔다 — 장이 열리면 붙는다.</p>}

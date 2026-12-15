@@ -155,4 +155,5 @@
 | 배당·이자 | 동전·금괴·캡슐 | transactions DIVIDEND·INTEREST |
 | 판 것의 손익·수수료·세금 | 글판·사장실 말 | transactions |
 | 시장 전체(지수·업종·순위·수급·환율) | 창밖 날씨·전광판·게시판·업종 꼬리표 | market-indicators · sectors · rankings · exchange-rate |
+| **낱말 단위 대응** | 토스 기능·필드·상태값 578개 전부 → `docs/TOSS-MAP.md`(원본 `factory/toss_map.py`, 아직 0) | 명세 전체 |
 | **아직 없는 것** | 주문 넣기(쓰기 API — 사용자가 분명히 말할 때만) · 서킷브레이커/사이드카(토스 API 에 없음) · 유상증자·분할 같은 기업 행사 예정(API 에 없음, 지난 입고는 캡슐/말로만) | — |

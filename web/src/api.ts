@@ -306,7 +306,7 @@ export const factory = {
   market: <T>() => get<T>("/api/factory/market"),
   /** 내 종목의 업종(23단계, `factory/sectors.py`) — 토스 섹터를 좁혀 찾고 하루 묵힌다. 다 찾기 전엔 있는 만큼. */
   sectors: (pairs: Array<{ provider: string; symbol: string }>) =>
-    get<{ ready: boolean; sectors: Record<string, { name: string; change: number | null }> }>(
+    get<{ ready: boolean; sectors: Record<string, { name: string; change: number | null; amount?: number | null; cap?: number | null; currency?: string | null }> }>(
       `/api/factory/sectors?items=${encodeURIComponent(pairs.map((p) => `${p.provider}:${p.symbol}`).join(","))}`),
   /** 상장 상태(24단계, `factory/stockinfo.py` standing) — 거래정지·정리매매·상장폐지·상장 예정. 평소엔 null. */
   standing: (pairs: Array<{ provider: string; symbol: string }>) =>
@@ -373,7 +373,7 @@ export interface BookView {
 export interface FlowView {
   unsettled: Array<{ side: "buy" | "sell"; symbol: string | null; quantity: number | null; amount: number; currency: string; date: string | null }>;
   recent: Record<string, Record<string, number>>;
-  last: Array<{ id: string; kind: string; dir: 1 | -1; amount: number; currency: string; symbol: string | null; quantity: number | null; at: string }>;
+  last: Array<{ id: string; kind: string; dir: 1 | -1; amount: number; currency: string; symbol: string | null; quantity: number | null; at: string; fx?: number | null }>;
 }
 
 /** 첫 연결(25단계, `api/setup.py`) — 이 PC 에서만 받는다. 키는 서버가 `.env` 에 적고 화면으로 다시 내보내지 않는다. */

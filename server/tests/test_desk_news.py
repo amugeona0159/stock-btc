@@ -32,7 +32,7 @@ def test_conditional_legs_and_fees():
     assert c["legs"][0] == {"kind": "price", "side": "sell", "trigger": 160000.0, "rate": None, "price": 159000.0, "status": "WATCHING"}
     assert c["legs"][1]["kind"] == "rate" and c["legs"][1]["rate"] == 10.5
     assert desk.fees_of([{"marketCountry": "KR", "commissionRate": "0.00015"}, {"marketCountry": "US", "commissionRate": "0.001"},
-                         {"marketCountry": "KR", "commissionRate": "0.0009"}]) == {"kr": 0.00015, "us": 0.001}
+                         {"marketCountry": "KR", "commissionRate": "0.0009"}]) == {"kr": 0.00015, "us": 0.001, "period": {"kr": [None, None], "us": [None, None]}}
 
 
 def test_desk_view_fails_one_box_at_a_time(monkeypatch):
@@ -64,7 +64,7 @@ def test_market_news_shapes():
         {"name": f"s{k}", "change": 0.01 * (9 - k)} for k in range(5)]
     inv = news.investors_of([{"date": "2026-12-14", "updatedAt": "t", "foreigner": {"buyAmount": "100", "sellAmount": "250"},
                               "institution": {"buyAmount": "80", "sellAmount": "20"}, "individual": None}])
-    assert inv == {"date": "2026-12-14", "at": "t", "foreigner": -150.0, "institution": 60.0, "individual": None}
+    assert inv == {"date": "2026-12-14", "at": "t", "foreigner": -150.0, "institution": 60.0, "individual": None, "otherCorporation": None, "breakdown": None}
 
 
 def test_stock_trends_take_the_latest_filled_row():
@@ -81,6 +81,8 @@ def test_no_order_writing_calls_exist():
     from pathlib import Path
     src = Path(desk.__file__).parents[1]
     for f in list(src.glob("providers/toss.py")) + list(src.glob("factory/*.py")):
+        if f.name == "toss_map.py":   # 대응표 — 토스 기능 이름을 적은 표일 뿐 부르지 않는다(보류 표시)
+            continue
         text = f.read_text(encoding="utf-8")
         assert "client.post" not in text and "/modify" not in text and "/cancel" not in text, f
 
@@ -90,19 +92,22 @@ def test_market_board_movers_and_net_buys():
     rows = [{"rank": 1, "symbol": "A", "price": {"changeRate": "0.2998"}}, {"rank": 2, "symbol": "B", "price": {"changeRate": None}},
             {"rank": 3, "symbol": "C", "price": {"changeRate": "0.21"}}, {"rank": 4, "symbol": "D", "price": {"changeRate": "0.2"}},
             {"rank": 5, "symbol": "E", "price": {"changeRate": "0.1"}}]
-    assert news.movers_of(rows, n=3) == [{"symbol": "A", "change": 0.2998}, {"symbol": "C", "change": 0.21}, {"symbol": "D", "change": 0.2}]
+    sc = lambda rows: [{k: r[k] for k in ("symbol", "change")} for r in rows]   # 거래량·거래대금·기준가(26단계 7차)는 따로 본다
+    assert sc(news.movers_of(rows, n=3)) == [{"symbol": "A", "change": 0.2998}, {"symbol": "C", "change": 0.21}, {"symbol": "D", "change": 0.2}]
     # 방향이 틀린 줄(장 직후 섞여 오는 것)과 0 은 뺀다
     mixed = [{"symbol": "U", "price": {"changeRate": "-0.037"}}, {"symbol": "Z", "price": {"changeRate": "0"}}, {"symbol": "V", "price": {"changeRate": "0.05"}}]
-    assert news.movers_of(mixed) == [{"symbol": "V", "change": 0.05}]
-    assert news.movers_of(mixed, sign=-1) == [{"symbol": "U", "change": -0.037}]
+    assert sc(news.movers_of(mixed)) == [{"symbol": "V", "change": 0.05}]
+    assert sc(news.movers_of(mixed, sign=-1)) == [{"symbol": "U", "change": -0.037}]
     body = {"foreigner": {"rankedAt": "2026-12-15T10:00:00+09:00", "netBuyRankings": [{"rank": 1, "symbol": "005930", "netBuyAmount": "386487682000"}],
                           "netSellRankings": []},
             "individual": {"rankedAt": None, "netBuyRankings": [], "netSellRankings": []}}
-    assert news.net_buys_of(body) == {"at": "2026-12-15T10:00:00+09:00", "top": [{"symbol": "005930", "amount": 386487682000.0}]}
+    assert news.net_buys_of(body) == {"at": "2026-12-15T10:00:00+09:00", "top": [{"symbol": "005930", "amount": 386487682000.0}], "sell": []}
     assert news.net_buys_of(body, "individual") is None
     assert news.net_buys_of({}) is None
 
 
 def test_hot_list_for_ticker():
     rows = [{"rank": 1, "symbol": "005930", "price": {"changeRate": "0.012"}}, {"rank": 2, "symbol": "000660", "price": {}}, {"rank": 3}]
-    assert news.hot_of(rows) == [{"symbol": "005930", "change": 0.012}, {"symbol": "000660", "change": None}]
+    assert [{k: r[k] for k in ("symbol", "change")} for r in news.hot_of(rows)] == [{"symbol": "005930", "change": 0.012}, {"symbol": "000660", "change": None}]
+    sized = news.hot_of([{"rank": 1, "symbol": "A", "tradingVolume": "10", "tradingAmount": "2000", "price": {"changeRate": "0.1", "basePrice": "90", "lastPrice": "99"}}])
+    assert sized[0] == {"symbol": "A", "change": 0.1, "volume": 10.0, "amount": 2000.0, "base": 90.0, "last": 99.0}

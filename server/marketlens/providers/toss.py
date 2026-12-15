@@ -300,9 +300,15 @@ def _acct(seq: int) -> dict:
     return {"X-Tossinvest-Account": str(seq)}
 
 
-async def orders(seq: int, status: str = "OPEN") -> list[dict]:
-    """주문 목록. OPEN 은 대기 중 전부(PENDING·PARTIAL_FILLED·취소/정정 대기). 토스 앱에서 낸 지정가·시장가·장마감지정가만 보인다."""
-    body = await client.get("/api/v1/orders", {"status": status}, _acct(seq))
+async def orders(seq: int, status: str = "OPEN", frm: str | None = None, limit: int | None = None) -> list[dict]:
+    """주문 목록. OPEN 은 대기 중 전부(PENDING·PARTIAL_FILLED·취소/정정 대기). 토스 앱에서 낸 지정가·시장가·장마감지정가만 보인다.
+    CLOSED 는 끝난 주문(체결 완료·취소·거부·정정됨) — `frm`(주문일 KST) 부터 `limit` 건."""
+    params: dict = {"status": status}
+    if frm:
+        params["from"] = frm
+    if limit:
+        params["limit"] = limit
+    body = await client.get("/api/v1/orders", params, _acct(seq))
     return (body.get("result") or {}).get("orders") or []
 
 
@@ -409,6 +415,25 @@ async def indicator_investors(symbol: str, interval: str = "1d", count: int = 2)
     """코스피·코스닥 투자자별 매매대금(원) — 개인·외국인·기관·기타법인 매수·매도. 당일 줄은 장중 잠정."""
     body = await client.get(f"/api/v1/market-indicators/{symbol}/investor-trading", {"interval": interval, "count": count})
     return (body.get("result") or {}).get("records") or []
+
+
+async def stock_row(symbol: str) -> dict | None:
+    """종목 기본 정보 한 줄 원문(26단계 7차) — 영문명·유형·보통주·상장일·발행주식수·레버리지·NXT 등 반장 말 「종목」 칸."""
+    body = await client.get("/api/v1/stocks", {"symbols": symbol})
+    rows = body.get("result") or []
+    return rows[0] if rows else None
+
+
+async def sector_detail(sector_id: str, country: str) -> dict:
+    """섹터 상세 — 한 줄 요약·기간별 등락률(1d·1w·1mo·3mo·6mo·1y)."""
+    body = await client.get(f"/api/v1/sectors/{sector_id}", {"marketCountry": country})
+    return body.get("result") or {}
+
+
+async def sector_etfs(sector_id: str, country: str) -> list[dict]:
+    """섹터 관련 ETF [{symbol, name}]."""
+    body = await client.get(f"/api/v1/sectors/{sector_id}/etfs", {"marketCountry": country})
+    return (body.get("result") or {}).get("etfs") or []
 
 
 async def stock_info(symbols: list[str]) -> dict[str, dict]:
@@ -588,11 +613,12 @@ class TossProvider(Provider):
                     name = str(row.get("name") or row.get("koreanName") or symbol)
                     found.append(base.item(symbol, name, market,
                                            str(row.get("securityType", ""))))
+                    found[-1]["common"] = row.get("isCommonShare") is not False   # 보통주 여부(토스) — 우선주는 보통주 뒤로
             if not found:
                 raise ProviderError("토스 종목 목록을 못 받았다: " + " / ".join(failures))
             # 보통주를 ETF·리츠 앞에 둔다. "삼성"을 치면 삼성전자보다
             # `RISE 삼성전자SK하이닉스채권혼합50` 같은 상품이 먼저 나온다.
-            found.sort(key=lambda x: x["kind"] != "STOCK")
+            found.sort(key=lambda x: (x["kind"] != "STOCK", not x.get("common", True)))
             out = base.prefer(found, self.info.default_symbols)
             return base.Partial(out) if failures else out
 

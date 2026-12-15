@@ -112,6 +112,13 @@ def _need(asked: dict[str, list[str]]) -> bool:
     return any(not set(v) <= set(have.get(m, [])) for m, v in asked.items())
 
 
+def _num(v) -> float | None:
+    try:
+        return None if v is None else float(v)
+    except (TypeError, ValueError):
+        return None
+
+
 def changes_of(rows: list[dict]) -> dict[str, float]:
     """섹터 랭킹 → {sectorId: 오늘 등락(소수 비율)}."""
     out = {}
@@ -137,9 +144,13 @@ async def of(pairs: list[tuple[str, str]]) -> dict:
         if not got:
             continue
         try:
-            ch = changes_of(await _cached("sector", country, RANK_TTL, lambda c=country: toss.sector_rankings("TOP_GAINERS", c)))
+            rows = await _cached("sector", country, RANK_TTL, lambda c=country: toss.sector_rankings("TOP_GAINERS", c))
         except Exception:  # noqa: BLE001
-            ch = {}
+            rows = []
+        ch = changes_of(rows)
+        size = {str(r.get("sectorId")): r for r in rows if r.get("sectorId") is not None}   # 섹터 거래대금·시가총액(26단계 7차)
         for s, v in got.items():
-            out[s] = {"name": v["name"], "change": ch.get(v["id"])}
+            r = size.get(str(v["id"])) or {}
+            out[s] = {"name": v["name"], "change": ch.get(v["id"]), "amount": _num(r.get("tradingAmount")), "cap": _num(r.get("marketCapitalization")),
+                      "currency": r.get("currency")}
     return {"ready": not _need(asked), "sectors": out}

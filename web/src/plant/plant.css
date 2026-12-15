@@ -605,3 +605,8 @@
 .plant-plaque > b { font: var(--fs-m) / 1.1 var(--ff-m); font-weight: normal; color: #fff4c9; }
 .plant-plaque > b.up { color: #ff6b57; } .plant-plaque > b.down { color: #6fa3ff; }
 .plant-plaque .plant-cash { display: inline; }
+/* 반장 말 표가 길어지면(26단계 7차 — 토스 종목 카드) 창 안에서 내린다. 「동향」·「업종」은 두 칸을 다 쓴다. */
+.talk-sheet { max-height: min(58vh, 540px); overflow-y: auto; }
+.talk-sheet section[data-k="동향"], .talk-sheet section[data-k="업종"], .talk-sheet section[data-k="종목"] { grid-column: 1 / -1; }
+/* 순위 둘째 줄(26단계 7차) — 현재가(기준가)·거래대금·거래량, 흐리게 */
+.rk-list li b .rk-sub { display: block; font-weight: normal; font-size: 0.78em; color: #8b7d72; margin-top: 1px; }

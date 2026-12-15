@@ -47,8 +47,12 @@ def overview_of(h: dict) -> dict:
         daily = _side((h.get("dailyProfitLoss") or {}).get("amount"), key)
         if invested is None and value is None:
             return None
+        pnl_after = _side((h.get("profitLoss") or {}).get("amountAfterCost"), key)
         return {"currency": key.upper(), "invested": invested, "value": value, "pnl": pnl,
-                "pnlRate": (pnl / invested) if pnl is not None and invested else None, "daily": daily}
+                "pnlRate": (pnl / invested) if pnl is not None and invested else None, "daily": daily,
+                # 세금·수수료 공제 후(지금 다 팔면 받을 값 — 토스가 셈한 그대로, 26단계 7차)
+                "valueAfter": _side((h.get("marketValue") or {}).get("amountAfterCost"), key), "pnlAfter": pnl_after,
+                "pnlRateAfter": (pnl_after / invested) if pnl_after is not None and invested else None}
     items, unknown = [], []
     for it in h.get("items") or []:
         country = str(it.get("marketCountry") or "").upper()
@@ -63,12 +67,14 @@ def overview_of(h: dict) -> dict:
             "invested": _f(mv.get("purchaseAmount")), "value": _f(mv.get("amount")),
             "pnl": _f(pl.get("amount")), "pnlRate": _f(pl.get("rate")),
             "daily": _f(dpl.get("amount")), "dailyRate": _f(dpl.get("rate")),
+            "valueAfter": _f(mv.get("amountAfterCost")), "pnlAfter": _f(pl.get("amountAfterCost")), "pnlRateAfter": _f(pl.get("rateAfterCost")),
+            "cost": {"commission": _f((it.get("cost") or {}).get("commission")), "tax": _f((it.get("cost") or {}).get("tax"))} if it.get("cost") else None,
         })
     items.sort(key=lambda x: (x["market"] != "kr", -(x["value"] or 0)))
     pl, dpl = h.get("profitLoss") or {}, h.get("dailyProfitLoss") or {}
     return {
         "markets": {k: v for k, v in (("kr", market("krw")), ("us", market("usd"))) if v},
-        "all": {"pnlRate": _f(pl.get("rate")), "dailyRate": _f(dpl.get("rate"))},
+        "all": {"pnlRate": _f(pl.get("rate")), "dailyRate": _f(dpl.get("rate")), "pnlRateAfter": _f(pl.get("rateAfterCost"))},
         "items": items,
         **({"unknownMarkets": sorted(set(unknown)), "unknownCount": len(unknown)} if unknown else {}),
     }
@@ -217,7 +223,8 @@ def flows_of(txs: list[dict], now: dt.datetime, days: int = RECENT_DAYS) -> dict
             if len(last) < 8:
                 at = str(t.get("transactionTime") or t.get("settlementDate") or "")
                 last.append({"id": f"{kind}|{at}|{cur}|{amt}|{t.get('symbol') or ''}", "kind": kind.lower(), "dir": sign,
-                             "amount": amt, "currency": cur, "symbol": t.get("symbol"), "quantity": _f(t.get("quantity")), "at": at})
+                             "amount": amt, "currency": cur, "symbol": t.get("symbol"), "quantity": _f(t.get("quantity")), "at": at,
+                             "fx": _f(t.get("exchangeRate"))})
         if day < since:
             continue
         row = recent.setdefault(cur, {})
@@ -260,7 +267,13 @@ async def _seq() -> int:
     acc = pick_account(accs or [], os.environ.get("TOSS_ACCOUNT_SEQ", "").strip() or None)
     if not acc:
         raise LookupError("토스 종합매매 계좌가 없다")
+    global _type
+    _type = str(acc.get("accountType") or "BROKERAGE")
     return int(acc["accountSeq"])
+
+
+_type = "BROKERAGE"
+ACCOUNT_WORD = {"BROKERAGE": "종합매매", "OVERSEAS_DERIVATIVES": "해외파생", "PENSION_SAVINGS": "연금저축", "RESHORING_INVESTMENT": "RIA 계좌"}
 
 
 async def _history(seq: int) -> tuple[list[dict], bool]:
@@ -287,7 +300,7 @@ async def view(now: dt.datetime | None = None) -> dict:
         h = await _cached("account-hold", str(seq), HOLD_TTL, lambda: toss.holdings(seq))
     except Exception:  # noqa: BLE001 — 원문(계좌·토큰 정보가 섞일 수 있다)은 내보내지 않는다
         return {"available": False, "reason": "토스 창고와 연락이 안 닿는다 — 잠시 뒤 다시 물건을 받으러 간다."}
-    out = {"available": True, **overview_of(h)}
+    out = {"available": True, "accountType": ACCOUNT_WORD.get(_type, _type), **overview_of(h)}
     from . import desk                       # 대기 주문·조건주문·현금·수수료(22단계) — 보유와 같이 읽되 실패해도 보유는 낸다
     papers = asyncio.create_task(desk.view(seq))
     try:

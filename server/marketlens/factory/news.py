@@ -41,6 +41,12 @@ async def _try(coro) -> Any:
         return None
 
 
+def _size(r: dict) -> dict:
+    """순위 한 줄의 거래량·거래대금·기준가(토스 RankingItem·RankingPrice, 26단계 7차 — 순위 창에 같이 적는다)."""
+    return {"volume": _f(r.get("tradingVolume")), "amount": _f(r.get("tradingAmount")), "base": _f((r.get("price") or {}).get("basePrice")),
+            "last": _f((r.get("price") or {}).get("lastPrice"))}
+
+
 def ranks_of(rows: list[dict]) -> dict[str, int]:
     """랭킹 → {심볼: 순위}."""
     return {str(r["symbol"]): int(r["rank"]) for r in rows if r.get("symbol") and isinstance(r.get("rank"), int)}
@@ -51,7 +57,7 @@ def hot_of(rows: list[dict], n: int = 10) -> list[dict]:
     out = []
     for r in rows:
         if r.get("symbol"):
-            out.append({"symbol": str(r["symbol"]), "change": _f((r.get("price") or {}).get("changeRate"))})
+            out.append({"symbol": str(r["symbol"]), "change": _f((r.get("price") or {}).get("changeRate")), **_size(r)})
         if len(out) >= n:
             break
     return out
@@ -79,10 +85,17 @@ def investors_of(rows: list[dict]) -> dict | None:
                 return None
             b, s = _f(p.get("buyAmount")), _f(p.get("sellAmount"))
             return None if b is None or s is None else b - s
-        nets = {k: net(k) for k in ("foreigner", "institution", "individual")}
+        nets = {k: net(k) for k in ("foreigner", "institution", "individual", "otherCorporation")}
         if any(v is not None for v in nets.values()):
-            return {"date": r.get("date"), "at": r.get("updatedAt"), **nets}
+            br = (r.get("institution") or {}).get("breakdown") or {}
+            parts = {k: net2(v) for k, v in br.items() if isinstance(v, dict)}
+            return {"date": r.get("date"), "at": r.get("updatedAt"), **nets, "breakdown": {k: v for k, v in parts.items() if v is not None} or None}
     return None
+
+
+def net2(p: dict) -> float | None:
+    b, s = _f(p.get("buyAmount")), _f(p.get("sellAmount"))
+    return None if b is None or s is None else b - s
 
 
 def movers_of(rows: list[dict], n: int = MOVERS, sign: int = 1) -> list[dict]:
@@ -92,7 +105,7 @@ def movers_of(rows: list[dict], n: int = MOVERS, sign: int = 1) -> list[dict]:
     for r in rows:
         ch = _f((r.get("price") or {}).get("changeRate"))
         if r.get("symbol") and ch and ch * sign > 0:
-            out.append({"symbol": str(r["symbol"]), "change": ch})
+            out.append({"symbol": str(r["symbol"]), "change": ch, **_size(r)})
         if len(out) >= n:
             break
     return out
@@ -104,7 +117,8 @@ def net_buys_of(body: dict, who: str = "foreigner", n: int = MOVERS) -> dict | N
     if not isinstance(r, dict) or not r.get("rankedAt"):
         return None
     top = [{"symbol": str(x["symbol"]), "amount": _f(x.get("netBuyAmount"))} for x in (r.get("netBuyRankings") or []) if x.get("symbol")][:n]
-    return {"at": r["rankedAt"], "top": top} if top else None
+    sell = [{"symbol": str(x["symbol"]), "amount": _f(x.get("netSellAmount"))} for x in (r.get("netSellRankings") or []) if x.get("symbol")][:n]
+    return {"at": r["rankedAt"], "top": top, "sell": sell} if top else None
 
 
 async def _named(rows: list[dict], provider: str) -> list[dict]:
@@ -148,6 +162,7 @@ async def market() -> dict:
     fb = net_buys_of(got["net_kr"]) if got["net_kr"] is not None else None
     if fb:
         fb["top"] = await _named(fb["top"], "toss_kr")
+        fb["sell"] = await _named(fb.get("sell") or [], "toss_kr")
     return {
         "ranks": {m: ranks_of(got[f"rank_{m}"]) for m in ("kr", "us") if got[f"rank_{m}"] is not None},
         "sectors": {m: sectors_of(got[f"sec_{m}"]) for m in ("kr", "us") if got[f"sec_{m}"] is not None},
