@@ -205,6 +205,56 @@ class TossClient:
                 raise ProviderError(f"토스에 연결하지 못했다: {exc}") from exc
         raise ProviderError("토스 조회 실패 — 재시도를 다 썼다")
 
+    async def send(self, path: str, body: dict, extra: dict, retry_safe: bool) -> dict:
+        """토스 쓰기(주문 생성·정정·취소) 한 번 — `factory/order.py` 만 부른다.
+
+        다시 보내도 되는 때만 다시 보낸다:
+        - 401(토큰 죽음)은 토스가 **처리하지 않은** 요청이라 토큰을 새로 받아 한 번 더.
+        - 429·연결 끊김·5xx 는 `retry_safe`(같은 `clientOrderId` 를 실은 새 주문 — 토스가 10분 동안
+          같은 키에 같은 결과를 돌려준다)일 때만 다시. 정정·취소는 그런 키가 없어 다시 보내지 않는다 —
+          두 번 나가면 두 번째가 무슨 일을 할지 모른다. 그때는 '확인이 안 됐다' 를 그대로 올린다.
+        실패는 `TossOrderError`(토스 오류 코드·사람 말·힌트). 원문은 위에서 사람 말로 바꾼다.
+        """
+        last: Exception | None = None
+        for attempt in range(MAX_RETRIES + 1):
+            headers = {"Authorization": f"Bearer {await self.token()}", "Content-Type": "application/json", **extra}
+            http, gate = self._conn()
+            try:
+                async with gate:
+                    res = await http.post(f"{REST}{path}", json=body, headers=headers)
+            except httpx.HTTPError as exc:
+                last = TossOrderError(0, "unreachable", "", None)
+                if retry_safe and attempt < MAX_RETRIES:
+                    await asyncio.sleep(RETRY_WAIT * (attempt + 1))
+                    continue
+                raise last from exc
+            if res.status_code == 200:
+                return res.json()
+            try:
+                err = (res.json() or {}).get("error") or {}
+            except ValueError:
+                err = {}
+            code = str(err.get("code") or "") if isinstance(err, dict) else ""
+            fail = TossOrderError(res.status_code, code or str(res.status_code), str(err.get("message") or "") if isinstance(err, dict) else "",
+                                  err.get("data") if isinstance(err, dict) else None, str(err.get("requestId") or "") if isinstance(err, dict) else "")
+            if res.status_code == 401 and attempt < MAX_RETRIES:
+                self.forget()
+                continue
+            if retry_safe and attempt < MAX_RETRIES and (res.status_code == 429 or code in ("request-in-progress", "internal-error")):
+                await asyncio.sleep(RETRY_WAIT * (attempt + 1))
+                last = fail
+                continue
+            raise fail
+        raise last or TossOrderError(0, "unreachable", "", None)
+
+
+class TossOrderError(Exception):
+    """토스 쓰기 실패 — `status`(HTTP)·`code`(토스 오류 코드)·`message`(토스가 사람에게 보여도 된다고 한 말)·`data`(힌트)·`request_id`(토스 문의용)."""
+
+    def __init__(self, status: int, code: str, message: str, data: dict | None, request_id: str = "") -> None:
+        super().__init__(code)
+        self.status, self.code, self.message, self.data, self.request_id = status, code, message, data, request_id
+
 
 client = TossClient()
 
@@ -231,7 +281,7 @@ async def market_calendar(market: str, date: str) -> dict:
 
 
 # ── 물류센터 바닥(`factory/floor.py`)이 쓰는 시세 넷 — 해석은 그쪽. 전부 MARKET_DATA 한도 묶음이라 floor 가 묵혀 쓴다.
-# ── 내 계좌(읽기만) — 공장이 실제 보유·손익·배당을 그린다(docs/FACTORY.md 21단계). 주문 API 는 부르지 않는다. ──
+# ── 내 계좌 — 공장이 실제 보유·손익·배당을 그린다(docs/FACTORY.md 21단계). 주문 쓰기는 아래 `create_order` 셋뿐(27단계). ──
 async def accounts() -> list[dict]:
     """계좌 목록 [{accountNo, accountSeq, accountType}]. 계좌번호는 서버 밖으로 내보내지 않는다."""
     body = await client.get("/api/v1/accounts", {})
@@ -295,7 +345,7 @@ async def exchange_rate(base: str = "USD", quote: str = "KRW") -> dict:
     return body.get("result") or {}
 
 
-# ── 공장이 더 읽는 것(docs/FACTORY.md 22단계 — 사용자: "토스에 있는 기능을 다 들고 와서") — **전부 GET**. 주문 생성·정정·취소는 만들지 않는다. ──
+# ── 공장이 더 읽는 것(docs/FACTORY.md 22단계 — 사용자: "토스에 있는 기능을 다 들고 와서") — 여기는 전부 GET. 주문 생성·정정·취소는 아래 세 함수뿐이고 `factory/order.py` 만 부른다(27단계). ──
 def _acct(seq: int) -> dict:
     return {"X-Tossinvest-Account": str(seq)}
 
@@ -341,6 +391,24 @@ async def sellable_quantity(seq: int, symbol: str) -> float | None:
         return float((body.get("result") or {}).get("sellableQuantity"))
     except (TypeError, ValueError):
         return None
+
+
+# ── 주문 쓰기(27단계, 사용자 2026-12-15: "실제 주문 기능도 넣긴 해야") — `factory/order.py` 의 확인표를 거친 것만 여기로 온다. ──
+async def create_order(seq: int, body: dict) -> dict:
+    """주문 생성. `body` 에 `clientOrderId` 가 늘 실린다(멱등 키) — 그래서 끊겼을 때 다시 보내도 주문이 둘이 되지 않는다."""
+    res = await client.send("/api/v1/orders", body, _acct(seq), retry_safe=bool(body.get("clientOrderId")))
+    return res.get("result") or {}
+
+
+async def modify_order(seq: int, order_id: str, body: dict) -> dict:
+    res = await client.send(f"/api/v1/orders/{order_id}/modify", body, _acct(seq), retry_safe=False)
+    return res.get("result") or {}
+
+
+async def cancel_order(seq: int, order_id: str) -> dict:
+    res = await client.send(f"/api/v1/orders/{order_id}/cancel", {}, _acct(seq), retry_safe=False)
+    return res.get("result") or {}
+
 
 
 async def _records(path: str, count: int) -> list[dict]:

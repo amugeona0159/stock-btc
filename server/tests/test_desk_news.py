@@ -76,15 +76,31 @@ def test_stock_trends_take_the_latest_filled_row():
     assert news.lending_of([{"date": "d", "balanceQuantity": "1000", "balanceAmount": "5"}]) == {"date": "d", "balance": 1000.0, "amount": 5.0}
 
 
-def test_no_order_writing_calls_exist():
-    """주문 생성·정정·취소를 부르는 코드가 없다(사용자: "읽기부터, 주문은 나중에")."""
+def test_order_writing_goes_through_one_door():
+    """주문 쓰기는 한 문으로만(27단계): 토스 쓰기 함수 셋은 `toss.py` 에 있고 부르는 곳은 `factory/order.py` 의 확인(`confirm`)뿐.
+    다른 파일이 주문을 내면 확인표 없이 돈이 움직인다."""
     from pathlib import Path
+    import re
     src = Path(desk.__file__).parents[1]
-    for f in list(src.glob("providers/toss.py")) + list(src.glob("factory/*.py")):
-        if f.name == "toss_map.py":   # 대응표 — 토스 기능 이름을 적은 표일 뿐 부르지 않는다(보류 표시)
+    writers = ("create_order(", "modify_order(", "cancel_order(", "client.send(")
+    for f in src.rglob("*.py"):
+        if f.name == "toss_map.py":   # 대응표 — 토스 기능 이름을 적은 표일 뿐 부르지 않는다
             continue
         text = f.read_text(encoding="utf-8")
-        assert "client.post" not in text and "/modify" not in text and "/cancel" not in text, f
+        if f.name == "toss.py":
+            assert text.count("client.send(") == 3 and "http.post(f\"{REST}{path}\"" in text
+            continue
+        if f.name == "order.py" and f.parent.name == "factory":
+            body = text[text.index("async def confirm("):]
+            for w in ("create_order(", "modify_order(", "cancel_order("):
+                assert text.count("toss." + w) == 1 and ("toss." + w) in body, w   # 확인 안에서 한 번씩만
+            continue
+        assert not any(w in text for w in writers), f
+        if f.parent.name == "factory":   # 공장 모듈은 토스에 직접 쓰는 길도 없다(토큰 받기 같은 다른 POST 는 프로바이더·출입증 몫)
+            assert "http.post" not in text and "http.delete" not in text and "client.post" not in text, f
+    # 조건주문 쓰기(생성·수정·취소)는 아직 없다 — 생기면 이 줄과 대응표를 같이 고친다
+    toss_text = (src / "providers" / "toss.py").read_text(encoding="utf-8")
+    assert not re.search(r"conditional-orders[^\"]*/modify|http\.delete", toss_text)
 
 
 def test_market_board_movers_and_net_buys():

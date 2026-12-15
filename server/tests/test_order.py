@@ -1,0 +1,304 @@
+"""실제 주문(27단계, `factory/order.py`) — 토스는 전부 가짜로 끼운다. 실제 토스에 쓰는 검사를 만들지 말 것.
+
+지키는 것: 확인표에 적힌 그대로만 나간다 · 확인표는 한 번만 · 1억 원 이상은 표시가 있어야 · 막히는 것은 확인표를 안 준다 ·
+새 주문에는 늘 멱등 키 · 정정·취소는 다시 보내지 않는다 · 토스 오류는 사람 말로(토스 문의 번호 같이).
+"""
+from __future__ import annotations
+
+import asyncio
+from decimal import Decimal
+
+import httpx
+import pytest
+
+from marketlens.factory import account, desk, floor, order, sessions
+from marketlens.providers import toss
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+@pytest.fixture(autouse=True)
+def fake_toss(monkeypatch):
+    """보통의 국내 종목 하나(KR 테스트 종목 "111110", 주식, 오늘 상한 130,000·하한 70,000, 현금 ₩1,000,000, 판매 가능 10주)."""
+    floor._cache.clear()
+    order._tickets.clear()
+    sent: list[tuple] = []
+    state = {"orders": [], "cash": {"KRW": 1_000_000.0, "USD": 500.0}, "sellable": 10.0, "stype": "STOCK",
+             "limits": {"upperLimitPrice": "130000", "lowerLimitPrice": "70000"}, "last": "100000", "warn": [], "phase": "regular",
+             "fx": "1400", "fail": None}
+
+    async def seq():
+        return 7
+
+    async def stock_info(symbols):
+        return {s: {"symbol": s, "name": "테스트전자" if s[0].isdigit() else "TEST", "securityType": state["stype"],
+                    "status": "ACTIVE", "market": "KOSPI" if s[0].isdigit() else "NASDAQ"} for s in symbols}
+
+    async def trades(symbol, count=50):
+        return [{"price": state["last"] if symbol[0].isdigit() else "12.34", "volume": "1", "timestamp": "2026-12-15T10:00:00+09:00"}]
+
+    async def price_limits(symbol):
+        return state["limits"]
+
+    async def warnings(symbol):
+        return state["warn"]
+
+    async def view(s):
+        return {"orders": desk.orders_of(state["orders"]), "conditional": [], "cash": None, "fees": None, "closed": []}
+
+    async def commissions(s):
+        return [{"marketCountry": "KR", "commissionRate": "0.00015"}, {"marketCountry": "US", "commissionRate": "0.001"}]
+
+    async def fx(base="USD", quote="KRW"):
+        return {"rate": state["fx"]}
+
+    async def phase(market, now_ms):
+        return {"phase": state["phase"], "until": None, "next": {"phase": "regular", "at": 1_800_000_000_000}, "source": "toss"}
+
+    async def buying_power(s, cur):
+        return state["cash"][cur]
+
+    async def sellable(s, symbol):
+        return state["sellable"]
+
+    async def create(s, body):
+        sent.append(("create", s, body))
+        if state["fail"]:
+            raise state["fail"]
+        return {"orderId": "TOSS-ORDER-1", "clientOrderId": body.get("clientOrderId")}
+
+    async def modify(s, oid, body):
+        sent.append(("modify", s, oid, body))
+        return {"orderId": "TOSS-ORDER-2"}
+
+    async def cancel(s, oid):
+        sent.append(("cancel", s, oid))
+        return {"orderId": "TOSS-ORDER-3"}
+
+    monkeypatch.setattr(account, "_seq", seq)
+    monkeypatch.setattr(toss, "stock_info", stock_info)
+    monkeypatch.setattr(toss, "trades", trades)
+    monkeypatch.setattr(toss, "price_limits", price_limits)
+    monkeypatch.setattr(toss, "warnings", warnings)
+    monkeypatch.setattr(toss, "commissions", commissions)
+    monkeypatch.setattr(toss, "exchange_rate", fx)
+    monkeypatch.setattr(toss, "buying_power", buying_power)
+    monkeypatch.setattr(toss, "create_order", create)
+    monkeypatch.setattr(toss, "modify_order", modify)
+    monkeypatch.setattr(toss, "cancel_order", cancel)
+    monkeypatch.setattr(desk, "view", view)
+    monkeypatch.setattr(desk, "sellable", sellable)
+    monkeypatch.setattr(sessions, "phase", phase)
+    monkeypatch.setattr(order, "_log", lambda row: None)     # 실제 alerts/orders.jsonl 을 건드리지 않는다
+    return state, sent
+
+
+def test_tick_table():
+    t = lambda p, st="STOCK", m="kr": order.tick_of(m, Decimal(p), st)
+    assert [t(1999), t(2000), t(4999), t(5000), t(19990), t(20000), t(49950), t(50000), t(199900), t(200000), t(499500), t(500000)] == \
+        [1, 5, 5, 10, 10, 50, 50, 100, 100, 500, 500, 1000]
+    assert t(1999, "ETF") == 1 and t(35000, "ETF") == 5 and t(35000, "ETN") == 5
+    assert t(35000, None) is None                                # 모르는 유형은 토스에 맡긴다
+    assert t("12.34", None, "us") == Decimal("0.01") and t("0.5", None, "us") == Decimal("0.0001")
+    assert order.nearest(Decimal(50150), Decimal(100)) == (Decimal(50100), Decimal(50200))
+
+
+def test_buy_limit_preview_gives_ticket_with_exact_body(fake_toss):
+    state, sent = fake_toss
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="3", price="99000"))
+    assert r["ok"] and r["ticket"] and not r["problems"] and not r["highValue"]
+    s = r["summary"]
+    assert s["what"] == "테스트전자 3주 지정가 ₩99,000 매수"
+    assert s["estimate"]["gross"] == 297000 and s["estimate"]["fee"] == pytest.approx(44.55) and s["estimate"]["total"] == pytest.approx(297044.55)
+    t = order._tickets[r["ticket"]]
+    assert t["body"]["symbol"] == "111110" and t["body"]["side"] == "BUY" and t["body"]["orderType"] == "LIMIT"
+    assert t["body"]["quantity"] == "3" and t["body"]["price"] == "99000"
+    assert t["body"]["clientOrderId"].startswith("ml-") and len(t["body"]["clientOrderId"]) <= 36
+    assert sent == []                                            # 확인표만으로는 아무것도 안 나간다
+
+
+def test_confirm_sends_ticket_once_and_gives_ref(fake_toss):
+    state, sent = fake_toss
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="3", price="99000"))
+    body = dict(order._tickets[r["ticket"]]["body"])
+    done = run(order.confirm(r["ticket"]))
+    assert done["ok"] and "토스에 주문을 넣었다" in done["message"] and done["ref"] and done["ref"] != "TOSS-ORDER-1"
+    assert sent == [("create", 7, body)]                         # 확인표 그대로
+    assert desk.order_id_of(done["ref"]) == "TOSS-ORDER-1"
+    with pytest.raises(order.OrderProblem):                      # 두 번 눌러도 주문은 하나
+        run(order.confirm(r["ticket"]))
+    assert len(sent) == 1
+
+
+def test_expired_ticket_is_refused(fake_toss, monkeypatch):
+    state, sent = fake_toss
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1", price="99000"))
+    order._tickets[r["ticket"]]["expires"] = 0
+    with pytest.raises(order.OrderProblem, match="지났다"):
+        run(order.confirm(r["ticket"]))
+    assert sent == []
+
+
+def test_blocking_problems_give_no_ticket(fake_toss):
+    state, sent = fake_toss
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1", price="50150"))
+    assert not r["ok"] and "ticket" not in r and any("호가 단위(₩100)" in p and "₩50,100 · ₩50,200" in p for p in r["problems"])
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1", price="140000"))
+    assert any("상한가 ₩130,000" in p for p in r["problems"])
+    r = run(order.preview("toss_kr", "111110", "sell", "limit", quantity="11", price="100000"))
+    assert any("판매 가능 수량 10주" in p for p in r["problems"])
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1.5", price="100000"))
+    assert any("소수점 수량" in p for p in r["problems"])
+    state["orders"] = [{"orderId": "X", "symbol": "111110", "side": "SELL", "orderType": "LIMIT", "price": "120000", "quantity": "1",
+                        "status": "PENDING", "orderedAt": "2026-12-15T09:00:00+09:00"}]
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1", price="100000"))
+    assert any("매도 체결 대기 주문" in p for p in r["problems"])
+    assert sent == []
+
+
+def test_wrong_shapes_are_refused_before_asking(fake_toss):
+    for args in [("binance", "BTCUSDT", "buy", "market"), ("toss_kr", "AAPL", "buy", "market"), ("toss_kr", "111110", "hold", "market"),
+                 ("toss_kr", "111110", "buy", "loc")]:
+        with pytest.raises(order.OrderProblem):
+            run(order.preview(*args, quantity="1", price="100000" if args[3] == "loc" else None))
+    with pytest.raises(order.OrderProblem, match="미국 주식 시장가"):
+        run(order.preview("toss_kr", "111110", "buy", "market", amount="100"))
+    with pytest.raises(order.OrderProblem, match="하나만"):
+        run(order.preview("toss_us", "TEST", "buy", "market", quantity="1", amount="100"))
+    with pytest.raises(order.OrderProblem, match="가격"):
+        run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1"))
+
+
+def test_market_order_carries_no_price_and_us_amount_order(fake_toss):
+    r = run(order.preview("toss_kr", "111110", "buy", "market", quantity="2", price="100000"))
+    body = order._tickets[r["ticket"]]["body"]
+    assert "price" not in body and body["orderType"] == "MARKET"
+    assert r["summary"]["estimate"]["gross"] == 200000                        # 지금 값(마지막 체결)으로 어림
+    assert any("상한가" in n for n in r["notes"])                              # 시장가 매수는 상한가로 잡아 둘 수 있다
+    r = run(order.preview("toss_us", "TEST", "buy", "market", amount="25.50"))
+    body = order._tickets[r["ticket"]]["body"]
+    assert body["orderAmount"] == "25.5" and "quantity" not in body
+    r = run(order.preview("toss_us", "TEST", "sell", "market", quantity="0.25"))
+    assert r["ok"] and order._tickets[r["ticket"]]["body"]["quantity"] == "0.25"   # 미국 시장가 매도만 소수점
+    r = run(order.preview("toss_us", "TEST", "buy", "loc", quantity="1", price="12.30"))
+    assert order._tickets[r["ticket"]]["body"]["timeInForce"] == "CLS"
+
+
+def test_high_value_needs_mark_and_30억_is_blocked(fake_toss):
+    state, sent = fake_toss
+    state["cash"]["KRW"] = 5e9
+    state["sellable"] = 1e9
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1000", price="100000"))   # 1억 + 수수료
+    assert r["ok"] and r["highValue"]
+    with pytest.raises(order.OrderProblem, match="1억"):
+        run(order.confirm(r["ticket"]))
+    assert sent == []
+    run(order.confirm(r["ticket"], high_ok=True))                  # 표시가 빠졌을 때 확인표는 살아 있다
+    assert sent[-1][2]["confirmHighValueOrder"] is True
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="30000", price="100000"))
+    assert not r["ok"] and any("30억" in p for p in r["problems"])
+    # 달러 주문은 환율로 원화를 재서 1억을 본다
+    state["cash"]["USD"] = 1e9
+    r = run(order.preview("toss_us", "TEST", "buy", "limit", quantity="6000", price="12.34"))   # $74k ≈ ₩1.04억
+    assert r["highValue"]
+
+
+def test_notes_do_not_block(fake_toss):
+    state, sent = fake_toss
+    state["phase"] = "closed"
+    state["warn"] = [{"warningType": "INVESTMENT_WARNING"}]
+    state["cash"]["KRW"] = 1000.0
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1", price="100000"))
+    assert r["ok"] and r["ticket"]
+    assert any("장이 닫힌" in n for n in r["notes"]) and "투자경고 종목이다" in r["notes"] and any("매수 가능 금액" in n for n in r["notes"])
+    assert not any(w in " ".join(r["notes"] + r["problems"]) for w in ("사세요", "파세요"))
+
+
+def test_toss_refusal_becomes_plain_words_with_request_id(fake_toss):
+    state, sent = fake_toss
+    state["fail"] = toss.TossOrderError(400, "invalid-request", "주문 가격이 호가 단위에 맞지 않습니다.",
+                                        {"field": "price", "tickSize": "100", "nearestPrices": ["50100", "50200"]}, "req-123")
+    r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1", price="99000"))
+    out = run(order.confirm(r["ticket"]))
+    assert not out["ok"] and out["message"] == "가격이 호가 단위(100)에 안 맞는다 — 가까운 값 50100 · 50200 (토스 문의 번호 req-123)"
+    e = toss.TossOrderError(422, "order-hours-closed", "", {"retryAfterAt": "2026-01-02T09:00:00+09:00"}, "")
+    assert order.words_of(e) == "지금은 토스가 이 주문을 받는 시간이 아니다 (다시 되는 때 1/2 09:00)"
+    assert order.words_of(toss.TossOrderError(422, "some-new-code", "토스가 쓴 말", None)) == "토스가 쓴 말"   # 모르는 코드
+    assert order.words_of(toss.TossOrderError(429, "429", "", None)).startswith("토스 주문 호출 한도")
+
+
+def test_cancel_and_modify_find_order_by_ref_only(fake_toss):
+    state, sent = fake_toss
+    state["orders"] = [{"orderId": "TOSS-OPEN-9", "symbol": "111110", "side": "BUY", "orderType": "LIMIT", "price": "99000", "quantity": "5",
+                        "execution": {"filledQuantity": "2"}, "status": "PARTIAL_FILLED", "orderedAt": "2026-12-15T09:00:00+09:00"}]
+    ref = run(desk.view(7))["orders"][0]["ref"]
+    assert ref and "TOSS" not in ref
+    c = run(order.preview_cancel(ref))
+    assert "남은 3주" in c["summary"]["what"] and any("체결된 2주" in n for n in c["notes"])
+    run(order.confirm(c["ticket"]))
+    assert sent[-1] == ("cancel", 7, "TOSS-OPEN-9")
+    m = run(order.preview_modify(ref, "limit", price="98000"))
+    assert m["ok"] and order._tickets[m["ticket"]]["body"] == {"orderType": "LIMIT", "quantity": "3", "price": "98000"}
+    m = run(order.preview_modify(ref, "limit", price="98000", quantity="4"))
+    assert not m["ok"] and any("남은 수량 3주" in p for p in m["problems"])
+    with pytest.raises(order.OrderProblem):
+        run(order.preview_cancel("nope"))
+
+
+def _client_with(handler):
+    c = toss.TossClient()
+
+    async def tok():
+        return "T"
+    c.token = tok
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    c._conn = lambda: (http, asyncio.Semaphore(4))
+    return c
+
+
+def test_send_retries_only_when_safe(monkeypatch):
+    monkeypatch.setattr(toss, "RETRY_WAIT", 0.0)
+    calls = []
+
+    def flaky(req):
+        calls.append(req.url.path)
+        if len(calls) == 1:
+            raise httpx.ConnectError("끊김")
+        return httpx.Response(200, json={"result": {"orderId": "A"}})
+
+    c = _client_with(flaky)
+    assert run(c.send("/api/v1/orders", {"clientOrderId": "ml-1"}, {}, retry_safe=True))["result"]["orderId"] == "A"
+    assert len(calls) == 2                                        # 멱등 키가 있으니 다시 보냈다
+    calls.clear()
+    c = _client_with(flaky)
+    with pytest.raises(toss.TossOrderError) as e:
+        run(c.send("/api/v1/orders/X/cancel", {}, {}, retry_safe=False))
+    assert e.value.code == "unreachable" and len(calls) == 1      # 취소는 다시 보내지 않는다
+
+    def refused(req):
+        return httpx.Response(422, json={"error": {"requestId": "r9", "code": "insufficient-buying-power", "message": "주문 가능 금액이 부족합니다."}})
+    with pytest.raises(toss.TossOrderError) as e:
+        run(_client_with(refused).send("/api/v1/orders", {"clientOrderId": "ml-2"}, {}, retry_safe=True))
+    assert (e.value.status, e.value.code, e.value.request_id) == (422, "insufficient-buying-power", "r9")
+
+
+def test_order_routes_are_local_and_two_step(fake_toss, monkeypatch):
+    """경로 — 확인표는 아무것도 안 보내고, 확인만 보낸다. 바깥 주소는 막는다."""
+    from fastapi.testclient import TestClient
+    from marketlens.api import setup as setup_api
+    from marketlens.api.app import app
+    state, sent = fake_toss
+    monkeypatch.setattr(toss.TossClient, "configured", property(lambda self: True))
+    c = TestClient(app)
+    r = c.post("/api/factory/order/preview", json={"provider": "toss_kr", "symbol": "111110", "side": "buy", "kind": "limit",
+                                                    "quantity": "2", "price": "99000"}).json()
+    assert r["ok"] and r["ticket"] and sent == []
+    done = c.post("/api/factory/order/confirm", json={"ticket": r["ticket"]}).json()
+    assert done["ok"] and len(sent) == 1 and "TOSS" not in str(done)
+    again = c.post("/api/factory/order/confirm", json={"ticket": r["ticket"]}).json()
+    assert not again["ok"] and "지났다" in again["message"] and len(sent) == 1
+    monkeypatch.setattr(setup_api, "LOCAL", set())                    # 바깥에서 온 요청처럼
+    assert c.post("/api/factory/order/preview", json={"provider": "toss_kr", "symbol": "111110", "side": "buy",
+                                                       "quantity": "1", "price": "99000"}).status_code == 403

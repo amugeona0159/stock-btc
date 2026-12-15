@@ -7,7 +7,7 @@ import time
 
 import pandas as pd
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from ..core.timeframe import market_open
@@ -760,3 +760,69 @@ async def factory_logo(symbol: str):
     # 글자 로고(삼성·카카오…)는 판 색 동그라미만 — 화면이 이름 첫 글자를 `X-Logo-Ink` 색으로 얹는다(26단계 4차)
     return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=604800",
                                                           "X-Logo-Kind": info.get("kind", "mark"), "X-Logo-Ink": info.get("ink", "#ffffff")})
+
+
+# ── 실제 주문(27단계, `factory/order.py`) — 확인표 → 확인 두 걸음. 이 PC 에서 온 요청만 받는다(출입증 설정과 같은 문). ──
+class OrderPreviewBody(BaseModel):
+    provider: str
+    symbol: str
+    side: str
+    kind: str = "limit"
+    quantity: str | None = None
+    price: str | None = None
+    amount: str | None = None
+
+
+class OrderChangeBody(BaseModel):
+    ref: str
+    kind: str = "limit"
+    price: str | None = None
+    quantity: str | None = None
+
+
+class OrderConfirmBody(BaseModel):
+    ticket: str
+    highValue: bool = False
+
+
+async def _order_call(request, fn):
+    from ..api.setup import _local_only
+    from ..factory import order
+    from ..providers import toss
+    _local_only(request)
+    if not toss.client.configured:
+        raise HTTPException(400, "토스 출입증(키)이 아직 없다")
+    try:
+        return await fn(order)
+    except order.OrderProblem as exc:
+        return {"ok": False, "problems": [str(exc)], "notes": [], "message": str(exc)}
+    except LookupError:
+        return {"ok": False, "problems": ["토스 종합매매 계좌를 찾지 못했다"], "notes": [], "message": "토스 종합매매 계좌를 찾지 못했다"}
+    except Exception:  # noqa: BLE001 — 원문(계좌 정보가 섞일 수 있다)은 내보내지 않는다
+        log.exception("주문 처리 실패")
+        return {"ok": False, "problems": ["토스에 묻다가 막혔다 — 잠시 뒤 다시 된다"], "notes": [], "message": "토스에 묻다가 막혔다 — 잠시 뒤 다시 된다"}
+
+
+
+@router.post("/order/preview")
+async def order_preview(body: OrderPreviewBody, request: Request) -> dict:
+    """새 주문 확인표 — 아무것도 보내지 않는다."""
+    return await _order_call(request, lambda o: o.preview(body.provider, body.symbol, body.side, body.kind, body.quantity, body.price, body.amount))
+
+
+@router.post("/order/modify")
+async def order_modify(body: OrderChangeBody, request: Request) -> dict:
+    """대기 주문 정정 확인표."""
+    return await _order_call(request, lambda o: o.preview_modify(body.ref, body.kind, body.price, body.quantity))
+
+
+@router.post("/order/cancel")
+async def order_cancel(body: OrderChangeBody, request: Request) -> dict:
+    """대기 주문 취소 확인표."""
+    return await _order_call(request, lambda o: o.preview_cancel(body.ref))
+
+
+@router.post("/order/confirm")
+async def order_confirm(body: OrderConfirmBody, request: Request) -> dict:
+    """확인표 그대로 토스에 보낸다 — 화면이 주문 내용을 다시 보내는 칸이 없다."""
+    return await _order_call(request, lambda o: o.confirm(body.ticket, body.highValue))

@@ -7,14 +7,18 @@
 - **수수료율**(`/commissions`) — 사장이 말해 준다.
 - **팔 수 있는 수량**(`/sellable-quantity`) — 라인을 눌렀을 때만 묻는다(종목마다 한 번씩이라 주기 요청에 넣지 않는다).
 
-**읽기만 한다.** 주문 생성·정정·취소 API 는 여기서도 부르지 않는다(사용자: "읽기부터, 주문은 나중에").
-주문 번호(`orderId`)·조건주문 번호는 화면에 안 준다 — 쓸 데가 없고, 쓸 데가 없는 식별자는 내보내지 않는다.
+**여기는 읽기만 한다.** 주문 생성·정정·취소는 `factory/order.py` 한 곳(27단계, 확인표 → 확인).
+주문 번호(`orderId`)·조건주문 번호는 화면에 안 준다. 정정·취소에 쓸 표지는 `ref_of` 가 만든다 — 이 서버가 켜져 있는 동안
+이 서버만 토스 번호로 되돌릴 수 있는 무작위 표지라, 화면·로그에 남아도 토스 주문 번호가 드러나지 않는다.
 실패는 그 칸만 `None` — 다른 칸과 보유 화면을 막지 않는다. 원문 오류는 내보내지 않는다.
 묵힘: 주문 15초 · 조건주문 60초 · 현금 30초 · 수수료 하루. 같은 것을 동시에 물으면 한 번만(`floor._cached`).
 """
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
+import secrets
 from typing import Any
 
 from ..providers import toss
@@ -27,6 +31,21 @@ COND_TTL = 60.0
 CASH_TTL = 30.0
 FEE_TTL = 86400.0
 SELLABLE_TTL = 15.0
+
+
+_REF_KEY = secrets.token_bytes(16)
+_REFS: dict[str, str] = {}
+
+
+def ref_of(order_id: str) -> str:
+    """토스 주문 번호 → 화면에 줄 표지(16자). 같은 번호는 같은 표지."""
+    ref = hmac.new(_REF_KEY, order_id.encode(), hashlib.sha256).hexdigest()[:16]
+    _REFS[ref] = order_id
+    return ref
+
+
+def order_id_of(ref: str) -> str | None:
+    return _REFS.get(ref or "")
 
 
 def _f(v: Any) -> float | None:
@@ -53,6 +72,8 @@ def orders_of(rows: list[dict]) -> list[dict]:
             "status": str(o.get("status") or "PENDING"), "at": o.get("orderedAt"),
             # 26단계 7차 — 주문 유효 조건(DAY·CLS·OPG)과 체결 결과(부분 체결이면 평균 체결가·금액·수수료·세금·결제 예정일)
             "tif": o.get("timeInForce"), "canceledAt": o.get("canceledAt"), "exec": _exec(o.get("execution")),
+            # 27단계 — 정정·취소 표지(토스 번호가 아니다). 끝난 주문에도 붙지만 정정·취소는 대기 주문만 받는다.
+            "ref": ref_of(str(o["orderId"])) if o.get("orderId") else None,
         })
     out.sort(key=lambda x: str(x["at"] or ""))
     return out
