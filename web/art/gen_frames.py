@@ -15,7 +15,7 @@ for line in (HERE / "palette.txt").read_text(encoding="utf-8").splitlines():
     if len(p) >= 2 and len(p[0]) == 1 and p[1].startswith("#"):
         PAL[p[0]] = p[1]
 
-# 9×9 는 자르는 폭 3(나무만 11×11·4, 이름표는 5×5·2). 가운데 3×3 이 판 면(fill).
+# 9×9 는 자르는 폭 3(나무만 11×11·4, 작은 이름표는 3×3·1). 가운데 3×3 이 판 면(fill).
 FRAMES = {
     # 짙은 남색 판 — 명판·칠판 글판·진열장 이름판·떠 있는 말풍선·창
     "plate": [
@@ -29,20 +29,17 @@ FRAMES = {
         "AAJJJJJAA",
         ".AAAAAAA.",
     ],
-    # 작은 이름표(5×5, 자르는 폭 2) — 진열장 이름판·유리 안 글·금고 문 글·명판 꼬리표. 판이 낮아 9칸 틀로는 위아래가 겹친다.
+    # 작은 이름표(3×3, 자르는 폭 1) — 진열장 이름판·유리 안 글·금고 문 글·명판 꼬리표. 키가 그림 6~8칸이라 빛·그늘 띠를 넣으면
+    # 판 면이 사라져 글자가 그늘 위에 앉는다(배율 2에서 못 읽었다). 모서리 한 칸 깎기 + 테 한 칸 + 한 색 면만.
     "tag": [
-        ".AAA.",
-        "ANNNA",
-        "ANJJA",
-        "AJJJA",
-        ".AAA.",
+        ".A.",
+        "AJA",
+        ".A.",
     ],
     "tag-steel": [
-        ".AAA.",
-        "ALLLA",
-        "ALBBA",
-        "ADDDA",
-        ".AAA.",
+        ".A.",
+        "ALA",
+        ".A.",
     ],
     # 크림 단추 — 창고 탭·머리줄 단추(아래 띠가 두꺼워 눌릴 수 있어 보인다)
     "btn": [
@@ -97,6 +94,45 @@ FRAMES = {
 }
 
 
+# 명판 글자 배지 — 13×13 도트 원(로고 판과 같은 틀: 반폭 표 원, 자두 외곽선, 왼쪽 위 빛 한 줄, 오른쪽 아래 그늘). 라인 모자 색마다 한 장.
+BADGES = {"yellow": ("y", "Y", "P"), "green": ("E", "j", "e"), "white": ("w", "W", "G"), "orange": ("O", "h", "o")}
+
+
+def _spans(d):
+    import math
+    r = d / 2
+    return [int(math.floor(math.sqrt(max(0, r * r - dy * dy)))) for dy in range(-(d // 2), d // 2 + 1)]
+
+
+def badge(face, hi, sh):
+    """13×13 — 바깥 지름 13 자두 먹, 안 지름 11 면. 빛·그늘은 안 원의 가장자리 한 칸만(면 한가운데는 한 색 — 글자 자리)."""
+    rows = [["."] * 13 for _ in range(13)]
+    for d, ch in ((13, "A"), (11, face)):
+        for i, h in enumerate(_spans(d)):
+            y = 6 - d // 2 + i
+            for x in range(6 - h, 6 + h + 1):
+                rows[y][x] = ch
+    inner = _spans(11)
+    for i, h in enumerate(inner):
+        y = 1 + i
+        for x in range(6 - h, 6 + h + 1):
+            edge = abs(x - 6) == h or i == 0 or i == 10 or abs(x - 6) > inner[i - 1] if i else True
+            if not edge:
+                edge = i + 1 < len(inner) and abs(x - 6) > inner[i + 1]
+            if edge:
+                d = (x - 6) + (y - 6)
+                if d < -3:
+                    rows[y][x] = hi
+                elif d > 3:
+                    rows[y][x] = sh
+    return ["".join(r) for r in rows]
+
+
+# 닫기 X — 7×7 손으로 찍은 X. 단추의 배경 그림으로 깔아야 단추 테와 같이 기기 픽셀에 맞춰진다(글자·SVG 는 따로 맞춰져 한 칸 어긋났다).
+XMARK = ["XX...XX", "XXX.XXX", ".XXXXX.", "..XXX..", ".XXXXX.", "XXX.XXX", "XX...XX"]
+XCOLS = {"x-white": "W", "x-grey": "G", "x-yellow": "Y"}
+
+
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, rows in FRAMES.items():
@@ -109,7 +145,24 @@ def build():
                     c = PAL[ch]
                     im.putpixel((x, y), (int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16), 255))
         im.save(OUT / f"{name}.png")
-    print(len(FRAMES), "틀 →", OUT)
+    for name, cols in BADGES.items():
+        rows = badge(*cols)
+        im = Image.new("RGBA", (13, 13), (0, 0, 0, 0))
+        for y, r in enumerate(rows):
+            for x, ch in enumerate(r):
+                if ch != ".":
+                    c = PAL[ch]
+                    im.putpixel((x, y), (int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16), 255))
+        im.save(OUT / f"badge-{name}.png")
+    for name, ch in XCOLS.items():
+        im = Image.new("RGBA", (7, 7), (0, 0, 0, 0))
+        c = PAL[ch]
+        for y, r in enumerate(XMARK):
+            for x, v in enumerate(r):
+                if v == "X":
+                    im.putpixel((x, y), (int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16), 255))
+        im.save(OUT / f"{name}.png")
+    print(len(FRAMES), "틀 ·", len(BADGES), "배지 ·", len(XCOLS), "X →", OUT)
 
 
 if __name__ == "__main__":

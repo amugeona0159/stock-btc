@@ -3,7 +3,6 @@
 // 계좌번호도 안 보인다 — 계좌가 여럿이면 '첫째·둘째' 로만 고른다.
 import { useEffect, useRef, useState } from "react";
 import { setup as api, type SetupView } from "../api";
-import { PxX } from "./PxX";
 
 const PROBLEM: Record<NonNullable<SetupView["problem"]>, (ip: string | null) => string> = {
   keys: () => "아직 출입증이 없다 — 아래 두 칸을 채우면 공장 문이 열린다.",
@@ -67,7 +66,7 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
           <p>{first
             ? "이 게임은 내 토스증권 계좌를 공장으로 그린다. 처음 한 번, 내 토스 키를 이 PC 에 넣어 공장 문을 연다."
             : "이 PC 가 내 토스 계좌를 읽는 열쇠. 키는 이 PC 안(.env)에만 있고 어디로도 보내지 않는다."}</p>
-          <button ref={closeRef} className="plant-key-close" onClick={onClose} aria-label="닫기"><PxX /></button>
+          <button ref={closeRef} className="plant-key-close" onClick={onClose} aria-label="닫기"></button>
         </header>
 
         <div className={`sx-state ${ok ? "on" : view ? "off" : "wait"}`} role="status" data-problem={view?.problem ?? ""}>

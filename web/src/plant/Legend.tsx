@@ -3,7 +3,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
 import { ATLAS } from "./atlas.gen";
-import { PxX } from "./PxX";
 
 type Sheet = keyof typeof ATLAS;
 export function Sprite({ sheet, frame, scale = 3, title }: { sheet: Sheet; frame: string; scale?: number; title?: string }) {
@@ -85,7 +84,7 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
         <header>
           <h2 id="plant-key-title">그림 읽는 법</h2>
           <p>공장의 그림 하나 = 현실의 무엇 하나. 무엇이든 누르면 그 자리 사람이 실제 숫자로 말한다. 이 화면은 주문을 내지 않는다.</p>
-          <button ref={closeRef} className="plant-key-close" onClick={onClose} aria-label="닫기"><PxX /></button>
+          <button ref={closeRef} className="plant-key-close" onClick={onClose} aria-label="닫기"></button>
         </header>
         <div className="plant-key-groups">
           {groups.map((g) => (

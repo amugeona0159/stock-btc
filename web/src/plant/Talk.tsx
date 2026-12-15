@@ -5,7 +5,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { ATLAS } from "./atlas.gen";
-import { PxX } from "./PxX";
 
 export interface Face { sheet: keyof typeof ATLAS; frame: string }
 export interface TalkView {
@@ -70,7 +69,7 @@ export function Talk({ view, talkKey, place, onClose }: { view: TalkView; talkKe
         </div>
         {done && view.extra && <div className="talk-extra">{view.extra}</div>}
       </div>
-      <button className="talk-close" onClick={onClose} aria-label="대화 닫기"><PxX /></button>
+      <button className="talk-close" onClick={onClose} aria-label="대화 닫기"></button>
     </section>
   );
 }

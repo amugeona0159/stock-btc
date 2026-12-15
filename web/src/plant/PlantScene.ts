@@ -697,6 +697,11 @@ export class PlantScene extends Phaser.Scene {
     return !!this.plant?.lines.some((l) => l.vi || l.alarm);
   }
 
+  /** 종이 울리는 동안 시계가 좌우로 한 칸씩 — 그림과 바늘이 같은 시각으로 같은 값을 쓴다. */
+  private shakeOf(t: number) {
+    return t < this.bellUntil ? (Math.floor(t / 70) % 2 ? 1 : -1) : 0;
+  }
+
   /** 전화 떨림·울림 줄, 시계 종 떨림. */
   private drawRings() {
     const g = this.rings!;
@@ -714,7 +719,8 @@ export class PlantScene extends Phaser.Scene {
     }
     if (this.clockImg) {
       const ring = t < this.bellUntil;
-      this.clockImg.setAngle(ring ? (Math.floor(t / 70) % 2 ? 6 : -6) : 0);
+      // 흔들기는 한 칸 좌우로 — 그림을 돌리면(±6°) 픽셀이 다시 찍혀 뭉개진다. 전화 떨림과 같은 방식.
+      this.clockImg.x = this.plan.clock.x + CLOCK.cx + 0.5 + this.shakeOf(t);
       if (ring) {
         // 종 둘 바깥으로 울림 줄
         const c = this.plan.clock;
@@ -966,10 +972,9 @@ export class PlantScene extends Phaser.Scene {
     const g = this.hands!;
     const c = this.plan.clock;
     const now = new Date();
-    const cx = c.x + CLOCK.cx, cy = c.y + CLOCK.cy;
-    const ang = ((this.clockImg?.angle ?? 0) * Math.PI) / 180;
+    const cx = c.x + CLOCK.cx + this.shakeOf(this.time.now), cy = c.y + CLOCK.cy;
     const tip = (turn: number, len: number) => {
-      const a = turn * Math.PI * 2 + ang;
+      const a = turn * Math.PI * 2;
       return [Math.round(Math.sin(a) * len), Math.round(-Math.cos(a) * len)];
     };
     const line = (turn: number, len: number, col: number) => {
