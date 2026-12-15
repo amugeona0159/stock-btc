@@ -11,7 +11,7 @@ import type { FactoryOutside, FactoryPulse, OutsideIndex } from "../types";
 import { outsideWords, useVisible } from "../factory/words";
 import { type Bar, Talk, type TalkView } from "./Talk";
 import { type Phase, PlantScene, type PlantState, type Tick, hatOf, pileOf } from "./PlantScene";
-import { CARD, PILE, type Plan, fitsLandscape, fitsPortrait, planOf } from "./layout";
+import { CARD, COL_W, LAND_MIN, PILE, type Plan, fitsLandscape, fitsPortrait, planOf } from "./layout";
 import { Legend, Sprite } from "./Legend";
 import { ATLAS } from "./atlas.gen";
 import { Away, useAway } from "./Away";
@@ -134,15 +134,20 @@ const MARKET_NAME: Record<Market, string> = { kr: "국내", us: "미국" };   //
 /** 창 넓이 → 정수 배율과 그 배율에서의 장면 넓이. **가진 종목 `n` 개가 한 화면에 다 들어가는 가장 큰 배율**을 고른다
  *  (사용자: "스크롤 없애고 … 한 화면에 전부"). 2배로도 다 안 들어가면 2배에서 창고를 나눈다. 넓은 배치가 들어가면 그것, 아니면 세운 배치(폰).
  *  배율은 정수만(docs/WORLD.md) — 1배는 글자가 안 읽혀 아주 좁은 창에서만. */
-export function fitOf(aw: number, ah: number, n: number): { zoom: number; w: number; h: number } {
-  let best: { zoom: number; w: number; h: number } | null = null;
+export function fitOf(aw: number, ah: number, n: number): { zoom: number; w: number; h: number; ww: number } {
+  let best: { zoom: number; w: number; h: number; ww: number } | null = null;
   for (let z = 6; z >= 2; z--) {
     const w = Math.floor(aw / z), h = Math.floor(ah / z);
     if (!(fitsLandscape(w, h) || fitsPortrait(w, h))) continue;
-    best = { zoom: z, w, h };
+    best = { zoom: z, w, h, ww: w };
     if (planOf(0, { w, h }).cap >= Math.max(1, n)) return best;
   }
-  return best ?? { zoom: 1, w: Math.floor(aw), h: Math.floor(ah) };
+  if (!best) return { zoom: 1, w: Math.floor(aw), h: Math.floor(ah), ww: Math.floor(aw) };
+  // 2배로도 한 화면에 다 안 들어가면 — 창고를 탭으로 나누지 않고 생산동을 옆으로 늘린다(26단계 5차, 사용자: "15개 다 차면 … 손가락으로 넘기면
+  //   그냥 넘어갈 수 있게, 화면이 큰거지. 2개가 아니라"). 높이는 창 그대로, 넓이 `ww` 만 라인 열(COL_W)씩 늘려 다 들어가는 첫 넓이. 왼쪽 끝(첫 라인)에서 시작해 밀어 본다.
+  let ww = Math.max(best.w, LAND_MIN.w);
+  while (planOf(0, { w: ww, h: best.h, view: best.w }).cap < n && ww < best.w + 40 * COL_W) ww += COL_W;
+  return { ...best, ww };
 }
 /** 장면 위 글자 크기(26단계). 갈무리는 제 크기(7=8px·9=10px·11=12px·14=15px)의 정수배에서만 도트가 칸에 맞는다 — 4.6×배율×em 으로 두면
  *  5.9px·7.2px 같은 소수 크기가 되어 글자가 번진다. 글자 한 칸 `t` 를 배율에서 정하고(2·3배 → 1px, 4·5배 → 2px), 역할마다 그 칸으로 만들 수 있는
@@ -281,7 +286,7 @@ export default function PlantView() {
     return () => ro.disconnect();
   }, []);
   const fit = useMemo(() => fitOf(box.w, box.h, all.length), [box.w, box.h, all.length]);
-  const MAX_LINES = Math.max(1, planOf(0, { w: fit.w, h: fit.h }).cap);
+  const MAX_LINES = Math.max(1, planOf(0, { w: fit.ww, h: fit.h, view: fit.ww > fit.w ? fit.w : undefined }).cap);
   const pages = Math.max(1, Math.ceil(all.length / MAX_LINES));
   const [page, setPage] = useState(0);
   const pg = Math.min(page, pages - 1);
@@ -299,7 +304,7 @@ export default function PlantView() {
   const allPairs = all.filter((i) => i.provider === "toss_kr" || i.provider === "toss_us").map((i) => ({ provider: i.provider, symbol: i.symbol }));
   const allSig = allPairs.map((p) => `${p.provider}:${p.symbol}`).join(",");
   const [sectorView] = usePoll(allPairs.length ? () => factory.sectors(allPairs) : null, 30_000, [allSig]);
-  // 호가 잔량(24단계) — 지금 창고 탭의 토스 종목만, 5초마다. 장이 닫혀도 마지막 호가가 남아 있다(라인이 꺼져 있으면 흐리게).
+  // 호가 잔량(24단계) — 공장에 선 토스 종목, 5초마다. 장이 닫혀도 마지막 호가가 남아 있다(라인이 꺼져 있으면 흐리게).
   const tossPairs = pairs.filter((p) => p.provider === "toss_kr" || p.provider === "toss_us");
   const [bookView] = usePoll(tossPairs.length ? () => factory.book(tossPairs) : null, 5_000, [sig]);
   // 돈 길(24단계) — 결제 대기·입출금·환전·이자·수수료·배당·입출고. 거래내역 첫 쪽 1분 묵힘.
@@ -435,19 +440,21 @@ export default function PlantView() {
     });
     const fitNow = () => {
       const f = fitRef.current;
-      scene.setSize(f.w, f.h);
+      scene.setSize(f.ww, f.h, f.ww > f.w ? f.w : undefined);
       const P = scene.planOf();
-      game.scale.resize(P.W * f.zoom, P.H * f.zoom);
+      const wide = f.ww > f.w;   // 넓은 공장 — 그림판은 창 크기, 카메라로 민다
+      game.scale.resize((wide ? Math.min(P.W, f.w) : P.W) * f.zoom, P.H * f.zoom);
       const cm = scene.cameras?.main;
       if (cm) {
         cm.setZoom(f.zoom);
-        cm.setBounds(0, 0, P.W, P.H);
-        cm.centerOn(P.W / 2, P.H / 2);
+        cm.removeBounds();
+        // 넓은 공장은 왼쪽 끝(첫 라인)에서, 아니면 가운데(그림이 창보다 조금 크면 가운데를 보인다)
+        scene.lookAt(wide ? 0 : (P.W - cm.width / f.zoom) / 2, (P.H - cm.height / f.zoom) / 2);
         onCam();
       }
     };
     fitter.current = fitNow;
-    const onCam = () => { const cm = scene.cameras.main; setCam({ x: cm.worldView.x, y: cm.worldView.y, zoom: cm.zoom }); };
+    const onCam = () => { const cm = scene.cameras.main, v = scene.view(); setCam({ x: v.x, y: v.y, zoom: cm.zoom }); };
     game.events.once("ready", () => {
       scene.events.on("camera", onCam);
       scene.events.on("built", (P: Plan) => { setPlan(P); fitNow(); });
@@ -683,6 +690,15 @@ export default function PlantView() {
       </div>
       <div className="plant-stage">
         <div ref={host} className="plant-canvas" aria-label="내 주식 공장 — 라인·사무실·금고를 누르면 그 자리 사람이 말을 건다. 끌면 화면이 옮겨진다." />
+        {plan && fit.ww > fit.w && (() => {
+          // 넓은 공장 — 양 끝에 더 있음을 알리는 화살 단추(누르면 한 화면씩). 손가락·마우스로 끌어도, 휠로도 옮겨진다.
+          const view = fit.w, left = cam.x > 0.5, right = cam.x + view < plan.W - 0.5;
+          const go = (d: number) => sceneRef.current?.panTo(cam.x + d * (view - 40));
+          return <>
+            {left && <button className="plant-more" data-side="left" onClick={() => go(-1)} aria-label="공장 왼쪽 보기"><i aria-hidden="true">◀</i></button>}
+            {right && <button className="plant-more" data-side="right" onClick={() => go(1)} aria-label="공장 오른쪽 보기(라인 더·사무실)"><i aria-hidden="true">▶</i></button>}
+          </>;
+        })()}
         {plan && (
           <div className="plant-labels" style={{ transform: `translate(${-cam.x * z}px, ${-cam.y * z}px)`, fontSize: 4.6 * z, ["--u" as string]: `${z}px`, ...typeOf(z) } as React.CSSProperties}>
             {(() => {
@@ -874,7 +890,7 @@ export default function PlantView() {
         {talk && talkView && <Talk view={talkView} talkKey={talk} place={placeOf(talk)} onClose={() => setTalk(null)} />}
       </div>
       </div>
-      {help && <Legend max={MAX_LINES} onClose={() => setHelp(false)} />}
+      {help && <Legend onClose={() => setHelp(false)} />}
       {rank && (() => {
         const markets = (["kr", "us"] as const).filter((m) => boardsOf(m).length).map((m) => ({ m, name: MARKET_NAME[m] }));
         const mv = news?.movers?.[rank.m];

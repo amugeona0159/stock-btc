@@ -717,7 +717,7 @@ async def factory_book(items: str = Query("", description="provider:symbol,… (
     """호가 잔량(24단계) — 라인 명판 아래 매수·매도 잔량 막대와 반장 말. 5초 묵힘, 게임 켜기와 따로 읽는다."""
     from ..factory import floor
     from ..providers import toss
-    syms = [x.split(":", 1)[1] for x in items.split(",") if x.startswith(("toss_kr:", "toss_us:"))][:60]   # 한 창고 탭의 라인 수만큼
+    syms = [x.split(":", 1)[1] for x in items.split(",") if x.startswith(("toss_kr:", "toss_us:"))][:60]   # 공장에 선 라인 수만큼(넓은 공장도 60이면 넉넉하다)
     if not toss.client.configured or not syms:
         return {"books": {}}
     return {"books": await floor.books(syms)}

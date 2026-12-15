@@ -153,7 +153,7 @@ export class PlantScene extends Phaser.Scene {
   private plan: Plan = planOf(0);
   private built = -1;
   /** 화면이 정한 넓이(배율로 나눈 값) — 없으면 옛 고정 크기. */
-  private size: { w: number; h: number } | null = null;
+  private size: { w: number; h: number; view?: number } | null = null;
   private ready = false;
   private lines: LineObjs[] = [];
   private parcels: Parcel[] = [];
@@ -211,17 +211,25 @@ export class PlantScene extends Phaser.Scene {
       this.anims.create({ key: `dock-${w}`, frameRate: 6, repeat: -1, frames: [0, 1].map((k) => ({ key: "p_worker", frame: frame("p_worker", `orange_${w}${k}`) })) });
     this.anims.create({ key: "p-trunk", frameRate: 10, repeat: -1, frames: [0, 1, 2, 3].map((k) => ({ key: "p_trunk", frame: k })) });
     this.anims.create({ key: "p-beacon", frameRate: 8, repeat: -1, frames: [0, 1, 2, 3].map((k) => ({ key: "beacon", frame: k })) });
-    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { this.press = { x: p.x, y: p.y, drag: false, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY }; });
+    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
+      const cam = this.cameras.main, v = cam.useBounds ? { x: cam.scrollX, y: cam.scrollY } : this.view();
+      this.press = { x: p.x, y: p.y, drag: false, sx: v.x, sy: v.y };
+    });
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
       if (!p.isDown) { this.hover = this.spotAt(p.worldX, p.worldY); return; }
       if (this.press && !this.press.drag && Math.hypot(p.x - this.press.x, p.y - this.press.y) < 6) return;
       if (!this.press) return;
       this.press.drag = true;
       // 끌기는 그림 1칸 단위로만 — 소수 칸에 서면 DOM 글자(명판·칠판)가 반 픽셀에 놓여 번진다(26단계). 끈 거리는 누른 곳에서 재서 잃지 않는다.
+      const cam = this.cameras.main, z = cam.zoom, x = this.press.sx - (p.x - this.press.x) / z, y = this.press.sy - (p.y - this.press.y) / z;
+      // 차트 옆 공장(LineStage)은 자른 칸(setBounds)에 가둔 옛 카메라 그대로 — 큰 공장만 왼쪽 위 기준(lookAt)
+      if (cam.useBounds) { cam.scrollX = Math.round(x); cam.scrollY = Math.round(y); this.events.emit("camera"); } else this.lookAt(x, y);
+    });
+    // 휠(트랙패드 옆 밀기 포함) — 그림이 창보다 넓을 때만 옆으로. 1칸 단위.
+    this.input.on("wheel", (_p: Phaser.Input.Pointer, _o: unknown, dx: number, dy: number) => {
       const cam = this.cameras.main;
-      cam.scrollX = Math.round(this.press.sx - (p.x - this.press.x) / cam.zoom);
-      cam.scrollY = Math.round(this.press.sy - (p.y - this.press.y) / cam.zoom);
-      this.events.emit("camera");
+      if (this.plan.W * cam.zoom <= cam.width + 1) return;
+      this.panTo(this.view().x + (Math.abs(dx) > Math.abs(dy) ? dx : dy) / cam.zoom);
     });
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => {
       const tap = this.press && !this.press.drag;
@@ -240,10 +248,28 @@ export class PlantScene extends Phaser.Scene {
   }
   planOf(): Plan { return this.plan; }
   /** 화면 넓이가 바뀌었다 — 자리표를 다시 짜고 다시 짓는다. */
-  setSize(w: number, h: number) {
-    if (this.size && this.size.w === w && this.size.h === h) return;
-    this.size = { w, h };
+  setSize(w: number, h: number, view?: number) {
+    if (this.size && this.size.w === w && this.size.h === h && this.size.view === view) return;
+    this.size = { w, h, view };
     if (this.ready && this.plant) { this.built = -1; this.apply(this.plant); }
+  }
+  /** 카메라를 x(그림 칸)로 — 넓은 공장의 화살 단추. 1칸 단위(DOM 글자가 반 픽셀에 서지 않게). */
+  panTo(x: number) { this.lookAt(x, this.view().y); }
+  /** 화면 왼쪽 위 끝이 보는 그림 칸. 카메라 기준점을 왼쪽 위(0,0)로 두어 scrollX 가 곧 왼쪽 끝이다 — Phaser 기본(가운데 기준)은
+   *  배율 2·폭 386 에서 scrollX 0 이 그림 97칸부터 보였고, 홀수 폭이면 반 칸 어긋나 글판(DOM)과 그림이 1px 갈라졌다. */
+  view(): { x: number; y: number } {
+    const cam = this.cameras.main;
+    return { x: cam.scrollX, y: cam.scrollY };
+  }
+  /** 왼쪽 위 끝을 (x, y) 로 — 그림 안으로 가두고(그림이 더 작으면 가운데) 1칸 단위(DOM 글자가 반 픽셀에 서지 않게). Phaser 의 setBounds 는
+   *  가운데 기준점을 가정해 가두므로 쓰지 않고 여기서 가둔다. */
+  lookAt(x: number, y: number) {
+    const cam = this.cameras.main, vw = cam.width / cam.zoom, vh = cam.height / cam.zoom;
+    const cx = (lo: number, room: number) => (room <= 0 ? Math.round(room / 2) : Math.round(Math.max(0, Math.min(room, lo))));
+    cam.setOrigin(0, 0);
+    cam.scrollX = cx(x, this.plan.W - vw);
+    cam.scrollY = cx(y, this.plan.H - vh);
+    this.events.emit("camera");
   }
   /** 이 넓이에 라인이 몇 개 들어가나(창고 하나). */
   capOf(w: number, h: number): number { return planOf(0, { w, h }).cap; }

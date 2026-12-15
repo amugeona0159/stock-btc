@@ -567,3 +567,12 @@
 .plant-boss-sign { position: absolute; padding: var(--u) calc(2 * var(--u)) 0; font: var(--fs-s) / 1 var(--ff-s); color: #3f2631;
   border-style: solid; border-color: transparent; border-width: var(--u) var(--u) calc(2 * var(--u)); white-space: nowrap; pointer-events: none;
   border-image: url(/sprites/ui/btn-on.png) 3 fill / calc(3 * var(--u)) stretch; image-rendering: pixelated; }
+
+/* 넓은 공장(26단계 5차) — 양 끝 화살 단추. 단추 9칸 틀, 아래 빈 기초판 높이(가운데는 명판 숫자를 가렸다). */
+.plant-more { position: absolute; bottom: 14%; z-index: 4; padding: calc(3 * var(--u, 2px)) var(--u, 2px); color: #3f2631; cursor: pointer;
+  font: 16px / 1 "Galmuri11", sans-serif; border-style: solid; border-color: transparent; border-width: 2px 2px 6px;
+  border-image: url(/sprites/ui/btn.png) 3 fill / 6px stretch; background: none; image-rendering: pixelated; }
+.plant-more[data-side="left"] { left: 4px; }
+.plant-more[data-side="right"] { right: 4px; }
+.plant-more:hover, .plant-more:focus-visible { filter: brightness(1.06); }
+.plant-more:active { translate: 0 2px; border-bottom-width: 4px; }

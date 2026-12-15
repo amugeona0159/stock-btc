@@ -22,7 +22,7 @@ interface Row { pic: ReactNode; real: string; plant: string }
 const S = (sheet: Sheet, frame: string, scale = 3) => <Sprite sheet={sheet} frame={frame} scale={scale} />;
 
 /** 「?」 를 누르면 뜨는 창. Esc·바깥 누르기·× 로 닫는다. 열리면 닫기 단추에 초점, 닫히면 「?」 로 돌아간다(화면이 다시 그린다). */
-export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
+export function Legend({ onClose }: { onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   // 초점은 열릴 때 한 번만 — onClose 는 부모가 그릴 때마다 새 함수라 deps 에 두면 5초마다 닫기 단추로 초점이 돌아가 스크롤이 맨 위로 튀었다.
   const closeFn = useRef(onClose);
@@ -36,7 +36,7 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
   }, []);
   const groups: Array<{ title: string; rows: Row[] }> = [
     { title: "내 돈", rows: [
-      { pic: S("p_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국내 먼저). 창 크기에 맞춰 한 화면에 다 놓는다 — 2배로도 안 들어갈 때만 창고 탭으로 나눈다(지금 한 창고 ${max}라인)` },
+      { pic: S("p_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국내 먼저). 창 크기에 맞춰 한 화면에 다 놓는다 — 2배로도 안 들어가면 공장이 옆으로 길어져 끌어서(휠·양 끝 화살도) 넘겨 본다` },
       { pic: <span className="lg-bay" />, real: "아직 안 가진 자리", plant: "노란 테두리의 기초판(기계 앉을 앵커 볼트·벨트 받침만 박힌 자리) — 새 종목을 사면 여기에 라인이 들어선다" },
       { pic: <span className="lg-pile">{S("p_crate", "box")}{S("p_crate", "box")}<i className="lg-line" />{S("p_crate", "up")}</span>,
         real: "지금 가치", plant: "라인 끝 창고 선반에 쌓인 상자 높이 — 노란 원금선(6상자)까지가 산 값, 선반 꼭대기(12상자)가 2배" },

@@ -127,7 +127,7 @@ const text = (page) => page.evaluate(() => document.body.innerText);
 async function tapWorld(page, x, y) {
   const at = await page.evaluate(([x, y]) => {
     const sc = window.__plant, cm = sc.cameras.main, r = sc.game.canvas.getBoundingClientRect();
-    return { x: r.left + (x - cm.worldView.x) * cm.zoom, y: r.top + (y - cm.worldView.y) * cm.zoom };
+    return { x: r.left + (x - window.__plant.view().x) * cm.zoom, y: r.top + (y - window.__plant.view().y) * cm.zoom };
   }, [x, y]);
   await page.mouse.click(at.x, at.y);
   await page.waitForTimeout(900);
@@ -362,7 +362,7 @@ async function tapWorld(page, x, y) {
   await ctx.close();
 }
 
-// P24 — 한 화면에 다 들어가는 가장 큰 배율을 고르고, 2배로도 안 들어가면 그때 1창고·2창고로 나눈다
+// P24 — 한 화면에 다 들어가는 가장 큰 배율을 고르고, 2배로도 안 들어가면 탭으로 나누지 않고 생산동을 옆으로 늘려 밀어 본다(26단계 5차)
 {
   const many = Array.from({ length: 11 }, (_, k) => item(["toss_kr", `9000${String(k).padStart(2, "0")}`, `종목${k + 1}`, "kr", "KRW", 10, 10000 + k * 100, 10000]));
   const lanesMany = many.map((it) => lane([it.provider, it.symbol]));
@@ -371,16 +371,22 @@ async function tapWorld(page, x, y) {
   const bigLines = (await big.snap()).lines.length;
   await big.ctx.close();
   const { ctx, page, snap } = await open({ account: accountOf({ items: many }), floor: floorOf("regular", lanesMany), viewport: { width: 1000, height: 600 } });
-  const tabs = await page.$$eval(".plant-pages button", (els) => els.map((e) => e.textContent));
-  const first = (await snap()).lines.length;
-  const cap = await page.evaluate(() => window.__plant.planOf().cap);
-  await page.click(".plant-pages button:nth-child(2)");
-  await page.waitForTimeout(1500);
-  const second = (await snap()).lines.length;
+  const tabs = await page.$$eval(".plant-pages button", (els) => els.length);
+  const lines = (await snap()).lines.length;
+  const wide = await page.evaluate(() => { const s = window.__plant, cm = s.cameras.main; return { W: s.planOf().W, view: Math.round(cm.width / cm.zoom), x: s.view().x }; });
+  const canvas = await page.$eval(".plant-canvas canvas", (c) => Math.round(c.getBoundingClientRect().right));
+  // 손가락처럼 오른쪽에서 왼쪽으로 끌면 옆으로 넘어가고, 글판(DOM)이 그림과 같이 움직인다
+  const r = await (await page.$(".plant-canvas canvas")).boundingBox();
+  await page.mouse.move(r.x + r.width - 20, r.y + r.height / 2); await page.mouse.down();
+  await page.mouse.move(r.x + 40, r.y + r.height / 2, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(300);
+  const moved = await page.evaluate(() => ({ x: window.__plant.view().x, z: window.__plant.cameras.main.zoom, t: document.querySelector(".plant-labels").style.transform }));
+  const more = await page.$$eval(".plant-more", (els) => els.map((e) => e.dataset.side));
   await page.screenshot({ path: shot("store2") });
-  await check("P24", "11종목 — 1400×900 은 한 화면에 다(탭 없음), 1000×600 은 2배로도 안 들어가 1창고·2창고로 나눈다", async () =>
-    [bigTabs === 0 && bigLines === 11 && tabs.length === 2 && first === cap && second === 11 - cap,
-      `큰 창 탭 ${bigTabs}·라인 ${bigLines} · 작은 창 ${tabs.join(" | ")} · ${first}→${second}(한 창고 ${cap})`]);
+  await check("P24", "11종목 — 1400×900 은 한 화면에 다(탭 없음), 1000×600 은 탭 없이 생산동을 옆으로 늘려 끌어서 넘긴다(글판이 그림과 같이)", async () =>
+    [bigTabs === 0 && bigLines === 11 && tabs === 0 && lines === 11 && wide.W > wide.view && wide.x === 0 && canvas <= 1000
+      && moved.x > 0 && moved.t === `translate(${-moved.x * moved.z}px, 0px)` && more.includes("left"),
+      `큰 창 탭 ${bigTabs}·라인 ${bigLines} · 작은 창 탭 ${tabs}·라인 ${lines} · 그림 ${wide.W}칸 / 한 화면 ${wide.view}칸 · 끈 뒤 ${moved.x}칸 ${moved.t} · 화살 ${more}`]);
   await ctx.close();
 }
 // P28~P31 — 토스 계좌의 나머지(22단계): 대기 주문 지시서·조건주문 센서·입고 대기·현금 금고·수수료·전광판 넘김·라인 상세
@@ -469,8 +475,8 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
       lines: window.__plant.snapshot().lines.length, tabs: document.querySelectorAll(".plant-pages button").length };
   });
   await page.screenshot({ path: shot(`fit-${w}`) });
-  await check(`P32·${w}`, `${w}×${h}: 스크롤 없음·그림이 창 안${w >= 1000 ? "·5종목 한 화면" : "·한 탭에 라인 2줄 이상"}`, async () =>
-    [m.sh <= h && m.sw <= w && m.bottom <= h && m.right <= w && (w < 1000 ? m.lines >= 2 : (m.lines === 5 && m.tabs === 0)), JSON.stringify(m)]);
+  await check(`P32·${w}`, `${w}×${h}: 스크롤 없음·그림이 창 안${w >= 1000 ? "·5종목 한 화면" : "·5종목 다(넓은 공장은 끌어서 넘김)"}`, async () =>
+    [m.sh <= h && m.sw <= w && m.bottom <= h && m.right <= w && m.lines === 5 && m.tabs === 0, JSON.stringify(m)]);
   await ctx.close();
 }
 // P25·P26 — 장 단계가 바뀌면 시계 종 + 한 줄 알림 / 시계는 지금 시각(초침이 돈다)
@@ -501,7 +507,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   const P = await page.evaluate(() => window.__plant.planOf());
   const clip = await page.evaluate(([x, y]) => {
     const sc = window.__plant, cm = sc.cameras.main, r = sc.game.canvas.getBoundingClientRect();
-    return { x: r.left + (x - cm.worldView.x) * cm.zoom, y: r.top + (y - cm.worldView.y) * cm.zoom, width: 28 * cm.zoom, height: 32 * cm.zoom };
+    return { x: r.left + (x - window.__plant.view().x) * cm.zoom, y: r.top + (y - window.__plant.view().y) * cm.zoom, width: 28 * cm.zoom, height: 32 * cm.zoom };
   }, [P.clock.x, P.clock.y]);
   await page.waitForTimeout(3200);     // 종이 멈출 때까지
   const a = await page.screenshot({ clip });

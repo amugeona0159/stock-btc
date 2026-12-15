@@ -179,17 +179,18 @@ export const fitsLandscape = (w: number, h: number) => w >= LAND_MIN.w && h >= L
 export const fitsPortrait = (w: number, h: number) => w >= PORT_MIN.w && h >= PORT_MIN.h;
 
 /** 라인 `n` 개를 `w×h`(배율로 나눈 넓이)에 놓는다. 크기를 안 주면 옛 고정 크기(420 × 줄 수만큼). */
-export function planOf(n: number, size?: { w: number; h: number }): Plan {
+export function planOf(n: number, size?: { w: number; h: number; view?: number }): Plan {
   if (!size) size = { w: W, h: Math.max(MIN_H, TOP + Math.max(1, Math.ceil(n / 2)) * ROW_H + 32) };
   const { w: Wd, h: Hd } = size;
-  return fitsLandscape(Wd, Hd) || !fitsPortrait(Wd, Hd) ? landscape(n, Math.max(Wd, LAND_MIN.w), Math.max(Hd, LAND_MIN.h)) : portrait(n, Wd, Hd);
+  return fitsLandscape(Wd, Hd) || !fitsPortrait(Wd, Hd) ? landscape(n, Math.max(Wd, LAND_MIN.w), Math.max(Hd, LAND_MIN.h), size.view) : portrait(n, Wd, Hd);
 }
 
-function landscape(n: number, Wd: number, Hd: number): Plan {
+/** `view` = 넓은 공장일 때 한 화면 넓이 — 사무실이 한 화면 안에 들어가게 폭을 그 안으로 줄인다(오른쪽 끝으로 밀면 사무실이 통째로 보인다). */
+function landscape(n: number, Wd: number, Hd: number, view?: number): Plan {
   const R = Wd - FRAME, B = Hd - FRAME;
   const inner = Wd - 2 * FRAME;
   // 사무실은 안쪽 폭의 40% 안팎(174~300) — 남는 생산동 자투리도 사무실로 준다.
-  const officeGoal = Math.max(OFFICE_MIN, Math.min(300, Math.round(inner * 0.4)));
+  const officeGoal = Math.max(OFFICE_MIN, Math.min(300, Math.round(inner * 0.4), view ? view - FRAME - 8 - 4 : 300));
   const cols = Math.max(1, Math.floor((inner - officeGoal - 8 - 6) / COL_W));
   const hallX = FRAME + 8;
   const pillarX = hallX + cols * COL_W - 2;
