@@ -24,6 +24,7 @@ import httpx
 STORE = Path(__file__).resolve().parents[3] / "store_data" / "logos"
 CDN = "https://static.toss.im/png-icons/securities/icn-sec-fill-{}.png"
 SIZE, INNER = 13, 5.6
+VERSION = 2                        # 줄이는 방식을 바꾸면 올린다 — 옛 방식으로 묵힌 그림을 지우지 않고 새로 만든다
 OUTLINE = (63, 38, 49, 255)        # Kenney 자두 먹 #3f2631 — 손그림 로고 테와 같다
 
 
@@ -120,7 +121,7 @@ async def logo_png(symbol: str) -> bytes | None:
     if not sym:
         return None
     STORE.mkdir(parents=True, exist_ok=True)
-    done, none = STORE / f"{sym}.png", STORE / f"{sym}.none"
+    done, none = STORE / f"{sym}.v{VERSION}.png", STORE / f"{sym}.none"
     if done.exists():
         return done.read_bytes()
     if none.exists():
