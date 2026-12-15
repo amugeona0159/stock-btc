@@ -153,15 +153,17 @@ def trunk(frame):
     return g
 
 def gift(kind, size):
-    """벨트 위 상자(체결 하나) — Kenney 상자 색, 가운데 띠 색이 방향: up 빨강 · down 파랑 · flat 테이프. 크기 s 5·m 6·l 8."""
+    """벨트 위 상자(체결 하나) 크기 s 5·m 6·l 8 — 상자 **전체 색이 방향**(사용자 2026-12-15: "판매는 파란 박스, 사는 건 빨간 박스, 많이 사면 큰 박스").
+    up = 빨간 상자(값이 올라 체결 — 사는 쪽이 붙은 것으로 추정) · down = 파란 상자(내려 체결 — 파는 쪽) · flat = 골판지(값 그대로).
+    가운데 흰 띠는 포장 테이프(상자로 읽히게). 토스 체결에는 사고판 쪽이 없어 직전 체결가와 견준다(틱 규칙) — 범례가 '추정' 이라 밝힌다."""
     n = {"s": 5, "m": 6, "l": 8}[size]
     g = Grid(8, 8)
     y0 = 8 - n
-    g.box(0, y0, n, n, "T", "A")
-    g.rect(1, y0 + 1, n - 2, max(1, (n - 2) // 2), "V")
-    rib = {"up": "R", "down": "U", "flat": "Z"}[kind]
+    body, top, tape = {"up": ("r", "R", "Y"), "down": ("u", "U", "2"), "flat": ("T", "V", "Z")}[kind]
+    g.box(0, y0, n, n, body, "A")
+    g.rect(1, y0 + 1, n - 2, max(1, (n - 2) // 2), top)
     mid = (n - 1) // 2
-    g.rect(mid, y0 + 1, 1 if n < 8 else 2, n - 2, rib)
+    g.rect(mid, y0 + 1, 1 if n < 8 else 2, n - 2, tape)
     return g
 
 def crate(kind):

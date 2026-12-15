@@ -21,6 +21,14 @@ TIMEOUT = 5.0
 _info: dict[str, dict] = {}
 
 
+def is_kr_symbol(sym: str) -> bool:
+    """국내 종목코드인가 — 6자리, 숫자로 시작, 영문·숫자만. 2024년부터 신규 상장·스팩에 영문이 섞인 코드(0126Z0·0015G0),
+    우선주는 끝자리 영문(00680K). 숫자만 보면(`isdigit`) 이 종목들이 미국 종목으로 잘못 간다(토스 명세: "숫자 또는 영문·숫자 조합").
+    미국 티커는 숫자로 시작하지 않는다고 본다. 시장 칸(`marketCountry`·`currency`)이 있으면 그걸 먼저 쓴다."""
+    s = str(sym or "")
+    return len(s) == 6 and s[0].isdigit() and s.isalnum() and s.isascii()
+
+
 async def learn(pairs: list[tuple[str, str]]) -> None:
     """모르는 토스 종목을 한 번에 묻는다. 실패하면 조용히 넘어가고 다음 요청에 다시(표·티커로 내려간다)."""
     unknown = [s for p, s in dict.fromkeys(pairs) if p in TOSS_PROVIDERS and s not in _info]

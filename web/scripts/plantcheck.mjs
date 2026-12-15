@@ -224,7 +224,7 @@ async function tapWorld(page, x, y) {
   await page.waitForTimeout(200);
   const closed = !(await page.$(".plant-key"));
   await check("P21", "그림 범례 — 「?」 로 열고 Esc 로 닫는 창, 그림 조각과 한 줄 뜻(더미·원금선·체결·경광등·테이프·창밖·칠판·전광판·전화)", async () =>
-    [hidden && closed && sprites >= 12 && ["원금선", "값이 오른 체결", "값이 내린 체결", "경광등", "테이프", "창밖", "칠판", "전광판", "전화"].every((w) => key.includes(w)),
+    [hidden && closed && sprites >= 12 && ["원금선", "사는 쪽 체결", "파는 쪽 체결", "빨간 상자", "파란 상자", "경광등", "테이프", "창밖", "칠판", "전광판", "전화"].every((w) => key.includes(w)),
       `처음 숨김 ${hidden} · 그림 ${sprites}개 · 닫힘 ${closed}`]);
   // 전광판 = 지금 도는 시장(국장 정규장)의 지수 — 선은 장면이, 수준·등락은 글로. 칠판엔 오늘 변화까지.
   const tv = await page.$eval(".plant-banner", (e) => e.textContent).catch(() => "");
@@ -369,8 +369,8 @@ async function tapWorld(page, x, y) {
     const so = await snap();
     const card = await page.$eval('.plant-card[data-line="5"]', (e) => e.textContent).catch(() => "");
     const board = await page.$eval('.plant-board[data-market="us"] .pb-otc', (e) => e.textContent).catch(() => "");
-    await check("P39", "장외 종목(토스 ACTIVE + US_ETC, 현재가 0) — 명판 「시세 없음·장외」(−100% 아님), 더미에 손실 빈자리 없음, 미장 칠판 「장외 1 시세 없음」", async () =>
-      [card.includes("시세 없음") && card.includes("장외") && !card.includes("−100") && so.lines[5]?.ghosts === 0 && board.includes("장외 1"),
+    await check("P39", "장외 종목(토스 ACTIVE + US_ETC, 현재가 0) — 명판 「시세 없음·장외」(−100% 아님), 더미에 손실 빈자리 없음, 미장 칠판 「시세 없음 1종목」", async () =>
+      [card.includes("시세 없음") && card.includes("장외") && !card.includes("−100") && so.lines[5]?.ghosts === 0 && board.includes("시세 없음 1"),
        `${card} · 빈자리 ${so.lines[5]?.ghosts} · ${board}`]);
   }
   const s = await snap();

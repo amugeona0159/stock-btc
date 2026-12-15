@@ -49,12 +49,15 @@ def overview_of(h: dict) -> dict:
             return None
         return {"currency": key.upper(), "invested": invested, "value": value, "pnl": pnl,
                 "pnlRate": (pnl / invested) if pnl is not None and invested else None, "daily": daily}
-    items = []
+    items, unknown = [], []
     for it in h.get("items") or []:
         country = str(it.get("marketCountry") or "").upper()
+        if country not in PROVIDER:      # 토스 명세: "unknown enum 허용" — 모르는 나라를 국장으로 그리면 틀린다. 빼고 밝힌다.
+            unknown.append(country or "?")
+            continue
         mv, pl, dpl = it.get("marketValue") or {}, it.get("profitLoss") or {}, it.get("dailyProfitLoss") or {}
         items.append({
-            "provider": PROVIDER.get(country, "toss_kr"), "symbol": it.get("symbol"), "name": it.get("name"),
+            "provider": PROVIDER[country], "symbol": it.get("symbol"), "name": it.get("name"),
             "market": country.lower() or None, "currency": it.get("currency"),
             "quantity": _f(it.get("quantity")), "last": _f(it.get("lastPrice")), "avg": _f(it.get("averagePurchasePrice")),
             "invested": _f(mv.get("purchaseAmount")), "value": _f(mv.get("amount")),
@@ -67,18 +70,46 @@ def overview_of(h: dict) -> dict:
         "markets": {k: v for k, v in (("kr", market("krw")), ("us", market("usd"))) if v},
         "all": {"pnlRate": _f(pl.get("rate")), "dailyRate": _f(dpl.get("rate"))},
         "items": items,
+        **({"unknownMarkets": sorted(set(unknown)), "unknownCount": len(unknown)} if unknown else {}),
     }
+
+
+NON_STOCK = ("OPTION", "BOND")
+
+
+def relink(txs: list[dict]) -> list[dict]:
+    """티커가 바뀐 종목(예: 상장폐지 뒤 장외로 가며 SELX → SELXF)의 옛 거래를 지금 심볼로 잇는다.
+
+    같은 ISIN 이면 같은 증권이다 — ISIN 마다 **가장 최근 거래의 심볼**을 지금 심볼로 보고 옛 줄의 심볼을 바꾼다.
+    (국내 액면분할·병합은 반대로 ISIN 이 바뀌고 심볼이 같다 — 그건 심볼로 이미 이어진다.) 원본은 건드리지 않고 사본을 낸다."""
+    def when(t: dict) -> str:
+        return str(t.get("transactionTime") or t.get("settlementDate") or "")
+    latest: dict[str, tuple[str, str]] = {}
+    for t in txs:
+        isin, sym = t.get("isinCode"), t.get("symbol")
+        if isin and sym and (isin not in latest or when(t) > latest[isin][0]):
+            latest[isin] = (when(t), str(sym))
+    out = []
+    for t in txs:
+        isin, sym = t.get("isinCode"), t.get("symbol")
+        if isin in latest and sym and str(sym) != latest[isin][1]:
+            t = {**t, "symbol": latest[isin][1], "formerSymbol": sym}
+        out.append(t)
+    return out
 
 
 def income_of(txs: list[dict], year: int, month: int) -> dict:
     """거래내역(어느 순서든) → 올해·이달 배당, 올해 실현손익(이동평균). 통화별로 따로 더한다.
 
     배당은 세후 정산액(`netAmount`, 없으면 `amount − tax`). 실현손익 = (매도 단가 − 그때 평균단가) × 수량 − 수수료·세금.
-    취소 내역은 건너뛴다(토스가 원거래를 이미 목록에서 뺐다). 미결제 매매도 체결된 것이라 넣는다."""
+    취소 내역은 건너뛴다(토스가 원거래를 이미 목록에서 뺐다). 미결제 매매도 체결된 것이라 넣는다.
+    **옵션·채권 매매는 실현손익에 넣지 않는다** — 옵션은 1계약 = 100주 승수, 채권은 액면 단위라 이 계산(단가 × 수량)이 맞지 않는다.
+    뺀 것이 있으면 `skipped` 에 상품군을 적어 화면이 밝힌다."""
     div_y: dict[str, float] = {}
     div_m: dict[str, float] = {}
     real: dict[str, float] = {}
     partial: set[str] = set()
+    skipped: set[str] = set()
     book: dict[tuple, tuple[float, float]] = {}      # (통화, 심볼) → (수량, 평균단가)
 
     def when(t: dict) -> str:
@@ -94,6 +125,9 @@ def income_of(txs: list[dict], year: int, month: int) -> dict:
                 div_y[cur] = div_y.get(cur, 0.0) + net
                 if day[:7] == f"{year}-{month:02d}":
                     div_m[cur] = div_m.get(cur, 0.0) + net
+            continue
+        if t.get("assetClass") in NON_STOCK and kind in ("BUY", "SELL", "SECURITIES_TRANSFER_IN", "SECURITIES_TRANSFER_OUT"):
+            skipped.add(str(t["assetClass"]).lower())
             continue
         qty, price = _f(t.get("quantity")), _f(t.get("filledPrice"))
         if not sym or qty is None or qty <= 0:
@@ -117,7 +151,7 @@ def income_of(txs: list[dict], year: int, month: int) -> dict:
             book[key] = (max(0.0, held - qty), avg)
     r = lambda d: {k: round(v, 4) for k, v in d.items()}   # noqa: E731
     return {"year": year, "month": month, "dividends": r(div_y), "monthDividends": r(div_m),
-            "realized": r(real), "partial": sorted(partial)}
+            "realized": r(real), "partial": sorted(partial), "skipped": sorted(skipped)}
 
 
 RECENT_DAYS = 30
@@ -130,7 +164,7 @@ def activity_of(txs: list[dict], now: dt.datetime, days: int = RECENT_DAYS) -> d
     since = (now - dt.timedelta(days=days)).date().isoformat()
     out: dict[str, dict] = {}
     for t in txs:
-        if t.get("isCancellation") or not t.get("symbol"):
+        if t.get("isCancellation") or not t.get("symbol") or t.get("assetClass") in NON_STOCK:
             continue
         kind, sym = t.get("transactionType"), str(t["symbol"])
         day = str(t.get("transactionTime") or t.get("settlementDate") or "")[:10]
@@ -207,11 +241,26 @@ async def flows(now: dt.datetime | None = None) -> dict | None:
     return flows_of(page.get("transactions") or [], now)
 
 
+def pick_account(accs: list[dict], want: str | None = None) -> dict | None:
+    """볼 계좌 하나. 토스 Open API 는 지금 종합매매(BROKERAGE)만 지원한다 — 해외파생·연금저축·RIA 계좌가 앞에 와도 건너뛴다.
+    종합매매가 여럿이면 `want`(계좌 식별 키 `accountSeq`, 설정 `TOSS_ACCOUNT_SEQ`)가 고르고, 없으면 첫 종합매매. 유형이 비어 있으면 종합매매로 본다."""
+    usable = [a for a in accs if str(a.get("accountType") or "BROKERAGE") == "BROKERAGE"]
+    if not usable:   # 토스 명세: "unknown enum 허용" — 종합매매가 없을 때만, 주식이 아닌 해외파생을 뺀 다른(새) 유형으로 내려간다
+        usable = [a for a in accs if str(a.get("accountType")) != "OVERSEAS_DERIVATIVES"]
+    if want:
+        for a in usable:
+            if str(a.get("accountSeq")) == str(want):
+                return a
+    return usable[0] if usable else None
+
+
 async def _seq() -> int:
+    import os
     accs = await _cached("account", "list", SEQ_TTL, toss.accounts)
-    if not accs:
-        raise LookupError("토스 계좌가 없다")
-    return int(accs[0]["accountSeq"])
+    acc = pick_account(accs or [], os.environ.get("TOSS_ACCOUNT_SEQ", "").strip() or None)
+    if not acc:
+        raise LookupError("토스 종합매매 계좌가 없다")
+    return int(acc["accountSeq"])
 
 
 async def _history(seq: int) -> tuple[list[dict], bool]:
@@ -244,6 +293,7 @@ async def view(now: dt.datetime | None = None) -> dict:
     try:
         # 거래내역은 쪽이 많아 처음엔 오래 걸린다 — 보유는 바로 내고, 내역은 뒤에서 끝까지 읽어 묵혀 둔다(shield).
         txs, cut = await asyncio.wait_for(asyncio.shield(_history(seq)), FIRST_WAIT)
+        txs = relink(txs)
         out["income"] = {**income_of(txs, now.year, now.month), "truncated": cut}
         out["activity"] = activity_of(txs, now)
     except asyncio.TimeoutError:

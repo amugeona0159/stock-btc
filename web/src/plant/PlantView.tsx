@@ -30,7 +30,9 @@ export interface AccountView {
   all?: { pnlRate: number | null; dailyRate: number | null };
   items?: AccountItem[];
   income?: { year: number; month: number; dividends: Record<string, number>; monthDividends: Record<string, number>;
-    realized: Record<string, number>; partial: string[]; truncated: boolean } | null;
+    realized: Record<string, number>; partial: string[]; skipped?: string[]; truncated: boolean } | null;
+  /** 토스가 준 모르는 시장(나라)의 종목 — 그리지 않고 밝힌다. */
+  unknownMarkets?: string[]; unknownCount?: number;
   incomeLoading?: boolean;
   /** 종목마다 최근 30일 산·판 수량과 올해 받은 배당(`account.activity_of`). */
   activity?: Record<string, { bought: number; sold: number; lastTrade: string | null; dividends: Record<string, number> }>;
@@ -110,6 +112,7 @@ const money = (v: number | null | undefined, cur: "KRW" | "USD", sign = false) =
   if (v == null || !Number.isFinite(v)) return "—";
   const s = sign ? (v > 0 ? "+" : v < 0 ? "−" : "") : v < 0 ? "−" : "";
   const a = Math.abs(v);
+  if (cur !== "KRW" && cur !== "USD") return `${s}${cur} ${a.toLocaleString("en-US", { maximumFractionDigits: 4 })}`;   // 토스: "unknown enum 허용"
   return cur === "KRW" ? `${s}₩${Math.round(a).toLocaleString("ko-KR")}`
     : `${s}$${a.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: a < 1 && a > 0 ? 4 : 2 })}`;
 };
@@ -220,7 +223,11 @@ export default function PlantView() {
   const [standView] = usePoll(allPairs.length ? () => factory.standing(allPairs) : null, 600_000, [allSig]);
   const haltOf = (sym: string) => standView?.standing?.[sym]?.kind ?? null;
   /** 장외 종목인데 토스가 현재가를 0 으로 준다 — 시세를 모르는 것이지 값이 0 인 게 아니다(팅고 그룹). */
-  const blind = (it: AccountItem) => haltOf(it.symbol) === "otc" && !it.last;
+  /** 토스가 현재가를 0(또는 비움)으로 준다 — 장외(팅고 그룹)·상장 예정·오래 멈춘 종목. 시세를 모르는 것이지 값이 0 인 게 아니다.
+   *  가진 수량이 있고 산 값이 있을 때만(빈 줄을 시세 없음으로 그리지 않는다). */
+  const blind = (it: AccountItem) => !it.last && (it.quantity ?? 0) > 0;
+  /** 상장 상태 꼬리표 낱말 — 장외 중 국내(KR_ETC)는 무엇인지 명세에 없어 '기타 시장'(코넥스일 수도 있어 '장외'라 하면 틀릴 수 있다). */
+  const haltWord = (sym: string) => { const st = standView?.standing?.[sym]; return !st ? null : st.kind === "otc" && st.market === "KR_ETC" ? "기타 시장" : HALT_WORD[st.kind]; };
   const [flowView] = usePoll(() => factory.flows(), 60_000, []);
   const flows = flowView?.flows ?? null;
   // 처음 읽은 내역은 '이미 있던 것' — 그다음부터 새로 생긴 것만 기송관 캡슐로 보낸다.
@@ -265,7 +272,8 @@ export default function PlantView() {
     const id = window.setTimeout(() => setNotice(null), 6000);
     return () => window.clearTimeout(id);
   }, [phaseSig]);
-  const hour = new Date().getHours();
+  // 밤·낮은 한국 시각으로 — 장 시각이 KST·뉴욕 기준이라, 외국에 있는 사람의 브라우저 시각으로 재면 밤 하늘만 어긋난다.
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23" }).format(new Date()));
 
   const ordersOf = (sym: string) => (account?.orders ?? []).filter((o) => o.symbol === sym);
   const condsOf = (sym: string) => (account?.conditional ?? []).filter((c) => c.symbol === sym);
@@ -404,6 +412,7 @@ export default function PlantView() {
         lines.push(`${inc.month}월 배당: ${curs.map((c) => money(inc.monthDividends[c] ?? 0, c)).join(" · ")}.`);
         lines.push(`${inc.year}년 판 주식의 실현손익(이동평균 단가 기준): ${curs.map((c) => `${money(inc.realized[c] ?? 0, c, true)}${partial(c)}`).join(" · ")}.`);
         if (inc.partial.length) lines.push("어림 — 다른 곳에서 옮겨 온 주식이 있어 그 산 값을 모른다. 그 몫은 0원에 산 것으로 셌다.");
+        if (inc.skipped?.length) lines.push(`${inc.skipped.map((k) => (k === "option" ? "옵션" : k === "bond" ? "채권" : k)).join("·")} 매매는 실현손익에 넣지 않았다 — 계약 승수·액면 단위가 달라 이 셈이 맞지 않는다. 토스 앱에서 따로 본다.`);
         if (inc.truncated) lines.push("거래내역이 길어 앞쪽 일부를 못 읽었다.");
         if (account?.cash) lines.push(`옆 현금 금고 — 지금 주문에 쓸 수 있는 현금 ${(["KRW", "USD"] as const).filter((c) => account.cash?.[c] != null).map((c) => money(account.cash?.[c], c)).join(" · ")}.`);
         if (flows) {
@@ -434,7 +443,7 @@ export default function PlantView() {
     const lines: string[] = [];
     if (blind(it)) {
       lines.push(`${qty(it.quantity)} 가지고 있다 — 평균 ${money(it.avg, it.currency)}에 샀다(산 값 ${money(it.invested, it.currency)}). 지금 값은 모른다.`);
-      lines.push("시세가 없어 창고 더미는 비우고 노란 원금선만 그었다 — 없는 손실을 쌓지 않는다.");
+      lines.push("토스가 이 종목 현재가를 0 으로 준다 — 시세를 모르는 것이지 0원이 아니다. 창고 더미는 비우고 노란 원금선만 그었다(없는 손실을 쌓지 않는다).");
     } else {
       lines.push(`${qty(it.quantity)} 가지고 있다 — 평균 ${money(it.avg, it.currency)}에 샀고 지금 ${money(it.last, it.currency)}.`);
       lines.push(`산 값 ${money(it.invested, it.currency)} → 지금 ${money(it.value, it.currency)} (${money(it.pnl, it.currency, true)}, ${rate(it.pnlRate)}). 오늘 ${rate(it.dailyRate)}.`);
@@ -452,9 +461,9 @@ export default function PlantView() {
         + `${Math.max(bk.bids.length, bk.asks.length)}호가까지 잔량 사려는 ${qty(bk.bid, true)} · 팔려는 ${qty(bk.ask, true)} — 명판 아래 막대가 ${lean > 0.6 ? "빨강 쪽으로 길다" : lean < 0.4 ? "파랑 쪽으로 길다" : "반반이다"}.`);
     }
     const hl = haltOf(it.symbol), hd = standView?.standing?.[it.symbol]?.delistDate;
-    if (hl) lines.push(`${HALT_WORD[hl]}${hd ? `(${hd.slice(5).replace("-", "/")})` : ""} — ${hl === "suspended" ? "거래소가 이 종목 매매를 세웠다. 벨트에 쇠사슬을 걸었다." : hl === "delisted" ? "상장이 끝났다. 라인을 사슬로 잠갔다."
+    if (hl) lines.push(`${haltWord(it.symbol)}${hd ? `(${hd.slice(5).replace("-", "/")})` : ""} — ${hl === "suspended" ? "거래소가 이 종목 매매를 세웠다. 벨트에 쇠사슬을 걸었다." : hl === "delisted" ? "상장이 끝났다. 라인을 사슬로 잠갔다."
       : hl === "liquidation" ? "상장폐지 전 마지막 매매(정리매매) 기간이다."
-      : hl === "otc" ? `정규 거래소(${it.market === "us" ? "나스닥·뉴욕·아멕스" : "코스피·코스닥"}) 밖 장외 시장 종목이다 — 상장폐지된 뒤 장외로 옮겨 거래되는 종목도 여기 든다. 거래는 되지만${blind(it) ? " 토스 Open API 가 시세를 주지 않아 지금 값을 모른다(토스 계좌 값이 $0 으로 온다 — 0원이란 뜻이 아니다)." : " 거래가 드물 수 있다."}`
+      : hl === "otc" ? `정규 거래소(${it.market === "us" ? "나스닥·뉴욕·아멕스" : "코스피·코스닥"}) 밖 시장 종목이다 — 상장폐지된 뒤 장외로 옮겨 거래되는 종목도 여기 든다. 토스에선 보통 팔기만 되고, 주문 시간·방식은 종목마다 토스 공지를 따른다.${blind(it) ? " 토스 Open API 가 시세를 주지 않아 지금 값을 모른다." : " 거래가 드물 수 있다."}`
       : "아직 상장 전이다."}`);
     if (f?.vi) lines.push("VI가 걸려 라인을 잠시 세웠다 — 2분 동안 단일가로 주문을 모은다.");
     if (f?.auction) lines.push("단일가 시간이라 주문만 모으고 벨트는 세워 뒀다.");
@@ -474,7 +483,7 @@ export default function PlantView() {
     const rk = news?.ranks?.[it.market]?.[it.symbol];
     if (rk) lines.push(`지금 ${MARKET_NAME[it.market]} 전체 거래대금 ${rk}위.`);
     const dt = detail && detail.key === `${it.provider}:${it.symbol}` ? detail.v : null;
-    if (dt?.sellable != null && dt.sellable < it.quantity) lines.push(`지금 팔 수 있는 수량 ${qty(dt.sellable)} — 나머지는 매도 주문에 묶였거나 아직 결제 전이다.`);
+    if (dt?.sellable != null && dt.sellable < it.quantity) lines.push(`지금 팔 수 있는 수량 ${qty(dt.sellable)} — 나머지는 매도 주문에 묶였거나, 아직 결제 전이거나, 주식 대여 중이거나, 분할·병합 반영 중이다.`);
     const tr = dt?.trends;
     if (tr) {
       const fl = tr.flows?.today ?? tr.flows?.day;
@@ -530,6 +539,7 @@ export default function PlantView() {
         {away && <Away view={away} onClose={dismissAway} />}
         {accDown && <p className="offline plant-offline" role="status">서버와 끊겼다 — 다시 잇는 중이다. 그림은 마지막으로 받은 그대로다.</p>}
         {account && !account.available && <p className="plant-empty" role="status">{account.reason ?? "계좌를 읽지 못했다."}</p>}
+        {account?.unknownCount ? <p className="plant-notice" role="status">토스가 이 게임이 모르는 시장({account.unknownMarkets?.join("·")})의 종목 {account.unknownCount}개를 줬다 — 아직 그리지 못한다.</p> : null}
         {account?.available && items.length === 0 && <p className="plant-empty">토스 계좌에 가진 종목이 없다 — 사면 이 자리에 라인이 생긴다.</p>}
         {notice && <p className="plant-notice" role="status">{notice}</p>}
       </div>
@@ -610,10 +620,10 @@ export default function PlantView() {
                     : <i className="pc-badge" aria-hidden="true">{it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1)}</i>}
                   <div className="pc-l"><b>{it.name}</b><span>{qty(it.quantity, true)}</span></div>
                   {blind(it)
-                    ? <div className="pc-r" title="장외 종목 — 토스 Open API 가 이 종목 시세를 주지 않아 현재가가 0 으로 온다. 실제 값이 0 이라는 뜻이 아니다."><strong>시세 없음</strong><em className="flat">장외</em></div>
+                    ? <div className="pc-r" title="토스가 이 종목 현재가를 0 으로 준다 — 시세를 모르는 것이지 값이 0 이라는 뜻이 아니다(장외·상장 전·오래 멈춘 종목)."><strong>시세 없음</strong><em className="flat">{haltWord(it.symbol) ?? "값 모름"}</em></div>
                     : <div className="pc-r"><strong>{short(it.value, it.currency)}</strong><em className={tone(it.pnlRate)}>{rate1(it.pnlRate)}</em></div>}
                   {(f?.vi || f?.limit?.near || f?.warnings?.length) ? <i className="plant-flag" aria-label="알림">!</i> : null}
-                  {haltOf(it.symbol) && !blind(it) && <i className="pc-halt" data-halt={haltOf(it.symbol)}>{HALT_WORD[haltOf(it.symbol)!]}</i>}
+                  {haltOf(it.symbol) && !blind(it) && <i className="pc-halt" data-halt={haltOf(it.symbol)}>{haltWord(it.symbol)}</i>}
                   {(() => {
                     // 호가 잔량 막대(24단계) — 토스 호가창 아래 '구매 대기 | 판매 대기' 막대 그대로: 왼쪽 빨강 = 사려는 잔량, 오른쪽 파랑 = 팔려는 잔량.
                     const bk = bookView?.books?.[it.symbol];
@@ -661,7 +671,7 @@ export default function PlantView() {
                   {(() => {
                     // 장외 종목은 토스가 시세를 안 줘 토스 합계에 0 으로 든다 — 큰 수익률 아래에 밝힌다(합계는 토스 값 그대로 둔다).
                     const n = all.filter((i) => i.market === m && blind(i)).length;
-                    return n ? <i className="pb-otc" title={`장외 ${n}종목은 토스가 시세를 주지 않아 토스 합계(수익률·평가)에 0 으로 들어가 있다 — 실제보다 낮게 보일 수 있다`}>장외 {n} 시세 없음</i> : null;
+                    return n ? <i className="pb-otc" title={`시세 없는 ${n}종목(장외 등)은 토스가 현재가를 0 으로 줘 토스 합계(수익률·평가)에 0 으로 들어가 있다 — 실제보다 낮게 보일 수 있다`}>시세 없음 {n}종목</i> : null;
                   })()}
                   {s ? (<div className="pb-body">
                     <strong className={tone(s.pnlRate)}>{rate(s.pnlRate)}</strong>

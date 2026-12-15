@@ -868,7 +868,8 @@ export class PlantScene extends Phaser.Scene {
     if (t.side === "down" && !o.state?.watch) {
       const k = Math.max(0, Math.min(SLOTS - 1, o.filled - 1));
       const sl = o.slots[k];
-      const img = this.add.image(sl.x, sl.y, "p_crate", frame("p_crate", "down")).setOrigin(0, 0).setDepth(7);
+      // 파는 쪽 체결 = 파란 상자(크기 = 체결량) — 더미에서 빠져 나간다. 그림 8×8 은 바닥 맞춤이라 2px 올려 선반 칸 바닥에 맞춘다.
+      const img = this.add.image(sl.x, sl.y - 2, "p_gift", frame("p_gift", `down_${GIFT_SIZE[t.size]}`)).setOrigin(0, 0).setDepth(7);
       const x = o.box.trunk + 1;
       this.tweens.add({ targets: img, x, y: sl.y - 3, duration: 380, ease: "Sine.easeOut",
         onComplete: () => { if (img.active) this.parcels.push({ img, line: o.box.i, leg: "trunk", x, y: sl.y - 3 }); } });

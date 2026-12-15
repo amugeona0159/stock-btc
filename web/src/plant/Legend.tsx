@@ -43,8 +43,8 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
       { pic: S("p_coin", "coin", 4), real: "이 종목에서 받은 배당", plant: "기계 발치 동전, 배당 진열장의 금괴(하나 = ₩1,000 · $1, 통화 따로)" },
     ] },
     { title: "지금 시장", rows: [
-      { pic: <span className="lg-pile">{S("p_gift", "up_m", 3)}<i className="lg-arrow up">→</i></span>, real: "값이 오른 체결", plant: "기계가 상자를 만들어 더미로 보낸다(오르면 생산이 는다)" },
-      { pic: <span className="lg-pile">{S("p_crate", "down")}<i className="lg-arrow down">↓</i></span>, real: "값이 내린 체결", plant: "더미에서 상자가 빠져 열 끝 세로 벨트로 나간다" },
+      { pic: <span className="lg-pile">{S("p_gift", "up_s", 3)}{S("p_gift", "up_l", 3)}<i className="lg-arrow up">→</i></span>, real: "사는 쪽 체결(값이 오르며 체결 — 추정)", plant: "빨간 상자 — 기계가 만들어 더미로 보낸다. 작은 상자 = 평소 크기 체결, 큰 상자 = 평소의 3배 넘게 많이 산 체결" },
+      { pic: <span className="lg-pile">{S("p_gift", "down_s", 3)}{S("p_gift", "down_l", 3)}<i className="lg-arrow down">↓</i></span>, real: "파는 쪽 체결(값이 내리며 체결 — 추정)", plant: "파란 상자 — 더미에서 빠져 열 끝 세로 벨트로 나간다. 크면 많이 판 체결. 값이 그대로면 골판지 상자. 토스 체결엔 누가 먼저 샀는지가 없어 직전 체결가와 견준 추정이다" },
       { pic: <span className="lg-screen up" />, real: "최근 체결가 흐름", plant: "기계 모니터의 선 — 빨강 오름, 파랑 내림(한국식)" },
       { pic: S("p_worker", "yellow_idle", 2), real: "평소보다 거래가 많다(최근 15분)", plant: "작업자 수(1~3명)" },
       { pic: S("beacon", "b1", 4), real: "VI 발동 · 15분 사이 큰 움직임", plant: "경광등 — VI면 벨트가 멈춘다(비상 정지)" },

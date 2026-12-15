@@ -48,7 +48,7 @@ def orders_of(rows: list[dict]) -> list[dict]:
             "symbol": sym, "side": "sell" if o.get("side") == "SELL" else "buy", "kind": kind,
             "price": _f(o.get("price")), "quantity": _f(o.get("quantity")),
             "filled": _f((o.get("execution") or {}).get("filledQuantity")) or 0.0, "amount": _f(o.get("orderAmount")),
-            "currency": o.get("currency") or ("KRW" if sym.isdigit() else "USD"),
+            "currency": o.get("currency") or ("KRW" if stockinfo.is_kr_symbol(sym) else "USD"),
             "status": str(o.get("status") or "PENDING"), "at": o.get("orderedAt"),
         })
     out.sort(key=lambda x: str(x["at"] or ""))
@@ -109,7 +109,7 @@ async def view(seq: int) -> dict:
     # 안 가진 종목에 건 주문도 이름이 붙게 — 토스 종목 기본 정보(표에 없으면 토스 이름 그대로).
     syms = {o["symbol"] for o in (orders or [])} | {c["symbol"] for c in (cond or [])}
     if syms:
-        await stockinfo.learn([("toss_kr" if s.isdigit() else "toss_us", s) for s in syms])
+        await stockinfo.learn([("toss_kr" if stockinfo.is_kr_symbol(s) else "toss_us", s) for s in syms])
         for row in (orders or []) + (cond or []):
             row["name"] = stockinfo.name(row["symbol"])
     cash = None if krw is None and usd is None else {c: v for c, v in (("KRW", krw), ("USD", usd)) if v is not None}

@@ -88,7 +88,7 @@ def test_view_hides_raw_errors_and_account_numbers(monkeypatch):
     assert out["available"] is False and "SECRET" not in out["reason"] and "123" not in out["reason"]
 
     async def accs():
-        return [{"accountNo": "123-45-678", "accountSeq": 7, "accountType": "GENERAL"}]
+        return [{"accountNo": "123-45-678", "accountSeq": 7, "accountType": "BROKERAGE"}]
 
     async def hold(seq):
         assert seq == 7

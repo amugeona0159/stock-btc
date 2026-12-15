@@ -699,7 +699,7 @@ async def factory_sectors(items: str = Query("", description="provider:symbol,�
 async def factory_standing(items: str = Query("", description="provider:symbol,… (토스 종목만)"), raw: bool = False) -> dict:
     """상장 상태(24단계) — 거래정지·정리매매·상장폐지 라인에 자물쇠·꼬리표. 10분 묵힘."""
     from ..factory import stockinfo
-    syms = [x.split(":", 1)[1] for x in items.split(",") if x.startswith(("toss_kr:", "toss_us:"))][:64]
+    syms = [x.split(":", 1)[1] for x in items.split(",") if x.startswith(("toss_kr:", "toss_us:"))][:400]   # 토스 종목 정보는 200개씩 — 보유가 많아도 다 묻는다
     if raw:   # 확인용 — 토스 상장 칸 원문(시장·상태·상장폐지일·거래정지)
         return {"raw": await stockinfo.raw_standing(syms)}
     return {"standing": await stockinfo.standing(syms)}
@@ -717,7 +717,7 @@ async def factory_book(items: str = Query("", description="provider:symbol,… (
     """호가 잔량(24단계) — 라인 명판 아래 매수·매도 잔량 막대와 반장 말. 5초 묵힘, 게임 켜기와 따로 읽는다."""
     from ..factory import floor
     from ..providers import toss
-    syms = [x.split(":", 1)[1] for x in items.split(",") if x.startswith(("toss_kr:", "toss_us:"))][:16]
+    syms = [x.split(":", 1)[1] for x in items.split(",") if x.startswith(("toss_kr:", "toss_us:"))][:60]   # 한 창고 탭의 라인 수만큼
     if not toss.client.configured or not syms:
         return {"books": {}}
     return {"books": await floor.books(syms)}
