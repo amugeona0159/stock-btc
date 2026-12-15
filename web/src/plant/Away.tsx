@@ -29,7 +29,7 @@ export function diff(prev: Seen, now: Seen): string[] {
   for (const [m, s] of Object.entries(now.markets)) {
     const p = prev.markets[m];
     if (p?.value != null && s.value != null && Math.abs(s.value - p.value) >= (s.currency === "KRW" ? 1 : 0.01)) {
-      bits.push(`${m === "kr" ? "국장" : "미장"} 평가 ${signed(s.value - p.value, s.currency)}`);
+      bits.push(`${m === "kr" ? "국내" : "미국"} 평가 ${signed(s.value - p.value, s.currency)}`);
     }
   }
   const ups: string[] = [], downs: string[] = [], added: string[] = [], gone: string[] = [];

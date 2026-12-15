@@ -33,7 +33,7 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
   }, [onClose]);
   const groups: Array<{ title: string; rows: Row[] }> = [
     { title: "내 돈", rows: [
-      { pic: S("p_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국장 먼저). 창 크기에 맞춰 한 화면에 다 놓는다 — 2배로도 안 들어갈 때만 창고 탭으로 나눈다(지금 한 창고 ${max}라인)` },
+      { pic: S("p_machine", "up", 2), real: "종목을 가지고 있다", plant: `그 종목의 생산 라인(평가액 순, 국내 먼저). 창 크기에 맞춰 한 화면에 다 놓는다 — 2배로도 안 들어갈 때만 창고 탭으로 나눈다(지금 한 창고 ${max}라인)` },
       { pic: <span className="lg-bay" />, real: "아직 안 가진 자리", plant: "노란 테두리의 기초판(기계 앉을 앵커 볼트·벨트 받침만 박힌 자리) — 새 종목을 사면 여기에 라인이 들어선다" },
       { pic: <span className="lg-pile">{S("p_crate", "box")}{S("p_crate", "box")}<i className="lg-line" />{S("p_crate", "up")}</span>,
         real: "지금 가치", plant: "라인 끝 창고 선반에 쌓인 상자 높이 — 노란 원금선(6상자)까지가 산 값, 선반 꼭대기(12상자)가 2배" },
@@ -55,11 +55,11 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
       { pic: S("p_window", "glass", 2), real: "시장 지수(코스피·QQQ)", plant: "창밖 날씨 — +0.5% 넘게 오르면 맑음, −0.5% 넘게 내리면 비, 그 사이 흐림. 밤엔 밤하늘" },
     ] },
     { title: "사무실", rows: [
-      { pic: S("p_board", "board", 1), real: "시장별 총 수익률", plant: "칠판 둘(국장 ₩ · 미장 $, 더하지 않는다) — 수익률·손익·평가·오늘 변화·종목 수" },
+      { pic: S("p_board", "board", 1), real: "시장별 총 수익률", plant: "칠판 둘(국내 ₩ · 미국 $, 더하지 않는다 — 머리줄 ₩·$ 단추로 한 통화 환산(≈)해 볼 수 있다) — 수익률·손익·평가·오늘 변화·종목 수" },
       { pic: <span className="pc-under lg-inline"><span className="pc-sector"><b className="up">▲</b><em>반도체</em></span><i className="pc-rank">거래대금 3위</i></span>, real: "내 종목의 업종(토스 업종 분류)과 거래대금 순위", plant: "명판 아래 매단 철판 꼬리표 — 왼쪽 파란 칸은 업종 이름과 그 업종의 오늘 방향(▲ 빨강 오름 · ▼ 파랑 내림, 마우스를 올리면 %). 내 종목이 업종과 같이 움직이는지 견줘 본다(ETF 는 없음). 오른쪽 끝 회색 칸은 그 시장 전체 거래대금 순위(실시간 100위 안) — 사람이 많이 사고파는 라인" },
       { pic: S("p_lift", "lift", 2), real: "대량 체결(평소의 3배 넘는 한 번의 체결)", plant: "오른쪽 벽 하역 문의 지게차 — 오른 대량 체결은 빨간 테이프 상자를 싣고 들어와 하역 더미 빈 칸에 쌓고(입고), 내린 대량 체결은 맨 나중 상자에 파란 표를 붙여 싣고 나간다(출고). 더미는 보는 사이 그만큼 늘고 준다" },
       { pic: <span className="lg-notice"><i /><i /><i /></span>, real: "오늘 시장에서 눈에 띈 종목(토스 실시간 순위)", plant: "전광판 오른쪽 코르크 게시판 — 쪽지 셋: 오늘 급등 1위 · 급락 1위(투자 유의 종목 뺌) · 외국인 순매수 1위(국장만). 마우스를 올리면 위 셋. 내 종목과는 상관없는 시장 소식이다" },
-      { pic: <span className="lg-tv"><i /></span>, real: "지금 도는 시장의 소식", plant: "가운데 전광판 — 위 줄은 지수(국장 코스피·코스닥, 미장 나스닥100·S&P 500 지수 ETF의 최근 선), 아래 줄은 흐르는 시세 띠: 다른 지수 → 거래대금 위 10 → 오늘 오른 업종 → 코스피 투자자별 순매수 → 달러 환율" },
+      { pic: <span className="lg-tv"><i /></span>, real: "지금 도는 시장의 소식", plant: "가운데 전광판 — 위 줄은 지수(국내 코스피·코스닥, 미국 나스닥100·S&P 500 지수 ETF의 최근 선), 아래 줄은 흐르는 시세 띠: 다른 지수 → 거래대금 위 10 → 오늘 오른 업종 → 코스피 투자자별 순매수 → 달러 환율" },
       { pic: S("p_clock", "face", 2), real: "장 단계가 바뀜(개장·단일가·마감)", plant: "벽시계(지금 시각, 초침까지) 종이 울리고 위에 한 줄 알림" },
       { pic: S("p_phone", "phone", 4), real: "어느 라인이든 VI·경광등", plant: "사장 책상 전화가 따르릉 울린다(비상 연락)" },
       { pic: S("p_coin", "coin", 4), real: "보는 사이 배당이 들어옴", plant: "동전이 배당 진열장으로 떨어진다 — 들어온 돈일 뿐, 축하는 없다" },
@@ -67,7 +67,7 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
       { pic: <span className="lg-pile">{S("p_cash", "stack", 4)}{S("p_cash", "gain", 4)}{S("p_cash", "ghost", 4)}</span>, real: "계좌 전체 가치(토스 전체 수익률)", plant: "내 금고 진열장의 지폐 묶음 — 노란 선까지가 산 값. 선 위 빨간 띠 묶음 = 번 몫, 선 아래 파란 점선 빈 묶음 = 잃은 몫(라인 선반 상자와 같은 말). 수익률 숫자는 진열장 위 탭" },
     ] },
     { title: "주문·현금", rows: [
-      { pic: <span className="lg-book"><i /></span>, real: "호가 — 사려는 주문과 팔려는 주문이 줄 선 것(5호가 잔량)", plant: "명판 아랫단 막대 — 왼쪽 빨강 = 사려는 잔량, 오른쪽 파랑 = 팔려는 잔량, 가운데 눈금 = 반반. 라인을 누르면 반장이 1호가 값과 잔량을 말한다" },
+      { pic: <span className="lg-book"><i /></span>, real: "호가 — 사려는 주문과 팔려는 주문이 줄 선 것(5호가 잔량)", plant: "명판 아랫단 막대 — 왼쪽 빨강 = 사려는 잔량, 오른쪽 파랑 = 팔려는 잔량 — 파는 쪽이 많으면 파랑이 길다. 라인을 누르면 반장이 1호가 값과 잔량을 말한다" },
       { pic: <span className="lg-pile">{S("p_capsule", "krw", 3)}{S("p_capsule", "usd", 3)}</span>, real: "계좌에 돈이 드나듦(입금·출금·환전·이자·수수료·배당)", plant: "돈이 드나들 때만 현금 금고 옆에 기송관(은행과 이은 유리관)이 내려온다 — 들어온 돈은 캡슐이 내려와 금고로, 나간 돈은 금고에서 올라간다. 띠 노랑 = 원화, 초록 = 달러. 보는 사이 새로 생긴 것만 보낸다" },
       { pic: S("p_envelope", "env", 3), real: "아직 결제 안 된 매매(국내 D+2)", plant: "현금 금고 문 아래 봉투 + 「결제 대기 n」 꼬리표 — 금고지기가 결제일과 금액을 말한다" },
       { pic: <span className="pc-halt lg-inline" data-halt="suspended">거래정지</span>, real: "거래정지·상장폐지(정리매매·장외·상장 예정은 꼬리표만)", plant: "벨트를 가로지르는 쇠사슬 + 노란 자물쇠, 작업자 없음, 명판 아래 꼬리표. 「장외」 = 정규 거래소 밖에서 거래되는 종목(상장폐지 뒤 옮겨 간 것 포함) — 토스가 시세를 안 주면 명판에 「시세 없음」, 더미는 비운다" },

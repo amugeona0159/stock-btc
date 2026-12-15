@@ -215,6 +215,16 @@
 .talk-close { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; padding: 0; display: grid; place-items: center;
   color: #a6a9ae; background: transparent; border: 2px solid transparent; cursor: pointer; }
 .talk-close:hover, .talk-close:focus-visible { color: #f6f6f6; border-color: #a6a9ae; }
+/* 라인 표 — 묶음 이름표(노란 띠) + 항목·값 두 칸. 값은 오른쪽 끝(색은 .plant .up·.down) */
+.talk:has(.talk-sheet) { width: min(860px, calc(100% - 28px)); }
+.talk-sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; align-items: start; margin-top: 6px; }
+.talk-sheet section[data-k="오늘"] { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 640px) { .talk-sheet { grid-template-columns: 1fr; } .talk-sheet section[data-k="오늘"] { grid-column: auto; grid-row: auto; } }
+.talk-sheet h4 { margin: 0 0 2px; font: 12px/1.5 "Galmuri11", sans-serif; color: #e0b23a; }
+.talk-sheet dl { margin: 0; display: grid; }
+.talk-sheet dl > div { display: grid; grid-template-columns: max-content 1fr; gap: 12px; padding: 1px 0; border-bottom: 2px dotted #3a3448; }
+.talk-sheet dt { color: #a6a9ae; }
+.talk-sheet dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .talk-extra { margin-top: 8px; padding-top: 8px; border-top: 2px dashed #3a3448; }
 .talk-extra > button { font: inherit; color: #33302e; background: #e0b23a; border: 2px solid #33302e; padding: 4px 12px; cursor: pointer;
   box-shadow: 0 3px 0 #8f673f; }
@@ -277,9 +287,9 @@
 .plant-key-group[data-group="주문·현금"] h3 { border-left-color: #e05c3c; }
 
 /* 호가 잔량 막대(24단계) — 명판 아랫단 안쪽 1px 줄. 왼쪽 빨강 = 사려는 잔량, 오른쪽 파랑 = 팔려는 잔량(토스 호가창 아래 막대). 가운데 눈금 = 반반. */
-.pc-book { position: absolute; left: 0.7em; right: 0.7em; bottom: 0.08em; height: max(1px, 0.21em); font-style: normal; pointer-events: auto;
-  background: linear-gradient(90deg, #d0342c 0 var(--bid), #3f6aa8 var(--bid) 100%); }
-.pc-book::after { content: ""; position: absolute; left: 50%; top: -0.1em; bottom: -0.1em; width: max(1px, 0.21em); background: #1f2233; }
+/* 호가 막대 — 명판 양옆 4칸을 뺀 BOOK_U 칸(−1px = 명판 1px 테 안쪽이 기준이라), 높이 1칸. 빨강(사려는 잔량)이 --bidu 칸, 나머지 파랑. 눈금 없음(26단계 4차) */
+.pc-book { position: absolute; left: calc(4 * var(--u) - 1px); right: calc(4 * var(--u) - 1px); bottom: calc(var(--u) - 1px); height: var(--u); font-style: normal; pointer-events: auto;
+  background: linear-gradient(90deg, #d0342c 0 calc(var(--bidu) * var(--u)), #3f6aa8 calc(var(--bidu) * var(--u)) 100%); }
 .plant-card[data-open="false"] .pc-book { opacity: 0.55; }
 /* 결제 대기(24단계) — 현금 금고 문 글 아래 노란 줄. 봉투 그림과 같은 뜻. */
 .pc-settle { position: absolute; font-size: 0.7em; line-height: 1.2; padding: 0 0.3em; white-space: nowrap; pointer-events: auto;
@@ -290,7 +300,7 @@
 .pc-halt[data-halt="liquidation"], .pc-halt[data-halt="scheduled"] { background: #ebf3f6; color: #262b44; }
 /* 범례 그림(24단계) — 호가 막대 견본, 꼬리표는 제자리 대신 줄 안에 */
 .lg-book { display: inline-block; width: 44px; height: 14px; background: #1f2233; border-radius: 4px; position: relative; }
-.lg-book i { position: absolute; left: 5px; right: 5px; bottom: 3px; height: 2px; background: linear-gradient(90deg, #d0342c 0 70%, #3f6aa8 70% 100%); }
+.lg-book i { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 2px; background: linear-gradient(90deg, #d0342c 0 22px, #3f6aa8 22px 100%); }
 .pc-halt.lg-inline { position: static; border-top: 1px solid #0f0d14 !important; border-radius: 0.3em !important; font-size: 10px; }
 .pb-otc { position: absolute; left: 0.6em; bottom: 0.35em; font-style: normal; font-size: 0.68em; color: #fdbe53; white-space: nowrap; pointer-events: auto; }
 .pc-halt[data-halt="otc"] { background: #ebf3f6; color: #262b44; }
@@ -304,6 +314,14 @@
 .plant-pass[data-on="false"] i { background: #fdbe53; animation: pass-blink 1.2s steps(2) infinite; }
 .plant-pass:hover, .plant-pass:focus-visible { background: #fff4c9; }
 .plant-pass:active { translate: 0 2px; border-bottom-width: 2px; }
+/* 보기 통화 — 출입증 단추와 같은 꼴, 칸 둘(₩ $). 켜진 칸만 노랗게: 둘 다 = 각자 통화, 하나 = 그 통화로 환산 */
+.plant-cur { flex: none; display: inline-flex; align-items: stretch; gap: 2px; height: 30px; padding: 2px; font: 12px/1 "Galmuri11", sans-serif;
+  color: #33302e; background: #3f2631; border: 2px solid #3f2631; border-bottom-width: 4px; border-radius: 4px; cursor: pointer; }
+.plant-cur b { display: grid; place-items: center; width: 20px; font-weight: normal; background: #8f8a84; color: #3f2631; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25); }
+.plant-cur b[data-on="true"] { background: #fdbe53; color: #33302e; box-shadow: inset 0 2px 0 #fff4c9, inset 0 -2px 0 #e38628; }
+.plant-cur:hover b[data-on="true"], .plant-cur:focus-visible b[data-on="true"] { background: #fff4c9; }
+.plant-cur:active { translate: 0 2px; border-bottom-width: 2px; }
+.plant-cur:disabled { opacity: 0.5; cursor: default; }
 @keyframes pass-blink { 50% { background: #e38628; } }
 @media (max-width: 560px) { .plant-pass span { display: none; } .plant-pass { padding: 0 6px; } }
 @media (prefers-reduced-motion: reduce) { .plant-pass[data-on="false"] i { animation: none; } }

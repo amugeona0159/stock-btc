@@ -12,6 +12,8 @@ export interface TalkView {
   who: string;
   face: Face;
   lines: string[];
+  /** 글 아래 표 — 묶음마다 이름표 한 줄 + (항목, 값, 색) 줄들. 한 글자씩 쓰지 않고 글이 끝나면 한 번에 뜬다. */
+  sheet?: { head: string; rows: [string, string, string?][] }[];
   /** 글 아래에 붙는 것(사고팔기·게시판 보기). */
   extra?: ReactNode;
 }
@@ -58,7 +60,7 @@ export function Talk({ view, talkKey, place, onClose }: { view: TalkView; talkKe
       <div className="talk-body" onClick={() => setShown(Infinity)}>
         <b className="talk-who">{view.who}</b>
         {/* 화면 읽기 프로그램에는 다 쓴 글을 바로 준다 */}
-        <div className="sr-only">{view.lines.join(" ")}</div>
+        <div className="sr-only">{view.lines.join(" ")}{view.sheet?.map((g) => ` ${g.head}: ${g.rows.map(([k, v]) => `${k} ${v}`).join(", ")}.`).join("")}</div>
         <div aria-hidden="true">
           {view.lines.map((l, k) => {
             const part = l.slice(0, Math.max(0, left));
@@ -67,6 +69,14 @@ export function Talk({ view, talkKey, place, onClose }: { view: TalkView; talkKe
           })}
           {done ? null : <span className="talk-caret" />}
         </div>
+        {done && view.sheet && (
+          <div className="talk-sheet" aria-hidden="true">
+            {view.sheet.filter((g) => g.rows.length).map((g) => (
+              <section key={g.head} data-k={g.head}><h4>{g.head}</h4>
+                <dl>{g.rows.map(([k, v, t], i) => <div key={i}><dt>{k}</dt><dd className={t}>{v}</dd></div>)}</dl></section>
+            ))}
+          </div>
+        )}
         {done && view.extra && <div className="talk-extra">{view.extra}</div>}
       </div>
       <button className="talk-close" onClick={onClose} aria-label="대화 닫기"></button>
