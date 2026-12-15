@@ -10,6 +10,7 @@ import { factory } from "../api";
 import type { FactoryOutside, FactoryPulse, OutsideIndex } from "../types";
 import { outsideWords, useVisible } from "../factory/words";
 import { type Bar, Talk, type TalkView } from "./Talk";
+import OrderPanel, { PendingOrders } from "../order/OrderPanel";
 import { type Phase, PlantScene, type PlantState, type Tick, hatOf, pileOf } from "./PlantScene";
 import { CARD, COL_W, LAND_MIN, PILE, type Plan, fitsLandscape, fitsPortrait, planOf } from "./layout";
 import { Legend, Sprite } from "./Legend";
@@ -57,6 +58,8 @@ export interface Order {
   symbol: string; name?: string | null; side: "buy" | "sell"; kind: "limit" | "market" | "loc"; price: number | null;
   quantity: number | null; filled: number; amount: number | null; currency: "KRW" | "USD"; status: string; at: string | null;
   /** 26단계 7차 — 주문 유효 조건(DAY·CLS·OPG) · 체결 결과(평균 체결가·총 체결 금액·수수료·세금·최종 체결 시간·결제 예정일). */
+  /** 27단계 — 정정·취소 표지(서버만 토스 주문 번호로 되돌린다). */
+  ref?: string | null;
   tif?: string | null; canceledAt?: string | null; exec?: { avg: number | null; amount: number | null; commission: number | null; tax: number | null; at: string | null; settle: string | null } | null;
 }
 interface CondLeg { kind: "price" | "rate"; side: "buy" | "sell"; trigger: number | null; rate: number | null; price: number | null; status: string }
@@ -725,7 +728,22 @@ export default function PlantView() {
     }
     if (dt?.sellable != null && dt.sellable < it.quantity) orders.push(["판매 가능 수량", `${qty(dt.sellable)} (나머지는 주문·결제·대여 등에 묶임)`]);
 
-    return { who: `반장 · ${it.name} 라인`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines,
+    // 27단계 — 실제 주문(확인표 → 확인). 토스 종목만, 시세가 없는 장외 종목은 값을 모르니 지정가만 쓰이게 지금 값을 비운다.
+    const tradable = it.provider === "toss_kr" || it.provider === "toss_us";
+    const extra = tradable && account?.available ? (
+      <div className="plant-order" key={`${it.provider}:${it.symbol}`}>
+        <h4>주문 <small>토스 실제 계좌 · 확인표를 거쳐야 나간다</small></h4>
+        <OrderPanel skin="plant" onDone={() => setAgain((n) => n + 1)}
+          t={{ provider: it.provider as "toss_kr" | "toss_us", symbol: it.symbol, name: it.name, currency: it.currency as "KRW" | "USD",
+               last: blind(it) ? null : it.last, held: it.quantity, avg: it.avg, cash: account?.cash?.[it.currency as "KRW" | "USD"] ?? null,
+               sellable: dt?.sellable ?? null }} />
+        {ordersOf(it.symbol).some((o) => o.ref) && <>
+          <h4>체결 대기 정정·취소</h4>
+          <PendingOrders orders={ordersOf(it.symbol).map((o) => ({ ...o, name: o.name ?? it.name }))} skin="plant" onDone={() => setAgain((n) => n + 1)} />
+        </>}
+      </div>
+    ) : undefined;
+    return { who: `반장 · ${it.name} 라인`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines, extra,
       sheet: [{ head: "내 몫", rows: mine, bars: mineBars }, { head: "오늘", rows: today, bars: bookBars }, { head: "주문", rows: orders }, { head: flowHead, rows: [], bars: flowBars },
         { head: "종목", rows: stock1 }, { head: "동향", rows: trend1 }, { head: "업종", rows: sector1 }] };
   })();

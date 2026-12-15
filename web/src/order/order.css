@@ -1,0 +1,78 @@
+/* 실제 주문 창(27단계) — 앱(`data-skin="app"`, 테마 색·둥근 판)과 게임(`data-skin="plant"`, 픽셀 9칸 틀·Galmuri)이 같은 짜임을 쓴다.
+   색은 한국식: 매수 빨강 · 매도 파랑. 막히는 것은 빨간 점, 알아 둘 것은 노란 점 — 글로도 '막히는 것'·'알아 둘 것' 이라 밝힌다. */
+.ord, .ord-sheet, .ord-pending { display: flex; flex-direction: column; gap: 8px; }
+.ord-seg { display: flex; gap: 6px; }
+.ord-seg button { flex: 1; }
+.ord-field { display: grid; grid-template-columns: 4.2em 1fr; align-items: center; gap: 4px 8px; }
+.ord-field > em { grid-column: 2; font-style: normal; font-size: 0.85em; opacity: 0.75; }
+.ord-step { display: flex; align-items: stretch; min-width: 0; }
+.ord-step input { flex: 1 1 auto; min-width: 0; width: 4em; text-align: center; font: inherit; color: inherit; background: none; border: 0; }
+.ord-step button { flex: 0 0 auto; }
+.ord-quick { grid-column: 2; display: flex; gap: 6px; flex-wrap: wrap; }
+.ord-hint { margin: 0; font-size: 0.85em; }
+.ord-hint.dim { opacity: 0.7; }
+.ord-ask, .ord-go { font-weight: 700; }
+.ord-what { font-size: 1.05em; line-height: 1.4; }
+.ord-rows { margin: 0; display: grid; }
+.ord-rows > div { display: grid; grid-template-columns: max-content 1fr; gap: 12px; padding: 3px 0; }
+.ord-rows dt { opacity: 0.75; }
+.ord-rows dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.ord-problems, .ord-notes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.ord-problems li, .ord-notes li { position: relative; padding-left: 1.1em; line-height: 1.45; }
+.ord-problems li::before, .ord-notes li::before { content: ""; position: absolute; left: 0.2em; top: 0.55em; width: 0.45em; height: 0.45em; }
+.ord-problems li::before { background: #e05c3c; }
+.ord-notes li::before { background: #e0b23a; }
+.ord-problems::before { content: "막히는 것"; font-weight: 700; color: #ff8a73; }
+.ord-notes::before { content: "알아 둘 것"; font-weight: 700; color: #e0b23a; }
+.ord-high { display: flex; gap: 8px; align-items: flex-start; line-height: 1.4; }
+.ord-actions { display: flex; gap: 8px; }
+.ord-actions .ord-back { flex: 0 0 auto; }
+.ord-actions .ord-go { flex: 1; }
+.ord-clock { margin: 0; font-size: 0.85em; opacity: 0.75; }
+.ord-result { margin: 0; padding: 6px 8px; line-height: 1.45; }
+.ord-po { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; padding: 6px 0; }
+.ord-po + .ord-po { border-top: 1px solid rgba(160, 160, 180, 0.25); }
+.ord-po-what b { margin-right: 4px; }
+.ord-po[data-side="buy"] .ord-po-what b { color: #ff6b57; }
+.ord-po[data-side="sell"] .ord-po-what b { color: #6fa3ff; }
+.ord-po-act { display: flex; gap: 6px; }
+.ord-po-edit { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; padding: 6px 0 2px; }
+
+/* 앱 — 테마 판 위 */
+.ord[data-skin="app"] button, .ord-sheet[data-skin="app"] button, .ord-pending[data-skin="app"] button { padding: 9px 12px; }
+.ord[data-skin="app"] .ord-seg button[aria-pressed="true"] { background: var(--line); font-weight: 600; }
+.ord[data-skin="app"] .ord-seg button[data-side="buy"][aria-pressed="true"] { background: var(--up); color: var(--bg); }
+.ord[data-skin="app"] .ord-seg button[data-side="sell"][aria-pressed="true"] { background: var(--down); color: var(--bg); }
+.ord[data-skin="app"] .ord-step { background: var(--panel-2); border-radius: 10px; }
+.ord[data-skin="app"] .ord-step button, .ord-pending[data-skin="app"] .ord-step button { background: none; }
+.ord-pending[data-skin="app"] .ord-step { background: var(--panel-2); border-radius: 10px; padding: 6px 0; }
+.ord[data-skin="app"] .ord-quick button { padding: 4px 10px; font-size: 0.9em; }
+[data-skin="app"] .ord-ask[data-side="buy"], [data-skin="app"] .ord-go[data-side="buy"] { background: var(--up); color: var(--bg); padding: 12px; }
+[data-skin="app"] .ord-ask[data-side="sell"], [data-skin="app"] .ord-go[data-side="sell"] { background: var(--down); color: var(--bg); padding: 12px; }
+[data-skin="app"] .ord-ask:not([data-side]), [data-skin="app"] .ord-go:not([data-side]) { background: var(--line); padding: 12px; }
+.ord-sheet[data-skin="app"] { background: var(--panel-2); border-radius: 12px; padding: 12px; }
+.ord-sheet[data-skin="app"] .ord-rows > div + div { border-top: 1px solid var(--line); }
+[data-skin="app"] .ord-result { background: var(--panel-2); border-radius: 10px; }
+[data-skin="app"] .ord-result[data-ok="false"] { color: #ff8a73; }
+
+/* 게임 — 대화창 안. 둥근 사각형 대신 픽셀 9칸 틀(docs/WORLD.md 「AI 티 걷기」), 글꼴은 대화와 같은 Galmuri. */
+[data-skin="plant"] { font: 13px/1.5 "Galmuri11", sans-serif; color: #f4f4f4; --u: 2px; }
+[data-skin="plant"] button { font: inherit; color: #262b44; padding: 3px 10px 4px; cursor: pointer; border: calc(3 * var(--u)) solid transparent;
+  border-image: url(/sprites/ui/btn.png) 3 fill / calc(3 * var(--u)) stretch; background: none; image-rendering: pixelated; border-radius: 0; }
+[data-skin="plant"] button:disabled { opacity: 0.45; cursor: default; }
+[data-skin="plant"] button[aria-pressed="true"] { border-image-source: url(/sprites/ui/btn-on.png); color: #262b44; font-weight: bold; }
+[data-skin="plant"] .ord-seg button[data-side="buy"][aria-pressed="true"], [data-skin="plant"] .ord-ask[data-side="buy"], [data-skin="plant"] .ord-go[data-side="buy"] {
+  border-image: none; border: calc(var(--u)) solid #33302e; border-bottom-width: calc(2 * var(--u)); background: #d0342c; color: #fff4c9;
+  box-shadow: inset 0 calc(var(--u)) 0 #e8705a; }
+[data-skin="plant"] .ord-seg button[data-side="sell"][aria-pressed="true"], [data-skin="plant"] .ord-ask[data-side="sell"], [data-skin="plant"] .ord-go[data-side="sell"] {
+  border-image: none; border: calc(var(--u)) solid #33302e; border-bottom-width: calc(2 * var(--u)); background: #3f6aa8; color: #f6f6f6;
+  box-shadow: inset 0 calc(var(--u)) 0 #6f93c8; }
+[data-skin="plant"] .ord-step { border: calc(3 * var(--u)) solid transparent; border-image: url(/sprites/ui/plate.png) 3 fill / calc(3 * var(--u)) stretch; }
+[data-skin="plant"] .ord-step button { border-image: none; border: 0; color: #f4f4f4; padding: 0 8px; }
+[data-skin="plant"] .ord-step input { color: #f4f4f4; }
+.ord-sheet[data-skin="plant"] { border: calc(3 * var(--u)) solid transparent; border-image: url(/sprites/ui/plate.png) 3 fill / calc(3 * var(--u)) stretch; padding: 6px 8px; }
+.ord-sheet[data-skin="plant"] .ord-rows > div { border-bottom: 2px dotted #3a3448; }
+.ord-sheet[data-skin="plant"] .ord-what { color: #fdbe53; }
+[data-skin="plant"] .ord-result { border-left: calc(2 * var(--u)) solid #e0b23a; background: rgba(24, 20, 37, 0.6); }
+[data-skin="plant"] .ord-result[data-ok="false"] { border-left-color: #e05c3c; color: #ff8a73; }
+[data-skin="plant"] .ord-high input { accent-color: #e0b23a; }

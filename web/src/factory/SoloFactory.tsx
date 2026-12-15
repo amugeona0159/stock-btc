@@ -57,7 +57,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
   const [folded, setFolded] = useState(() => variant === "mini" && window.matchMedia("(max-width: 600px)").matches);
   const [pulse, setPulse] = useState<FactoryPulse | null>(null);
   const [quote, setQuote] = useState<FactoryQuote | null>(null);
-  const [held, setHeld] = useState<{ shares: number; from: "실제 보유" | "게임" } | null>(null);
+  const [held, setHeld] = useState<{ shares: number; from: "토스 계좌" | "장부" } | null>(null);
   const item = { provider, symbol };
 
   // 맥박·시세·보유 — 탭이 안 보이면 묻지 않는다.
@@ -95,13 +95,15 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
     if (!visible) return;
     let alive = true;
     const pull = async () => {
-      // 실제 장부가 먼저다(실제로 산 것). 없으면 게임 지갑. 둘 다 없으면 "구경 중" — 상자 없는 라인.
-      const [p, w] = await Promise.all([ledger.list().catch(() => null), factory.wallet().catch(() => null)]);
+      // 토스 계좌가 먼저다(실제로 가진 것, 27단계에 게임 지갑을 걷었다). 토스 밖 종목(코인 등)은 손으로 적은 장부. 둘 다 없으면 "구경 중" — 상자 없는 라인.
+      const [acct, p] = await Promise.all([
+        factory.account<{ available: boolean; items?: Array<{ provider: string; symbol: string; quantity: number }> }>().catch(() => null),
+        ledger.list().catch(() => null)]);
       if (!alive) return;
+      const toss = acct?.available ? acct.items?.find((h) => h.provider === provider && h.symbol === symbol && h.quantity > 0) : undefined;
       const real = p?.positions.find((x) => x.status === "open" && x.provider === provider && x.symbol === symbol);
-      const game = w?.holdings.find((h) => h.provider === provider && h.symbol === symbol);
-      setHeld(real ? { shares: real.sharesLeft >= 0 ? real.sharesLeft : real.shares, from: "실제 보유" }
-        : game ? { shares: game.shares, from: "게임" } : null);
+      setHeld(toss ? { shares: toss.quantity, from: "토스 계좌" }
+        : real ? { shares: real.sharesLeft >= 0 ? real.sharesLeft : real.shares, from: "장부" } : null);
     };
     pull();
     const id = window.setInterval(pull, HOLD_MS);

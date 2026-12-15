@@ -1,6 +1,8 @@
 /** 앱 화면(`#app`, `docs/FACTORY.md` 19단계) 검사 A1~A9. 폰(아이폰 12, 390×664)에서 잰다.
  *
- *  사고팔기를 하므로 게임 지갑을, 종목 화면에 공장이 붙어 견학 도감이 쌓이므로 도감을 백업했다가 되돌린다.
+ *  종목 화면에 공장이 붙어 견학 도감이 쌓이므로 도감을 백업했다가 되돌린다.
+ *  ⚠ **주문(`/api/factory/order/*`)과 계좌(`/api/factory/account`)는 늘 끼운다**(27단계) — 실제 토스로 주문이 나가면 안 되고,
+ *  실제 계좌를 찍은 그림이 공개 저장소에 올라가면 안 된다. 끼운 계좌는 널리 알려진 종목만 쓴다.
  *
  *      cd web; npm run appcheck      # uvicorn(8000) 과 vite(5173) 가 떠 있어야 한다
  */
@@ -9,7 +11,7 @@ import { chromium, devices } from "playwright";
 
 const BASE = "http://localhost:5173/";
 const FOLDER = new URL("../../alerts/", import.meta.url);
-const FILES = ["game.json", "factory-visits.json"].map((n) => new URL(n, FOLDER));
+const FILES = ["factory-visits.json"].map((n) => new URL(n, FOLDER));
 const backup = FILES.map((f) => (fs.existsSync(f) ? fs.readFileSync(f) : null));
 const restore = () => FILES.forEach((f, i) => {
   if (backup[i] === null) { if (fs.existsSync(f)) fs.rmSync(f); } else fs.writeFileSync(f, backup[i]);
@@ -29,11 +31,34 @@ const check = async (id, name, fn) => {
   try { [ok, detail] = await fn(); } catch (e) { detail = String(e.message ?? e).split("\n")[0]; }
   rows.push({ id, name, ok, detail });
 };
+/** 끼운 계좌 — 삼성전자 5주(매수 대기 1건), 애플 2주. 현금 원화·달러. */
+const ACCOUNT = { available: true, accountType: "종합매매",
+  items: [{ provider: "toss_kr", symbol: "005930", name: "삼성전자", market: "kr", currency: "KRW", quantity: 5, last: 70000, avg: 65000 },
+    { provider: "toss_us", symbol: "AAPL", name: "애플", market: "us", currency: "USD", quantity: 2, last: 230, avg: 200 }],
+  orders: [{ ref: "r-samsung", symbol: "005930", name: "삼성전자", side: "buy", kind: "limit", price: 69000, quantity: 3, filled: 1, amount: null,
+    currency: "KRW", status: "PARTIAL_FILLED", at: "2026-12-15T09:10:00+09:00" }],
+  cash: { KRW: 1000000, USD: 50 }, markets: {}, all: {} };
+const SHEET = { ok: true, ticket: "T-check", ttl: 120, highValue: false, problems: [], notes: ["끼운 확인표"],
+  summary: { what: "삼성전자 1주 지정가 70,000원 매수", symbol: "005930", name: "삼성전자", currency: "KRW", side: "buy", kind: "limit",
+    estimate: { price: 70000, gross: 70000, fee: 10.5, feeRate: 0.00015, total: 70010.5, won: null }, cash: 1000000 } };
+const sent = [];
+/** 모든 창(context)에 건다 — 주문은 서버까지 가지 않는다. */
+const guard = async (ctx) => {
+  await ctx.route("**/api/factory/order/**", (r) => {
+    const url = r.request().url();
+    sent.push({ url, body: r.request().postDataJSON?.() ?? null });
+    if (url.includes("/confirm")) return r.fulfill({ json: { ok: true, message: "토스에 주문을 넣었다 — 삼성전자 1주 지정가 70,000원 매수(끼운 응답)", ref: "r-new" } });
+    if (url.includes("/cancel")) return r.fulfill({ json: { ...SHEET, summary: { what: "삼성전자 매수 대기 주문 취소 — 남은 2주", symbol: "005930", name: "삼성전자", side: "buy", currency: "KRW", left: 2 } } });
+    return r.fulfill({ json: SHEET });
+  });
+  await ctx.route("**/api/factory/account**", (r) => r.fulfill({ json: ACCOUNT }));
+};
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ ...devices["iPhone 12"], viewport: { width: 390, height: 664 } });
+  await guard(ctx);
   await ctx.addInitScript(() => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
@@ -86,23 +111,25 @@ try {
   const stockOver = await overflow(page);
   await page.screenshot({ path: new URL("app-stock.png", SHOTS).pathname.slice(1), fullPage: true });
 
-  await check("A6", "게임 사고팔기 — 열린 장은 체결, 닫힌 장은 막고 까닭을 적는다", async () => {
-    await page.waitForFunction(() => document.querySelector(".mapp-trade .buy") && /\d/.test(document.querySelector(".mapp-price .now")?.textContent ?? ""));
-    const closed = await page.$("[data-closed]");
-    if (closed) {
-      const off = await page.isDisabled(".mapp-trade .buy");
-      return [off, `닫힘: ${await closed.textContent()}`];
-    }
-    await page.click(".mapp-trade .buy");
-    await page.waitForFunction(() => /샀다/.test(document.querySelector(".mapp-note")?.textContent ?? ""), null, { timeout: 15000 });
-    const bought = await page.textContent(".mapp-note");
+  await check("A6", "실제 주문 — 확인표를 받고 한 번 더 눌러야 나간다(확인 때는 확인표 번호만 간다), 대기 주문 취소도 확인표, 홈은 토스 계좌", async () => {
+    await page.waitForSelector(".mapp-trade .ord-ask", { timeout: 15000 });
+    const before = sent.length;
+    await page.click(".mapp-trade .ord-ask");
+    await page.waitForSelector(".mapp-trade .ord-sheet .ord-go", { timeout: 10000 });
+    const previewOnly = sent.length === before + 1 && sent.at(-1).url.includes("/preview");
+    const sheet = await page.textContent(".mapp-trade .ord-sheet");
+    await page.click(".mapp-trade .ord-go");
+    await page.waitForSelector(".mapp-trade .ord-result[data-ok='true']", { timeout: 10000 });
+    const conf = sent.at(-1);
+    const onlyTicket = conf.url.includes("/confirm") && JSON.stringify(Object.keys(conf.body).sort()) === JSON.stringify(["highValue", "ticket"]);
+    await page.click(".mapp-trade .ord-po-act button:has-text('취소')");
+    await page.waitForSelector(".mapp-trade .ord-sheet .ord-go", { timeout: 10000 });
+    const cancelSheet = (await page.textContent(".mapp-trade .ord-sheet")).includes("취소");
     await page.click(".mapp-tabs a[href='#app']");
-    await page.waitForSelector(".mapp-card:has(h2:has-text('내 공장')) .mapp-row[data-symbol='005930']", { timeout: 15000 });
-    await page.click(".mapp-card:has(h2:has-text('내 공장')) .mapp-row[data-symbol='005930']");
-    await page.waitForFunction(() => !document.querySelector(".mapp-trade .sell")?.disabled, null, { timeout: 15000 });
-    await page.click(".mapp-trade .sell");
-    await page.waitForFunction(() => /팔았다/.test(document.querySelector(".mapp-note")?.textContent ?? ""), null, { timeout: 15000 });
-    return [true, `${bought} / ${await page.textContent(".mapp-note")}`];
+    await page.waitForSelector(".mapp-card[data-account] .mapp-row[data-symbol='005930']", { timeout: 15000 });
+    const home = await page.textContent(".mapp-card[data-account]");
+    return [previewOnly && onlyTicket && cancelSheet && sheet.includes("필요한 돈") && home.includes("5주") && home.includes("체결 대기 주문 1건"),
+      `확인표만 ${previewOnly} · 확인 때 번호만 ${onlyTicket} · 취소 확인표 ${cancelSheet} · 홈 ${home.slice(0, 60)}`];
   });
   await check("A7", "폰 가로 넘침 0 (홈·찾기·종목)", async () => [homeOver <= 0 && searchOver <= 0 && stockOver <= 0, `${homeOver}/${searchOver}/${stockOver}px`]);
   await check("A8", "날것의 오류 글이 없다", async () => {
@@ -115,6 +142,7 @@ try {
   await check("A9", "장 밖 체결이 있으면 휴무라 쓰지 않고, 없으면 휴무", async () => {
     const shutWith = async (active) => {
       const c2 = await browser.newContext({ ...devices["iPhone 12"], viewport: { width: 390, height: 664 } });
+      await guard(c2);
       const p2 = await c2.newPage();
       await p2.route("**/api/factory/pulse**", async (r) => {
         try {

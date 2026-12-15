@@ -2,12 +2,15 @@
  *
  *  **토스 앱을 베끼지 않는다.** 토스의 코드·그림·로고·화면 배치를 가져오지 않고, 공식 Open API 로 받은 시세 위에
  *  이 저장소의 색(`theme.css`)과 공장 기능을 얹는다. 시세·장 운영·이름은 전부 서버가 토스로 받은 것이다.
- *  게임 지갑은 실제 돈·장부와 따로다 — 이 화면의 「사기」「팔기」 는 게임 체결뿐이다. */
+ *  27단계부터 **실제 계좌·실제 주문**이다(사용자 2026-12-15: "게임 지갑은 실제 지갑으로 대체돼야 하고, 실제 주문 기능도").
+ *  보유·현금은 토스 계좌(`/api/factory/account`), 주문은 확인표 → 확인 두 걸음(`order/OrderPanel`). 게임 지갑은 걷었다. */
 import { useEffect, useMemo, useState } from "react";
 
 import { api, factory } from "../api";
 import { formatPrice, pricePrecision } from "../price";
-import type { Candle, FactoryOutside, FactoryQuote, GameWallet, OutsideIndex } from "../types";
+import type { Candle, FactoryOutside, FactoryQuote, OutsideIndex } from "../types";
+import type { AccountView } from "../plant/PlantView";
+import OrderPanel, { PendingOrders } from "../order/OrderPanel";
 import { WEATHER_WORDS, closedWords, qtyWords, sessionOf, useVisible } from "../factory/words";
 import SoloFactory from "../factory/SoloFactory";
 import "./app.css";
@@ -15,7 +18,7 @@ import "./app.css";
 type Pair = { provider: string; symbol: string };
 type Route = { page: "home" } | { page: "search" } | { page: "stock"; provider: string; symbol: string };
 
-/** 토스로 사고 시세를 받는 시장. 게임의 `game.BUYABLE` 과 같은 둘이다. */
+/** 토스로 사고 시세를 받는 시장 — 주문은 이 둘만 된다. */
 const TOSS = ["toss_kr", "toss_us"];
 const INDEXES = ["KOSPI", "KOSDAQ", "NASDAQ", "SP500"];
 const WATCH_KEY = "app.watch";
@@ -71,28 +74,31 @@ export default function MarketApp() {
     const next = watch.includes(k) ? watch.filter((x) => x !== k) : [...watch, k];
     setWatch(next); saveWatch(next);
   };
-  const [wallet, setWallet] = useState<GameWallet | null>(null);
+  const [acct, setAcct] = useState<AccountView | null>(null);
+  const [again, setAgain] = useState(0);
   const [offline, setOffline] = useState(false);
   const visible = useVisible();
   useEffect(() => {
     if (!visible) return;
     let alive = true;
-    const pull = () => factory.wallet().then((w) => { if (alive) { setWallet(w); setOffline(false); } })
+    const pull = () => factory.account<AccountView>().then((w) => { if (alive) { setAcct(w); setOffline(false); } })
       .catch(() => alive && setOffline(true));
     pull();
     const id = window.setInterval(pull, QUOTE_MS);
     return () => { alive = false; window.clearInterval(id); };
-  }, [visible]);
+  }, [visible, again]);
+  /** 주문이 토스에 들어가면 계좌를 곧바로 다시 읽는다(서버가 묵힘을 버려 둔다). */
+  const reload = () => setAgain((n) => n + 1);
 
   const tab = route.page === "stock" ? "home" : route.page;
   return (
     <div className="mapp" data-page={route.page}>
       {offline && <div className="mapp-offline" role="status">서버에 닿지 않는다 — 다시 잇는 중</div>}
       <main className="mapp-body">
-        {route.page === "home" && <Home watch={watch} wallet={wallet} />}
+        {route.page === "home" && <Home watch={watch} acct={acct} />}
         {route.page === "search" && <Search />}
         {route.page === "stock" && (
-          <Stock pair={{ provider: route.provider, symbol: route.symbol }} wallet={wallet} onWallet={setWallet}
+          <Stock pair={{ provider: route.provider, symbol: route.symbol }} acct={acct} onOrder={reload}
                  watched={watch.includes(`${route.provider}:${route.symbol}`)} onWatch={toggleWatch} />
         )}
       </main>
@@ -125,7 +131,7 @@ function useQuotes(pairs: Pair[]): Record<string, FactoryQuote> {
   return quotes;
 }
 
-function Home({ watch, wallet }: { watch: string[]; wallet: GameWallet | null }) {
+function Home({ watch, acct }: { watch: string[]; acct: AccountView | null }) {
   const visible = useVisible();
   const [outside, setOutside] = useState<FactoryOutside | null>(null);
   useEffect(() => {
@@ -136,7 +142,7 @@ function Home({ watch, wallet }: { watch: string[]; wallet: GameWallet | null })
     const id = window.setInterval(pull, INDEX_MS);
     return () => { alive = false; window.clearInterval(id); };
   }, [visible]);
-  const held = useMemo(() => (wallet?.holdings ?? []).filter((h) => h.shares > 0), [wallet]);
+  const held = useMemo(() => (acct?.items ?? []).filter((h) => TOSS.includes(h.provider) && h.quantity > 0), [acct]);
   const pairs = useMemo(() => {
     const all = [...held.map(key), ...watch];
     return [...new Set(all)].map(unkey);
@@ -156,13 +162,15 @@ function Home({ watch, wallet }: { watch: string[]; wallet: GameWallet | null })
         </div>
         <p className="dim small">지수가 ±0.5% 넘게 오르면 맑음, 내리면 비. 미국은 토스에 지수가 없어 ETF(QQQ·SPY)로 본다.</p>
       </section>
-      <section className="mapp-card">
-        <h2>내 공장 <span className="dim small">게임 지갑 — 실제 돈과 따로</span></h2>
-        {held.length === 0
-          ? <p className="dim">게임으로 산 종목이 아직 없다. 종목 화면에서 사면 여기와 공장에 라인이 생긴다.</p>
+      <section className="mapp-card" data-account>
+        <h2>내 계좌 <span className="dim small">토스증권{acct?.accountType ? ` ${acct.accountType}` : ""} — 공장 라인과 같은 보유</span></h2>
+        {acct === null ? <p className="dim">계좌를 읽는 중…</p>
+          : !acct.available ? <p className="dim">{acct.reason ?? "토스 계좌를 못 읽었다"}</p>
+          : held.length === 0 ? <p className="dim">가진 종목이 없다. 종목 화면에서 토스로 사면 여기와 공장에 라인이 생긴다.</p>
           : held.map((h) => (
-            <Row key={key(h)} pair={h} q={quotes[key(h)]} sub={`${qtyWords(h)} 보유`} />
+            <Row key={key(h)} pair={h} q={quotes[key(h)]} sub={`${qtyWords({ shares: h.quantity, market: h.market })} 보유`} />
           ))}
+        {acct?.available && (acct.orders?.length ?? 0) > 0 && <p className="dim small">체결 대기 주문 {acct.orders!.length}건 — 종목 화면에서 정정·취소된다.</p>}
       </section>
       <section className="mapp-card">
         <h2>관심 종목</h2>
@@ -250,8 +258,8 @@ function Search() {
   );
 }
 
-function Stock({ pair, wallet, onWallet, watched, onWatch }: {
-  pair: Pair; wallet: GameWallet | null; onWallet: (w: GameWallet) => void; watched: boolean; onWatch: (p: Pair) => void;
+function Stock({ pair, acct, onOrder, watched, onWatch }: {
+  pair: Pair; acct: AccountView | null; onOrder: () => void; watched: boolean; onWatch: (p: Pair) => void;
 }) {
   const quotes = useQuotes([pair]);
   const q = quotes[key(pair)];
@@ -287,8 +295,8 @@ function Stock({ pair, wallet, onWallet, watched, onWatch }: {
         </div>
       </section>
       {toss
-        ? <Trade pair={pair} q={q} wallet={wallet} onWallet={onWallet} />
-        : <section className="mapp-card"><p className="dim">토스 종목이 아니라 게임에서 새로 살 수 없다(보류). 들고 있던 것은 공장에서 판다.</p></section>}
+        ? <Trade pair={pair} q={q} acct={acct} onOrder={onOrder} />
+        : <section className="mapp-card"><p className="dim">토스 종목이 아니라 주문할 수 없다 — 주문은 토스 국내·미국 종목만 된다.</p></section>}
       <section className="mapp-card mapp-factory">
         <h2>이 종목의 공장 <span className="dim small">1분봉으로 움직인다</span></h2>
         <SoloFactory provider={pair.provider} symbol={pair.symbol} price={q?.price ?? null} variant="full"
@@ -328,39 +336,32 @@ function LineChart({ candles, cur }: { candles: Candle[] | null; cur: string }) 
   );
 }
 
-function Trade({ pair, q, wallet, onWallet }: { pair: Pair; q: FactoryQuote | undefined; wallet: GameWallet | null; onWallet: (w: GameWallet) => void }) {
-  const [shares, setShares] = useState(1);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const held = wallet?.holdings.find((h) => h.provider === pair.provider && h.symbol === pair.symbol);
-  const cash = q && wallet ? wallet.cash[q.currency] ?? 0 : null;
-  const closed = q?.marketOpen === false;
-  const go = (side: "buy" | "sell") => {
-    setBusy(true); setNote(null);
-    factory.trade({ ...pair, side, shares }).then((r) => {
-      onWallet(r.wallet);
-      setNote(`${side === "buy" ? "샀다" : "팔았다"} — ${qtyWords({ shares: r.trade.shares, market: q?.market ?? null })}, ${money(r.trade.price, r.trade.currency)}에 체결(게임).`);
-    }).catch((e: Error) => setNote(e.message)).finally(() => setBusy(false));
-  };
+function Trade({ pair, q, acct, onOrder }: { pair: Pair; q: FactoryQuote | undefined; acct: AccountView | null; onOrder: () => void }) {
+  const held = acct?.items?.find((h) => h.provider === pair.provider && h.symbol === pair.symbol);
+  const cur = (q?.currency ?? (pair.provider === "toss_kr" ? "KRW" : "USD")) as "KRW" | "USD";
+  // 판매 가능 수량은 종목마다 한 번 묻는다(라인 대화와 같은 `/api/factory/stock`) — 주문이 나가면 다시.
+  const [sellable, setSellable] = useState<number | null>(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    factory.stock<{ sellable: number | null }>(pair.provider, pair.symbol).then((r) => alive && setSellable(r.sellable)).catch(() => undefined);
+    return () => { alive = false; };
+  }, [pair.provider, pair.symbol, n]);
+  const mine = (acct?.orders ?? []).filter((o) => o.symbol === pair.symbol).map((o) => ({ ...o, name: o.name ?? q?.name ?? null }));
+  const done = () => { onOrder(); setN((x) => x + 1); };
+  if (acct && !acct.available) {
+    return <section className="mapp-card mapp-trade"><h2>주문</h2><p className="dim">{acct.reason ?? "토스 계좌를 못 읽어 주문할 수 없다"}</p></section>;
+  }
   return (
     <section className="mapp-card mapp-trade">
-      <h2>게임으로 사고팔기 <span className="dim small">실제 계좌와 따로 · 체결가는 서버가 시세로 정한다</span></h2>
-      <p className="small">
-        {held && held.shares > 0 ? `${qtyWords(held)} 보유 · 평균 ${money(held.avg, held.currency)}` : "들고 있지 않다"}
-        {cash !== null && q && <span className="dim"> · 게임 현금 {money(cash, q.currency)}</span>}
-      </p>
-      <div className="row">
-        <label className="qty">
-          <button onClick={() => setShares(Math.max(1, shares - 1))} aria-label="한 주 줄이기">−</button>
-          <input type="number" min={1} step={1} value={shares} aria-label="주 수"
-                 onChange={(e) => setShares(Math.max(1, Math.floor(Number(e.target.value) || 1)))} />
-          <button onClick={() => setShares(shares + 1)} aria-label="한 주 늘리기">＋</button>
-        </label>
-        <button className="buy" disabled={busy || closed || !q?.price} onClick={() => go("buy")}>사기</button>
-        <button className="sell" disabled={busy || closed || !held || held.shares <= 0} onClick={() => go("sell")}>팔기</button>
-      </div>
-      {closed && <p className="dim small">장이 열려 있을 때만 체결한다 — 닫힌 장에 지난 종가로 사면 마감 뒤 소식을 보고 사는 셈이다.</p>}
-      {note && <p className="mapp-note" role="status">{note}</p>}
+      <h2>주문 <span className="dim small">토스증권 실제 계좌 · 확인표를 거쳐야 나간다</span></h2>
+      <OrderPanel key={key(pair)} skin="app" onDone={done}
+        t={{ provider: pair.provider as "toss_kr" | "toss_us", symbol: pair.symbol, name: q?.name ?? pair.symbol, currency: cur,
+             last: q?.price ?? null, held: held?.quantity ?? null, avg: held?.avg ?? null, cash: acct?.cash?.[cur] ?? null, sellable }} />
+      {mine.length > 0 && <>
+        <h2 className="mapp-sub">체결 대기 <span className="dim small">{mine.length}건</span></h2>
+        <PendingOrders orders={mine} skin="app" onDone={done} />
+      </>}
     </section>
   );
 }

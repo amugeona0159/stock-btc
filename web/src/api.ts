@@ -321,6 +321,15 @@ export const factory = {
   /** 라인 하나(22단계) — 팔 수 있는 수량 + 국내 종목 하루 단위 동향. 라인을 눌렀을 때만. */
   stock: <T>(provider: string, symbol: string) =>
     get<T>(`/api/factory/stock?provider=${encodeURIComponent(provider)}&symbol=${encodeURIComponent(symbol)}`),
+  /** 실제 주문(27단계, `factory/order.py`) — 확인표(아무것도 안 보냄) → 확인(확인표 그대로 토스로). 이 PC 에서만. */
+  order: {
+    preview: (body: { provider: string; symbol: string; side: "buy" | "sell"; kind: string; quantity?: string; price?: string; amount?: string }) =>
+      post<OrderSheet>("/api/factory/order/preview", body),
+    modify: (body: { ref: string; kind: "limit" | "market"; price?: string; quantity?: string }) => post<OrderSheet>("/api/factory/order/modify", body),
+    cancel: (ref: string) => post<OrderSheet>("/api/factory/order/cancel", { ref }),
+    confirm: (ticket: string, highValue: boolean) =>
+      post<{ ok: boolean; message: string; ref?: string | null; code?: string }>("/api/factory/order/confirm", { ticket, highValue }),
+  },
   wallet: () => get<import("./types").GameWallet>("/api/factory/wallet"),
   trade: (body: { provider: string; symbol: string; side: "buy" | "sell"; shares: number }) =>
     post<{ trade: import("./types").GameTrade; wallet: import("./types").GameWallet }>(
@@ -390,3 +399,16 @@ export const setup = {
   account: (index: number) => post<SetupView>("/api/setup/account", { index }),
   forget: () => send<SetupView>("/api/setup/keys", "DELETE"),
 };
+
+/** 주문 확인표(`factory/order.py` preview*) — `ticket` 이 있을 때만 확인할 수 있다. */
+export interface OrderSheet {
+  ok: boolean; ticket?: string; ttl?: number; message?: string; highValue?: boolean;
+  problems: string[]; notes: string[];
+  summary?: {
+    what: string; symbol: string; name: string; currency: "KRW" | "USD"; side: "buy" | "sell"; kind?: string;
+    quantity?: number | null; price?: number | null; amount?: number | null; last?: number | null; left?: number;
+    before?: string; after?: string; tax?: string | null; phase?: string | null;
+    estimate?: { price: number | null; gross: number | null; fee: number | null; feeRate: number | null; total: number | null; won: number | null };
+    cash?: number | null; sellable?: number | null; limits?: { upper: number | null; lower: number | null };
+  };
+}

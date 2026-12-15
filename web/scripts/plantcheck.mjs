@@ -84,11 +84,17 @@ const STOCK = { sellable: 27, trends: { flows: { day: { date: "2026-12-13", fore
 const order = (symbol, side, quantity, price, currency = "KRW", name = null) => ({ symbol, name, side, kind: "limit", price, quantity, filled: 0, amount: null,
   currency, status: "PENDING", at: "2026-12-14T09:10:00+09:00" });
 const PAPERS = {
-  orders: [order("005930", "buy", 3, 99000), order("AAPL", "sell", 1, 240, "USD"), order("035720", "buy", 5, 41000, "KRW", "카카오")],
+  orders: [{ ...order("005930", "buy", 3, 99000), ref: "r-samsung" }, order("AAPL", "sell", 1, 240, "USD"), order("035720", "buy", 5, 41000, "KRW", "카카오")],
   conditional: [{ symbol: "000660", name: "SK하이닉스", market: "kr", type: "SINGLE", status: "WATCHING", quantity: 4, expire: "2027-03-31",
     legs: [{ kind: "price", side: "sell", trigger: 160000, rate: null, price: null, status: "WATCHING" }] }],
   cash: { KRW: 1234567, USD: 12.5 }, fees: { kr: 0.00015, us: 0.001 } };
 
+// 주문 확인표·결과(`factory/order.py` 모양) — 검사는 서버의 주문 길에 닿지 않는다.
+const ORDER_SHEET = { ok: true, ticket: "T-plant", ttl: 120, highValue: false, problems: [], notes: ["끼운 확인표"],
+  summary: { what: "삼성전자 1주 지정가 101,000원 매수", symbol: "005930", name: "삼성전자", currency: "KRW", side: "buy", kind: "limit",
+    estimate: { price: 101000, gross: 101000, fee: 15, feeRate: 0.00015, total: 101015, won: null }, cash: 1234567 } };
+const ORDER_DONE = { ok: true, message: "토스에 주문을 넣었다 — 삼성전자 1주 지정가 101,000원 매수(끼운 응답)", ref: "r-new" };
+const ORDERS_SENT = [];
 const browser = await ({ firefox, webkit }[process.env.BROWSER] ?? chromium).launch();
 const rows = [];
 const check = async (id, name, fn) => {
@@ -110,6 +116,8 @@ async function open({ account = accountOf(), floor = floorOf("regular", allLanes
     if (fail) return route.fulfill({ status: 500, body: "Internal Server Error" });
     // 출입증(25단계) — 실제 서버의 키·.env 를 절대 건드리지 않게 늘 끼운다
     if (url.includes("/api/setup/")) return route.fulfill({ json: setup ? setup(url, route.request()) : { ok: true, problem: null, accounts: 1, chosen: 0 } });
+    // 주문(27단계) — 실제 토스로 절대 안 나가게 늘 끼운다. 보낸 몸통은 ORDERS_SENT 에 남는다.
+    if (url.includes("/factory/order/")) { ORDERS_SENT.push({ url, body: route.request().postDataJSON?.() ?? null }); return route.fulfill({ json: url.includes("/confirm") ? ORDER_DONE : ORDER_SHEET }); }
     const body = url.includes("/factory/account") ? account : url.includes("/factory/pulse") ? pulseOf(isOpen)
       : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
       : url.includes("/factory/outside") ? outside : url.includes("/factory/market") ? (news ?? NEWS0)
@@ -468,6 +476,25 @@ async function tapWorld(page, x, y) {
       && /체결 대기[^,]* 매수 지정가 3주/.test(line) && line.includes("거래대금 국내 3위") && line.includes("판매 가능 수량 27주") && line.includes("외국인 −120,000주")
       && line.includes("매수 평균가") && line.includes("평가금액") && line.includes("매입금액")   // 토스 낱말 그대로(26단계 7차, docs/TOSS-MAP.md)
       && line.includes("공매도 비중 1.23%") && line.includes("신용 잔고율"), line.slice(0, 400)]);
+  // P46 — 라인 창의 주문: 첫 누름은 확인표만(토스로 안 나감), 둘째 누름에 확인표 번호만 보낸다. 대기 주문은 정정·취소가 붙는다.
+  ORDERS_SENT.length = 0;
+  const hasPanel = await page.$(".plant-order .ord") != null;
+  const pendingBtns = await page.$$eval(".plant-order .ord-po-act button", (es) => es.map((e) => e.textContent)).catch(() => []);
+  await page.click(".plant-order .ord-ask").catch(() => {});
+  await page.waitForSelector(".plant-order .ord-sheet", { timeout: 3000 }).catch(() => {});
+  const afterAsk = ORDERS_SENT.map((x) => x.url.split("/order/")[1]);
+  const sheetText = await page.$eval(".plant-order .ord-sheet", (e) => e.textContent).catch(() => "");
+  await page.screenshot({ path: shot("order-sheet") });
+  await page.click(".plant-order .ord-sheet .ord-go").catch(() => {});
+  await page.waitForSelector(".plant-order .ord-result", { timeout: 3000 }).catch(() => {});
+  const conf = ORDERS_SENT.find((x) => x.url.includes("/confirm"));
+  const resultText = await page.$eval(".plant-order .ord-result", (e) => e.textContent).catch(() => "");
+  await check("P46", "라인 창의 주문 — 첫 누름은 확인표만(토스로 안 나감), 둘째 누름에 확인표 번호만 보냄, 결과는 맨 위 한 줄, 대기 주문엔 정정·취소", async () =>
+    [hasPanel && JSON.stringify(afterAsk) === '["preview"]' && sheetText.includes("토스에 주문 넣기") && sheetText.includes("수수료")
+      && conf && JSON.stringify(Object.keys(conf.body).sort()) === '["highValue","ticket"]' && conf.body.ticket === "T-plant"
+      && resultText.includes("토스에 주문을 넣었다") && pendingBtns.includes("정정") && pendingBtns.includes("취소")
+      && !/accountNo|accountSeq|orderId/.test(sheetText + resultText),
+      JSON.stringify({ hasPanel, afterAsk, conf: conf?.body, pendingBtns, sheet: sheetText.slice(0, 120), resultText })]);
   await page.keyboard.press("Escape");
   const cards = () => page.$$eval(".plant-card .pc-r strong", (es) => es.map((e) => e.textContent));
   const own = await cards();

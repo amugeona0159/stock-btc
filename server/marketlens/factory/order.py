@@ -178,7 +178,7 @@ def _new_ticket(kind: str, body: dict, summary: dict, high: bool, order_id: str 
         _tickets.pop(k, None)
     tid = secrets.token_urlsafe(18)
     _tickets[tid] = {"kind": kind, "body": body, "summary": summary, "high": high, "orderId": order_id, "expires": now + TICKET_TTL}
-    return tid, now + TICKET_TTL
+    return tid, TICKET_TTL   # 화면에는 남은 초만 — 절대 시각을 주면 PC 시계가 어긋날 때 남은 시간이 틀린다
 
 
 async def _try(coro) -> Any:
@@ -370,7 +370,7 @@ async def preview(provider: str, symbol: str, side: str, kind: str, quantity: An
                "phase": (phase or {}).get("phase"), "tax": "매도하면 세금(증권거래세 등)이 체결 때 따로 빠진다" if side == "sell" and market == "kr" else None}
     out = {"ok": not problems, "summary": summary, "problems": problems, "notes": notes, "highValue": high}
     if not problems:
-        out["ticket"], out["expires"] = _new_ticket("create", body, summary, high)
+        out["ticket"], out["ttl"] = _new_ticket("create", body, summary, high)
     return out
 
 
@@ -409,7 +409,7 @@ async def preview_cancel(ref: str) -> dict:
     summary = {"what": what, "symbol": row["symbol"], "name": name, "side": row["side"], "currency": cur, "left": float(left)}
     notes = [f"이미 체결된 {qty_word(Decimal(str(row['filled'])))} 은 그대로다"] if row.get("filled") else []
     tid, exp = _new_ticket("cancel", {}, summary, False, oid)
-    return {"ok": True, "summary": summary, "problems": [], "notes": notes, "highValue": False, "ticket": tid, "expires": exp}
+    return {"ok": True, "summary": summary, "problems": [], "notes": notes, "highValue": False, "ticket": tid, "ttl": exp}
 
 
 async def preview_modify(ref: str, kind: str, price: Any = None, quantity: Any = None) -> dict:
@@ -460,7 +460,7 @@ async def preview_modify(ref: str, kind: str, price: Any = None, quantity: Any =
     out = {"ok": not problems, "summary": summary, "problems": problems,
            "notes": ["정정하면 토스가 새 주문 번호로 바꾼다 — 목록에서 새 줄로 보인다"], "highValue": high}
     if not problems:
-        out["ticket"], out["expires"] = _new_ticket("modify", body, summary, high, oid)
+        out["ticket"], out["ttl"] = _new_ticket("modify", body, summary, high, oid)
     return out
 
 

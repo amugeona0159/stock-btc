@@ -69,16 +69,8 @@
 .mapp-seg button { flex: 1; }
 .mapp-seg button[aria-pressed="true"] { background: var(--line); font-weight: 600; }
 
-.mapp-trade .row { display: flex; gap: 8px; margin-top: 10px; align-items: stretch; }
-.mapp-trade .qty { display: flex; align-items: stretch; background: var(--panel-2); border-radius: 10px; flex: 1; min-width: 0; }
-.mapp-trade .qty button { flex: 0 0 auto; padding: 8px 10px; background: none; }
-.mapp-trade .qty input { flex: 1 1 auto; width: 3em; min-width: 0; text-align: center; font: inherit; color: var(--text);
-  background: none; border: 0; -moz-appearance: textfield; }
-.mapp-trade .qty input::-webkit-inner-spin-button { -webkit-appearance: none; }
-.mapp-trade .buy, .mapp-trade .sell { flex: 1; font-weight: 600; padding: 12px; }
-.mapp-trade .buy { background: var(--up); color: var(--bg); }
-.mapp-trade .sell { background: var(--down); color: var(--bg); }
-.mapp-note { background: var(--panel-2); border-radius: 10px; padding: 8px 10px; }
+/* 주문(27단계) — 짜임은 order/order.css, 여기는 카드 안 소제목만 */
+.mapp-trade .mapp-sub { margin-top: 16px; }
 
 .mapp-factory { padding: 14px 0 0; overflow: hidden; }
 .mapp-factory h2 { padding: 0 14px; }
