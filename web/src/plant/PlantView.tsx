@@ -661,23 +661,26 @@ export default function PlantView() {
                       title={`호가 잔량(5호가) — 사려는 ${qty(bk.bid, true)} · 팔려는 ${qty(bk.ask, true)}`} aria-hidden="true" />;
                   })()}
                   {(() => {
-                    const os = ordersOf(it.symbol), cs = condsOf(it.symbol), rk = news?.ranks?.[it.market]?.[it.symbol];
+                    const os = ordersOf(it.symbol), cs = condsOf(it.symbol);
                     const buy = os.filter((o) => o.side === "buy").reduce((n, o) => n + left(o), 0), sell = os.filter((o) => o.side === "sell").reduce((n, o) => n + left(o), 0);
-                    if (!os.length && !cs.length && !rk) return null;
+                    if (!os.length && !cs.length) return null;
                     return <span className="pc-chips">
                       {os.some((o) => o.side === "buy") && <i data-chip="buy" title="매수 대기 주문 — 기계 앞 빨간 지시서">매수 대기 {buy ? qty(buy, true) : ""}</i>}
                       {os.some((o) => o.side === "sell") && <i data-chip="sell" title="매도 대기 주문 — 선반 앞 파란 지시서">매도 대기 {sell ? qty(sell, true) : ""}</i>}
                       {cs.length > 0 && <i data-chip="watch" title="조건주문 — 선반 위 감시 센서">감시 {cs.length}</i>}
-                      {rk && <i data-chip="rank" title={`${MARKET_NAME[it.market]} 전체 거래대금 순위(실시간)`}>거래대금 {rk}위</i>}
                     </span>;
                   })()}
                   {(() => {
-                    // 업종 명찰 — 명판 아래 왼쪽에 매단다(기계 지붕과 작업자 머리 사이 틈). 위 딱지 줄은 주문·순위로 이미 찬다.
-                    // 토스 업종 이름이 길다("자동차브랜드") — 이름은 다 보이게, 오늘 업종 등락은 방향 화살표(한국식 색)만, % 는 마우스를 올리면.
-                    const sec = sectorView?.sectors?.[it.symbol];
-                    return sec ? (
-                      <span className="pc-sector" title={`토스 업종 '${sec.name}' — 오늘 업종 전체 등락${sec.change == null ? "은 아직 없다" : ` ${rate1(sec.change)}`}. 이 종목이 업종과 같이 움직이는지 견줘 본다`}>
-                        {sec.change != null && <b className={tone(sec.change)}>{sec.change > 0 ? "▲" : sec.change < 0 ? "▼" : "·"}</b>}<em>{sec.name}</em></span>) : null;
+                    // 명판 꼬리표(25단계) — 업종과 거래대금 순위를 명판 아래 한 장에. 예전엔 순위는 위 딱지 줄, 업종은 아래 꼬리표로 갈라져
+                    // 라인마다 위아래로 글이 붙어 어수선했다. 위 딱지 줄은 이제 주문·감시(드문 것)만. 업종 등락은 화살표(한국식 색), % 는 마우스.
+                    const sec = sectorView?.sectors?.[it.symbol], rk = news?.ranks?.[it.market]?.[it.symbol];
+                    if (!sec && !rk) return null;
+                    return (
+                      <span className="pc-under">
+                        {sec && <span className="pc-sector" title={`토스 업종 '${sec.name}' — 오늘 업종 전체 등락${sec.change == null ? "은 아직 없다" : ` ${rate1(sec.change)}`}. 이 종목이 업종과 같이 움직이는지 견줘 본다`}>
+                          {sec.change != null && <b className={tone(sec.change)}>{sec.change > 0 ? "▲" : sec.change < 0 ? "▼" : "·"}</b>}<em>{sec.name}</em></span>}
+                        {rk && <i className="pc-rank" title={`${MARKET_NAME[it.market]} 전체 거래대금 ${rk}위(실시간) — 사람이 많이 사고파는 라인`}>거래대금 {rk}위</i>}
+                      </span>);
                   })()}
                   {(() => {
                     const a = account?.activity?.[it.symbol];
@@ -714,10 +717,10 @@ export default function PlantView() {
             })}
             <div className="plant-slate" style={at(plan.slate.x, plan.slate.y, plan.slate.w, plan.slate.h)}>
               <div><span><i data-dot="gold" />{inc ? `${inc.month}월 배당` : "이달 배당"}</span>
-                <b>{inc ? curs.map((c) => money(inc.monthDividends[c] ?? 0, c)).join(" · ") : account?.incomeLoading ? "거래내역 읽는 중…" : "—"}</b></div>
+                <b data-wait={inc ? undefined : ""}>{inc ? curs.map((c) => money(inc.monthDividends[c] ?? 0, c)).join(" · ") : account?.incomeLoading ? "거래내역 읽는 중…" : "—"}</b></div>
               <div data-wide title={inc ? curs.map((c) => `${money((divs[c] ?? 0) + (inc.realized[c] ?? 0), c, true)}${partial(c)}`).join(" · ") : undefined}>
                 <span><i data-dot="red" />{inc?.year ?? ""} 실현수익 (배당+매매차익{allPartial() ? ", 어림" : ""})</span>
-                <b>{inc ? curs.map((c) => `${money((divs[c] ?? 0) + (inc.realized[c] ?? 0), c, true)}${partial(c)}`).join(" · ")
+                <b data-wait={inc ? undefined : ""}>{inc ? curs.map((c) => `${money((divs[c] ?? 0) + (inc.realized[c] ?? 0), c, true)}${partial(c)}`).join(" · ")
                   : account?.incomeLoading ? "거래내역 읽는 중…" : account?.available ? "거래내역을 못 읽었다" : "—"}</b></div>
             </div>
             {/* 입고 대기 — 안 가진 종목에 건 매수 주문(빈 자리 앞에서부터, 첫 창고에만) */}

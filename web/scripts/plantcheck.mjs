@@ -376,11 +376,11 @@ async function tapWorld(page, x, y) {
        `${card} · 빈자리 ${so.lines[5]?.ghosts} · ${board}`]);
   }
   const s = await snap();
-  const chips = await page.$$eval(".pc-chips", (els) => els.map((e) => e.textContent).join(" | "));
+  const chips = await page.$$eval(".pc-chips, .pc-under", (els) => els.map((e) => e.textContent).join(" | "));
   const incoming = await page.$eval(".plant-incoming", (e) => e.textContent).catch(() => "");
   await page.screenshot({ path: shot("papers") });
   const notes = await page.$$eval(".pn-note", (els) => els.map((e) => [e.dataset.kind, e.textContent, getComputedStyle(e.querySelector("em")).color]));
-  const secChips = await page.$$eval(".pc-sector", (els) => els.map((e) => [e.textContent, e.querySelector("b")?.className, e.title]));
+  const secChips = await page.$$eval(".plant-card .pc-sector", (els) => els.map((e) => [e.textContent, e.querySelector("b")?.className, e.title]));
   await check("P34", "업종 명찰 — 토스 업종 이름 + 오늘 업종 방향 화살표(한국식 색, % 는 마우스), 업종을 모르는 종목엔 없다", async () =>
     [secChips.length === 2 && secChips.some(([t, c, ti]) => t === "▲반도체" && c === "up" && ti.includes("+3.1%"))
       && secChips.some(([t, c]) => t === "▼하드웨어" && c === "down"), JSON.stringify(secChips)]);

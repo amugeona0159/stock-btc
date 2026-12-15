@@ -91,14 +91,16 @@
 .pb-none { color: #a8c7b2; font-size: 0.85em; margin: auto; }
 
 /* 배당·실현 글판 — 크림 칸막이 가운데 작은 짙은 판 둘(참고 그림의 정보 띠): 머리줄 앞 작은 점, 값은 굵게. */
-.plant-slate { display: flex; gap: 0.7em; justify-content: center; align-items: center; }
-.plant-slate > div { flex: 0 1 34%; min-width: 0; display: flex; flex-direction: column; justify-content: center; background: #1f2233;
-  border: 1px solid #0f0d14; border-radius: 0.45em; box-shadow: 0 0.3em 0 rgba(51, 48, 46, 0.35), inset 0 1px 0 #3a4160; padding: 0.15em 0.6em; }
-.plant-slate > div[data-wide] { flex-basis: 58%; }
-.plant-slate span { color: #a6a9ae; font-size: 0.8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 0.35em; }
-.plant-slate i[data-dot] { width: 0.5em; height: 0.5em; background: #e0b23a; flex: none; }
-.plant-slate i[data-dot="red"] { background: #e05c3c; }
-.plant-slate b { font-weight: bold; color: #f6f6f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.98em; }
+/* 사무실 명패 둘(25단계) — 사무실 폭을 다 채우던 띠를 내용 크기의 벽 명패로. 왼쪽 색 띠 = 이름표(금 = 배당, 구리 = 실현수익 — 빨강·파랑은 오름·내림 몫이라 안 쓴다). */
+.plant-slate { display: flex; gap: 1.2em; justify-content: center; align-items: center; }
+.plant-slate > div { flex: 0 1 auto; min-width: 9.5em; max-width: 54%; display: flex; flex-direction: column; justify-content: center; background: #1f2233;
+  border: 1px solid #0f0d14; border-left: 0.4em solid #e0b23a; border-radius: 0.35em; padding: 0.15em 0.7em 0.15em 0.55em;
+  box-shadow: 0 0.3em 0 rgba(51, 48, 46, 0.35), inset 0 1px 0 #3a4160; }
+.plant-slate > div[data-wide] { border-left-color: #da732c; }
+.plant-slate span { color: #a6a9ae; font-size: 0.74em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 0.35em; }
+.plant-slate i[data-dot] { display: none; }
+.plant-slate b { font-weight: bold; color: #f6f6f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.02em; letter-spacing: 0.01em; }
+.plant-slate b[data-wait] { font-weight: normal; color: #6f7590; font-size: 0.82em; }
 
 /* 진열장 이름표 — 유리장 위 틀에 걸린 탭, 유리 안 위쪽 글, 오른쪽 눈금 글. */
 .plant-tab { text-align: center; font-size: 0.85em; line-height: 1.45; font-weight: bold; color: #fff4c9; background: #1f2233;
@@ -229,12 +231,16 @@
 .pc-chips i[data-chip="sell"] { background: #3f6aa8; color: #f6f6f6; }
 .pc-chips i[data-chip="watch"] { background: #fdbe53; color: #33302e; }
 .pc-chips i[data-chip="rank"] { background: #c0cbdc; color: #262b44; }
-/* 업종 명찰(23단계) — 명판 아래 왼쪽에 매단 철판 꼬리표: 흰 업종 이름 + 오늘 업종 등락(한국식 색). 작업자 자리(기계 오른쪽) 앞에서 끊는다. */
-.pc-sector { position: absolute; top: calc(100% + 0.1em); left: 2.9em; max-width: 8.2em; display: flex; gap: 0.1em; align-items: baseline;
-  font-size: 0.7em; line-height: 1.2; padding: 0 0.3em; background: #3e4e6e; color: #ebf3f6; border: 1px solid #262b44; border-top: none;
-  border-radius: 0 0 0.3em 0.3em; white-space: nowrap; pointer-events: auto; }
+/* 명판 꼬리표(25단계) — 업종 + 거래대금 순위를 명판 아래 한 장의 철판에. 작업자 자리(기계 오른쪽) 앞에서 끊는다. */
+/* 업종은 왼쪽(기계 위), 순위는 오른쪽 끝(벨트 위) — 가운데 작업자 머리 위는 비운다. 같은 철판 꼴. */
+.pc-under { position: absolute; top: calc(100% + 0.1em); left: 2.9em; right: 0.4em; display: flex; justify-content: space-between; gap: 0.4em;
+  font-size: 0.7em; line-height: 1.25; white-space: nowrap; pointer-events: none; }
+.pc-under > * { pointer-events: auto; border: 1px solid #262b44; border-top: none; border-radius: 0 0 0.3em 0.3em; box-shadow: 0 0.2em 0 rgba(51, 48, 46, 0.35); }
+.pc-sector { display: flex; gap: 0.1em; align-items: baseline; min-width: 0; max-width: 8.2em; padding: 0 0.35em; background: #3e4e6e; color: #ebf3f6; }
 .pc-sector em { font-style: normal; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .pc-sector b { font-weight: bold; flex: none; } .pc-sector b.up { color: #ff8a73; } .pc-sector b.down { color: #8fb4ff; } .pc-sector b.flat { color: #c0cbdc; }
+.pc-rank { flex: none; margin-left: auto; font-style: normal; padding: 0 0.35em; color: #262b44; background: #c0cbdc; }
+.pc-under.lg-inline > * { border-top: 1px solid #262b44; }
 /* 입고 대기 카드 — 점선 테(아직 안 들어왔다) */
 .plant-incoming { background: rgba(31, 34, 51, 0.82); border: 1px dashed #e0b23a; box-shadow: none; }
 .plant-incoming .pc-badge { background: #e0b23a; }
@@ -252,7 +258,7 @@
 @keyframes pb-run { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 0.7em)); } }
 @media (prefers-reduced-motion: reduce) { .plant-banner .pb-run { animation: none; } }
 .plant-banner > span > span { white-space: nowrap; }
-.pc-sector.lg-inline { position: static; display: inline-flex; font-size: 14px; max-width: none; }
+.pc-under.lg-inline { position: static; display: inline-flex; font-size: 14px; }
 .pc-chips.lg-inline { position: static; display: inline-flex; font-size: 16px; }
 .plant-key-group[data-group="주문·현금"] h3 { border-left-color: #e05c3c; }
 

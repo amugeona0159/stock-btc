@@ -56,7 +56,7 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
     ] },
     { title: "사무실", rows: [
       { pic: S("p_board", "board", 1), real: "시장별 총 수익률", plant: "칠판 둘(국장 ₩ · 미장 $, 더하지 않는다) — 수익률·손익·평가·오늘 변화·종목 수" },
-      { pic: <span className="pc-sector lg-inline"><b className="up">▲</b><em>반도체</em></span>, real: "내 종목의 업종(토스 업종 분류)", plant: "명판 아래 매단 철판 꼬리표 — 업종 이름과 그 업종의 오늘 방향(▲ 빨강 오름 · ▼ 파랑 내림, 마우스를 올리면 %). 내 종목이 업종과 같이 움직이는지 견줘 본다(ETF 는 없음)" },
+      { pic: <span className="pc-under lg-inline"><span className="pc-sector"><b className="up">▲</b><em>반도체</em></span><i className="pc-rank">거래대금 3위</i></span>, real: "내 종목의 업종(토스 업종 분류)과 거래대금 순위", plant: "명판 아래 매단 철판 꼬리표 — 왼쪽 파란 칸은 업종 이름과 그 업종의 오늘 방향(▲ 빨강 오름 · ▼ 파랑 내림, 마우스를 올리면 %). 내 종목이 업종과 같이 움직이는지 견줘 본다(ETF 는 없음). 오른쪽 끝 회색 칸은 그 시장 전체 거래대금 순위(실시간 100위 안) — 사람이 많이 사고파는 라인" },
       { pic: S("p_lift", "lift", 2), real: "대량 체결(평소의 3배 넘는 한 번의 체결)", plant: "창고 바닥 지게차 — 오른 대량 체결은 큰 상자를 싣고 들어와 더미에 내리고(입고), 내린 대량 체결은 상자를 싣고 나간다(출고)" },
       { pic: <span className="lg-notice"><i /><i /><i /></span>, real: "오늘 시장에서 눈에 띈 종목(토스 실시간 순위)", plant: "전광판 오른쪽 코르크 게시판 — 쪽지 셋: 오늘 급등 1위 · 급락 1위(투자 유의 종목 뺌) · 외국인 순매수 1위(국장만). 마우스를 올리면 위 셋. 내 종목과는 상관없는 시장 소식이다" },
       { pic: <span className="lg-tv"><i /></span>, real: "지금 도는 시장의 소식", plant: "가운데 전광판 — 위 줄은 지수(국장 코스피·코스닥, 미장 나스닥100·S&P 500 지수 ETF의 최근 선), 아래 줄은 흐르는 시세 띠: 다른 지수 → 거래대금 위 10 → 오늘 오른 업종 → 코스피 투자자별 순매수 → 달러 환율" },
@@ -75,7 +75,6 @@ export function Legend({ max, onClose }: { max: number; onClose: () => void }) {
       { pic: S("p_sensor", "on", 4), real: "조건주문(감시 가격·목표 수익률)", plant: "선반 지붕 위 감시 센서 — 노란 불 감시 중, 회색 쉬는 중. 명판 위 「감시」 딱지" },
       { pic: S("p_pallet", "wait", 2), real: "아직 안 가진 종목에 건 매수 주문", plant: "빈 자리의 입고 대기 팔레트(점선 상자)와 점선 명판 — 체결되면 라인이 들어선다" },
       { pic: S("p_safe", "safe", 1), real: "지금 주문에 쓸 수 있는 현금", plant: "창고 옆 현금 금고 — 문에 원화·달러를 따로 적는다(토스 매수 가능 금액, 미수 없이)" },
-      { pic: <i className="pc-chips lg-inline"><i data-chip="rank">거래대금 3위</i></i>, real: "시장 전체 거래대금 순위(실시간 100위 안)", plant: "명판 위 회색 딱지 — 사람이 많이 사고파는 라인" },
       { pic: S("p_seated", "boss", 3), real: "수수료율·환율·팔 수 있는 수량·수급", plant: "사무실을 누르면 수수료율·현금·환율, 라인을 누르면 팔 수 있는 수량과 하루 단위 동향(외국인·기관·개인, 공매도·프로그램·신용·대차 — 국내만)" },
     ] },
   ];
