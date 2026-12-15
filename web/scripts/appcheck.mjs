@@ -18,6 +18,12 @@ const SHOTS = new URL("../../screenshots/", import.meta.url);
 const RAW = /Failed to fetch|NetworkError|TypeError|Internal Server Error|ECONNREFUSED|undefined|NaN/;
 
 const rows = [];
+// 토스 종목 목록 데우기 — 서버를 막 띄운 직후엔 목록(4천여 종목) 첫 적재가 30초를 넘겨 A3 이 실패하고 흐름이 끊겼다(26단계 5차, 「2/4」).
+// 검사가 재는 것은 찾기 화면이지 첫 적재 속도가 아니므로, 열기 전에 한 번 받아 둔다(최대 90초).
+for (let k = 0; k < 9; k++) {
+  const r = await fetch("http://localhost:8000/api/search?q=" + encodeURIComponent("삼성전자"), { signal: AbortSignal.timeout(10000) }).then((x) => x.json()).catch(() => null);
+  if (JSON.stringify(r ?? "").includes("005930")) break;
+}
 const check = async (id, name, fn) => {
   let ok = false, detail = "";
   try { [ok, detail] = await fn(); } catch (e) { detail = String(e.message ?? e).split("\n")[0]; }
