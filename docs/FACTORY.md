@@ -650,6 +650,10 @@ web/src/factory/factory.css
   체결 전엔 진척이 없으니 뼈대가 저절로 자라게 하지 않는다(일부만 체결되면 그 종목을 갖게 되어 진짜 라인 + 남은 수량은 매수 지시서로 넘어간다).
 - 그림 `web/art/gen_plant.py`(`site_frame`·`site_rail`·`site_bits`·`site_tool`, 작업자 자세 `hup`·`visor`·`beam`·`bwalk0/1`), 장면 `PlantScene.buildSite`·`tickSite`, 범례 한 줄, 대응표 4장 두 줄.
 - 검사: plantcheck P28 — 공사 현장 하나, 명판이 「라인 공사 중」이면 작업자가 서고 「공사 쉼」이면 없다.
+- **마무리(2026-12-16)** — 가상 토스 시계에 `closed`(`POST /__virtual/clock {"mode":"closed"}`: 예시 시간표의 빈틈 — 국내 07:00, 미국 08:00 — 에 지금을 놓는다)를 더하고,
+  가상일 때는 장 운영 정보를 묵히지 않게(`sessions._body`) 해 「공사 쉼 · 장 닫힘」·작업자 0 을 실제 응답으로 봤다(`test_vtoss.py: test_clock_closed_puts_both_markets_in_a_gap`).
+  확대해 보고 고친 것: 바리케이드가 레일 끝을 덮어 레일이 짧게 읽힘 → 레일이 끝난 자리(64)부터 · 철골 더미가 구획 폭(94)을 넘어 노란 테를 덮음 → 구획 안쪽 뒤편(77, 4) · 고깔 하나 ·
+  들어 올린 망치 머리가 막대로만 읽힘 → 머리 7×4(밝은 면 둘).
 
 ## 지킬 것
 

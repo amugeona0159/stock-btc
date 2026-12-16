@@ -57,7 +57,8 @@ async def _body(market: str, now_ms: int) -> dict | None:
     date = pd.Timestamp(now_ms, unit="ms", tz="UTC").tz_convert("Asia/Seoul").date().isoformat()
     key = (market, date)
     hit = _bodies.get(key)
-    if hit and time.monotonic() - hit[0] < TTL:
+    # 가상 토스는 시계를 손잡이로 바꾼다(`/__virtual/clock`) — 묵히면 바꾼 시계가 10분 늦게 보인다
+    if hit and not toss.virtual() and time.monotonic() - hit[0] < TTL:
         return hit[1]
     try:
         body = await asyncio.wait_for(toss.market_calendar(code, date), TIMEOUT)

@@ -324,6 +324,11 @@ async def calendar(market: str) -> Any:
         target = n.replace(second=0, microsecond=0) - timedelta(hours=1)        # 한 시간 전에 정규장이 열렸다
         delta = target - reg
         days = (target.date() - reg.date()).days
+    elif CLOCK["mode"] == "closed":
+        # 예시 시간표의 빈틈에 '지금' 을 놓는다 — 국내 07:00(시간외 20:00 ~ 프리 08:00), 미국 08:00(애프터 07:00 ~ 데이 09:00)
+        gap = datetime.fromisoformat(f"{today['date']}T{'07' if market.upper() == 'KR' else '08'}:00:00+09:00")
+        delta = n.replace(second=0, microsecond=0) - gap
+        days = (n.date() - gap.date()).days
     else:
         days = (n.date() - date.fromisoformat(today["date"])).days                # 예시 시간표를 오늘 날짜로만
         delta = timedelta(days=days)
@@ -766,8 +771,8 @@ async def set_price(request: Request) -> Any:
 @app.post("/__virtual/clock")
 async def set_clock(request: Request) -> Any:
     mode = (await request.json()).get("mode")
-    if mode not in ("open", "real"):
-        return fail("invalid-request", 400, {"field": "mode", "allowedValues": ["open", "real"]})
+    if mode not in ("open", "closed", "real"):
+        return fail("invalid-request", 400, {"field": "mode", "allowedValues": ["open", "closed", "real"]})
     CLOCK["mode"] = mode
     return {"clock": mode}
 

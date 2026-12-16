@@ -744,9 +744,11 @@ export class PlantScene extends Phaser.Scene {
       this.add.sprite(b.x + x, b.y + y, sheet, frame(sheet, n)).setOrigin(0, 0).setDepth(d).setVisible(false);
     const parts = [
       at("p_site", "frame", 2, 6, 2),            // 기계 자리의 철골 뼈대
-      at("p_rail", "rail", 30, 15, 3),           // 벨트 자리의 깔다 만 레일
-      at("p_sitebits", "pile", 78, 15, 2.5),     // 선반 자리의 철골 더미
-      at("p_sitebits", "barrier", 46, 18, 3.5), at("p_sitebits", "cone", 62, 18, 3.5),
+      at("p_rail", "rail", 30, 15, 3),           // 벨트 자리의 깔다 만 레일(그림 34칸 → 30~64)
+      // 철골 더미는 구획 안쪽 뒤편 — 앞줄에 두면 구획 폭(94)을 넘어 노란 테를 덮었다
+      at("p_sitebits", "pile", 77, 4, 1.5),
+      // 바리케이드는 레일이 끝난 자리부터(레일을 가리지 않게), 고깔은 하나만(그림 왼쪽 8칸)
+      at("p_sitebits", "barrier", 64, 16, 3.5), at("p_sitebits", "cone", 80, 17, 3.5).setCrop(0, 0, 8, 10),
     ];
     return {
       parts, x: b.x, y: b.y,
@@ -755,8 +757,8 @@ export class PlantScene extends Phaser.Scene {
       hammer: spr("p_worker", "orange_idle", 30, 11, 3.2).setFlipX(true),   // 뼈대 오른쪽 기둥을 망치로
       tool: spr("p_tool", "hdown", 25, 19, 3.3).setFlipX(true),
       hit: spr("p_tool", "hit", 22, 15, 3.4),
-      carrier: spr("p_worker", "orange_beam", 68, 2, 2.05),      // 더미 ↔ 레일 끝, 철골을 나른다
-      t: Math.random() * 2, weld: Math.random() * 1.5, cx: 68, to: 52, load: true, rest: 0.4,
+      carrier: spr("p_worker", "orange_beam", 66, 2, 2.05),      // 더미 ↔ 레일 끝, 철골을 나른다
+      t: Math.random() * 2, weld: Math.random() * 1.5, cx: 66, to: 52, load: true, rest: 0.4,
     };
   }
 
@@ -783,7 +785,7 @@ export class PlantScene extends Phaser.Scene {
     const beat = Math.floor(t.cx / 3) % 2;
     t.carrier.setFrame(frame("p_worker", t.load ? `orange_bwalk${beat}` : `orange_walk${beat}`));
     t.carrier.x = t.x + Math.round(t.cx);
-    if (t.cx === t.to) { t.load = !t.load; t.to = t.load ? 52 : 68; t.rest = 0.6; }
+    if (t.cx === t.to) { t.load = !t.load; t.to = t.load ? 52 : 66; t.rest = 0.6; }
   }
 
   private buildLine(box: LineBox, img: (s: keyof typeof ATLAS, n: string, x: number, y: number, d?: number) => Phaser.GameObjects.Image): LineObjs {

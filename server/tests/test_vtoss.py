@@ -221,3 +221,21 @@ class _Req:
 
 def _req(body):
     return _Req(body)
+
+
+def test_clock_closed_puts_both_markets_in_a_gap(virtual, monkeypatch):
+    """「닫힘」 시계(30단계 마무리) — 두 시장 모두 장 밖이고, 가상일 때는 장 운영 정보를 묵히지 않아 시계를 바꾸면 바로 보인다."""
+    import importlib
+    from marketlens.factory import sessions
+    real = importlib.reload(sessions)           # conftest 가 끊어 둔 달력을 이 검사에서만 가상 토스로 잇는다
+    monkeypatch.setattr(real, "_bodies", {})
+    at = int(vtoss.now().timestamp() * 1000)
+
+    async def go():
+        first = await real.phase("kr", at)
+        vtoss.CLOCK["mode"] = "closed"
+        return first, await real.phase("kr", at), await real.phase("us", at)
+    opened, kr, us = run(go())
+    assert (opened["phase"], opened["source"]) == ("regular", "toss")
+    assert (kr["phase"], kr["source"]) == ("closed", "toss")
+    assert (us["phase"], us["source"]) == ("closed", "toss")
