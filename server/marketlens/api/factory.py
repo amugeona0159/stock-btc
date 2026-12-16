@@ -362,17 +362,14 @@ async def factory_account() -> dict:
 
 
 @router.get("/logo/{symbol}")
-async def factory_logo(symbol: str):
-    """종목 도트 로고(25단계) — 손그림이 없는 종목도 같은 13×13 동그라미로. 토스에 로고가 없으면 404(화면은 글자 배지)."""
+async def factory_logo(symbol: str, name: str | None = None):
+    """종목 도트 로고 — 손그림이 없는 종목은 코드로 찍은 모노그램(13×13, `factory/logos.py`). 네트워크를 쓰지 않는다."""
     from fastapi import Response
     from ..factory import logos
-    got = await logos.logo_entry(symbol)
-    if got is None:
+    png = logos.logo_png(symbol, (name or "")[:40] or None)
+    if png is None:
         raise HTTPException(404, "로고 없음")
-    png, info = got
-    # 글자 로고(삼성·카카오…)는 판 색 동그라미만 — 화면이 이름 첫 글자를 `X-Logo-Ink` 색으로 얹는다(26단계 4차)
-    return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=604800",
-                                                          "X-Logo-Kind": info.get("kind", "mark"), "X-Logo-Ink": info.get("ink", "#ffffff")})
+    return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=604800"})
 
 
 # ── 실제 주문(27단계, `factory/order.py`) — 확인표 → 확인 두 걸음. 이 PC 에서 온 요청만 받는다(출입증 설정과 같은 문). ──

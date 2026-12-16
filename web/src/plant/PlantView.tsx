@@ -71,42 +71,21 @@ interface CondLeg { kind: "price" | "rate"; side: "buy" | "sell"; trigger: numbe
 export interface Cond { symbol: string; name?: string | null; market: Market | null; type: string; status: string; quantity: number | null; expire: string | null; legs: CondLeg[];
   orderType?: string | null; createdAt?: string | null; ref?: string | null }
 interface Flow { date: string | null; foreigner: number | null; institution: number | null; individual?: number | null }
-/** 도트 로고가 있는 종목(`web/art/gen_plant.py` LOGOS — 토스 로고 판을 13×13 으로 다시 그림). 없으면 글자 배지. */
+/** 손으로 찍은 도트 로고가 있는 종목(`web/art/gen_plant.py` LOGOS — 널리 알려진 대형 종목만). */
 const HAS_LOGO = new Set<string>(ATLAS.p_logo.frames as readonly string[]);
 
-/** 라인 명판의 로고(25단계) — 손그림이 있으면 그것, 없으면 서버가 토스 로고를 13×13 도트로 줄인 것, 그것도 없으면 이름 첫 글자.
- *  다른 사람 계좌의 아무 종목이나 같은 동그라미 꼴로 보이게 한다. 못 받으면 조용히 글자로 내려간다. */
-interface AutoLogo { url: string; word: boolean; ink: string }
-/** 자동 로고는 한 번만 받는다(종목마다 Promise 하나). 글자 로고(삼성·카카오…)는 서버가 판 색 동그라미만 주고 `X-Logo-Kind: word` 로 알린다 —
- *  11칸으로는 글자가 줄·점이 되어서, 그 위에 이름 첫 글자를 무늬 색(`X-Logo-Ink`)으로 얹는다(26단계 4차). */
-const AUTO = new Map<string, Promise<AutoLogo | null>>();
-const autoLogo = (sym: string) => {
-  let got = AUTO.get(sym);
-  if (!got) {
-    got = fetch(`/api/factory/logo/${encodeURIComponent(sym)}`).then(async (r) => r.ok
-      ? { url: URL.createObjectURL(await r.blob()), word: r.headers.get("X-Logo-Kind") === "word", ink: /^#[0-9a-f]{6}$/i.test(r.headers.get("X-Logo-Ink") ?? "") ? r.headers.get("X-Logo-Ink")! : "#ffffff" }
-      : null).catch(() => null);
-    AUTO.set(sym, got);
-  }
-  return got;
-};
+/** 라인 명판의 로고 — 손그림이 있으면 그것, 없으면 서버가 코드로 찍은 모노그램(같은 13×13 동그라미 + 이름 첫 글자, `factory/logos.py`).
+ *  토스 그림은 받지 않는다(2026-12-16). 못 받으면 조용히 글자 배지로 내려간다. */
 function Badge({ it, z }: { it: { provider: string; symbol: string; name: string }; z: number }) {
-  const auto = !HAS_LOGO.has(it.symbol) && (it.provider === "toss_kr" || it.provider === "toss_us");
-  const [got, setGot] = useState<AutoLogo | null | undefined>(undefined);
-  useEffect(() => {
-    if (!auto) return;
-    let live = true;
-    autoLogo(it.symbol).then((v) => { if (live) setGot(v); });
-    return () => { live = false; };
-  }, [auto, it.symbol]);
+  const [failed, setFailed] = useState(false);
   const ch = it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1);
   if (HAS_LOGO.has(it.symbol))
     return <i className="pc-badge" data-logo="true" aria-hidden="true"><Sprite sheet="p_logo" frame={it.symbol} scale={z} /></i>;
-  if (!auto || got === null) return <i className="pc-badge" aria-hidden="true"><span className="pc-ch">{ch}</span></i>;
+  if (failed) return <i className="pc-badge" aria-hidden="true"><span className="pc-ch">{ch}</span></i>;
   return (
-    <i className="pc-badge" data-logo="auto" data-word={got?.word ? "true" : undefined} aria-hidden="true">
-      {got && <img className="pc-auto" src={got.url} alt="" width={13 * z} height={13 * z} draggable={false} />}
-      {got?.word && <span className="pc-ch" style={{ color: got.ink }}>{ch}</span>}
+    <i className="pc-badge" data-logo="auto" aria-hidden="true">
+      <img className="pc-auto" src={`/api/factory/logo/${encodeURIComponent(it.symbol)}?name=${encodeURIComponent(it.name)}`} alt=""
+        width={13 * z} height={13 * z} draggable={false} onError={() => setFailed(true)} />
     </i>
   );
 }
