@@ -754,9 +754,9 @@ export class PlantScene extends Phaser.Scene {
       parts, x: b.x, y: b.y,
       welder: spr("p_worker", "orange_visor", 36, 2, 2),          // 레일 뒤에서 용접(가면)
       spark: spr("p_tool", "spark0", 42, 9, 3.1),
-      hammer: spr("p_worker", "orange_idle", 30, 11, 3.2).setFlipX(true),   // 뼈대 오른쪽 기둥을 망치로
-      tool: spr("p_tool", "hdown", 25, 19, 3.3).setFlipX(true),
-      hit: spr("p_tool", "hit", 22, 15, 3.4),
+      hammer: spr("p_worker", "orange_idle", 30, 9, 3.2).setFlipX(true),    // 뼈대 오른쪽 기둥을 망치로(발이 구획 아래 테를 넘지 않게 y 9)
+      tool: spr("p_tool", "hdown", 25, 17, 3.3).setFlipX(true),
+      hit: spr("p_tool", "hit", 22, 13, 3.4),
       carrier: spr("p_worker", "orange_beam", 66, 2, 2.05),      // 더미 ↔ 레일 끝, 철골을 나른다
       t: Math.random() * 2, weld: Math.random() * 1.5, cx: 66, to: 52, load: true, rest: 0.4,
     };
@@ -768,7 +768,7 @@ export class PlantScene extends Phaser.Scene {
     t.t = (t.t + dt) % 0.7;
     const down = t.t >= 0.4;
     t.hammer.setFrame(frame("p_worker", down ? "orange_idle" : "orange_hup"));
-    t.hammer.y = t.y + 11 + (down && t.t < 0.5 ? 1 : 0);
+    t.hammer.y = t.y + 9 + (down && t.t < 0.5 ? 1 : 0);
     t.tool.setVisible(down);
     t.hit.setVisible(down && t.t < 0.52);
     t.weld = (t.weld + dt) % 1.8;

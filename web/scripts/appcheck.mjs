@@ -26,7 +26,12 @@ for (let k = 0; k < 9; k++) {
   const r = await fetch("http://localhost:8000/api/search?q=" + encodeURIComponent("삼성전자"), { signal: AbortSignal.timeout(10000) }).then((x) => x.json()).catch(() => null);
   if (JSON.stringify(r ?? "").includes("005930")) break;
 }
+// 가상 토스(29단계)는 명세 예시에 나오는 종목만 안다 — 시장 날씨(QQQ·SPY)·종목 일봉은 없어 A1·A4 를 잴 수 없다.
+// 지어 넣지 않고(가상 토스 규칙) 그 둘만 건너뛰고 밝힌다. 실제 서버로 돌리면 다 잰다.
+const VIRTUAL = await fetch("http://localhost:8000/api/setup/status").then((x) => x.json()).then((x) => x.virtual === true).catch(() => false);
+const REAL_ONLY = new Set(["A1", "A4"]);
 const check = async (id, name, fn) => {
+  if (VIRTUAL && REAL_ONLY.has(id)) { rows.push({ id, name, ok: null, detail: "가상 토스 — 명세 예시에 없는 시세라 건너뜀(실제 서버로 잴 것)" }); return; }
   let ok = false, detail = "";
   try { [ok, detail] = await fn(); } catch (e) { detail = String(e.message ?? e).split("\n")[0]; }
   rows.push({ id, name, ok, detail });
@@ -170,7 +175,9 @@ try {
   restore();
 }
 
-for (const r of rows) console.log(`${r.ok ? "✓" : "✗"} ${r.id} ${r.name} — ${r.detail}`);
-const passed = rows.filter((r) => r.ok).length;
-console.log(`\n앱 검사 ${passed}/${rows.length}`);
-process.exit(passed === rows.length ? 0 : 1);
+for (const r of rows) console.log(`${r.ok === null ? "–" : r.ok ? "✓" : "✗"} ${r.id} ${r.name} — ${r.detail}`);
+const counted = rows.filter((r) => r.ok !== null);
+const passed = counted.filter((r) => r.ok).length;
+const skipped = rows.length - counted.length;
+console.log(`\n앱 검사 ${passed}/${counted.length}${skipped ? ` (가상 토스라 ${skipped}개 건너뜀)` : ""}`);
+process.exit(passed === counted.length ? 0 : 1);
