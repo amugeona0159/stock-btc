@@ -71,6 +71,7 @@ export interface Cond { symbol: string; name?: string | null; market: Market | n
   orderType?: string | null; createdAt?: string | null; ref?: string | null }
 interface Flow { date: string | null; foreigner: number | null; institution: number | null; individual?: number | null }
 /** 서킷브레이커 추정(31단계) 말 — 일어난 일과 근거만, 명령형 없이. 토스가 알려 준 게 아니라는 것은 팻말 끝에 한 번. */
+const NARROW: Record<string, string> = { "평가금액": "평가", "투자원금": "원금", "공제 후 평가": "공제 후", "30일 입·출금": "입·출금" };
 const BREAK_NAME: Record<BreakerRow["key"], string> = { KOSPI: "코스피", KOSDAQ: "코스닥", SP500: "S&P 500(SPY 로 어림)" };
 const BREAK_LINE: Record<BreakerRow["key"], number[]> = { KOSPI: [8, 15, 20], KOSDAQ: [8, 15, 20], SP500: [7, 13, 20] };
 function breakWords(r: BreakerRow): string {
@@ -235,6 +236,8 @@ const short = (v: number | null | undefined, cur: "KRW" | "USD") => {
 };
 const short0 = (v: number | null | undefined, cur: "KRW" | "USD") => {
   if (v == null || !Number.isFinite(v)) return "—";
+  // 원화를 만 단위로 줄이듯 달러도 1,000 넘으면 센트를 뗀다 — 좁은 현황판에서 $2,190.00 이 칠판 밖으로 밀렸다.
+  if (cur === "USD" && Math.abs(v) >= 1000) return `${v < 0 ? "−" : ""}$${Math.round(Math.abs(v)).toLocaleString("en-US")}`;
   if (cur === "USD" || Math.abs(v) < 1e4) return money0(v, cur);
   const m = Math.abs(v) / 1e4;
   return `${v < 0 ? "−" : ""}₩${m.toLocaleString("ko-KR", { maximumFractionDigits: m >= 1000 ? 0 : 1 })}만`;
@@ -1099,6 +1102,7 @@ export default function PlantView() {
                 </Fragment>
               );
             })}
+            {/* 좁은 현황판에 원화·달러 두 칸이면 토스 낱말 그대로는 칠판 밖으로 밀린다 — 그때만 줄인 이름(한 줄 모드의 「평가」와 같은 말), 원래 이름은 title 에. */}
             {/* 「내 계좌」 현황판 — 사장 책상 뒤 판벽. 계좌번호는 안 쓴다. 통화는 칸을 나눠 더하지 않는다. */}
             {plan.ledger ? (() => {
               const L = plan.ledger, rowsFit = Math.max(1, Math.floor((L.h - 18) / 5));
@@ -1119,7 +1123,7 @@ export default function PlantView() {
                 <div className="plant-ledger" style={at(L.x + 4, L.y + 4, L.w - 8, L.h - 8)}
                   title="토스 계좌에서 읽은 값 — 계좌번호는 적지 않는다. 원화·달러는 더하지 않고 칸을 나눈다. 사장실을 누르면 자세히">
                   {L.h < 23 ? <div className="pl-head" data-one="1"><b>내 계좌</b><span>평가 {cs.map((c) => (account ? short(sum(c, (x) => x.value), c) : "—")).join(" · ")}</span></div> : <><div className="pl-head">{L.w >= 110 ? <><b>사장실 · 내 계좌{account?.accountType ? ` (${account.accountType})` : ""}</b><span>{items.length}종목 · 체결 대기 {account?.orders?.length ?? 0}</span></> : <b>내 계좌 · {items.length}종목</b>}</div>
-                  <table><tbody>{rows.slice(0, rowsFit).map(([k, f]) => <tr key={k}><th>{k}</th>{cs.map((c) => <td key={c}>{account ? f(c) : "—"}</td>)}</tr>)}</tbody></table></>}
+                  <table><tbody>{rows.slice(0, rowsFit).map(([k, f]) => <tr key={k}><th title={k}>{L.w < 110 && cs.length > 1 ? (NARROW[k] ?? k) : k}</th>{cs.map((c) => <td key={c}>{account ? f(c) : "—"}</td>)}</tr>)}</tbody></table></>}
                 </div>
               );
             })() : <div className="plant-boss-sign" style={at(plan.bossDesk.x + 12, plan.bossDesk.y - 10)}>사장실</div>}

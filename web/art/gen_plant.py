@@ -79,6 +79,18 @@ def tile(kind):
     g.rect(15, 0, 1, 16, "a"); g.rect(0, 15, 16, 1, "a")
     return g
 
+def carpet(kind):
+    """사무실 카펫 타일 16×16(32단계) — 생산동 주황 타일과 갈리게 차분한 청회색. 진짜 사무실 카펫처럼 칸마다 결이 엇갈린다
+    (h = 가로 결, v = 세로 결). 결은 세 줄만, 길이를 고르지 않게(AI 티 금지). 결 끝에 짙은 점을 찍으면 회로 기판처럼 읽혀 뺐다.
+    위·왼쪽은 밝은 테 없이, 오른쪽·아래만 짙은 줄눈 한 줄 — 타일 경계는 은은하게."""
+    g = Grid(16, 16)
+    g.rect(0, 0, 16, 16, "=")
+    for r, a, b in ((3, 2, 10), (7, 6, 14), (11, 1, 7)):
+        for t in range(a, b):
+            g.dot(t, r, ":") if kind == "h" else g.dot(r, t, ":")
+    g.rect(15, 0, 1, 16, ";"); g.rect(0, 15, 16, 1, ";")
+    return g
+
 # ── 라인 ─────────────────────────────────────────────────
 
 def lamp(g, x, y, col, lit):
@@ -1239,6 +1251,7 @@ def forklift(k=0):
 if __name__ == "__main__":
     H = "# gen_plant.py 가 만든다 — 손으로 고치지 말 것."
     write("p_tile", (16, 16), [(k, tile(k)) for k in ("a", "b")], H)
+    write("p_carpet", (16, 16), [(k, carpet(k)) for k in ("h", "v")], H)
     write("p_machine", (28, 18), [(k, machine(k)) for k in ("on", "up", "down", "off", "alarm")], H)
     write("p_belt", (16, 9), [(f"b{k}", belt(k)) for k in range(4)], H)
     write("p_trunk", (10, 16), [(f"t{k}", trunk(k)) for k in range(4)], H)

@@ -78,6 +78,14 @@
    "usd"
   ]
  },
+ "p_carpet": {
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": [
+   "h",
+   "v"
+  ]
+ },
  "p_carton": {
   "frameWidth": 6,
   "frameHeight": 6,

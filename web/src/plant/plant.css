@@ -599,7 +599,8 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
 .plant-ledger th, .plant-ledger td { padding: 0; font-weight: normal; }
 .plant-ledger thead th { color: #9fbfae; text-align: right; }
 .plant-ledger tbody th { color: #9fbfae; text-align: left; }
-.plant-ledger td { text-align: right; color: #fff4c9; width: 1%; padding-left: calc(6 * var(--u)); padding-right: var(--u); }
+.plant-ledger td { text-align: right; color: #fff4c9; width: 1%; white-space: nowrap; padding-left: calc(3 * var(--u)); padding-right: var(--u); }   /* 6칸이면 원화·달러 두 칸이 좁은 칠판 밖으로 밀렸다 */
+.plant-ledger tbody th { white-space: nowrap; }
 .plant-ledger tbody th { padding-left: var(--u); }
 .plant-ledger tbody tr:nth-child(odd) { background: #263830; }   /* 줄 띠 — 이름에서 숫자까지 눈이 줄을 안 놓친다 */
 .plant-ledger .pl-head[data-one] { border-bottom: 0; padding-bottom: 0; }

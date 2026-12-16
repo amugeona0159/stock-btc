@@ -466,7 +466,10 @@ export class PlantScene extends Phaser.Scene {
       for (let y = y0; y < y1; y += 16) for (let x = x0; x < x1; x += 16) img("p_tile", ((x * 7 + y * 3) >> 4) % 5 === 0 ? "b" : "a", x, y, -3);
     };
     tile(P.hall.x, P.hall.y, P.hall.x + P.hall.w, P.hall.y + P.hall.h);
-    if (P.slate.y - 3 > P.officeFloor) tile(O.x, P.officeFloor, OR, P.slate.y);
+    // 사무실은 카펫 타일(32단계) — 생산동과 같은 주황 타일이면 두 방이 한 방으로 읽혔다. 결이 칸마다 엇갈린다(진짜 카펫 타일 깔기).
+    if (P.slate.y - 3 > P.officeFloor)
+      for (let y = P.officeFloor; y < P.slate.y; y += 16) for (let x = O.x; x < OR; x += 16)
+        img("p_carpet", (((x - O.x) >> 4) + ((y - P.officeFloor) >> 4)) % 2 ? "v" : "h", x, y, -3);
     // 사장실(26단계 5차, 사용자: "사장실 다시 만들고") — 위는 호두나무 판벽(판 사이 홈·허리 몰딩·걸레받이), 아래는 나무 마루.
     //   가구는 판벽과 마루가 만나는 줄 바로 아래에 나란히 선다. 아래 출하 통로가 마루 끝을 덮는다.
     {
