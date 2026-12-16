@@ -324,7 +324,13 @@ export default function PlantView() {
     measure();
     return () => ro.disconnect();
   }, []);
-  const fit = useMemo(() => fitOf(box.w, box.h, all.length), [box.w, box.h, all.length]);
+  // 라인 공사 현장(30단계)도 빈 구획이 있어야 선다 — 가진 종목만 세면 구획이 꽉 찬 계좌에서 공사 현장이 말없이 빠졌다(실계좌 확인 2026-12-17).
+  //   그래서 배율·생산동 넓이를 고를 때 공사 현장 수까지 센다. 현장은 첫 창고에만 서므로 쪽을 나눌 때(MAX_LINES)는 그대로 가진 종목만.
+  const siteCount = useMemo(() => {
+    const held = new Set(all.map((i) => i.symbol));
+    return new Set((account?.orders ?? []).filter((o) => o.side === "buy" && !held.has(o.symbol)).map((o) => o.symbol)).size;
+  }, [account?.orders, all]);
+  const fit = useMemo(() => fitOf(box.w, box.h, all.length + siteCount), [box.w, box.h, all.length, siteCount]);
   const MAX_LINES = Math.max(1, planOf(0, { w: fit.ww, h: fit.h, view: fit.ww > fit.w ? fit.w : undefined }).cap);
   const pages = Math.max(1, Math.ceil(all.length / MAX_LINES));
   const [page, setPage] = useState(0);

@@ -426,6 +426,21 @@ async function tapWorld(page, x, y) {
       `큰 창 탭 ${bigTabs}·라인 ${bigLines} · 작은 창 탭 ${tabs}·라인 ${lines} · 그림 ${wide.W}칸 / 한 화면 ${wide.view}칸 · 끈 뒤 ${moved.x}칸 ${moved.t} · 화살 ${more}`]);
   await ctx.close();
 }
+// P50 — 구획이 꽉 찬 계좌에서도 공사 현장이 선다(32단계, 실계좌 확인 2026-12-17: 가진 종목 8개가 8칸을 다 채우자 안 가진 종목 매수 주문의 공사 현장이 말없이 빠졌다).
+//   배율·넓이를 고를 때 공사 현장 수까지 센다 — 라인 8개는 그대로, 현장 1.
+{
+  const eight = Array.from({ length: 8 }, (_, k) => item(["toss_kr", `9100${String(k).padStart(2, "0")}`, `종목${k + 1}`, "kr", "KRW", 10, 10000 + k * 100, 10000]));
+  const lanes8 = eight.map((it) => lane([it.provider, it.symbol]));
+  const only = await open({ account: accountOf({ items: eight }), floor: floorOf("regular", lanes8) });
+  const bays8 = await only.page.evaluate(() => window.__plant.planOf().bays.length);
+  await only.ctx.close();
+  const { ctx, page, snap } = await open({ account: accountOf({ items: eight, orders: [{ ...order("035720", "buy", 1, 41000, "KRW", "카카오"), ref: "r-kakao" }] }), floor: floorOf("regular", lanes8) });
+  const s = await snap();
+  const card = await page.$eval(".plant-incoming", (e) => e.textContent).catch(() => "");
+  await check("P50", "가진 종목이 구획을 꽉 채워도(1400×900 에서 8개) 안 가진 종목 매수 주문의 공사 현장이 선다 — 라인 8 그대로, 현장 1", async () =>
+    [bays8 === 0 && s.lines.length === 8 && s.sites === 1 && card.includes("카카오"), `주문 없을 때 빈 구획 ${bays8} · 라인 ${s.lines.length} · 현장 ${s.sites} · ${card}`]);
+  await ctx.close();
+}
 // P28~P31 — 토스 계좌의 나머지(22단계): 대기 주문 지시서·조건주문 센서·입고 대기·현금 금고·수수료·전광판 넘김·라인 상세
 // P39 — 장외 종목(24단계): 상장폐지 뒤 장외로 옮겨 거래되는 종목은 토스에서 ACTIVE + US_ETC, 현재가 0 으로 온다(실제 계좌에서 확인).
 {
