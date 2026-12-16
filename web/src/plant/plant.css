@@ -619,3 +619,11 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
 .plant-order { margin-top: 10px; padding-top: 8px; border-top: 2px dotted #3a3448; display: flex; flex-direction: column; gap: 8px; }
 .plant-order h4 { margin: 0; font: 12px/1.5 "Galmuri11", sans-serif; color: #e0b23a; }
 .plant-order h4 small { color: #a6a9ae; font-size: 11px; margin-left: 6px; }
+/* 서킷브레이커 추정 팻말(31단계) — 공사 표지 줄무늬 테(노랑·먹), 끝의 「어림」 말은 작게 */
+/* 매매 정지(추정) 간판 — 판 그림은 그대로(border 줄임말을 쓰면 border-image 가 지워진다), 위에 호박색 띠만 덧댄다.
+   노랑·검정 줄무늬는 「유의」 테이프 뜻이라 쓰지 않는다. */
+.plant-breaker { position: relative; padding-top: calc(4 * var(--u, 1px)); }
+.plant-breaker::before { content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--u, 1px)); height: calc(2 * var(--u, 1px));
+  background: #feae34; border-bottom: var(--u, 1px) solid #3f2631; }
+.plant-breaker small { display: block; color: #c0cbdc; font-size: 0.85em; }
+.pc-halt[data-halt="breaker"] { border-image-source: url(/sprites/ui/tag-yellow.png); color: #262b44; font-weight: bold; }

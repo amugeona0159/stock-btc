@@ -49,6 +49,8 @@ export interface LineState {
   sensor?: "on" | "off" | null;
   /** 상장 상태(24단계, 토스 종목 정보) — 거래정지·상장폐지면 벨트에 쇠사슬과 자물쇠(라인이 멈춘다). 정리매매는 거래가 되니 꼬리표만. */
   halt?: "suspended" | "delisted" | "liquidation" | "otc" | "scheduled" | null;
+  /** 서킷브레이커 정지 추정(31단계, `factory/breaker.py`) — 그 시장 라인의 전원이 내려간다(벨트·모터·램프 끔, 작업자 없음). 사슬은 걸지 않는다(종목 탓이 아니다). */
+  breaker?: boolean;
   /** 가진 게 없다(차트 옆 공장에서 구경만) — 더미·원금선을 그리지 않는다. 없는 손실을 그리면 안 된다. */
   watch?: boolean;
 }
@@ -378,9 +380,9 @@ export class PlantScene extends Phaser.Scene {
       if (!l.watch) this.spawnMine(o, f.side);
     }
     const locked = l.halt === "suspended" || l.halt === "delisted";
-    const stopped = !l.open || !!l.auction || !!l.vi || !!l.near || locked;
+    const stopped = !l.open || !!l.auction || !!l.vi || !!l.near || locked || !!l.breaker;
     o.chain.setVisible(locked);
-    const lamp = l.vi || l.alarm ? "alarm" : !(l.open || l.auction) ? "off"
+    const lamp = l.breaker ? "off" : l.vi || l.alarm ? "alarm" : !(l.open || l.auction) ? "off"
       : (l.day ?? 0) > 0 ? "up" : (l.day ?? 0) < 0 ? "down" : "on";
     o.machine.setFrame(frame("p_machine", lamp));
     o.motor.setFillStyle(stopped ? 0x262b44 : 0x57b57a);
@@ -392,7 +394,7 @@ export class PlantScene extends Phaser.Scene {
     o.beacon.setVisible(!!(l.vi || l.alarm));
     o.tape.setVisible(!!l.warned);
     o.jam.forEach((j) => j.setVisible(!!l.near));
-    const want = locked ? 0 : l.open || l.auction ? Math.max(1, Math.min(3, l.workers || 1)) : 0;
+    const want = locked || l.breaker ? 0 : l.open || l.auction ? Math.max(1, Math.min(3, l.workers || 1)) : 0;
     o.workers.forEach((w, k) => w.s.setVisible(k < want));
     o.coins.forEach((c, k) => c.setVisible(k < (l.coins ?? 0)));
     o.slipBuy.setVisible(!!l.slips?.buy);
@@ -424,13 +426,15 @@ export class PlantScene extends Phaser.Scene {
     });
   }
 
-  /** 모니터: 최근 값의 선(오르면 빨강·내리면 파랑, 한국식). 꺼진 라인은 선을 흐리게 남긴다. */
+  /** 모니터: 최근 값의 선(오르면 빨강·내리면 파랑, 한국식). 꺼진 라인은 선을 흐리게 남기고, 전원 차단(서킷브레이커 추정)이면 화면을 끈다. */
   private drawScreen(o: LineObjs, l: LineState) {
     const g = o.screen;
     g.clear();
     // 라인 색 띠(기계 위) — 꺼지면 어둡게
     g.fillStyle(o.stripe, 1).fillRect(o.box.mx + 2, o.box.my + 2, MACHINE.w - 4, 3);
-    if (!(l.open || l.auction)) g.fillStyle(0x3f2631, 0.4).fillRect(o.box.mx + 2, o.box.my + 2, MACHINE.w - 4, 3);
+    if (!(l.open || l.auction) || l.breaker) g.fillStyle(0x3f2631, l.breaker ? 0.6 : 0.4).fillRect(o.box.mx + 2, o.box.my + 2, MACHINE.w - 4, 3);
+    // 서킷브레이커 추정 = 전원 차단 — 화면이 꺼진다(선을 안 그린다). 장 닫힘과 달리 흐린 선도 남기지 않는다.
+    if (l.breaker) return;
     // 화면은 10칸 폭 — 점이 그보다 많으면 고르게 솎는다(안 솎으면 세로 줄이 몰려 얼룩이 된다).
     const raw = l.trace ?? [];
     const v = raw.length > 10 ? Array.from({ length: 10 }, (_, k) => raw[Math.round((k / 9) * (raw.length - 1))]) : raw;

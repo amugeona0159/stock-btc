@@ -308,6 +308,8 @@ export const factory = {
   sectors: (pairs: Array<{ provider: string; symbol: string }>) =>
     get<{ ready: boolean; sectors: Record<string, { name: string; change: number | null; amount?: number | null; cap?: number | null; currency?: string | null }> }>(
       `/api/factory/sectors?items=${encodeURIComponent(pairs.map((p) => `${p.provider}:${p.symbol}`).join(","))}`),
+  /** 서킷브레이커 추정(31단계, `factory/breaker.py`) — 지수 기준선 + 체결 멈춤. 토스가 직접 주지 않아 늘 추정. 30초 묵힘. */
+  breaker: () => get<{ breaker: Record<string, BreakerRow> }>("/api/factory/breaker"),
   /** 상장 상태(24단계, `factory/stockinfo.py` standing) — 거래정지·정리매매·상장폐지·상장 예정. 평소엔 null. */
   standing: (pairs: Array<{ provider: string; symbol: string }>) =>
     get<{ standing: Record<string, { kind: "suspended" | "delisted" | "liquidation" | "otc" | "scheduled"; delistDate: string | null; market?: string } | null> }>(
@@ -393,4 +395,10 @@ export interface OrderSheet {
     estimate?: { price?: number | null; gross: number | null; fee?: number | null; feeRate?: number | null; total?: number | null; won: number | null };
     cash?: number | null; sellable?: number | null; limits?: { upper: number | null; lower: number | null };
   };
+}
+
+/** 서킷브레이커 추정 한 줄(`factory/breaker.py: judge`). state: none · crossed(기준선만 넘음, 거래는 돎) · halt(정지 추정) · closed(3단계, 그날 끝 추정). */
+export interface BreakerRow {
+  key: "KOSPI" | "KOSDAQ" | "SP500"; market: "kr" | "us"; state: "none" | "crossed" | "halt" | "closed"; level: number;
+  change: number | null; quietMs?: number | null; late?: boolean; haltMin?: number | null; estimate: true;
 }

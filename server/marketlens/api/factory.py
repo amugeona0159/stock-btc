@@ -231,6 +231,14 @@ async def factory_phase(markets: str = Query("kr,us", description="kr,us")) -> d
     return {"phases": out, "now": now_ms}
 
 
+@router.get("/breaker")
+async def factory_breaker() -> dict:
+    """서킷브레이커 **추정**(31단계, `factory/breaker.py`) — 지수 기준선 + 체결 멈춤. 토스가 직접 알려 주지 않아 늘 추정이다."""
+    from ..factory import breaker
+    now_ms = _now_ms()
+    return {"breaker": await breaker.estimate(now_ms), "now": now_ms}
+
+
 @router.get("/floor")
 async def factory_floor(items: str = Query("", description="provider:symbol,… (토스 종목만)"),
                         book: bool = Query(True, description="호가 잔량도 받나 — 단면 공장은 안 그려서 끈다(토스 요청 절반)")) -> dict:

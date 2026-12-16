@@ -6,7 +6,7 @@
 import Phaser from "phaser";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
-import { factory } from "../api";
+import { factory, type BreakerRow } from "../api";
 import type { FactoryOutside, FactoryPulse, OutsideIndex } from "../types";
 import { outsideWords, useVisible } from "../factory/words";
 import { type Bar, Talk, type TalkView } from "./Talk";
@@ -70,6 +70,19 @@ interface CondLeg { kind: "price" | "rate"; side: "buy" | "sell"; trigger: numbe
 export interface Cond { symbol: string; name?: string | null; market: Market | null; type: string; status: string; quantity: number | null; expire: string | null; legs: CondLeg[];
   orderType?: string | null; createdAt?: string | null; ref?: string | null }
 interface Flow { date: string | null; foreigner: number | null; institution: number | null; individual?: number | null }
+/** 서킷브레이커 추정(31단계) 말 — 일어난 일과 근거만, 명령형 없이. 토스가 알려 준 게 아니라는 것은 팻말 끝에 한 번. */
+const BREAK_NAME: Record<BreakerRow["key"], string> = { KOSPI: "코스피", KOSDAQ: "코스닥", SP500: "S&P 500(SPY 로 어림)" };
+const BREAK_LINE: Record<BreakerRow["key"], number[]> = { KOSPI: [8, 15, 20], KOSDAQ: [8, 15, 20], SP500: [7, 13, 20] };
+function breakWords(r: BreakerRow): string {
+  const pct = `${(r.change ?? 0) < 0 ? "−" : "+"}${Math.abs(r.change ?? 0).toFixed(1)}%`;
+  const line = `${r.level}단계 기준선 −${BREAK_LINE[r.key][r.level - 1]}%`, name = BREAK_NAME[r.key];
+  const quiet = `대표 종목 체결이 ${Math.max(2, Math.floor((r.quietMs ?? 0) / 60_000))}분째 없다`;
+  if (r.state === "halt") return `매매 일시 정지 추정 — ${name} ${pct}(${line}), ${quiet}. 보통 ${r.haltMin}분 뒤 다시 연다.`;
+  if (r.state === "closed") return `오늘 장 끝 추정 — ${name} ${pct}(${line}), ${quiet}.`;
+  return r.late ? `${name} ${pct} — ${line}을 넘었지만 이 시각엔 1·2단계가 걸리지 않는다.`
+    : `${name} ${pct} — ${line}을 넘었다. 체결은 돌고 있다(정지가 풀렸거나 아직 안 걸렸다).`;
+}
+
 /** 라인 명판의 로고 — 서버가 정한 13×13 도트 하나(`factory/logos.py`): 기본은 코드로 찍은 모노그램(동그라미 + 이름 첫 글자),
  *  이 PC 가 `FACTORY_BRAND_LOGOS=1` 로 켰을 때만 손그림 회사 로고. 토스 그림은 받지 않는다. 못 받으면 조용히 글자 배지로 내려간다. */
 function Badge({ it, z }: { it: { provider: string; symbol: string; name: string }; z: number }) {
@@ -384,6 +397,14 @@ export default function PlantView() {
     if (fresh.length) setPost((p) => [...p, ...fresh.map((e, k) => ({ id: (p.at(-1)?.id ?? 0) + k + 1, dir: e.dir, cur: e.currency === "USD" ? "usd" as const : "krw" as const }))].slice(-8));
   }, [flows]);
   const [outside] = usePoll<FactoryOutside>(() => factory.outside(pairs, ["kr", "us"], TV_INDEXES.flat()), 60_000, [sig]);
+  // 서킷브레이커 추정(31단계) — 국내 라인은 그 종목이 상장된 시장의 지수, 미국 라인은 S&P 500(모든 거래소가 같이 멈춘다).
+  const [breakView] = usePoll(items.length ? () => factory.breaker() : null, 30_000, [sig]);
+  const breakOf = (it: AccountItem): BreakerRow | null => {
+    const key = it.market === "us" ? "SP500" : outside?.items?.[`${it.provider}:${it.symbol}`]?.index;
+    const r = key ? breakView?.breaker?.[key] : null;
+    return r && r.state !== "none" ? r : null;
+  };
+  const powerOff = (it: AccountItem) => { const st = breakOf(it)?.state; return st === "halt" || st === "closed"; };
 
   const lineOf = (it: AccountItem) => floor?.lanes.find((x) => x.provider === it.provider && x.symbol === it.symbol && !x.error);
   const pulseOf = (it: AccountItem) => pulse?.pulse.find((x) => x.provider === it.provider && x.symbol === it.symbol && !x.error);
@@ -443,6 +464,7 @@ export default function PlantView() {
         slips: { buy: ordersOf(it.symbol).some((o) => o.side === "buy"), sell: ordersOf(it.symbol).some((o) => o.side === "sell") },
         fills: fills[it.symbol],
         halt: haltOf(it.symbol),
+        breaker: powerOff(it),
         sensor: (() => { const c = condsOf(it.symbol); return !c.length ? null : c.some((x) => x.status !== "PAUSED") ? "on" as const : "off" as const; })(),
       };
     });
@@ -456,7 +478,7 @@ export default function PlantView() {
       dark: lines.length > 0 && lines.every((l) => !l.open && !l.auction),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, floor, pulse, index, hour, divs.KRW, divs.USD, account?.activity, account?.all?.pnlRate, tvMain, bell, account?.orders, account?.conditional, incoming, pg, flows?.unsettled.length, post, standView, fills]);
+  }, [items, floor, pulse, index, hour, divs.KRW, divs.USD, account?.activity, account?.all?.pnlRate, tvMain, bell, account?.orders, account?.conditional, incoming, pg, flows?.unsettled.length, post, standView, fills, breakView, outside]);
 
   // ── Phaser ──
   const host = useRef<HTMLDivElement>(null);
@@ -871,6 +893,12 @@ export default function PlantView() {
         {account?.unknownCount ? <p className="plant-notice" role="status">토스가 이 게임이 모르는 시장({account.unknownMarkets?.join("·")})의 종목 {account.unknownCount}개를 줬다 — 아직 그리지 못한다.</p> : null}
         {account?.available && items.length === 0 && <p className="plant-empty">가동 중인 라인이 없다 — 토스에서 주식을 사면 이 자리에 라인이 선다.</p>}
         {notice && <p className="plant-notice" role="status">{notice}</p>}
+        {(() => {
+          const mine = new Set(items.map((it) => breakOf(it)?.key).filter(Boolean));
+          const rows = Object.values(breakView?.breaker ?? {}).filter((r) => r.state !== "none" && mine.has(r.key));
+          return rows.length ? <p className="plant-notice plant-breaker" role="status">{rows.map((r) => <span key={r.key}>{breakWords(r)} </span>)}
+            <small>토스가 알려 준 것이 아니라 지수·체결로 어림한 것이다.</small></p> : null;
+        })()}
       </div>
       <div className="plant-stage">
         <div ref={host} className="plant-canvas" aria-label="내 주식 공장 — 라인·사무실·금고를 누르면 그 자리 사람이 말을 건다. 끌면 화면이 옮겨진다." />
@@ -964,7 +992,8 @@ export default function PlantView() {
                     ? <div className="pc-r" title="토스가 이 종목 현재가를 0 으로 준다 — 시세를 모르는 것이지 값이 0 이라는 뜻이 아니다(장외·상장 전·오래 멈춘 종목)."><strong>시세 없음</strong><em className="flat">{haltWord(it.symbol) ?? "값 모름"}</em></div>
                     : <div className="pc-r"><strong>{short(it.value, it.currency)}</strong><em className={tone(it.pnlRate)}>{rate1(it.pnlRate)}</em></div>}
                   {(f?.vi || f?.limit?.near || f?.warnings?.length) ? <i className="plant-flag" aria-label="알림">!</i> : null}
-                  {haltOf(it.symbol) && !blind(it) && <i className="pc-halt" data-halt={haltOf(it.symbol)}>{haltWord(it.symbol)}</i>}
+                  {powerOff(it) ? <i className="pc-halt" data-halt="breaker">매매 정지(추정)</i>
+                    : haltOf(it.symbol) && !blind(it) && <i className="pc-halt" data-halt={haltOf(it.symbol)}>{haltWord(it.symbol)}</i>}
                   {(() => {
                     // 호가 잔량 막대(24단계) — 토스 호가창 아래 '구매 대기 | 판매 대기' 막대 그대로: 왼쪽 빨강 = 사려는 잔량, 오른쪽 파랑 = 팔려는 잔량.
                     const bk = bookView?.books?.[it.symbol];

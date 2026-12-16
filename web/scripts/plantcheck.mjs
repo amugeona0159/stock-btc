@@ -112,7 +112,8 @@ const check = async (id, name, fn) => {
 
 /** 한 장면을 연다. 응답을 끼우고 장면이 다 지어질 때까지 기다린다. */
 async function open({ account = accountOf(), floor = floorOf("regular", allLanes()), open: isOpen = true,
-  viewport = { width: 1400, height: 900 }, counter, fail = false, hour = 10, news = null, standing = { standing: {} }, setup = null }) {
+  viewport = { width: 1400, height: 900 }, counter, fail = false, hour = 10, news = null, standing = { standing: {} }, setup = null,
+  breaker = { breaker: {} }, outsideView = outside }) {
   const ctx = await browser.newContext({ viewport, timezoneId: "Asia/Seoul" });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log("페이지 오류:", String(e.message).slice(0, 300)));
@@ -132,7 +133,8 @@ async function open({ account = accountOf(), floor = floorOf("regular", allLanes
     const body = url.includes("/factory/quotes") ? { quotes: [{ provider: "toss_kr", symbol: "035720", name: "카카오", price: 41000 }] }
       : url.includes("/factory/account") ? account : url.includes("/factory/pulse") ? pulseOf(isOpen)
       : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
-      : url.includes("/factory/outside") ? outside : url.includes("/factory/market") ? (news ?? NEWS0)
+      : url.includes("/factory/breaker") ? breaker
+      : url.includes("/factory/outside") ? outsideView : url.includes("/factory/market") ? (news ?? NEWS0)
       : url.includes("/factory/stock") ? STOCK : url.includes("/factory/sectors") ? SECTORS
       : url.includes("/factory/book") ? BOOK : url.includes("/factory/flows") ? FLOWS : url.includes("/factory/standing") ? standing : {};
     return route.fulfill({ json: body });
@@ -667,6 +669,27 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
       && okSay.includes("출입 허가") && accts.join() === "첫째 계좌,둘째 계좌" && picked === "둘째 계좌" && cleared === "" && closed
       && headBtn.includes("출입증 받기") && sent.length === 2 && sent[0].clientId === "my-client-id-1",
      `${ipSay.slice(0, 60)} · ${okSay.slice(0, 30)} · ${accts} · ${picked} · 닫힘 ${closed} · ${headBtn}`]);
+  await ctx.close();
+}
+
+// P49 — 서킷브레이커 추정(31단계): 코스피 정지 추정이면 코스피 라인만 전원이 내려가고(벨트·작업자 0) 명판 아래 「매매 정지(추정)」,
+//        위에 팻말 한 줄 — 「추정」·「어림」을 밝힌다. 코스닥 라인은 그대로 돈다. (검사용 배치: 세 번째 국내 종목을 코스닥 쪽에 둔다)
+{
+  const row = (key, market, state, level, change, more = {}) => ({ key, market, state, level, change, quietMs: 180_000, late: false, haltMin: 20, estimate: true, ...more });
+  const breaker = { breaker: { KOSPI: row("KOSPI", "kr", "halt", 1, -8.4), KOSDAQ: row("KOSDAQ", "kr", "none", 0, -3.1), SP500: row("SP500", "us", "none", 0, null) }, now: NOW };
+  const outsideView = { ...outside, items: { "toss_kr:005930": { index: "KOSPI", guessed: false }, "toss_kr:000660": { index: "KOSPI", guessed: false },
+    "toss_kr:035420": { index: "KOSDAQ", guessed: false }, "toss_us:AAPL": { index: "NASDAQ", guessed: false }, "toss_us:SPY": { index: "SP500", guessed: false } } };
+  const { ctx, page, snap } = await open({ breaker, outsideView });
+  await page.waitForTimeout(1500);
+  const s = await snap();
+  const tags = await page.$$eval(".pc-halt", (els) => els.map((e) => [e.closest(".plant-card").dataset.line, e.textContent]));
+  const sign = await page.$eval(".plant-breaker", (e) => e.textContent).catch(() => "");
+  await page.screenshot({ path: shot("breaker") });
+  await check("P49", "서킷브레이커 추정 — 코스피 정지 추정이면 코스피 라인만 전원 차단(벨트 멈춤·작업자 0)·「매매 정지(추정)」, 코스닥 라인은 그대로, 팻말이 「추정」과 어림인 것을 밝힌다", async () =>
+    [!s.lines[0].moving && !s.lines[1].moving && s.lines[0].workers === 0 && s.lines[1].workers === 0 && s.lines[2].moving && s.lines[2].workers > 0
+      && JSON.stringify(tags) === '[["0","매매 정지(추정)"],["1","매매 정지(추정)"]]' && sign.includes("매매 일시 정지 추정") && sign.includes("−8.4%")
+      && sign.includes("1단계 기준선 −8%") && sign.includes("어림") && !/사세요|파세요|하세요/.test(sign),
+     `벨트 ${s.lines.map((l) => l.moving).join(",")} · 작업자 ${s.lines.map((l) => l.workers).join(",")} · ${JSON.stringify(tags)} · ${sign.slice(0, 90)}`]);
   await ctx.close();
 }
 
