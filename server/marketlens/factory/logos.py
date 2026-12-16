@@ -9,10 +9,15 @@
   글자 고르기: 이름이 한글·영문으로 시작하면 그 첫 글자(「LG에너지솔루션」→ L, 「현대차」→ 현), 아니면 티커 첫 글자. 숫자 종목코드는 쓰지 않는다.
 - 판 색은 팔레트(`web/art/palette.txt`)의 로고 판 색 중 하나를 **심볼로 정한다**(crc32) — 같은 종목은 언제나 같은 색, 뜻은 없다
   (빨강·파랑이 오르내림으로 읽히지 않게 범례가 「로고 색은 이름표」라고 밝힌다). 밝은 판이면 글자를 자두 먹으로.
+- **회사 로고(손그림 `LOGOS`)는 기본으로 끈다**(사용자 2026-12-16: 여러 사람에게 내놓거나 토스에 보여 줄 때 회사 상표를 그리지 않게).
+  이 PC 의 `.env` 에 `FACTORY_BRAND_LOGOS=1` 이 있을 때만 손그림 판(`web/public/sprites/p_logo.png`)에서 잘라 준다.
+  켜고 끄는 곳은 여기 한 곳 — 화면은 늘 `/api/factory/logo/{심볼}` 만 부른다.
 """
 from __future__ import annotations
 
 import io
+import json
+import os
 import re
 import zlib
 from functools import lru_cache
@@ -22,6 +27,7 @@ from PIL import Image, ImageFont
 
 SIZE, INNER = 13, 5.6
 FONT = Path(__file__).with_name("fonts") / "Galmuri7.ttf"
+SPRITES = Path(__file__).resolve().parents[3] / "web" / "public" / "sprites"
 
 # palette.txt 글자 → 색. 판(배경)·글자 둘. 밝은 판(주황·하늘·노랑·연두)은 자두 먹 글자.
 _C = {"3": "#0b3c7a", "4": "#d90a2b", "7": "#0a3a8c", "u": "#3f6aa8", "e": "#307e4d", "5": "#3a4250", "b": "#725839",
@@ -87,11 +93,39 @@ def monogram(symbol: str, name: str | None = None) -> Image.Image:
     return out
 
 
+def brand_on() -> bool:
+    """회사 로고(손그림)를 쓰나 — 이 PC 설정으로만 켠다. 기본은 끔."""
+    return os.environ.get("FACTORY_BRAND_LOGOS", "").strip() == "1"
+
+
+@lru_cache(maxsize=1)
+def _brand_sheet() -> tuple[Image.Image, list[str]] | None:
+    try:
+        meta = json.loads((SPRITES / "sprites.json").read_text(encoding="utf-8"))
+        frames = (meta.get("sheets") or meta)["p_logo"]["frames"]
+        return Image.open(SPRITES / "p_logo.png").convert("RGBA"), list(frames)
+    except (OSError, KeyError, ValueError):
+        return None
+
+
+def brand(symbol: str) -> Image.Image | None:
+    """손그림 회사 로고 13×13 — 꺼져 있거나 그 종목 그림이 없으면 None."""
+    got = _brand_sheet() if brand_on() else None
+    if not got or symbol not in got[1]:
+        return None
+    i = got[1].index(symbol)
+    return got[0].crop((i * SIZE, 0, i * SIZE + SIZE, SIZE))
+
+
 @lru_cache(maxsize=512)
+def _png(symbol: str, name: str | None, branded: bool) -> bytes:
+    buf = io.BytesIO()
+    ((brand(symbol) if branded else None) or monogram(symbol, name)).save(buf, "PNG")
+    return buf.getvalue()
+
+
 def logo_png(symbol: str, name: str | None = None) -> bytes | None:
-    """모노그램 PNG(13×13). 심볼이 이상하면 None."""
+    """로고 PNG(13×13) — 회사 로고를 켰고 그림이 있으면 그것, 아니면 모노그램. 심볼이 이상하면 None."""
     if not _SAFE.match(symbol or ""):
         return None
-    buf = io.BytesIO()
-    monogram(symbol, name).save(buf, "PNG")
-    return buf.getvalue()
+    return _png(symbol, name, brand_on())

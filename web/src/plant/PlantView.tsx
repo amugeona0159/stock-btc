@@ -16,8 +16,7 @@ import { CondList } from "../order/CondPanel";
 import NewBuy from "../order/NewBuy";
 import { type Phase, PlantScene, type PlantState, type Tick, hatOf, pileOf } from "./PlantScene";
 import { CARD, COL_W, LAND_MIN, PILE, type Plan, fitsLandscape, fitsPortrait, planOf } from "./layout";
-import { Legend, Sprite } from "./Legend";
-import { ATLAS } from "./atlas.gen";
+import { Legend } from "./Legend";
 import { Away, useAway } from "./Away";
 import { Setup } from "./Setup";
 import { type RankBoard, type RankKind, RankWin } from "./RankWin";
@@ -71,16 +70,11 @@ interface CondLeg { kind: "price" | "rate"; side: "buy" | "sell"; trigger: numbe
 export interface Cond { symbol: string; name?: string | null; market: Market | null; type: string; status: string; quantity: number | null; expire: string | null; legs: CondLeg[];
   orderType?: string | null; createdAt?: string | null; ref?: string | null }
 interface Flow { date: string | null; foreigner: number | null; institution: number | null; individual?: number | null }
-/** 손으로 찍은 도트 로고가 있는 종목(`web/art/gen_plant.py` LOGOS — 널리 알려진 대형 종목만). */
-const HAS_LOGO = new Set<string>(ATLAS.p_logo.frames as readonly string[]);
-
-/** 라인 명판의 로고 — 손그림이 있으면 그것, 없으면 서버가 코드로 찍은 모노그램(같은 13×13 동그라미 + 이름 첫 글자, `factory/logos.py`).
- *  토스 그림은 받지 않는다(2026-12-16). 못 받으면 조용히 글자 배지로 내려간다. */
+/** 라인 명판의 로고 — 서버가 정한 13×13 도트 하나(`factory/logos.py`): 기본은 코드로 찍은 모노그램(동그라미 + 이름 첫 글자),
+ *  이 PC 가 `FACTORY_BRAND_LOGOS=1` 로 켰을 때만 손그림 회사 로고. 토스 그림은 받지 않는다. 못 받으면 조용히 글자 배지로 내려간다. */
 function Badge({ it, z }: { it: { provider: string; symbol: string; name: string }; z: number }) {
   const [failed, setFailed] = useState(false);
   const ch = it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1);
-  if (HAS_LOGO.has(it.symbol))
-    return <i className="pc-badge" data-logo="true" aria-hidden="true"><Sprite sheet="p_logo" frame={it.symbol} scale={z} /></i>;
   if (failed) return <i className="pc-badge" aria-hidden="true"><span className="pc-ch">{ch}</span></i>;
   return (
     <i className="pc-badge" data-logo="auto" aria-hidden="true">

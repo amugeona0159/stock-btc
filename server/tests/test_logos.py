@@ -38,3 +38,17 @@ def test_png_rejects_odd_symbols_and_never_touches_network():
     assert im.size == (13, 13)
     src = Path(logos.__file__).read_text(encoding="utf-8")
     assert "httpx" not in src and "toss.im" not in src.split('"""', 2)[2]   # 토스 그림을 받지 않는다
+
+
+def test_brand_logos_are_off_unless_this_pc_turns_them_on(monkeypatch):
+    """회사 로고(손그림)는 기본으로 끈다 — 켜면 손그림 판에서 잘라 주고, 그림이 없는 종목은 여전히 모노그램."""
+    logos._png.cache_clear()
+    monkeypatch.delenv("FACTORY_BRAND_LOGOS", raising=False)
+    off = Image.open(io.BytesIO(logos.logo_png("AAPL", "애플"))).convert("RGBA")
+    assert off.tobytes() == logos.monogram("AAPL", "애플").tobytes()
+    monkeypatch.setenv("FACTORY_BRAND_LOGOS", "1")
+    on = Image.open(io.BytesIO(logos.logo_png("AAPL", "애플"))).convert("RGBA")
+    assert on.tobytes() != off.tobytes() and on.tobytes() == logos.brand("AAPL").tobytes()
+    assert logos.brand("ZXCV") is None                                       # 손그림이 없으면 모노그램으로
+    plain = Image.open(io.BytesIO(logos.logo_png("ZXCV"))).convert("RGBA")
+    assert plain.tobytes() == logos.monogram("ZXCV").tobytes()
