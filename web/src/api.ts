@@ -304,6 +304,10 @@ export const factory = {
   account: <T>() => get<T>("/api/factory/account"),
   /** 시장 소식(22단계, `factory/news.py`) — 거래대금 순위·업종 등락·시장 투자자별 매매대금·환율. */
   market: <T>() => get<T>("/api/factory/market"),
+  /** 기업 행사(34단계, `factory/corp_events.py`) — DART 공시에서 증자·감자·액면분할·병합·회사분할·합병만, 하루 묵힘. 키가 없으면 available false. */
+  corpEvents: (pairs: Array<{ provider: string; symbol: string }>) =>
+    get<{ available: boolean; ready: boolean; events: Record<string, Array<{ kind: string; date: string; title: string; fix: boolean; withdrawn: boolean; url: string }>> }>(
+      `/api/factory/corp-events?items=${encodeURIComponent(pairs.filter((p) => p.provider === "toss_kr").map((p) => `${p.provider}:${p.symbol}`).join(","))}`),
   /** 내 종목의 업종(23단계, `factory/sectors.py`) — 토스 섹터를 좁혀 찾고 하루 묵힌다. 다 찾기 전엔 있는 만큼. */
   sectors: (pairs: Array<{ provider: string; symbol: string }>) =>
     get<{ ready: boolean; sectors: Record<string, { name: string; change: number | null; amount?: number | null; cap?: number | null; currency?: string | null }> }>(

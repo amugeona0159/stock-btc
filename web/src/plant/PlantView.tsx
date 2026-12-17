@@ -365,6 +365,9 @@ export default function PlantView() {
   const allPairs = all.filter((i) => i.provider === "toss_kr" || i.provider === "toss_us").map((i) => ({ provider: i.provider, symbol: i.symbol }));
   const allSig = allPairs.map((p) => `${p.provider}:${p.symbol}`).join(",");
   const [sectorView] = usePoll(allPairs.length ? () => factory.sectors(allPairs) : null, 30_000, [allSig]);
+  // 기업 행사(34단계) — 하루 묵힌 DART 공시라 자주 물을 것 없다. 다 훑기 전(ready false)엔 업종처럼 30초 뒤 다시.
+  const krPairs = allPairs.filter((p) => p.provider === "toss_kr");
+  const [corpView] = usePoll(krPairs.length ? () => factory.corpEvents(krPairs) : null, 60_000, [allSig]);
   // 호가 잔량(24단계) — 공장에 선 토스 종목, 5초마다. 장이 닫혀도 마지막 호가가 남아 있다(라인이 꺼져 있으면 흐리게).
   const tossPairs = pairs.filter((p) => p.provider === "toss_kr" || p.provider === "toss_us");
   const [bookView] = usePoll(tossPairs.length ? () => factory.book(tossPairs) : null, 5_000, [sig]);
@@ -1023,10 +1026,13 @@ export default function PlantView() {
                       title={`호가 잔량(5호가) — 사려는 ${qty(bk.bid, true)} · 팔려는 ${qty(bk.ask, true)}`} aria-hidden="true" />;
                   })()}
                   {(() => {
-                    const os = ordersOf(it.symbol), cs = condsOf(it.symbol);
+                    const os = ordersOf(it.symbol), cs = condsOf(it.symbol), ev = corpView?.events?.[it.symbol]?.[0];
                     const buy = os.filter((o) => o.side === "buy").reduce((n, o) => n + left(o), 0), sell = os.filter((o) => o.side === "sell").reduce((n, o) => n + left(o), 0);
-                    if (!os.length && !cs.length) return null;
+                    if (!os.length && !cs.length && !ev) return null;
                     return <span className="pc-chips">
+                      {ev && <a data-chip="corp" href={ev.url} target="_blank" rel="noreferrer"
+                        title={`DART 공시 ${ev.date.slice(5).replace("-", "/")} — ${ev.title}${ev.withdrawn ? " · 철회한 공시" : ""}. 최근 90일 공시 ${corpView?.events?.[it.symbol]?.length ?? 1}건. 누르면 DART 원문(일정·조건은 원문에)`}>
+                        {ev.kind}{ev.withdrawn ? " 철회" : ""} {ev.date.slice(5).replace("-", "/")}</a>}
                       {os.some((o) => o.side === "buy") && <i data-chip="buy" title="매수 대기 주문 — 기계 앞 빨간 지시서">매수 대기 {buy ? qty(buy, true) : ""}</i>}
                       {os.some((o) => o.side === "sell") && <i data-chip="sell" title="매도 대기 주문 — 선반 앞 파란 지시서">매도 대기 {sell ? qty(sell, true) : ""}</i>}
                       {cs.length > 0 && <i data-chip="watch" title="조건주문 — 선반 위 감시 센서">감시 {cs.length}</i>}

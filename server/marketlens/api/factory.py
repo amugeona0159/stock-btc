@@ -313,6 +313,13 @@ async def factory_sectors(items: str = Query("", description="provider:symbol,�
     return await sectors.of([(p, s) for p, s in pairs])
 
 
+@router.get("/corp-events")
+async def factory_corp_events(items: str = Query("", description="provider:symbol,… (국내 종목만 본다)")) -> dict:
+    """기업 행사(34단계) — DART 공시에서 증자·감자·액면분할·병합·회사분할·합병만 골라 하루 묵힌다(`factory/corp_events.py`). 키가 없으면 빈 답."""
+    from ..factory import corp_events
+    return await corp_events.of([x.split(":", 1)[1] for x in items.split(",") if x.startswith("toss_kr:")][:200])
+
+
 @router.get("/standing")
 async def factory_standing(items: str = Query("", description="provider:symbol,… (토스 종목만)"), raw: bool = False) -> dict:
     """상장 상태(24단계) — 거래정지·정리매매·상장폐지 라인에 자물쇠·꼬리표. 10분 묵힘."""

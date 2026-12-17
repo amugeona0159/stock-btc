@@ -113,7 +113,7 @@ const check = async (id, name, fn) => {
 /** 한 장면을 연다. 응답을 끼우고 장면이 다 지어질 때까지 기다린다. */
 async function open({ account = accountOf(), floor = floorOf("regular", allLanes()), open: isOpen = true,
   viewport = { width: 1400, height: 900 }, counter, fail = false, hour = 10, news = null, standing = { standing: {} }, setup = null,
-  breaker = { breaker: {} }, outsideView = outside }) {
+  breaker = { breaker: {} }, outsideView = outside, corp = { available: true, ready: true, events: {} } }) {
   const ctx = await browser.newContext({ viewport, timezoneId: "Asia/Seoul" });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log("페이지 오류:", String(e.message).slice(0, 300)));
@@ -133,7 +133,7 @@ async function open({ account = accountOf(), floor = floorOf("regular", allLanes
     const body = url.includes("/factory/quotes") ? { quotes: [{ provider: "toss_kr", symbol: "035720", name: "카카오", price: 41000 }] }
       : url.includes("/factory/account") ? account : url.includes("/factory/pulse") ? pulseOf(isOpen)
       : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
-      : url.includes("/factory/breaker") ? breaker
+      : url.includes("/factory/breaker") ? breaker : url.includes("/factory/corp-events") ? corp
       : url.includes("/factory/outside") ? outsideView : url.includes("/factory/market") ? (news ?? NEWS0)
       : url.includes("/factory/stock") ? STOCK : url.includes("/factory/sectors") ? SECTORS
       : url.includes("/factory/book") ? BOOK : url.includes("/factory/flows") ? FLOWS : url.includes("/factory/standing") ? standing : {};
@@ -459,6 +459,19 @@ async function tapWorld(page, x, y) {
   await check("P51", "넓은 화면 9종목 — 2배로 내려가 빈 구획을 스무 칸 남기지 않고 3배 + 옆으로 늘림(라인 전부 첫 화면, 빈 구획 ≤3), 8종목은 3배 한 화면 그대로", async () =>
     [r9.z === 3 && r9.W > r9.view && r9.lines === 9 && r9.firstScreen === 9 && r9.bays <= 3 && r8.z === 3 && r8.W <= r8.view + 1,
      JSON.stringify({ r9, r8 })]);
+}
+// P52 — 기업 행사 팻말(34단계, DART 공시 — 응답 모양은 `factory/corp_events.py: of()` 그대로): 명판 위 공시 종이 팻말 = 행사 이름·날짜, 누르면 DART 원문.
+{
+  const ev = (kind, date, extra = {}) => ({ kind, date, title: `주요사항보고서(${kind}결정)`, fix: false, withdrawn: false, url: `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${date.replaceAll("-", "")}000001`, ...extra });
+  const corp = { available: true, ready: true, events: { "005930": [ev("유상증자", "2026-12-09"), ev("감자", "2026-10-01")], "035420": [ev("합병", "2026-11-20", { withdrawn: true })] } };
+  const { ctx, page } = await open({ corp });
+  const signs = await page.$$eval('.pc-chips a[data-chip="corp"]', (els) => els.map((e) => [e.closest(".plant-card").dataset.line, e.textContent.trim(), e.href, e.target, e.title]));
+  await page.screenshot({ path: shot("corp") });
+  await check("P52", "기업 행사 팻말 — 국내 종목 명판 위 「유상증자 12/09」(가장 최근 하나, 누르면 DART 원문 새 창), 철회 공시는 「철회」, 행사 없는 라인·미국 종목엔 없다", async () =>
+    [signs.length === 2 && signs[0][0] === "0" && signs[0][1] === "유상증자 12/09" && signs[0][2].includes("rcpNo=20261209") && signs[0][3] === "_blank"
+      && signs[0][4].includes("2건") && signs[1][0] === "2" && signs[1][1] === "합병 철회 11/20" && !/사세요|파세요|하세요/.test(signs.map((x) => x[4]).join(" ")),
+     JSON.stringify(signs.map((x) => x.slice(0, 2)))]);
+  await ctx.close();
 }
 // P28~P31 — 토스 계좌의 나머지(22단계): 대기 주문 지시서·조건주문 센서·입고 대기·현금 금고·수수료·전광판 넘김·라인 상세
 // P39 — 장외 종목(24단계): 상장폐지 뒤 장외로 옮겨 거래되는 종목은 토스에서 ACTIVE + US_ETC, 현재가 0 으로 온다(실제 계좌에서 확인).
