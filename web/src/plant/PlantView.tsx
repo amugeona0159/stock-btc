@@ -11,6 +11,8 @@ import type { FactoryOutside, FactoryPulse, OutsideIndex } from "../types";
 import { outsideWords, useVisible } from "../factory/words";
 import { LineChart } from "./LineChart";
 import { useWatch } from "./watch";
+import { useView } from "./view";
+import { ViewSettings } from "./ViewSettings";
 import { type Bar, Talk, type TalkView } from "./Talk";
 import { PendingOrders, type OrderTarget } from "../order/OrderPanel";
 import TradeBox from "../order/TradeBox";
@@ -348,16 +350,32 @@ export default function PlantView() {
   const [again, setAgain] = useState(0);   // 출입증 창에서 키를 바꾸면 계좌를 바로 다시 읽는다
   const [account, accDown] = usePoll<AccountView>(() => factory.account<AccountView>(), 20_000, [again]);
   const all = useMemo(() => account?.items ?? [], [account]);
-  // ⑥ 견학 공장 — 관심 목록(이 브라우저) 중 안 가진 것만 견학 라인으로 붙인다. 라인 순서는 시장끼리 모은다(③ 국내동 | 미국동, 같은 시장 안은 토스 순서 그대로).
+  // 업종 — 창고 탭과 상관없이 가진 종목 전부로 한 번에(하루 묵힘). 30초마다 다시 물어 다 찾은 것을 받는다.
+  const allPairs = all.filter((i) => i.provider === "toss_kr" || i.provider === "toss_us").map((i) => ({ provider: i.provider, symbol: i.symbol }));
+  const allSig = allPairs.map((p) => `${p.provider}:${p.symbol}`).join(",");
+  const [sectorView] = usePoll(allPairs.length ? () => factory.sectors(allPairs) : null, 30_000, [allSig]);
+  // ⑥ 견학 공장 — 관심 목록(이 브라우저) 중 안 가진 것만 견학 라인으로 붙인다. 라인 순서는 시장끼리 먼저 모으고(③ 국내동 | 미국동),
+  //   그 안은 보기 설정의 「라인 배치」(`view.ts`): 기본은 업종 구역(구역 평가금액 합이 큰 구역부터) → 구역 안 평가금액. 업종 모름은 끝, 견학 라인은 맨 끝.
   const tour = useWatch();
+  const [pref] = useView();
+  const [viewOpen, setViewOpen] = useState(false);
   const lineAll = useMemo(() => {
     const held = new Set(all.map((i) => `${i.provider}:${i.symbol}`));
     const extra: AccountItem[] = account?.available ? tour.list.filter((w) => !held.has(`${w.provider}:${w.symbol}`)).map((w) => ({
       provider: w.provider, symbol: w.symbol, name: w.name, market: w.provider === "toss_kr" ? "kr" : "us", currency: w.provider === "toss_kr" ? "KRW" : "USD",
       quantity: 0, last: null, avg: null, invested: null, value: null, pnl: null, pnlRate: null, daily: null, dailyRate: null, watch: true })) : [];
     const rank = (i: AccountItem) => (i.market === "us" ? 1 : 0);
-    return [...all, ...extra].map((it, k) => ({ it, k })).sort((a, b) => rank(a.it) - rank(b.it) || a.k - b.k).map((x) => x.it);
-  }, [all, tour.list, account?.available]);
+    const o = pref.order, val = (i: AccountItem) => i.value ?? -Infinity;
+    const secOf = (i: AccountItem) => (o.startsWith("sector") ? sectorView?.sectors?.[i.symbol]?.name ?? null : null);
+    const zone = new Map<string, number>();   // 시장·업종 → 구역 평가금액 합
+    for (const i of all) { const z = `${i.market}:${secOf(i)}`; zone.set(z, (zone.get(z) ?? 0) + (i.value ?? 0)); }
+    const zv = (i: AccountItem) => (secOf(i) == null ? -Infinity : zone.get(`${i.market}:${secOf(i)}`) ?? 0);
+    const inner = (a: AccountItem, b: AccountItem) => o === "sector-rate" ? (b.pnlRate ?? -Infinity) - (a.pnlRate ?? -Infinity)
+      : o === "sector-name" ? a.name.localeCompare(b.name, "ko") : val(b) - val(a);
+    return [...all, ...extra].map((it, k) => ({ it, k })).sort((a, b) => rank(a.it) - rank(b.it) || Number(!!a.it.watch) - Number(!!b.it.watch)
+      || (o === "toss" || a.it.watch ? 0 : (o === "value" ? 0 : zv(b.it) - zv(a.it) || (secOf(a.it) ?? "").localeCompare(secOf(b.it) ?? "", "ko")) || inner(a.it, b.it))
+      || a.k - b.k).map((x) => x.it);
+  }, [all, tour.list, account?.available, pref.order, sectorView]);
   // 창 넓이 → 배율·장면 넓이·한 창고 라인 수(창 크기를 바꾸면 다시 잰다)
   const room = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: window.innerWidth - 8, h: window.innerHeight - 50 });
@@ -401,10 +419,6 @@ export default function PlantView() {
   const [showCur, setShowCur] = useState<ShowCur>(() => { const v = localStorage.getItem("plant-cur"); return v === "KRW" || v === "USD" ? v : "own"; });
   SHOW = { cur: showCur, fx: news?.fx?.rate ?? null };   // 이 그리기에서 money()·short() 가 쓴다
   const nextCur = () => setShowCur((c) => { const n: ShowCur = c === "own" ? "KRW" : c === "KRW" ? "USD" : "own"; localStorage.setItem("plant-cur", n); return n; });
-  // 업종 — 창고 탭과 상관없이 가진 종목 전부로 한 번에(하루 묵힘). 30초마다 다시 물어 다 찾은 것을 받는다.
-  const allPairs = all.filter((i) => i.provider === "toss_kr" || i.provider === "toss_us").map((i) => ({ provider: i.provider, symbol: i.symbol }));
-  const allSig = allPairs.map((p) => `${p.provider}:${p.symbol}`).join(",");
-  const [sectorView] = usePoll(allPairs.length ? () => factory.sectors(allPairs) : null, 30_000, [allSig]);
   // 기업 행사(34단계) — 하루 묵힌 DART 공시라 자주 물을 것 없다. 다 훑기 전(ready false)엔 업종처럼 30초 뒤 다시.
   const krPairs = allPairs.filter((p) => p.provider === "toss_kr");
   const [corpView] = usePoll(krPairs.length ? () => factory.corpEvents(krPairs) : null, 60_000, [allSig]);
@@ -607,7 +621,7 @@ export default function PlantView() {
     });
     return () => { game.destroy(true); el.remove(); sceneRef.current = null; fitter.current = null; };
   }, []);
-  useEffect(() => { sceneRef.current?.setPlant(state); }, [state]);
+  useEffect(() => { sceneRef.current?.setPlant(state); sceneRef.current?.setCalm?.(pref.motion === "calm"); }, [state, pref.motion]);
 
   const mk = (m: Market) => account?.markets?.[m];
   const inc = account?.income;
@@ -926,6 +940,10 @@ export default function PlantView() {
     const fh = rowOf(trend1, "외국인 보유"); if (fh) dayTabs.push(["외국인 보유", fh[1]]);
     const ld = rowOf(trend1, "대차거래") ?? rowOf(today, "대차 잔고"); if (ld) dayTabs.push(["대차", `${ld[0]} · ${ld[1]}`]);
     const cr = rowOf(trend1, "신용융자") ?? rowOf(today, "신용 잔고율"); if (cr) dayTabs.push(["신용", `${cr[0]} · ${cr[1]}`]);
+    const pg = rowOf(trend1, "프로그램") ?? rowOf(today, "프로그램"); if (pg) dayTabs.push(["프로그램", `${pg[0]} · ${pg[1]}`]);
+    const sh = rowOf(trend1, "공매도") ?? rowOf(today, "공매도 비중"); if (sh) dayTabs.push(["공매도", `${sh[0]} · ${sh[1]}`]);
+    // 켜 둔 꼬리표만, 보기 설정의 순서대로(`view.ts` — 기본은 투자자별·외국인 보유 둘).
+    dayTabs.splice(0, dayTabs.length, ...pref.days.flatMap((d) => dayTabs.filter(([w]) => w === d)));
     const mid = <>{tower}{chips.length > 0 && <p className="ls-chips">{chips.map(([t, k], i) => <i key={i} data-k={k}>{t}</i>)}</p>}
       {dayTabs.length > 0 && <DayTabs key={`${it.provider}:${it.symbol}`} tabs={dayTabs} />}</>;
     return { who: `반장 · ${it.name} 라인`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines, extra, chart, lead, mid,
@@ -1052,6 +1070,8 @@ export default function PlantView() {
           <b data-on={showCur !== "USD"}>₩</b><b data-on={showCur !== "KRW"}>$</b></button>
         <button className="plant-help" onClick={() => setHelp(true)} aria-haspopup="dialog" title="그림 읽는 법">
           <i aria-hidden="true">?</i><span>그림 읽는 법</span></button>
+        <button className="plant-help plant-viewset" onClick={() => setViewOpen(true)} aria-haspopup="dialog" title="보기 설정 — 일지 봉·라인 배치·하루 기록·움직임">
+          <i aria-hidden="true">≡</i><span>보기 설정</span></button>
       </header>
       <div className="plant-room" ref={room}>
       <div className="plant-float">
@@ -1330,6 +1350,7 @@ export default function PlantView() {
       </div>
       </div>
       {help && <Legend onClose={() => setHelp(false)} />}
+      {viewOpen && <ViewSettings onClose={() => setViewOpen(false)} />}
       {rank && (() => {
         const markets = (["kr", "us"] as const).filter((m) => boardsOf(m).length).map((m) => ({ m, name: MARKET_NAME[m] }));
         const mv = news?.movers?.[rank.m];

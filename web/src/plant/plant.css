@@ -743,3 +743,18 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
 .ls-days { margin: 2px 0 10px; } .ls-days > div { display: flex; flex-wrap: wrap; gap: 3px; }
 .ls-days > div > button:last-child { margin-left: auto; color: #e0b23a; }
 .ls-days p { margin: 5px 0 0; font-size: 11px; color: #c0cbdc; }
+
+/* 보기 설정(`ViewSettings.tsx`) — 「그림 읽는 법」과 같은 판·나무 테, 고르는 칸은 일지 꼬리표와 같은 각진 칸. */
+.plant-view { width: min(560px, 100%); }
+.plant-view .vs-groups { display: grid; gap: 10px; }
+.vs-row { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: start; font-size: 12px; margin-top: 6px; }
+.vs-row > span { color: #a6a9ae; padding-top: 4px; }
+.vs-row > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.vs-row button { font: 12px/1 "Galmuri11", system-ui, sans-serif; padding: 5px 8px 4px; background: #2a2433; color: #c0cbdc; border: 1px solid #3a3448; cursor: pointer; }
+.vs-row button:hover, .vs-row button:focus-visible { border-color: #e0b23a; outline: none; }
+.vs-row button[data-on] { background: #e0b23a; color: #2a1e2a; border-color: #2a1e2a; }
+.vs-row button[role="checkbox"][data-on]::before { content: "✓ "; }
+.vs-note { margin: 6px 0 0; font-size: 11px; line-height: 1.45; color: #8b9bb4; }
+.vs-foot { margin: 10px 0 0; text-align: right; }
+.vs-foot button { font: 12px/1 "Galmuri11", system-ui, sans-serif; padding: 5px 8px 4px; background: #33302e; color: #f6f6f6; border: 1px solid #15131b; cursor: pointer; }
+.vs-foot button:hover, .vs-foot button:focus-visible { color: #fff4c9; }

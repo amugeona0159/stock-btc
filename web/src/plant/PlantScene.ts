@@ -243,6 +243,16 @@ export class PlantScene extends Phaser.Scene {
     if (this.plant) this.apply(this.plant);
   }
 
+  /** 보기 설정 「움직임: 줄임」 — 같은 움직임을 느리게만(뜻은 그대로). 벨트 그림·밀려 가는 상자·작업자 걸음·트윈·지연 호출이 같은 비율로. */
+  private calm = false;
+  setCalm(on: boolean) {
+    if (on === this.calm || !this.sys?.isActive?.()) return;
+    this.calm = on;
+    this.anims.globalTimeScale = on ? 0.4 : 1;
+    this.tweens.timeScale = on ? 0.4 : 1;
+    this.time.timeScale = on ? 0.4 : 1;
+  }
+
   setPlant(state: PlantState) {
     this.plant = state;
     if (this.ready) this.apply(state);
@@ -289,7 +299,7 @@ export class PlantScene extends Phaser.Scene {
   snapshot() {
     const name = (o: LineObjs) => (ATLAS.p_machine.frames as readonly string[])[Number(o.machine.frame.name)];
     return {
-      tube: !!this.tube, post: { ...this.postTrips }, envelope: !!this.envelope?.visible,
+      tube: !!this.tube, calm: this.calm, post: { ...this.postTrips }, envelope: !!this.envelope?.visible,
       phone: { ...this.plan.phone },
       lift: { hauled: this.dock?.hauled ?? 0, out: this.dock?.lifts.filter((l) => l.busy).length ?? 0, fleet: this.dock?.lifts.length ?? 0,
         boxes: this.dock?.pallets.map((p) => p.n) ?? [], speeds: this.lines.map((o) => Math.round(o.speed)) },
@@ -926,7 +936,7 @@ export class PlantScene extends Phaser.Scene {
 
   update(_: number, dms: number) {
     if (!this.plant || this.built < 0) return;
-    const dt = Math.min(0.05, dms / 1000);
+    const dt = Math.min(0.05, dms / 1000) * (this.calm ? 0.4 : 1);
     const P = this.plan;
     const any = this.lines.some((o) => o.state?.open && !o.state.auction);
     for (const t of this.moving) {

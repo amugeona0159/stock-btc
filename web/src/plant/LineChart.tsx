@@ -6,9 +6,14 @@
 import { useEffect, useRef, useState } from "react";
 
 import { factory } from "../api";
+import { useView } from "./view";
 import type { Candle } from "../types";
 
-const N = 24, W = 164, H = 74, AX = 34, VOL = 10, PAD = 3, S = 2;
+/** 판 크기 — 봉이 40개 넘으면(보기 설정 「길이」) 한 픽셀 격자를 두 배로 촘촘히(1배 확대) 둬서 보이는 넓이는 그대로. */
+function dims(n: number) {
+  const k = n > 40 ? 2 : 1;
+  return { W: 164 * k, H: 74 * k, AX: 34 * k, VOL: 10 * k, PAD: 3 * k, S: 2 / k };
+}
 const C = {
   bg: "#211b27", grid: "#3a3040", vol: "#4a3d52",
   up: "#d0342c", upHi: "#ff6b57", down: "#2f62c8", downHi: "#6fa3ff", avg: "#e0b23a",
@@ -24,8 +29,11 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
   provider: string; symbol: string; avg: number | null; last: number | null; currency: string;
 }) {
   const [bars, setBars] = useState<Candle[] | null>(null);
-  // 기간 꼬리표(목업 4판) — 토스가 주는 봉 셋(1분·일·주). 고른 것은 이 창 안에서만 기억한다.
-  const [tf, setTf] = useState<"1m" | "1d" | "1w">("1d");
+  // 기본 봉·길이는 보기 설정 한 벌(`view.ts`). 꼬리표(목업 4판 — 토스가 주는 봉 셋)로 바꾼 것은 이 창 안에서만.
+  const [pref] = useView();
+  const N = pref.bars, { W, H, AX, VOL, PAD, S } = dims(N);
+  const [tf, setTf] = useState(pref.tf);
+  useEffect(() => { setTf(pref.tf); }, [pref.tf]);
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let live = true;
@@ -34,7 +42,7 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
       .then((r) => { if (live) setBars(Array.isArray(r?.candles) ? r.candles.slice(-N) : []); })
       .catch(() => { if (live) setBars([]); });
     return () => { live = false; };
-  }, [provider, symbol, tf]);
+  }, [provider, symbol, tf, N]);
 
   const ok = !!bars && bars.length >= 2;
   const lo0 = ok ? Math.min(...bars!.map((b) => b.low)) : 0, hi0 = ok ? Math.max(...bars!.map((b) => b.high)) : 1;
@@ -60,18 +68,18 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
     const x0 = gw - PAD - step * bars!.length;
     bars!.forEach((b, i) => {
       const up = b.close >= b.open, col = up ? C.up : C.down, hi2 = up ? C.upHi : C.downHi;
-      const x = x0 + i * step, bw = Math.max(2, step - 1), mid = x + Math.floor(bw / 2);
+      const x = x0 + i * step, bw = Math.max(1, step - 1), mid = x + Math.floor(bw / 2);
       const yo = y(b.open), yc = y(b.close), yt = Math.min(yo, yc), h = Math.max(1, Math.abs(yo - yc));
       px(mid, y(b.high), 1, Math.max(1, y(b.low) - y(b.high) + 1), col);       // 심지 — 몸통과 같은 색
       px(x, yt, bw, h, col);
-      if (h > 1) px(x, yt, 1, h - 1, hi2);                                     // 왼쪽 빛 줄(빛은 왼쪽 위)
+      if (h > 1 && bw > 2) px(x, yt, 1, h - 1, hi2);                                     // 왼쪽 빛 줄(빛은 왼쪽 위)
       const vh = Math.max(1, Math.round((b.volume / vmax) * (VOL - 1)));
       px(x, H - PAD - vh, bw, vh, C.vol);                                       // 거래량 — 밝기 한 단만
     });
     if (avgIn) for (let x = 1; x < gw; x += 4) px(x, y(avg!), 2, 1, C.avg);     // 매수 평균가 점선
     // 오른쪽 가격 칸 가르는 줄
     px(gw, 0, 1, H, "#2a1e2a");
-  }, [bars, ok, avg, avgIn, lo, hi, gw, step]);
+  }, [bars, ok, avg, avgIn, lo, hi, gw, step, W, H, VOL, PAD]);
 
   // 가격 칸은 34칸(68px) — 달러도 1,000 넘으면 센트를 뗀다(눈금 글이 잘리지 않게).
   const money = (v: number) => currency === "USD" ? `$${v.toLocaleString("en-US", v >= 1000 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : v.toLocaleString("ko-KR", { maximumFractionDigits: 0 });
@@ -79,7 +87,7 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
   if (ok && last != null && last > 0) tags.push({ k: "now", v: Math.min(hi, Math.max(lo, last)), cls: bars![bars!.length - 1].close >= bars![bars!.length - 2].close ? "up" : "down" });
   if (ok && avgIn) tags.push({ k: "avg", v: avg!, cls: "avg" });
   const ticks: number[] = [];
-  if (ok) { const st = stepOf(hi - lo); for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) if (tags.every((t) => Math.abs(y(t.v) - y(v)) >= 5)) ticks.push(v); }
+  if (ok) { const st = stepOf(hi - lo); for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) if (tags.every((t) => Math.abs(y(t.v) - y(v)) * S >= 10)) ticks.push(v); }
   // 일·주봉은 현지 날짜를 UTC 자정으로 찍는 약속(CLAUDE.md) — UTC 로 읽는다. 분봉은 이 PC 시각(한국)으로.
   const day = (t: number) => { const d = new Date(t * 1000);
     return tf === "1m" ? d.toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false }) : `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };

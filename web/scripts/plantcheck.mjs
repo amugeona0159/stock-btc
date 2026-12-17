@@ -111,6 +111,16 @@ const COND_SHEET = { ok: true, ticket: "T-cond", ttl: 120, highValue: false, pro
 const SEARCH = { groups: [{ provider: "toss_kr", items: [{ symbol: "035720", label: "카카오 035720", name: "카카오", market: "kr", kind: "stock" }] },
   { provider: "upbit", items: [{ symbol: "KRW-KAKAO", label: "카카오 코인", name: "카카오 코인", market: "crypto", kind: "crypto" }] }], sources: {} };
 const browser = await ({ firefox, webkit }[process.env.BROWSER] ?? chromium).launch();
+// 보기 설정(`plant/view.ts`) — 예전 검사들은 토스 순서·하루 기록 꼬리표 전부를 전제로 짰다. 그래서 새 창마다 그 설정을 미리 적어 둔다.
+//   기본값(업종 구역 → 평가금액, 꼬리표 둘)은 P56 이 RAW_VIEW 로 이 끼움을 끄고 따로 잰다.
+let RAW_VIEW = false;
+const newContext0 = browser.newContext.bind(browser);
+browser.newContext = async (o) => {
+  const c = await newContext0(o);
+  if (!RAW_VIEW) await c.addInitScript(() => { if (!localStorage.getItem("plant.view")) localStorage.setItem("plant.view",
+    JSON.stringify({ order: "toss", days: ["투자자별", "외국인 보유", "프로그램", "공매도", "신용", "대차"], motion: "normal" })); });
+  return c;
+};
 const rows = [];
 const check = async (id, name, fn) => {
   let ok = false, detail = "";
@@ -759,6 +769,46 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
       && talk.includes("견학") && talk.includes("내 몫이 없어") && hasOrder && !/사세요|파세요|하세요/.test(talk)
       && afterEnd.cards === 0 && afterEnd.store === "[]" && added.mark.includes("견학 중") && (added.store ?? "").includes("035720"),
      JSON.stringify({ n: s.lines.length, idx, pile: s.lines[3]?.pile, card, talk: talk.slice(0, 80), hasOrder, afterEnd, added })]);
+  await ctx.close();
+}
+// P56 — 보기 설정 한 벌(`view.ts`, 목업 10장 표): 기본은 업종 구역(구역 평가금액 합 큰 것부터) → 평가금액, 일지 일봉 30개, 하루 기록 꼬리표 둘.
+//   머리줄 「보기 설정」 창에서 바꾸면 라인 순서·일지 기본 봉·길이·꼬리표·움직임이 바로 따라오고, 이 브라우저(localStorage)에만 적힌다.
+{
+  RAW_VIEW = true;
+  const { ctx, page } = await open({ news: NEWS });
+  RAW_VIEW = false;
+  const order = () => page.$$eval(".plant-card", (es) => es.map((e) => [Number(e.dataset.line), e.textContent]).sort((a, b) => a[0] - b[0])
+    .map(([, t]) => ["삼성전자", "SK하이닉스", "NAVER", "애플", "SPY"].find((n) => t.includes(n))));
+  const first = await order();
+  const talkOf = async (name) => {
+    const idx = await page.$$eval(".plant-card", (es, n) => Number(es.find((e) => e.textContent.includes(n))?.dataset.line), name);
+    const P = await page.evaluate(() => window.__plant.planOf());
+    CANDLE_URLS.length = 0;
+    await tapWorld(page, P.lines[idx].mx + 10, P.lines[idx].my + 10);
+    await page.waitForTimeout(800);
+    return { urls: [...CANDLE_URLS], cap: await page.$eval(".lc figcaption", (e) => e.textContent).catch(() => ""),
+      days: await page.$$eval(".ls-days [role=tablist] button", (es) => es.map((e) => e.textContent)).catch(() => []) };
+  };
+  const before = await talkOf("삼성전자");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  await page.click(".plant-viewset");
+  const dlg = !!(await page.$('[role=dialog][aria-labelledby="plant-view-title"]'));
+  for (const w of ["토스 보유 목록 순서", "주", "60개", "신용", "줄임"]) await page.click(`.plant-view .vs-row button:text-is("${w}")`).catch(() => {});
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("plant.view") ?? "{}"));
+  await page.screenshot({ path: shot("view-settings") });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(600);
+  const closed = !(await page.$(".plant-view"));
+  const second = await order();
+  const after = await talkOf("삼성전자");
+  const calm = await page.evaluate(() => window.__plant.snapshot().calm);
+  await check("P56", "보기 설정 — 기본 = 업종 구역 → 평가금액·일봉 30개·꼬리표 둘, 「보기 설정」 창에서 바꾸면 라인 순서·일지 봉·길이·꼬리표·움직임이 바로 따라온다(이 브라우저에만)", async () =>
+    [first.join() === "삼성전자,NAVER,SK하이닉스,애플,SPY" && before.urls.some((u) => u.includes("timeframe=1d") && u.includes("limit=31")) && before.cap.includes("일봉")
+      && before.days.join() === "투자자별,더 보기" && dlg && saved.order === "toss" && saved.tf === "1w" && saved.bars === 60 && saved.days?.includes("신용") && saved.motion === "calm"
+      && closed && second.join() === "삼성전자,SK하이닉스,NAVER,애플,SPY" && after.urls.some((u) => u.includes("timeframe=1w") && u.includes("limit=61")) && after.cap.includes("주봉")
+      && after.days.join() === "투자자별,신용,더 보기" && calm === true,
+     JSON.stringify({ first, before, dlg, saved, closed, second, after, calm })]);
   await ctx.close();
 }
 // P25·P26 — 장 단계가 바뀌면 동 이름판 종 + 한 줄 알림 / 동 이름판 = 그 시장의 지금 장 단계·지수(2026-12-17 ② 벽시계·창 자리를 넘겨받음)
