@@ -676,7 +676,9 @@ export default function PlantView() {
         if (!s) continue;
         mk1.push([`${MARKET_NAME[m]} 평가금액`, money(s.value, s.currency)], [`${MARKET_NAME[m]} 손익`, `${money(s.pnl, s.currency, true)} (${rate(s.pnlRate)})`, tone(s.pnl)],
           [`${MARKET_NAME[m]} 일간 손익`, money(s.daily, s.currency, true), tone(s.daily)]);
-        if (s.pnlAfter != null) mk1.push([`${MARKET_NAME[m]} 세금·수수료 공제 후`, `평가금액 ${money(s.valueAfter, s.currency)} · 손익 ${money(s.pnlAfter, s.currency, true)} (${rate(s.pnlRateAfter)})`, tone(s.pnlAfter)]);
+        // 평가금액과 손익을 한 칸에 붙이면 「평가금액」 낱말까지 손익 색이 들고 폰에서 네 줄로 접혔다 — 두 줄로(토스 낱말 그대로).
+        if (s.pnlAfter != null) mk1.push([`${MARKET_NAME[m]} 세금·수수료 공제 후 평가금액`, money(s.valueAfter, s.currency)],
+          [`${MARKET_NAME[m]} 세금·수수료 공제 후 손익`, `${money(s.pnlAfter, s.currency, true)} (${rate(s.pnlRateAfter)})`, tone(s.pnlAfter)]);
       }
       if (index) mk1.push(["대표 지수", outsideWords(index)]);
       const cash = account?.cash;
@@ -798,7 +800,8 @@ export default function PlantView() {
     if (!blind(it)) {
       if (it.value != null) mineBars.push({ k: "평가금액", v: it.value, text: money(it.value, it.currency), tone: tone(it.pnl) });
       mine.push(["손익", `${money(it.pnl, it.currency, true)} (${rate(it.pnlRate)})`, tone(it.pnlRate)]);
-      if (it.pnlAfter != null) mine.push(["세금·수수료 공제 후", `평가금액 ${money(it.valueAfter, it.currency)} · 손익 ${money(it.pnlAfter, it.currency, true)} (${rate(it.pnlRateAfter)})`, tone(it.pnlAfter)]);
+      if (it.pnlAfter != null) mine.push(["세금·수수료 공제 후 평가금액", money(it.valueAfter, it.currency)],
+        ["세금·수수료 공제 후 손익", `${money(it.pnlAfter, it.currency, true)} (${rate(it.pnlRateAfter)})`, tone(it.pnlAfter)]);
       if (it.cost && (it.cost.commission || it.cost.tax)) mine.push(["지금 팔면 예상 비용", `수수료 ${money(it.cost.commission, it.currency)} · 세금 ${money(it.cost.tax, it.currency)}`]);
     }
     const act = account?.activity?.[it.symbol];
