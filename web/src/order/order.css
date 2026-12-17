@@ -3,6 +3,9 @@
 .ord, .ord-sheet, .ord-pending { display: flex; flex-direction: column; gap: 8px; }
 .ord-seg { display: flex; gap: 6px; }
 .ord-seg button { flex: 1; }
+/* 주문 방식 넷(지정가·시장가·장마감 지정가·금액으로) — 좁은 판에서 「장마감 지정가」가 두 줄로 쪼개져 아랫줄이 잘렸다. 글은 한 줄, 모자라면 단추가 다음 줄로. */
+.ord-kinds { flex-wrap: wrap; }
+.ord-kinds button { flex: 1 0 auto; white-space: nowrap; }
 .ord-field { display: grid; grid-template-columns: 4.2em 1fr; align-items: center; gap: 4px 8px; }
 .ord-field > em { grid-column: 2; font-style: normal; font-size: 0.85em; opacity: 0.75; }
 .ord-step { display: flex; align-items: stretch; min-width: 0; }
