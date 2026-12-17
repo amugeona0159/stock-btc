@@ -647,5 +647,7 @@ def plant_inside():
            "위 다섯 줄 = 팔려는 트럭(매도호가) · 아래 = 사려는 트럭(매수호가) · 트럭 수 = 잔량 · 금색 = 내 주문 · 클립보드는 하루 단위(날짜 도장)")
 
 
-park()
-plant_inside()
+
+if __name__ == "__main__":
+    park()
+    plant_inside()
