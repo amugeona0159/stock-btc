@@ -6,7 +6,7 @@
 - 하나의 기계로 읽힌다 — 라인 벨트 → 칸마다 세로 모음 벨트 → 아래 큰 벨트 → 하역장.
 - 빽빽하다 — 빈 터·넓은 아스팔트 없음. 라인(종목)이 반복 단위.
 - 첫 화면은 라인과 네 숫자(이름·수량·평가·손익)만. 호가·차트·하루 기록은 라인을 누르면(대응표의 깊이).
-- 사람이 있다 — 라인마다 작업자, 사무동에 직원·사장.
+- 사람이 있다 — 라인마다 작업자, 주문 데스크 직원. (사장·담당 책상은 뜻이 없어 뺐다)
 - 따뜻한 한 벌 — 녹색 에폭시 바닥 · 벽돌 벽 · 나무 마루 · 놋쇠. (참고 그림의 주황 타일·크림 벽·나무 틀은 쓰지 않는다)
 - 업종 = 동 안의 칸(노란 안전선 + 천장에 매단 칸 간판), 장 단계 = 동의 조명(미국동은 장 마감이라 어둑).
 종목·숫자는 지어낸 예시다(주인 보유를 쓰지 않는다).
@@ -149,17 +149,17 @@ def line(x, y, name, sym, qty, val, rate, hat=0, state="on", watch=False):
 p.rect(0, 0, W, 22, "#4a5a4a"); p.grain(0, 0, W, 22, 400, ["#3f4f3f", "#566656"])
 for x in range(6, W, 28):
     d.ellipse((x, 4, x + 10, 14), fill=OL); d.ellipse((x + 1, 5, x + 9, 13), fill="#3f8a45"); d.point((x + 3, 7), fill="#86c97a")
-p.block(150, 3, 154, 2, 14, F["brass"], C["navy"])
+p.block(150, 3, 182, 2, 14, F["brass"], C["navy"])
 d.ellipse((155, 7, 163, 15), fill=C["goldD"]); d.ellipse((156, 8, 162, 14), fill=C["gold"])
-p.txt(168, 6, "국내동 · 정규장 · 코스피 +0.8%", F7, "#ffffff", C["navy"])
-p.block(540, 3, 160, 2, 14, F["brass"], C["navy"])
+p.txt(168, 6, "국내동 · 정규장 14:02 · 코스피 +0.8%", F7, "#ffffff", C["navy"])
+p.block(530, 3, 190, 2, 14, F["brass"], C["navy"])
 for k in range(3):
-    d.ellipse((545 + k * 3, 8, 552 + k * 3, 14), fill="#9aa6bb")
-p.txt(560, 6, "미국동 · 장 마감 · 나스닥 -1.1%", F7, "#ffffff", C["navy"])
+    d.ellipse((535 + k * 3, 8, 542 + k * 3, 14), fill="#9aa6bb")
+p.txt(550, 6, "미국동 · 장 마감 00:02 · 나스닥 -1.1%", F7, "#ffffff", C["navy"])
 
 # ── 건물: 국내동 | 통로 | 미국동, 아래 사무동 ──
 KX0, KX1, UX0, UX1 = 6, 452, 478, 762
-TOP, MID = 24, 286
+TOP, MID = 24, 312
 floor(KX0 + 7, TOP + 10, KX1, MID)
 floor(UX0 + 7, TOP + 10, UX1 - 7, MID)
 wall_h(KX0, TOP, KX1 - KX0); wall_h(UX0, TOP, UX1 - UX0)
@@ -208,7 +208,7 @@ worker("orange_hup", cx + 34, cy + 20)
 # 국내동 세로 모음 벨트(열마다 오른쪽) → 아래 큰 벨트
 for col in range(3):
     vx = KX0 + 12 + col * COLW + 128
-    tile_belt_v(vx, TOP + 36, (MID - TOP - 36) // 16 - 1)
+    tile_belt_v(vx, TOP + 36, (MID - 2 - TOP - 36) // 16 + 1)
 # 미국동 — 두 칸 열, 장 마감이라 어둑(작업자 쉼)
 U = [
     (0, "반도체", -1.6, [("엔비디아", "NVDA", "4주", "$812", 28.4), ("AMD", "AMD", "", "", 0, "watch")]),
@@ -227,7 +227,7 @@ for col, name, rate, lines in U:
         hat += 1
     col_y[col] = y + h + 12
 for col in range(2):
-    tile_belt_v(UX0 + 12 + col * 140 + 122, TOP + 36, (MID - TOP - 36) // 16 - 1)
+    tile_belt_v(UX0 + 12 + col * 140 + 122, TOP + 36, (MID - 2 - TOP - 36) // 16 + 1)
 dim = Image.new("RGBA", (W, H)); ImageDraw.Draw(dim).rectangle((UX0 + 7, TOP + 10, UX1 - 8, MID), fill=(20, 24, 60, 70))
 p.img.alpha_composite(dim)
 
@@ -240,7 +240,8 @@ for x in range(KX0 + 7, UX1 - 7, 16):
 for k, (t, f) in enumerate([(C["upL"], C["up"]), (C["crateT"], C["crate"]), (C["downL"], C["down"]), (C["upL"], C["up"]), (C["crateT"], C["crate"])]):
     p.block(KX0 + 60 + k * 80, BY + 2, 8, 2, 4, t, f)
 
-# ── 사무동(아래 띠): 하역장 · 직원 책상 · 사장 · 현황판 · 금고 · 배당 진열장 · 게시판 · 주문 데스크 ──
+# ── 사무동(아래 띠) — 토스 개념이 실린 것만: 하역장 · 주문 데스크 · 현황판 · 현금 금고 · 배당 진열장 · 게시판 · 보기 설정 ──
+# (사장·담당 책상·시계·화분은 뺐다 — 사용자: "사장 같은 거나 굳이 싶잖아". 시각은 위 동 간판에)
 OY = MID + 16
 wall_h(KX0, OY - 2, UX1 - KX0)
 p.rect(KX0 + 7, OY + 8, UX1 - KX0 - 14, H - OY - 8, F["wood"])
@@ -249,78 +250,54 @@ for yy in range(OY + 8, H, 5):
     off = p.r.randrange(0, 40)
     for xx in range(KX0 + 7 + off, UX1 - 7, 46):
         p.rect(xx, yy, 1, 5, F["woodD"])
-# 하역장(왼쪽) — 셔터 + 트럭 꽁무니
+# 하역장(시장 체결이 나가는 곳)
 p.rect(KX0 + 7, OY + 8, 66, H - OY - 8, "#5a5f6b")
 for yy in range(OY + 10, H - 2, 3):
     p.rect(KX0 + 10, yy, 60, 1, "#4a4f5b")
-p.block(KX0 + 14, OY + 40, 44, 6, 14, C["steelL"], C["wall"])
-p.txt(KX0 + 18, OY + 14, "하역장", F7, "#ffffff")
-
-
-def desk(x, y, who, hat_col, screen_line=True):
-    p.shadow(x + 2, y + 12, 40, 3)
-    p.block(x, y, 40, 8, 6, "#8f5a3a", "#6b3f2c", "#a66b46")
-    p.block(x + 12, y - 8, 16, 3, 8, C["steelL"], "#18202b")
-    if screen_line:
-        d.line([(x + 14, y - 2), (x + 18, y - 4), (x + 22, y - 3), (x + 26, y - 5)], fill=C["upL"])
-    worker(hat_col, x + 12, y + 10)
-    p.txt(x + 4, y + 26, who, F7, "#ffffff")
-
-
-desk(KX0 + 86, OY + 22, "국내 담당", "green_idle")
-desk(KX0 + 140, OY + 22, "미국 담당", "white_blink", False)
-# 주문 데스크(지시서 더미)
-p.block(KX0 + 196, OY + 22, 44, 8, 6, "#8f5a3a", "#6b3f2c", "#a66b46")
+p.block(KX0 + 14, OY + 34, 44, 6, 14, C["steelL"], C["wall"])
+p.txt(KX0 + 18, OY + 12, "하역장", F7, "#ffffff")
+# 주문 데스크(대기 주문 = 지시서)
+ox = KX0 + 92
+p.shadow(ox + 2, OY + 32, 56, 3)
+p.block(ox, OY + 18, 56, 8, 8, "#8f5a3a", "#6b3f2c", "#a66b46")
 for k in range(3):
-    p.ol(KX0 + 200 + k * 12, OY + 23 - k, 10, 7, "#ffffff", "#9aa0ad"); p.rect(KX0 + 201 + k * 12, OY + 24 - k, 8, 1, C["up"] if k != 1 else C["down"])
-worker("yellow_idle", KX0 + 210, OY + 32)
-p.txt(KX0 + 196, OY + 48, "주문 데스크", F7, "#ffffff")
-p.txt(KX0 + 196, OY + 58, "대기 2건", F7, C["goldL"])
-# 현황판(벽) — 국내 · 미국 따로(통화를 더하지 않는다)
+    p.ol(ox + 6 + k * 15, OY + 19 - k, 12, 8, "#ffffff", "#9aa0ad"); p.rect(ox + 7 + k * 15, OY + 20 - k, 10, 1, C["up"] if k != 1 else C["down"])
+worker("yellow_idle", ox + 20, OY + 32)
+p.txt(ox + 2, OY + 52, "주문 데스크 · 대기 2", F7, "#ffffff")
+# 현황판(국내 · 미국 따로 — 통화를 더하지 않는다)
 for k, (t, v, r) in enumerate([("국내", "₩581만", 1.8), ("미국", "$2,254", 14.2)]):
-    sx = KX0 + 252 + k * 74
-    p.block(sx, OY + 12, 68, 3, 30, F["brass"], "#18202b")
-    p.txt(sx + 4, OY + 16, f"{t} {v}", F7, "#ffffff", "#18202b")
-    p.txt(sx + 4, OY + 27, pct(r), F9, rc(r), "#18202b")
-# 사장 책상 · 사장(가운데 아래)
-p.rect(KX0 + 262, OY + 52, 120, 40, "#7c2f2a"); p.rect(KX0 + 264, OY + 54, 116, 36, "#93403a")
-p.rect(KX0 + 264, OY + 54, 116, 1, F["brass"])
-p.shadow(KX0 + 298, OY + 68, 52, 3)
-p.block(KX0 + 296, OY + 58, 52, 9, 6, "#7a4a2e", "#5a3420", "#94603c")
-p.rect(KX0 + 300, OY + 59, 20, 6, "#2f5d48")
-worker("white_idle", KX0 + 314, OY + 70)
-p.txt(KX0 + 270, OY + 92, "사장실", F7, C["goldL"])
-# 금고(₩ · $) · 배당 진열장
+    sx = KX0 + 182 + k * 80
+    p.block(sx, OY + 14, 74, 3, 32, F["brass"], "#18202b")
+    p.txt(sx + 4, OY + 19, f"{t} {v}", F7, "#ffffff", "#18202b")
+    p.txt(sx + 4, OY + 30, pct(r), F9, rc(r), "#18202b")
+# 현금 금고(₩ · $ — 매수 가능 금액)
 for k, cur in enumerate(["₩", "$"]):
-    vx = KX0 + 410 + k * 36
-    p.shadow(vx + 2, vx and OY + 50, 30, 3)
-    p.block(vx, OY + 20, 30, 6, 26, C["steelL"], C["steelM"])
-    d.ellipse((vx + 9, OY + 29, vx + 21, OY + 41), fill=OL); d.ellipse((vx + 10, OY + 30, vx + 20, OY + 40), fill=C["steel"])
-    p.rect(vx + 14, OY + 33, 2, 5, OL)
-    p.txt(vx + 11, OY + 50, cur, F7, C["goldL"])
-p.txt(KX0 + 418, OY + 62, "현금 금고", F7, "#ffffff")
-cx_ = KX0 + 492
-p.block(cx_, OY + 18, 56, 4, 34, "#9fd8de", "#6fb6c2")
+    vx = KX0 + 360 + k * 36
+    p.shadow(vx + 2, OY + 46, 30, 3)
+    p.block(vx, OY + 16, 30, 6, 26, C["steelL"], C["steelM"])
+    d.ellipse((vx + 9, OY + 25, vx + 21, OY + 37), fill=OL); d.ellipse((vx + 10, OY + 26, vx + 20, OY + 36), fill=C["steel"])
+    p.rect(vx + 14, OY + 29, 2, 5, OL)
+    p.txt(vx + 11, OY + 46, cur, F7, C["goldL"])
+p.txt(KX0 + 368, OY + 58, "현금 금고", F7, "#ffffff")
+# 배당 진열장(받은 배당만)
+cx_ = KX0 + 444
+p.block(cx_, OY + 14, 56, 4, 34, "#9fd8de", "#6fb6c2")
 for k in range(7):
-    p.block(cx_ + 5 + (k % 4) * 12, OY + 26 + (k // 4) * 10, 10, 2, 4, C["goldL"], C["gold"])
+    p.block(cx_ + 5 + (k % 4) * 12, OY + 22 + (k // 4) * 10, 10, 2, 4, C["goldL"], C["gold"])
 for k in range(0, 30, 7):
-    d.line((cx_ + 8 + k, OY + 23, cx_ + 2 + k, OY + 50), fill="#cbeef2")
-p.txt(cx_ + 4, OY + 56, "배당 진열장", F7, "#ffffff")
-# 게시판(순위) · 시계 · 보기 설정
-gx = KX0 + 560
-p.block(gx, OY + 14, 70, 3, 38, F["corkD"] if "corkD" in F else C["corkD"], C["cork"])
+    d.line((cx_ + 8 + k, OY + 19, cx_ + 2 + k, OY + 46), fill="#cbeef2")
+p.txt(cx_ + 4, OY + 52, "배당 진열장", F7, "#ffffff")
+# 게시판(순위)
+gx = KX0 + 526
+p.block(gx, OY + 12, 74, 3, 38, C["corkD"], C["cork"])
 for k, (t, col) in enumerate([("1 가나전자", C["up"]), ("2 삼성전자", C["up"]), ("3 SK하이닉스", C["down"])]):
-    p.ol(gx + 4, OY + 19 + k * 11, 62, 10, C["paper"], C["paperD"]); p.rect(gx + 5, OY + 20 + k * 11, 2, 8, col)
-    p.flat(gx + 9, OY + 20 + k * 11, t, F7, OL)
-p.txt(gx + 4, OY + 56, "게시판 · 거래대금", F7, "#ffffff")
-tx = KX0 + 640
-d.ellipse((tx, OY + 14, tx + 22, OY + 36), fill=OL); d.ellipse((tx + 1, OY + 15, tx + 21, OY + 35), fill=F["brass"]); d.ellipse((tx + 3, OY + 17, tx + 19, OY + 33), fill=C["cream"])
-p.rect(tx + 10, OY + 19, 1, 7, OL); p.rect(tx + 10, OY + 25, 5, 1, OL)
-p.txt(tx - 2, OY + 40, "14:02", F7, "#ffffff")
-p.block(tx + 34, OY + 18, 26, 4, 22, C["steelL"], C["navy"]); p.tile(6, 9, tx + 39, OY + 22)
-p.txt(tx + 26, OY + 46, "보기 설정", F7, "#ffffff")
-p.block(tx + 6, OY + 62, 12, 4, 10, "#5fae5a", "#3f8a45")      # 화분
-p.block(KX0 + 240, OY + 70, 12, 4, 10, "#5fae5a", "#3f8a45")
+    p.ol(gx + 4, OY + 17 + k * 11, 66, 10, C["paper"], C["paperD"]); p.rect(gx + 5, OY + 18 + k * 11, 2, 8, col)
+    p.flat(gx + 9, OY + 18 + k * 11, t, F7, OL)
+p.txt(gx + 4, OY + 54, "게시판 · 거래대금", F7, "#ffffff")
+# 보기 설정
+tx = KX0 + 620
+p.block(tx + 8, OY + 16, 30, 4, 24, C["steelL"], C["navy"]); p.tile(6, 9, tx + 15, OY + 22)
+p.txt(tx + 2, OY + 46, "보기 설정", F7, "#ffffff")
 
-p.save("mock-floor.png", "첫 화면 3판 — 공장 하나: 국내동 | 환전 통로 | 미국동 · 아래 사무동",
-       "칸 = 업종(평가금액 순) · 라인 = 종목(명찰 네 숫자 + 더미 + 작업자) · 깃발 = 견학 · 미국동 어둑 = 장 마감 · 라인을 누르면 호가·차트")
+p.save("mock-floor.png", "첫 화면 3판(다듬음) — 공장 하나: 국내동 | 환전 통로 | 미국동 · 아래 사무동",
+       "뜻 없는 소품(사장·담당 책상·시계·화분)은 뺐다 · 칸 = 업종 · 라인 = 명찰 네 숫자 + 더미 + 작업자 · 깃발 = 견학 · 미국동 어둑 = 장 마감")
