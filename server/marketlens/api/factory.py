@@ -377,14 +377,20 @@ async def factory_account() -> dict:
 
 
 @router.get("/logo/{symbol}")
-async def factory_logo(symbol: str, name: str | None = None):
-    """종목 도트 로고 — 손그림이 없는 종목은 코드로 찍은 모노그램(13×13, `factory/logos.py`). 네트워크를 쓰지 않는다."""
+async def factory_logo(symbol: str, request: Request, name: str | None = None):
+    """종목 도트 로고 — 손그림이 없는 종목은 코드로 찍은 모노그램(13×13, `factory/logos.py`). 네트워크를 쓰지 않는다.
+    캐시는 그림 내용 꼬리표(ETag) + 매번 확인 — 예전엔 7일 묵혀서 로고를 새로 찍어도(35단계) 브라우저가 옛 글자 로고를 계속 보였다."""
+    import hashlib
     from fastapi import Response
     from ..factory import logos
     png = logos.logo_png(symbol, (name or "")[:40] or None)
     if png is None:
         raise HTTPException(404, "로고 없음")
-    return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=604800"})
+    tag = '"' + hashlib.sha1(png).hexdigest()[:16] + '"'
+    head = {"Cache-Control": "no-cache", "ETag": tag}
+    if request.headers.get("if-none-match") == tag:
+        return Response(status_code=304, headers=head)
+    return Response(png, media_type="image/png", headers=head)
 
 
 # ── 실제 주문(27단계, `factory/order.py`) — 확인표 → 확인 두 걸음. 이 PC 에서 온 요청만 받는다(출입증 설정과 같은 문). ──

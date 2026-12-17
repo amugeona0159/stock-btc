@@ -85,14 +85,15 @@ function breakWords(r: BreakerRow): string {
 }
 
 /** 라인 명판의 로고 — 서버가 정한 13×13 도트 하나(`factory/logos.py`): 기본은 코드로 찍은 모노그램(동그라미 + 이름 첫 글자),
- *  이 PC 가 `FACTORY_BRAND_LOGOS=1` 로 켰을 때만 손그림 회사 로고. 토스 그림은 받지 않는다. 못 받으면 조용히 글자 배지로 내려간다. */
+ *  손그림 회사 로고가 있으면 그것(35단계부터 기본 켬, `.env` `FACTORY_BRAND_LOGOS=0` 이면 끔). 토스 그림은 받지 않는다. 못 받으면 조용히 글자 배지로 내려간다.
+ *  `v=2` 는 예전 7일 캐시를 한 번 비우려고 붙였다 — 이제 서버가 ETag 로 매번 확인하니 그림을 바꿔도 이 숫자를 올릴 필요 없다. */
 function Badge({ it, z }: { it: { provider: string; symbol: string; name: string }; z: number }) {
   const [failed, setFailed] = useState(false);
   const ch = it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1);
   if (failed) return <i className="pc-badge" aria-hidden="true"><span className="pc-ch">{ch}</span></i>;
   return (
     <i className="pc-badge" data-logo="auto" aria-hidden="true">
-      <img className="pc-auto" src={`/api/factory/logo/${encodeURIComponent(it.symbol)}?name=${encodeURIComponent(it.name)}`} alt=""
+      <img className="pc-auto" src={`/api/factory/logo/${encodeURIComponent(it.symbol)}?name=${encodeURIComponent(it.name)}&v=2`} alt=""
         width={13 * z} height={13 * z} draggable={false} onError={() => setFailed(true)} />
     </i>
   );

@@ -1197,6 +1197,13 @@ LOGOS["034730"] = LOGOS["000660"]          # SK
 LOGOS["051910"] = LOGOS["373220"]          # LG화학
 LOGOS["066570"] = LOGOS["373220"]          # LG전자
 LOGOS["003550"] = LOGOS["373220"]          # LG
+# 35단계 — 유명 종목 넓게(`brand_logos.py`). 손그림이 이미 있는 종목은 손그림이 먼저.
+from brand_logos import BRAND, GROUP
+for _k, _v in BRAND.items():
+    LOGOS.setdefault(_k, _v)
+for _src, _alias in GROUP.items():
+    for _k in _alias:
+        LOGOS.setdefault(_k, LOGOS[_src])
 
 
 def logo(sym):

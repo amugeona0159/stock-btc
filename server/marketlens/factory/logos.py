@@ -9,8 +9,9 @@
   글자 고르기: 이름이 한글·영문으로 시작하면 그 첫 글자(「LG에너지솔루션」→ L, 「현대차」→ 현), 아니면 티커 첫 글자. 숫자 종목코드는 쓰지 않는다.
 - 판 색은 팔레트(`web/art/palette.txt`)의 로고 판 색 중 하나를 **심볼로 정한다**(crc32) — 같은 종목은 언제나 같은 색, 뜻은 없다
   (빨강·파랑이 오르내림으로 읽히지 않게 범례가 「로고 색은 이름표」라고 밝힌다). 밝은 판이면 글자를 자두 먹으로.
-- **회사 로고(손그림 `LOGOS`)는 기본으로 끈다**(사용자 2026-12-16: 여러 사람에게 내놓거나 토스에 보여 줄 때 회사 상표를 그리지 않게).
-  이 PC 의 `.env` 에 `FACTORY_BRAND_LOGOS=1` 이 있을 때만 손그림 판(`web/public/sprites/p_logo.png`)에서 잘라 준다.
+- **회사 로고(손그림 `LOGOS`)는 기본으로 켠다**(35단계, 사용자 2026-12-17 "회사 로고 디자인 도트로 다 찍어 … 느낌 내는거면" — 그 전엔
+  2026-12-16 결정으로 기본 끔이었다). 대표 색 + 단순한 모양의 '느낌'만 찍는다(`web/art/brand_logos.py`). 여러 사람·토스에 보여 줄 때는
+  이 PC 의 `.env` 에 `FACTORY_BRAND_LOGOS=0` 을 두면 모노그램만 나간다.
   켜고 끄는 곳은 여기 한 곳 — 화면은 늘 `/api/factory/logo/{심볼}` 만 부른다.
 """
 from __future__ import annotations
@@ -94,8 +95,8 @@ def monogram(symbol: str, name: str | None = None) -> Image.Image:
 
 
 def brand_on() -> bool:
-    """회사 로고(손그림)를 쓰나 — 이 PC 설정으로만 켠다. 기본은 끔."""
-    return os.environ.get("FACTORY_BRAND_LOGOS", "").strip() == "1"
+    """회사 로고(손그림)를 쓰나 — 기본은 켬, 이 PC `.env` 의 `FACTORY_BRAND_LOGOS=0` 이면 끔."""
+    return os.environ.get("FACTORY_BRAND_LOGOS", "").strip() != "0"
 
 
 @lru_cache(maxsize=1)

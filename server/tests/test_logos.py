@@ -40,15 +40,27 @@ def test_png_rejects_odd_symbols_and_never_touches_network():
     assert "httpx" not in src and "toss.im" not in src.split('"""', 2)[2]   # 토스 그림을 받지 않는다
 
 
-def test_brand_logos_are_off_unless_this_pc_turns_them_on(monkeypatch):
-    """회사 로고(손그림)는 기본으로 끈다 — 켜면 손그림 판에서 잘라 주고, 그림이 없는 종목은 여전히 모노그램."""
+def test_brand_logos_are_on_unless_this_pc_turns_them_off(monkeypatch):
+    """회사 로고(손그림)는 기본으로 켠다(35단계) — `FACTORY_BRAND_LOGOS=0` 이면 모노그램만, 그림이 없는 종목은 언제나 모노그램."""
     logos._png.cache_clear()
-    monkeypatch.delenv("FACTORY_BRAND_LOGOS", raising=False)
+    monkeypatch.setenv("FACTORY_BRAND_LOGOS", "0")
     off = Image.open(io.BytesIO(logos.logo_png("AAPL", "애플"))).convert("RGBA")
     assert off.tobytes() == logos.monogram("AAPL", "애플").tobytes()
-    monkeypatch.setenv("FACTORY_BRAND_LOGOS", "1")
+    monkeypatch.delenv("FACTORY_BRAND_LOGOS", raising=False)
     on = Image.open(io.BytesIO(logos.logo_png("AAPL", "애플"))).convert("RGBA")
     assert on.tobytes() != off.tobytes() and on.tobytes() == logos.brand("AAPL").tobytes()
+    assert logos.brand("JPM") is not None and logos.brand("105560") is not None      # 35단계 넓힌 것도 판에 있다
     assert logos.brand("ZXCV") is None                                       # 손그림이 없으면 모노그램으로
     plain = Image.open(io.BytesIO(logos.logo_png("ZXCV"))).convert("RGBA")
     assert plain.tobytes() == logos.monogram("ZXCV").tobytes()
+
+
+def test_logo_is_revalidated_by_content_tag():
+    """로고는 그림 꼬리표(ETag)로 매번 확인한다 — 7일 묵히면 로고를 새로 찍어도 옛 그림이 남았다(35단계, 실제 화면에서 봄)."""
+    from fastapi.testclient import TestClient
+    from marketlens.api.app import app
+    c = TestClient(app)
+    first = c.get("/api/factory/logo/AAPL?name=애플")
+    assert first.status_code == 200 and first.headers["cache-control"] == "no-cache" and first.headers["etag"]
+    again = c.get("/api/factory/logo/AAPL?name=애플", headers={"If-None-Match": first.headers["etag"]})
+    assert again.status_code == 304 and again.content == b""
