@@ -675,10 +675,12 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   const s = await snap(), P = await page.evaluate(() => window.__plant.planOf());
   const side = s.markets.map((m, i) => [m, P.lines[i].mx < (s.split ?? -1)]);
   const fx = await page.$eval(".plant-fx", (e) => e.textContent).catch(() => "");
+  const secTags = await page.$$eval(".plant-card", (es) => es.map((e) => e.querySelector(".pc-sector")?.textContent ?? "").join("|"));
   await page.screenshot({ path: shot("halls") });
-  await check("P53", "국내동 | 미국동 — 시장마다 열이 갈리고(국내 왼쪽), 경계 기둥에 환전 판, 미국 라인이 다 쉬면 미국동만 밤, 같은 업종 둘은 업종 칸 하나", async () =>
-    [s.split != null && side.every(([m, left]) => (m === "us") !== left) && fx.includes("1,330") && s.night.us === true && s.night.kr === false && s.sectorBays === 1,
-     JSON.stringify({ split: s.split, side, fx, night: s.night, bays: s.sectorBays })]);
+  await check("P53", "국내동 | 미국동 — 시장마다 열이 갈리고(국내 왼쪽), 경계 기둥에 환전 판, 미국 라인이 다 쉬면 미국동만 밤, 업종마다 구역 칸(이어진 같은 업종은 하나·업종 딱지는 구역 머리에만)", async () =>
+    [s.split != null && side.every(([m, left]) => (m === "us") !== left) && fx.includes("1,330") && s.night.us === true && s.night.kr === false && s.sectorBays === 2
+      && secTags.startsWith("▲반도체반도체||") && secTags.includes("하드웨어"),
+     JSON.stringify({ split: s.split, side, fx, night: s.night, bays: s.sectorBays, secTags })]);
   await ctx.close();
 }
 // P54 — ⑤ 라인 상세(목업 4판): 넓은 창에서 라인을 누르면 카메라가 그 라인으로 2배 다가가고(금색 귀), 상세는 오른쪽에 세로로 붙는다.

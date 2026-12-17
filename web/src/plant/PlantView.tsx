@@ -19,7 +19,7 @@ import TradeBox from "../order/TradeBox";
 import { CondList } from "../order/CondPanel";
 import NewBuy from "../order/NewBuy";
 import { type Phase, PlantScene, type PlantState, type Tick, hatOf, pileOf } from "./PlantScene";
-import { CARD, COL_W, LAND_MIN, PILE, type Plan, fitsLandscape, fitsPortrait, planOf } from "./layout";
+import { CARD, COL_W, LAND_MIN, PILE, type Plan, fitsLandscape, fitsPortrait, planOf, sectorRuns } from "./layout";
 import { Legend } from "./Legend";
 import { Away, useAway } from "./Away";
 import { Setup } from "./Setup";
@@ -999,6 +999,8 @@ export default function PlantView() {
 
   // ⑤ 라인 상세 = 카메라가 그 라인으로 다가간다(목업 4판): 그림판·글판을 통째로 정수 2배로 키워 그 라인을 왼쪽 빈 곳 가운데에,
   //   오른쪽엔 상세 판. 장면 좌표는 그대로라 그림과 글판이 갈라지지 않는다. 다가간 동안 그림은 못 누르고, 밖을 누르면 물러난다.
+  // 업종 구역 머리(⑦) — 업종 딱지는 구역의 첫 라인 명판에만(장면의 점선 칸과 같은 묶음, `layout.sectorRuns`).
+  const secHeads = new Set(plan ? sectorRuns(plan.lines.slice(0, items.length), state.lines.map((l) => l.sector)).map((r) => r.i) : []);
   const zoomed = !!talk && !!plan && placeOf(talk) === "side" ? (() => {
     const L = plan!.lines[Number(talk!.split(":")[1])], st = stageRef.current;
     if (!L || !st) return null;
@@ -1215,7 +1217,8 @@ export default function PlantView() {
                   {(() => {
                     // 명판 꼬리표(25단계) — 업종과 거래대금 순위를 명판 아래 한 장에. 예전엔 순위는 위 딱지 줄, 업종은 아래 꼬리표로 갈라져
                     // 라인마다 위아래로 글이 붙어 어수선했다. 위 딱지 줄은 이제 주문·감시(드문 것)만. 업종 등락은 화살표(한국식 색), % 는 마우스.
-                    const sec = sectorView?.sectors?.[it.symbol], rk = news?.ranks?.[it.market]?.[it.symbol];
+                    // 같은 구역의 둘째 라인부터는 업종 딱지를 안 붙인다 — 구역 칸이 이미 묶어 보이고, 이름은 머리에 한 번.
+                    const sec = secHeads.has(l.i) ? sectorView?.sectors?.[it.symbol] : undefined, rk = news?.ranks?.[it.market]?.[it.symbol];
                     if (!sec && !rk) return null;
                     return (
                       <span className="pc-under">

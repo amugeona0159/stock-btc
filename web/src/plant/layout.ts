@@ -296,3 +296,17 @@ function portrait(n: number, Wd: number, Hd: number, markets?: string[]): Plan {
     dump: null, door: null,
   };
 }
+
+/** 업종 구역(목업 4판, 보기 설정 「라인 배치」) — 같은 열에서 위아래로 이어지는 같은 업종 라인들의 묶음 [첫 i, 끝 다음 j).
+ *  업종을 모르는 라인은 구역이 없다. 장면(바닥 점선 칸)과 글판(구역 머리에만 업종 딱지)이 같은 묶음을 쓰도록 여기 한 곳에서 잰다. */
+export function sectorRuns(boxes: LineBox[], sectors: Array<string | null | undefined>): Array<{ i: number; j: number; sector: string }> {
+  const out: Array<{ i: number; j: number; sector: string }> = [];
+  for (let i = 0; i < boxes.length;) {
+    const sec = sectors[i];
+    let j = i + 1;
+    while (sec && j < boxes.length && boxes[j].col === boxes[i].col && sectors[j] === sec && boxes[j].hit.y > boxes[j - 1].hit.y) j++;
+    if (sec) out.push({ i, j, sector: sec });
+    i = j;
+  }
+  return out;
+}

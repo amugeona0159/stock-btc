@@ -11,7 +11,7 @@
 import Phaser from "phaser";
 
 import { ATLAS } from "./atlas.gen";
-import { BELT_H, BELT_W, COL_W, FRAME, MACHINE, PILE, TRUNK_W, type LineBox, type Plan, type Rect, planOf } from "./layout";
+import { BELT_H, BELT_W, COL_W, FRAME, MACHINE, PILE, TRUNK_W, type LineBox, type Plan, type Rect, planOf, sectorRuns } from "./layout";
 
 export type Weather = "sun" | "cloud" | "rain" | null;
 export type Phase = "pre" | "open_auction" | "regular" | "close_auction" | "after" | "day" | "closed" | "holiday";
@@ -755,25 +755,20 @@ export class PlantScene extends Phaser.Scene {
       const fg = this.add.graphics().setDepth(-2.9);
       fg.fillStyle(0x3f2631, 1).fillRect(sx, P.trunkTop - 6, 1, P.floorBelt - P.trunkTop + 6);
     }
-    // 업종 칸(③, 목업 4판) — 같은 열에서 이어지는 같은 업종 라인들을 노란 점선 칸 하나로(바닥 페인트, 움직이지 않는다).
+    // 업종 구역(③·⑦, 목업 4판) — 같은 열에서 이어지는 같은 업종 라인들을 노란 점선 칸 하나로(바닥 페인트, 움직이지 않는다).
+    //   한 라인짜리 업종도 구역이다 — 기본 배치(보기 설정)가 업종 구역 순이라 칸이 곧 그 구역의 경계. 업종 이름은 구역 머리 라인의 명판 아래 딱지 하나.
     {
       const bg = this.add.graphics().setDepth(-2.7);
-      this.sectorBays = 0;
       const ls = this.plant?.lines ?? [];
       const boxes = P.lines.slice(0, n);
-      for (let i = 0; i < boxes.length;) {
-        const sec = ls[i]?.sector;
-        let j = i + 1;
-        while (sec && j < boxes.length && boxes[j].col === boxes[i].col && ls[j]?.sector === sec && boxes[j].hit.y > boxes[j - 1].hit.y) j++;
-        if (sec && j - i >= 2) {   // 한 라인짜리 업종은 명찰(업종 딱지)로 충분 — 칸은 둘 이상 묶일 때만
-          this.sectorBays++;
-          const a0 = boxes[i].hit, a1 = boxes[j - 1].hit;
-          const x = a0.x - 1, y = a0.y - 3, w = a0.w - 6, h = a1.y + a1.h - a0.y + 2;
-          bg.fillStyle(0xe0b23a, 1);
-          for (let xx = x; xx < x + w; xx += 4) bg.fillRect(xx, y, Math.min(2, x + w - xx), 1).fillRect(xx, y + h - 1, Math.min(2, x + w - xx), 1);
-          for (let yy = y; yy < y + h; yy += 4) bg.fillRect(x, yy, 1, Math.min(2, y + h - yy)).fillRect(x + w - 1, yy, 1, Math.min(2, y + h - yy));
-        }
-        i = j;
+      const runs = sectorRuns(boxes, boxes.map((_, k) => ls[k]?.sector));
+      this.sectorBays = runs.length;
+      for (const { i, j } of runs) {
+        const a0 = boxes[i].hit, a1 = boxes[j - 1].hit;
+        const x = a0.x - 1, y = a0.y - 3, w = a0.w - 6, h = a1.y + a1.h - a0.y + 2;
+        bg.fillStyle(0xe0b23a, 1);
+        for (let xx = x; xx < x + w; xx += 4) bg.fillRect(xx, y, Math.min(2, x + w - xx), 1).fillRect(xx, y + h - 1, Math.min(2, x + w - xx), 1);
+        for (let yy = y; yy < y + h; yy += 4) bg.fillRect(x, yy, 1, Math.min(2, y + h - yy)).fillRect(x + w - 1, yy, 1, Math.min(2, y + h - yy));
       }
     }
     for (const box of P.lines.slice(0, n)) this.lines.push(this.buildLine(box, img));
