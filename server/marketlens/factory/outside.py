@@ -110,7 +110,10 @@ async def _index_quote(key: str) -> dict:
         row.update({"change": change, "weather": weather_of(change), "day": bars[-1][0] if bars else None,
                     "last": closes[-1] if closes else None, "closes": closes[-DAYS:],
                     "isToday": bool(bars) and bars[-1][0] == today,
-                    "open": (await sessions.state(spec["market"], now_ms))["marketOpen"]})
+                    "open": (await sessions.state(spec["market"], now_ms))["marketOpen"],
+                    # 장 단계 — 미국 일봉은 프리마켓부터 오늘 봉이 생긴다. 정규장이 닫혔다는 것만 보고 「오늘 마감」이라 쓰면
+                    # 아직 열리지도 않은 장을 끝난 장으로 읽는다(실계좌 앱 홈에서 봄). 화면이 이걸 보고 「프리마켓」이라 적는다.
+                    "phase": (await sessions.phase(spec["market"], now_ms))["phase"]})
     except Exception as exc:                                    # noqa: BLE001
         row.update({"change": None, "weather": None, "error": str(exc)[:80] or type(exc).__name__})
         return row                                              # 실패는 묵히지 않는다 — 다음 요청에 다시

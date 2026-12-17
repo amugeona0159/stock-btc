@@ -10,9 +10,12 @@ export const WEATHER_WORDS = { sun: "맑음", cloud: "흐림", rain: "비" } as 
 const WEEKDAYS = "일월화수목금토";
 const pct = (v: number | null) => (v === null ? "—" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
 
+const BEFORE: Record<string, string> = { pre: "프리마켓", open_auction: "시가 단일가", day: "데이마켓" };
 /** 몇 일 장의 날씨인가. 장중이면 말하지 않는다(그게 기본). 닫혔으면 "오늘 마감" 이나 "12/11 장". */
 export function sessionOf(o: OutsideIndex): string {
   if (o.open && o.isToday) return "";
+  // 정규장 전인데 오늘 봉이 이미 있다(미국 일봉은 프리마켓부터 선다) — 끝난 장이 아니라 장 전 값이다.
+  if (o.isToday && o.phase && BEFORE[o.phase]) return BEFORE[o.phase];
   if (o.isToday) return "오늘 마감";
   if (!o.day) return "";
   const [, m, d] = o.day.split("-").map(Number);

@@ -817,6 +817,8 @@ export interface OutsideIndex {
   source?: "toss"; proxy?: string | null;
   /** 마지막 일봉의 현지 날짜 · 그게 오늘인가 · 지금 장이 열려 있나 — 닫힌 날엔 '지난 장 날씨' 라고 밝힌다. */
   day?: string | null; isToday?: boolean; open?: boolean;
+  /** 장 단계(`sessions.phase`) — 정규장 전 오늘 봉(미국 프리마켓)을 「오늘 마감」으로 읽지 않게. */
+  phase?: string;
   /** 지수 수준(마지막 종가, 장중이면 진행 중 값)과 최근 일봉 종가들 — 공장 전광판이 그린다. */
   last?: number | null; closes?: number[];
 }

@@ -64,6 +64,8 @@ def test_each_stock_gets_its_listing_index_from_toss(monkeypatch):
     assert all(v["source"] == "toss" for v in r["indexes"].values())
     assert r["indexes"]["KOSPI"]["day"] == "2026-12-11" and r["indexes"]["SP500"]["day"] == "2026-12-11", "몇 일 장인지 밝힌다"
     assert r["indexes"]["KOSPI"]["isToday"] is False
+    # 장 단계도 같이 — 미국 일봉은 프리마켓부터 오늘 봉이 서서, 정규장이 닫혔다는 것만으로는 「오늘 마감」인지 「장 전」인지 못 가른다.
+    assert all(isinstance(v.get("phase"), str) for v in r["indexes"].values()), "지수마다 장 단계"
 
 
 def test_markets_toss_lacks_get_no_weather(monkeypatch):
