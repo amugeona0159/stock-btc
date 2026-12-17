@@ -1,92 +1,116 @@
-"""대응 설계(docs/DESIGN-MAP.md)대로 그린 목업 둘(2026-12-17) — 정지 그림만, 장면은 아직 안 바꾼다.
+"""대응 설계(docs/DESIGN-MAP.md)대로 그린 목업 둘(2026-12-17, 2판) — 정지 그림만, 장면은 아직 안 바꾼다.
 
     .venv/Scripts/python web/art/mock_map.py   → screenshots/mock-park.png (단지 전경 L0) · screenshots/mock-plant.png (공장 안 L1)
 
+1판은 납작한 사각형 + 남색 글상자라 표 화면처럼 읽혔다(사용자: "다시 해"). 2판은 Kenney Tiny Factory(CC0)와 같은 3/4 시점 —
+윗면 밝게 · 앞면 어둡게 · 1px 진한 외곽선 — 으로 물건마다 두께를 주고, 글은 도로 페인트·간판·클립보드처럼 물건 위에 싣는다.
 종목·숫자는 전부 지어낸 예시다(주인 보유를 쓰지 않는다 — CLAUDE.md). 한글 글은 실제 화면에서는 DOM 이 맡을 자리다.
 """
 import json
 import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 
 HERE = Path(__file__).parent
 ROOT = HERE.parents[1]
 KEN = Image.open(HERE / "kenney" / "tiny-factory.png").convert("RGBA")
+GAL = ROOT / "web/node_modules/galmuri/dist"
 F7 = ImageFont.truetype(str(ROOT / "server/marketlens/factory/fonts/Galmuri7.ttf"), 8)
-F9 = ImageFont.truetype(str(ROOT / "web/node_modules/galmuri/dist/Galmuri9.ttf"), 10)
-F11 = ImageFont.truetype(str(ROOT / "web/node_modules/galmuri/dist/Galmuri11.ttf"), 24)
+F9 = ImageFont.truetype(str(GAL / "Galmuri9.ttf"), 10)
+F11 = ImageFont.truetype(str(GAL / "Galmuri11.ttf"), 12)
 SHEETS = json.loads((ROOT / "web/public/sprites/sprites.json").read_text(encoding="utf-8"))
 SHEETS = SHEETS.get("sheets") or SHEETS
 LOGO = Image.open(ROOT / "web/public/sprites/p_logo.png").convert("RGBA")
 LFR = SHEETS["p_logo"]["frames"]
-WORK = Image.open(ROOT / "web/public/sprites/p_worker.png").convert("RGBA")
-WFR = SHEETS["p_worker"]["frames"]
 
 W, H, Z = 768, 408, 2
+OL = "#3f2631"                                  # Kenney 외곽선
 C = {
-    "line": "#3f2631", "asph": "#4a4b52", "asph2": "#43444a", "asphD": "#3b3c42", "paint": "#e0b23a", "white": "#f6f6f6",
-    "grass": "#4ba86d", "grassD": "#307e4d", "grassL": "#57b57a", "water": "#2f5f8a", "waterL": "#4a7fae", "waterD": "#264d73",
-    "wallT": "#c2c7d0", "wallS": "#8b9bb4", "wallD": "#5a6988", "roof": "#7d8796", "roofL": "#959fae", "roofD": "#646d7b",
-    "conc": "#aab0ba", "concS": "#9da3ae", "concL": "#b8bdc6", "ghost": "#5d5f68", "ghostL": "#6a6c75",
-    "navy": "#262b44", "navy2": "#3e4e6e", "up": "#e05c3c", "upD": "#a8382a", "down": "#5b8bd0", "downD": "#3a5f99",
-    "box": "#c8a480", "boxS": "#b48355", "tape": "#8f673f", "gold": "#fdbe53", "goldS": "#e38628",
-    "steel": "#a6a9ae", "steelD": "#787a7e", "screen": "#37aaa5", "paper": "#ead4aa", "paperS": "#c9ad7e", "cream": "#fff4c9",
+    "grass": "#5fae5a", "grassD": "#4a9548", "grassL": "#78c06a", "dirt": "#b98a5e", "dirtD": "#a27650",
+    "asph": "#555b68", "asphD": "#4a4f5b", "asphL": "#636a78", "curb": "#c9ccd2", "curbD": "#9fa3ad", "paint": "#f2d16b", "white": "#f4f4f4",
+    "pave": "#b9bcc4", "paveD": "#a9adb6", "paveL": "#c8cbd2",
+    "water": "#3b78b0", "waterD": "#2f6698", "waterL": "#5d97c8",
+    "steelL": "#d3d9e3", "steel": "#aab4c4", "steelM": "#8b9bb4", "steelD": "#5a6988",
+    "roofA": "#8b9bb4", "roofAL": "#a9b6c9", "roofAD": "#6f7f9b",
+    "roofB": "#4f9a96", "roofBL": "#6ab3ac", "roofBD": "#3d7c79",
+    "roofH": "#b4573f", "roofHL": "#cc6e52", "roofHD": "#8e4231",
+    "wall": "#e6e1d6", "wallD": "#c8c1b2", "glass": "#7fc3d6", "glassD": "#5a9db5",
+    "up": "#e2483a", "upD": "#ad3328", "upL": "#f07a68", "down": "#3f7fd6", "downD": "#2d5fa6", "downL": "#6fa2e8",
+    "crate": "#dba86a", "crateT": "#ecc58e", "crateD": "#b9844d", "gold": "#ffc83d", "goldD": "#d99a1c", "goldL": "#ffe08a",
+    "navy": "#2a2f45", "navyL": "#3c435f", "cream": "#fff3cf", "paper": "#f3ead6", "paperD": "#d9cba9", "cork": "#c08a5a", "corkD": "#a3714a",
+    "hazard": "#f2c14e", "led": "#ff5a3c", "ledD": "#5a1c18",
 }
 
 
 class Pic:
-    def __init__(self, seed):
-        self.img = Image.new("RGBA", (W, H), C["asph"])
+    def __init__(self, seed, base):
+        self.img = Image.new("RGBA", (W, H), base)
         self.d = ImageDraw.Draw(self.img)
         self.r = random.Random(seed)
 
-    def box(self, x, y, w, h, fill, edge=C["line"]):
-        self.d.rectangle((x, y, x + w - 1, y + h - 1), fill=edge)
-        self.d.rectangle((x + 1, y + 1, x + w - 2, y + h - 2), fill=fill)
+    def rect(self, x, y, w, h, fill):
+        if w > 0 and h > 0:
+            self.d.rectangle((x, y, x + w - 1, y + h - 1), fill=fill)
 
-    def text(self, x, y, s, font=F7, fill=C["white"]):
+    def ol(self, x, y, w, h, fill, edge=OL):
+        self.rect(x, y, w, h, edge); self.rect(x + 1, y + 1, w - 2, h - 2, fill)
+
+    def block(self, x, y, w, top, front, cTop, cFront, cTopL=None, edge=OL):
+        """3/4 상자 — 윗면(top) + 앞면(front). 외곽선 1px, 윗면 맨 윗줄 밝게."""
+        self.rect(x, y, w, top + front, edge)
+        self.rect(x + 1, y + 1, w - 2, top - 1, cTop)
+        if cTopL:
+            self.rect(x + 1, y + 1, w - 2, 1, cTopL)
+        self.rect(x + 1, y + top, w - 2, front - 1, cFront)
+        self.rect(x + 1, y + top, w - 2, 1, edge)
+
+    def shadow(self, x, y, w, h):
+        lay = Image.new("RGBA", (W, H)); ImageDraw.Draw(lay).rectangle((x, y, x + w - 1, y + h - 1), fill=(20, 24, 40, 70))
+        self.img.alpha_composite(lay)
+
+    def txt(self, x, y, s, font=F7, fill="#ffffff", stroke=OL):
+        self.d.text((x, y), s, font=font, fill=fill, stroke_width=1, stroke_fill=stroke)
+
+    def ctxt(self, cx, y, s, font=F7, fill="#ffffff", stroke=OL):
+        self.txt(int(cx - self.d.textlength(s, font=font) / 2), y, s, font, fill, stroke)
+
+    def flat(self, x, y, s, font=F7, fill=OL):
         self.d.text((x, y), s, font=font, fill=fill)
 
-    def rtext(self, x, y, s, font=F7, fill=C["white"]):
-        self.text(x - self.d.textlength(s, font=font), y, s, font, fill)
-
-    def tile(self, cx, cy, x, y):
-        self.img.alpha_composite(KEN.crop((cx * 16, cy * 16, cx * 16 + 16, cy * 16 + 16)), (x, y))
+    def tile(self, cx, cy, x, y, w=1, h=1):
+        self.img.alpha_composite(KEN.crop((cx * 16, cy * 16, (cx + w) * 16, (cy + h) * 16)), (x, y))
 
     def logo(self, sym, x, y, name):
         if sym in LFR:
-            k = LFR.index(sym)
-            self.img.alpha_composite(LOGO.crop((k * 13, 0, k * 13 + 13, 13)), (x, y))
-        else:   # 모노그램 자리
-            self.d.ellipse((x, y, x + 12, y + 12), fill=C["line"]); self.d.ellipse((x + 1, y + 1, x + 11, y + 11), fill=C["navy2"])
-            self.text(x + 3, y + 2, name[0])
+            k = LFR.index(sym); self.img.alpha_composite(LOGO.crop((k * 13, 0, k * 13 + 13, 13)), (x, y))
+        else:
+            self.d.ellipse((x, y, x + 12, y + 12), fill=OL); self.d.ellipse((x + 1, y + 1, x + 11, y + 11), fill=C["navyL"])
+            self.flat(x + 3, y + 2, name[0], F7, "#ffffff")
 
     def grain(self, x0, y0, x1, y1, n, cols):
         for _ in range(n):
             self.d.point((self.r.randrange(x0, x1), self.r.randrange(y0, y1)), fill=self.r.choice(cols))
 
-    def worker(self, kind, x, y):
-        k = WFR.index(kind)
-        self.img.alpha_composite(WORK.crop((k * 16, 0, k * 16 + 16, 16)), (x, y))
-
-    def crate(self, x, y, edge=C["tape"], body=C["box"]):
-        self.box(x, y, 9, 7, body, edge); self.d.line((x + 4, y + 1, x + 4, y + 5), fill=edge)
+    def crate(self, x, y, top=C["crateT"], front=C["crate"], tape=C["crateD"]):
+        """3/4 상자 9×8 — 윗면 3 · 앞면 5. 쌓으면 6px 씩 올라간다."""
+        self.block(x, y, 9, 3, 5, top, front)
+        self.rect(x + 4, y + 3, 1, 4, tape)
 
     def save(self, name, title, sub):
         out = self.img.resize((W * Z, H * Z), Image.NEAREST)
         head = Image.new("RGBA", (W * Z, 56), "#15131b")
         hd = ImageDraw.Draw(head)
-        hd.text((16, 6), title, font=F11, fill=C["gold"])
-        hd.text((16, 34), sub, font=ImageFont.truetype(str(ROOT / "web/node_modules/galmuri/dist/Galmuri9.ttf"), 20), fill="#9da3ae")
+        hd.text((16, 6), title, font=ImageFont.truetype(str(GAL / "Galmuri11.ttf"), 24), fill="#ffc83d")
+        hd.text((16, 34), sub, font=ImageFont.truetype(str(GAL / "Galmuri9.ttf"), 20), fill="#9da3ae")
         full = Image.new("RGBA", (W * Z, H * Z + 56)); full.alpha_composite(head, (0, 0)); full.alpha_composite(out, (0, 56))
         (ROOT / "screenshots").mkdir(exist_ok=True)
         full.save(ROOT / "screenshots" / name)
         print("screenshots/" + name, full.size)
 
 
-def rate_col(r):
-    return C["up"] if r > 0 else C["down"] if r < 0 else C["white"]
+def rc(r):
+    return C["upL"] if r > 0 else C["downL"] if r < 0 else "#ffffff"
 
 
 def pct(r):
@@ -94,342 +118,533 @@ def pct(r):
 
 
 # ════════════════════════════════════════════════════════════════════════
-# L0 단지 전경 — 업종 구역 → 평가금액 순, 국내·미국 단지는 환전 다리로
+# L0 단지 전경
 # ════════════════════════════════════════════════════════════════════════
 def park():
-    p = Pic(11)
+    p = Pic(11, C["grass"])
     d = p.d
-    p.grain(0, 0, W, H, 1600, [C["asph2"], C["asphD"]])
+    p.grain(0, 0, W, H, 2200, [C["grassD"], C["grassL"], C["grassD"]])
+    RX0, RX1 = 448, 490
+    MAIN = (192, 210)
 
-    # 강과 환전 다리(국내 | 미국)
-    RX0, RX1 = 452, 492
-    d.rectangle((RX0, 0, RX1, H), fill=C["water"])
-    for _ in range(70):
-        x, y = p.r.randrange(RX0 + 2, RX1 - 6), p.r.randrange(0, H)
-        d.line((x, y, x + p.r.randrange(2, 5), y), fill=p.r.choice([C["waterL"], C["waterD"]]))
+    def road_h(y0, y1, x0, x1, center=True):
+        p.rect(x0, y0, x1 - x0, y1 - y0, C["asph"])
+        p.grain(x0, y0, x1, y1, (x1 - x0) * (y1 - y0) // 30, [C["asphD"], C["asphL"]])
+        p.rect(x0, y0, x1 - x0, 1, C["curbD"]); p.rect(x0, y1 - 1, x1 - x0, 1, C["curbD"])
+        if center:
+            for x in range(x0 + 4, x1 - 6, 14):
+                p.rect(x, (y0 + y1) // 2, 7, 1, C["paint"])
+
+    def road_v(x0, x1, y0, y1):
+        p.rect(x0, y0, x1 - x0, y1 - y0, C["asph"])
+        p.grain(x0, y0, x1, y1, (x1 - x0) * (y1 - y0) // 30, [C["asphD"], C["asphL"]])
+        p.rect(x0, y0, 1, y1 - y0, C["curbD"]); p.rect(x1 - 1, y0, 1, y1 - y0, C["curbD"])
+
+    road_h(*MAIN, 0, W)
+    for (a, b) in ((100, 114), (288, 302)):
+        road_h(a, b, 0, RX0 - 4, center=False); road_h(a, b, RX1 + 4, W, center=False)
+    road_v(216, 230, 114, 192); road_v(216, 230, 210, 302)
+    p.rect(0, 0, W, 22, C["asph"]); p.grain(0, 0, W, 22, 300, [C["asphD"], C["asphL"]]); p.rect(0, 21, W, 1, C["curbD"])
+
+    # 강 + 환전 다리
+    p.rect(RX0, 0, RX1 - RX0, H, C["water"])
+    for _ in range(140):
+        x, y = p.r.randrange(RX0 + 3, RX1 - 6), p.r.randrange(0, H)
+        p.rect(x, y, p.r.randrange(2, 6), 1, p.r.choice([C["waterL"], C["waterD"]]))
     for x in (RX0 - 4, RX1):
-        d.rectangle((x, 0, x + 3, H), fill=C["grassD"]); d.rectangle((x + 1, 0, x + 2, H), fill=C["grass"])
-    by = 196
-    d.rectangle((RX0 - 4, by, RX1 + 3, by + 22), fill=C["line"]); d.rectangle((RX0 - 4, by + 1, RX1 + 3, by + 20), fill=C["steelD"])
-    for x in range(RX0 - 2, RX1 + 2, 6):
-        d.point((x, by + 2), fill=C["steel"]); d.point((x + 3, by + 19), fill=C["steel"])
-    d.line((RX0 - 4, by + 10, RX1 + 3, by + 10), fill=C["paint"])
-    # 돈 수레(환전이 나면 건넌다) · 톨게이트 요금판(환율)
-    p.box(RX0 + 8, by + 3, 10, 6, C["gold"], C["goldS"]); d.point((RX0 + 10, by + 9), fill=C["line"]); d.point((RX0 + 15, by + 9), fill=C["line"])
-    p.box(RX0 - 4, by + 28, 48, 26, C["navy"])
-    p.text(RX0, by + 31, "환전 다리", F7, C["cream"])
-    p.text(RX0, by + 42, "₩1,398", F7); p.text(RX0 + 32, by + 42, "▲", F7, C["up"])
-    d.rectangle((RX0 + 18, by + 22, RX0 + 20, by + 28), fill=C["steelD"])
+        p.rect(x, 0, 4, H, C["dirt"]); p.rect(x + (0 if x < RX0 else 3), 0, 1, H, C["dirtD"])
+    by0, by1 = MAIN
+    p.rect(RX0 - 6, by0 - 3, RX1 - RX0 + 12, by1 - by0 + 9, OL)
+    p.rect(RX0 - 5, by0 - 2, RX1 - RX0 + 10, by1 - by0 + 4, C["steel"])
+    p.rect(RX0 - 5, by1 + 2, RX1 - RX0 + 10, 3, C["steelD"])
+    p.rect(RX0 - 3, by0, RX1 - RX0 + 6, by1 - by0, C["asph"])
+    for x in range(RX0 - 3, RX1 + 3, 3):
+        d.point((x, by0 - 2), fill=C["steelL"]); d.point((x, by1 + 1), fill=C["steelL"])
+    p.block(RX0 + 10, by0 + 4, 12, 4, 4, C["goldL"], C["gold"]); p.rect(RX0 + 11, by0 + 12, 2, 1, OL); p.rect(RX0 + 19, by0 + 12, 2, 1, OL)
+    p.rect(RX0 + 20, by0 - 22, 2, 20, C["steelD"])
+    p.block(RX0 - 6, by0 - 40, 54, 3, 16, C["steelL"], C["navy"])
+    p.ctxt(RX0 + 21, by0 - 36, "₩1,398 ▲", F7, C["upL"], C["navy"])
 
-    def zone(x, y, w, h, name, rate):
-        """업종 구역 — 노면 표시(점선 테) + 구역 간판(이름·섹터 오늘 등락 화살표)."""
-        for xx in range(x, x + w, 4):
-            d.point((xx, y), fill=C["paint"]); d.point((xx, y + h - 1), fill=C["paint"])
-        for yy in range(y, y + h, 4):
-            d.point((x, yy), fill=C["paint"]); d.point((x + w - 1, yy), fill=C["paint"])
-        tw = d.textlength(name, font=F7) + 32
-        p.box(x + 4, y - 6, int(tw), 12, C["navy"])
-        p.text(x + 8, y - 5, name)
-        p.text(x + 8 + d.textlength(name, font=F7) + 3, y - 5, ("▲" if rate > 0 else "▼"), F7, rate_col(rate))
+    def tree(x, y):
+        p.shadow(x - 2, y + 7, 14, 4)
+        p.rect(x + 4, y + 6, 3, 4, "#7a4f33")
+        d.ellipse((x - 1, y - 3, x + 11, y + 8), fill=OL); d.ellipse((x, y - 2, x + 10, y + 7), fill="#3f8a45")
+        d.ellipse((x + 1, y - 2, x + 8, y + 4), fill="#56a85a"); d.point((x + 3, y), fill="#86c97a")
 
-    def plant(x, y, name, sym, val, rate, kind="stock"):
-        """내 공장 — 지붕 + 로고 간판 + 옆 마당의 내 더미(높이 = 지금 가치 ÷ 산 값, 원금 6상자)."""
-        d.rectangle((x + 2, y + 3, x + 57, y + 37), fill="#2f3036")            # 그림자
-        p.box(x, y, 56, 34, C["roof"])
-        for yy in range(y + 3, y + 33, 4):
-            d.line((x + 2, yy, x + 53, yy), fill=C["roofD"])                       # 골함석 지붕 결
-        d.rectangle((x + 1, y + 1, x + 54, y + 2), fill=C["roofL"])
-        if kind == "etf":   # 조립 공장 — 지붕 위 깔때기 둘(여러 공장 부품을 담는다)
-            for k in (40, 47):
-                d.ellipse((x + k - 3, y + 6, x + k + 3, y + 12), fill=C["line"]); d.ellipse((x + k - 2, y + 7, x + k + 2, y + 11), fill=C["steel"])
-        else:               # 생산 공장 — 굴뚝 하나
-            p.box(x + 44, y + 5, 7, 7, C["steelD"]); d.rectangle((x + 46, y + 7, x + 48, y + 9), fill=C["line"])
-        p.box(x + 3, y + 4, 17, 17, C["navy"]); p.logo(sym, x + 5, y + 6, name)
-        d.rectangle((x + 22, y + 33, x + 33, y + 35), fill=C["paint"])          # 정문(아래)
-        # 이름표(DOM 자리)
-        p.box(x - 2, y + 38, 84, 20, C["navy"])
-        p.text(x + 1, y + 39, name)
-        p.text(x + 1, y + 48, val, F7, C["cream"]); p.rtext(x + 79, y + 48, pct(rate), F7, rate_col(rate))
-        # 내 더미 — 옆 마당 팔레트
-        px, py = x + 60, y + 2
-        p.box(px - 1, py - 1, 22, 34, "#6b4a2e", "#3f2a1c")
-        for yy in range(py + 2, py + 32, 5):
-            d.line((px, yy, px + 19, yy), fill="#5a3d25")
+    def lamp(x, y):
+        p.rect(x, y - 12, 1, 12, C["steelD"]); p.rect(x - 1, y - 13, 4, 2, OL); p.rect(x, y - 12, 2, 1, C["goldL"])
+
+    def car(x, y, col, right=True):
+        p.block(x, y, 14, 5, 3, col, OL); p.rect(x + (8 if right else 2), y + 1, 4, 3, C["glass"])
+
+    def sign(x, y, name, rate):
+        """업종 간판 — 기둥 둘 + 3/4 판(이름 · 섹터 오늘 등락 화살표)."""
+        tw = int(d.textlength(name, font=F7)) + 18
+        p.rect(x + 3, y + 12, 2, 5, C["steelD"]); p.rect(x + tw - 5, y + 12, 2, 5, C["steelD"])
+        p.block(x, y, tw, 2, 11, C["steelL"], C["paper"])
+        p.flat(x + 4, y + 2, name, F7, OL)
+        ax, ay = x + tw - 10, y + 5
+        col = C["up"] if rate > 0 else C["down"]
+        if rate > 0:
+            d.polygon([(ax, ay + 4), (ax + 3, ay), (ax + 6, ay + 4)], fill=col)
+        else:
+            d.polygon([(ax, ay), (ax + 3, ay + 4), (ax + 6, ay)], fill=col)
+
+    def block_ground(x, y, w, h):
+        p.rect(x, y, w, h, C["curbD"]); p.rect(x + 1, y + 1, w - 2, h - 2, C["pave"])
+        for yy in range(y + 2, y + h - 1, 6):
+            off = 0 if (yy // 6) % 2 else 4
+            for xx in range(x + 2 + off, x + w - 2, 8):
+                d.point((xx, yy), fill=C["paveD"])
+        p.grain(x + 1, y + 1, x + w - 1, y + h - 1, w * h // 60, [C["paveL"], C["paveD"]])
+
+    def building(x, y, w, kind, sym, name, roof=("roofA", "roofAL", "roofAD"), board=True):
+        """3/4 공장 — 골함석 지붕 24 + 앞벽 11(창 띠·셔터 문) + 지붕 위 로고 간판."""
+        R, RL, RD = (C[k] for k in roof)
+        p.shadow(x + 3, y + 6, w, 33)
+        p.block(x, y + 4, w, 24, 11, R, C["wall"], RL)
+        for yy in range(y + 8, y + 27, 3):
+            p.rect(x + 2, yy, w - 4, 1, RD)
+        for xx in range(x + 4, x + w - 6, 7):
+            p.rect(xx, y + 30, 4, 3, C["glassD"]); p.rect(xx, y + 30, 4, 1, C["glass"])
+        dx = x + w // 2 - 5
+        p.rect(dx, y + 30, 10, 8, OL); p.rect(dx + 1, y + 31, 8, 7, C["steel"])
+        for yy in range(y + 32, y + 38, 2):
+            p.rect(dx + 1, yy, 8, 1, C["steelM"])
+        if kind == "etf":
+            for k in (w - 18, w - 9):
+                d.ellipse((x + k - 1, y + 9, x + k + 7, y + 17), fill=OL); d.ellipse((x + k, y + 10, x + k + 6, y + 16), fill=C["steelL"]); d.ellipse((x + k + 2, y + 12, x + k + 4, y + 14), fill=OL)
+        else:
+            p.block(x + w - 12, y + 1, 7, 3, 8, C["steelL"], C["steelM"])
+            p.block(x + w - 24, y + 10, 8, 3, 4, C["steelL"], C["steelM"])
+        if not board:
+            return
+        p.rect(x + 7, y + 18, 1, 4, OL); p.rect(x + 17, y + 18, 1, 4, OL)
+        p.block(x + 4, y + 1, 17, 2, 16, C["navyL"], C["navy"])
+        if sym is not None or name:
+            p.logo(sym, x + 6, y + 4, name)
+
+    def pile(x, y, rate):
+        """내 마당 더미 — 팔레트 위 상자 2열, 높이 = 지금 가치 ÷ 산 값(원금 = 3층 = 6상자). 옆 기둥 노란 띠 = 원금."""
+        p.shadow(x + 2, y + 36, 24, 3)
+        p.block(x, y + 33, 22, 2, 3, "#a77b4f", "#86603c")
         n = max(1, min(12, round(6 * (1 + rate / 100))))
         for k in range(n):
-            cx, cy = px + (k % 2) * 10, py + 25 - (k // 2) * 5
-            p.crate(cx, cy, C["tape"], "#dcbb8e")
-            if k >= 6:
-                d.line((cx + 1, cy + 1, cx + 7, cy + 1), fill=C["up"])
-        d.line((px - 3, py + 15, px + 22, py + 15), fill=C["paint"])            # 원금선(6상자)
+            col, lay = k % 2, k // 2
+            p.crate(x + 2 + col * 9, y + 26 - lay * 6, C["upL"] if k >= 6 else C["crateT"], C["crate"])
+        p.rect(x + 22, y - 4, 2, 40, C["steelD"]); p.rect(x + 20, y + 14, 6, 2, C["paint"])
+
+    def label(cx, y, name, val, rate):
+        p.ctxt(cx, y, name, F7, "#ffffff")
+        w1 = d.textlength(val + " ", font=F7); w = d.textlength(f"{val} {pct(rate)}", font=F7)
+        x0 = int(cx - w / 2)
+        p.txt(x0, y + 9, val, F7, C["cream"]); p.txt(int(x0 + w1), y + 9, pct(rate), F7, rc(rate))
+
+    def mine(x, y, name, sym, val, rate, kind="stock", roof=None):
+        building(x, y, 50, kind, sym, name, roof or ("roofA", "roofAL", "roofAD"))
+        pile(x + 54, y + 2, rate)
+        label(x + 38, y + 42, name, val, rate)
+
+    def visit(x, y, name, sym):
+        """견학 공장 — 관심 목록(로컬). 제 색 건물, 마당·더미 없음, 견학 깃발."""
+        building(x, y, 44, "stock", sym, name)
+        p.rect(x + 40, y - 10, 1, 16, C["steelD"]); d.polygon([(x + 41, y - 10), (x + 50, y - 7), (x + 41, y - 4)], fill=C["gold"], outline=OL)
+        p.ctxt(x + 22, y + 42, name, F7, "#ffffff"); p.ctxt(x + 22, y + 51, "견학", F7, C["goldL"])
 
     def ghost(x, y, name):
-        """이웃 공장 — 내가 안 가진 같은 업종 종목. 회색 실루엣, 더미·이름값 없음."""
-        p.box(x, y, 40, 26, C["ghost"], "#45464d")
-        for yy in range(y + 3, y + 24, 4):
-            d.line((x + 2, yy, x + 37, yy), fill=C["ghostL"])
-        p.text(x + 2, y + 28, name, F7, "#9da3ae")
+        """이웃 공장 — 안 가진 같은 업종. 같은 건물을 빛 바래게."""
+        lay = Pic(1, (0, 0, 0, 0)); keep = p.img, p.d
+        p.img, p.d = lay.img, lay.d
+        building(x, y, 40, "stock", None, "", board=False)
+        p.img, p.d = keep
+        g = ImageEnhance.Color(lay.img).enhance(0.05)
+        g.putalpha(g.getchannel("A").point(lambda v: int(v * 0.55)))
+        p.img.alpha_composite(g)
+        p.ctxt(x + 20, y + 42, name, F7, "#dfe3ea", "#4a5160")
 
     # ── 국내 단지 ──
-    p.box(8, 6, 120, 22, C["navy"]); p.text(12, 8, "국내 단지 · 정규장", F7, C["cream"]); p.text(12, 17, "코스피 +0.8% 맑음", F7, C["up"])
-    zone(10, 44, 434, 108, "반도체", 1.2)
-    plant(20, 56, "삼성전자", "005930", "₩303만", 12.2)
-    plant(116, 56, "가나전자", None, "₩41.0만", -3.1)
-    ghost(218, 60, "SK하이닉스"); ghost(272, 60, "한미반도체"); ghost(326, 60, "리노공업")
-    zone(10, 172, 212, 104, "자동차", -0.6)
-    plant(20, 184, "현대차", "005380", "₩122만", -14.0)
-    ghost(116, 188, "기아"); ghost(164, 188, "모비스")
-    zone(232, 172, 212, 104, "금융", 0.4)
-    plant(242, 184, "KB금융", "105560", "₩96.5만", 5.0)
-    ghost(338, 188, "신한지주"); ghost(386, 188, "하나금융")
-    zone(10, 296, 212, 100, "화학", -1.8)
-    plant(20, 306, "다라화학", None, "₩18.2만", -9.8)
-    ghost(116, 310, "LG화학"); ghost(164, 310, "롯데케미칼")
+    block_ground(4, 24, RX0 - 12, 74); block_ground(4, 116, 210, 74); block_ground(232, 116, RX0 - 240, 74)
+    block_ground(4, 212, 210, 74); block_ground(4, 304, 210, 100); block_ground(232, 212, RX0 - 240, 192)
+    sign(8, 27, "반도체", 1.2)
+    mine(14, 40, "삼성전자", "005930", "₩303만", 12.2)
+    mine(102, 40, "가나전자", None, "₩41.0만", -3.1)
+    visit(196, 40, "SK하이닉스", None)
+    ghost(256, 44, "한미반도체"); ghost(306, 44, "리노공업"); ghost(356, 44, "테크윙")
+    sign(8, 119, "자동차", -0.6)
+    mine(14, 132, "현대차", "005380", "₩122만", -14.0)
+    ghost(104, 136, "기아"); ghost(156, 136, "모비스")
+    sign(236, 119, "금융", 0.4)
+    mine(242, 132, "KB금융", "105560", "₩96.5만", 5.0)
+    ghost(332, 136, "신한지주"); ghost(384, 136, "하나금융")
+    sign(8, 215, "화학", -1.8)
+    mine(14, 228, "다라화학", None, "₩18.2만", -9.8)
+    ghost(104, 232, "LG화학"); ghost(156, 232, "롯데케미칼")
 
-    # ── 미국 단지(비 — 나스닥 −1.1%) ──
-    p.box(500, 6, 132, 22, C["navy"]); p.text(504, 8, "미국 단지 · 장 마감", F7, C["cream"]); p.text(504, 17, "나스닥 -1.1% 비", F7, C["down"])
-    zone(500, 44, 260, 108, "반도체", -1.6)
-    plant(510, 56, "엔비디아", "NVDA", "$812", 28.4)
-    ghost(604, 60, "AMD"); ghost(652, 60, "브로드컴"); ghost(700, 60, "인텔")
-    zone(500, 172, 260, 104, "소프트웨어", -0.9)
-    plant(510, 184, "마이크로소프트", "MSFT", "$402", 7.7)
-    ghost(604, 188, "오라클"); ghost(652, 188, "어도비")
-    zone(500, 296, 150, 100, "지수 ETF", -0.7)
-    plant(510, 306, "SPY", "SPY", "$1,040", 4.9, kind="etf")
-    # 미국 단지 위 빗줄(하늘 = 시장 지표)
-    for _ in range(260):
-        x, y = p.r.randrange(496, W), p.r.randrange(30, H)
-        d.line((x, y, x - 1, y + 3), fill="#8fb0d6")
+    # 사옥
+    hx, hy, hw = 262, 222, 150
+    p.shadow(hx + 4, hy + 6, hw, 62)
+    p.block(hx, hy + 4, hw, 36, 24, C["roofH"], C["wall"], C["roofHL"])
+    for yy in range(hy + 8, hy + 39, 4):
+        for xx in range(hx + 2 + (2 if (yy // 4) % 2 else 0), hx + hw - 2, 6):
+            p.rect(xx, yy, 4, 1, C["roofHD"])
+    for row in range(2):
+        for xx in range(hx + 6, hx + hw - 8, 10):
+            p.rect(xx, hy + 44 + row * 9, 6, 6, OL); p.rect(xx + 1, hy + 45 + row * 9, 4, 4, C["glass"]); p.rect(xx + 1, hy + 45 + row * 9, 4, 1, "#bfe6ef")
+    p.rect(hx + hw // 2 - 8, hy + 52, 16, 12, OL); p.rect(hx + hw // 2 - 7, hy + 53, 14, 11, C["glassD"])
+    p.block(hx + hw // 2 - 26, hy + 12, 52, 2, 14, C["navyL"], C["navy"])
+    p.ctxt(hx + hw // 2, hy + 15, "사옥", F7, C["goldL"], C["navy"])
+    p.rect(hx + hw + 6, hy - 10, 1, 44, C["steelD"]); p.rect(hx + hw + 7, hy - 10, 12, 7, C["up"]); p.rect(hx + hw + 7, hy - 7, 12, 1, "#ffffff")
+    p.ctxt(hx + hw // 2, hy + 70, "내 계좌 ₩581만 · $2,254", F7, C["cream"])
+    # 사옥 앞마당: 게시판 · 시계탑 · 보기 설정
+    gx, gy = 244, 326
+    p.rect(gx + 4, gy + 33, 2, 8, C["steelD"]); p.rect(gx + 62, gy + 33, 2, 8, C["steelD"])
+    p.block(gx, gy, 68, 3, 31, C["steelL"], C["steelM"])
+    for k, (t, col) in enumerate([("1 가나전자", C["up"]), ("2 삼성전자", C["up"]), ("3 SK하이닉스", C["down"])]):
+        p.ol(gx + 3, gy + 5 + k * 9, 62, 9, C["paper"], C["paperD"]); p.rect(gx + 4, gy + 6 + k * 9, 2, 7, col)
+        p.flat(gx + 8, gy + 5 + k * 9, t, F7, OL)
+    p.ctxt(gx + 34, gy + 44, "게시판", F7, "#ffffff")
+    tx, ty = 334, 312
+    p.shadow(tx + 2, ty + 48, 18, 4)
+    p.block(tx, ty, 16, 4, 46, C["steelL"], C["wallD"])
+    d.ellipse((tx + 2, ty + 8, tx + 13, ty + 19), fill=OL); d.ellipse((tx + 3, ty + 9, tx + 12, ty + 18), fill=C["cream"])
+    p.rect(tx + 7, ty + 10, 1, 4, OL); p.rect(tx + 7, ty + 13, 3, 1, OL)
+    p.ctxt(tx + 8, ty + 54, "정규장", F7, C["goldL"])
+    kx, ky = 380, 336
+    p.block(kx, ky, 24, 4, 20, C["steelL"], C["navy"])
+    p.tile(6, 9, kx + 4, ky + 4)
+    p.ctxt(kx + 12, ky + 28, "보기 설정", F7, "#ffffff")
+    # 국내 단지 입구 판(하늘 = 맑음)
+    p.block(4, 2, 124, 2, 16, C["steelL"], C["navy"])
+    d.ellipse((8, 6, 17, 15), fill=C["goldD"]); d.ellipse((9, 7, 16, 14), fill=C["gold"]); d.point((11, 9), fill=C["goldL"])
+    p.txt(22, 6, "국내 단지  코스피 +0.8%", F7, "#ffffff", C["navy"])
+    # 안내도 + 빈 터
+    ax, ay = 18, 316
+    p.rect(ax + 6, ay + 37, 2, 10, C["steelD"]); p.rect(ax + 62, ay + 37, 2, 10, C["steelD"])
+    p.block(ax, ay, 70, 3, 35, C["steelL"], C["paper"])
+    for k in range(5):
+        p.rect(ax + 4 + k * 13, ay + 7, 10, 8, C["grassD"] if k % 2 else C["pave"])
+    p.rect(ax + 3, ay + 17, 64, 2, C["asph"])
+    p.flat(ax + 4, ay + 23, "종목 찾기 →", F7, OL)
+    p.ctxt(ax + 35, ay + 52, "단지 안내도", F7, "#ffffff")
+    p.rect(108, 314, 100, 84, C["dirt"]); p.grain(108, 314, 208, 398, 300, [C["dirtD"], "#c99a6c"])
+    for xx in range(108, 208, 6):
+        p.rect(xx, 314, 1, 4, C["steelD"]); p.rect(xx, 394, 1, 4, C["steelD"])
+    p.ctxt(158, 352, "빈 터", F7, "#ffffff")
 
-    # ── 단지 공용: 사옥 · 게시판 · 시계탑 · 입구 안내도 · 보기 설정 ──
-    hx, hy = 238, 296
-    d.rectangle((hx + 2, hy + 3, hx + 207, hy + 101), fill="#2f3036")
-    p.box(hx, hy, 206, 98, "#8f5a3a")
-    for yy in range(hy + 3, hy + 96, 5):
-        d.line((hx + 2, yy, hx + 203, yy), fill="#7b4c31")
-    p.box(hx + 6, hy + 6, 108, 30, C["navy"])
-    p.text(hx + 10, hy + 8, "사옥 · 내 계좌", F7, C["cream"])
-    p.text(hx + 10, hy + 19, "₩581만 · $2,254", F7)
-    for k, (t, c) in enumerate([("금고", C["steel"]), ("장부", C["paper"]), ("데스크", "#6b3f2c")]):
-        p.box(hx + 6 + k * 36, hy + 44, 32, 24, c); p.text(hx + 9 + k * 36, hy + 70, t)
-    # 게시판(랭킹) — 쪽지 넷
-    gx, gy = hx + 122, hy + 6
-    p.box(gx, gy, 78, 56, C["steel"]); p.text(gx + 3, gy + 2, "게시판 · 거래대금", F7, C["navy"])
-    for k in range(4):
-        p.box(gx + 3, gy + 12 + k * 10, 72, 9, C["white"], C["steelD"])
-        d.rectangle((gx + 4, gy + 13 + k * 10, gx + 5, gy + 19 + k * 10), fill=C["up"] if k % 3 == 0 else C["down"])
-        p.text(gx + 8, gy + 12 + k * 10, ["1 가나전자", "2 삼성전자", "3 SK하이닉스", "4 현대차"][k], F7, C["navy"])
-    # 시계탑 + 근무표
-    p.box(hx + 122, hy + 66, 36, 28, C["navy"]); d.ellipse((hx + 128, hy + 68, hx + 140, hy + 80), fill=C["cream"])
-    d.line((hx + 134, hy + 74, hx + 134, hy + 70), fill=C["line"]); d.line((hx + 134, hy + 74, hx + 137, hy + 74), fill=C["line"])
-    p.text(hx + 124, hy + 82, "14:02", F7, C["cream"])
-    # 보기 설정 판
-    p.box(hx + 162, hy + 66, 40, 28, C["paper"], C["paperS"]); p.text(hx + 164, hy + 68, "보기", F7, C["navy"]); p.text(hx + 164, hy + 78, "설정", F7, C["navy"])
-    # 미국 단지 빈 구역 한 칸 = 입구 안내도(전체 종목·검색 → 새 공장 터)
-    p.box(664, 306, 92, 52, C["paper"], C["paperS"])
-    p.text(668, 308, "단지 안내도", F7, C["navy"]); p.text(668, 320, "종목 찾기 →", F7, C["navy"]); p.text(668, 332, "빈 터에 새 공장", F7, "#6b5040")
+    # ── 미국 단지 ──
+    UX = RX1 + 6
+    block_ground(UX, 24, W - UX - 4, 74); block_ground(UX, 116, W - UX - 4, 74); block_ground(UX, 212, W - UX - 4, 74); block_ground(UX, 304, W - UX - 4, 100)
+    sign(UX + 4, 27, "반도체", -1.6)
+    mine(UX + 10, 40, "엔비디아", "NVDA", "$812", 28.4)
+    ghost(UX + 102, 44, "AMD"); ghost(UX + 152, 44, "브로드컴"); ghost(UX + 202, 44, "인텔")
+    sign(UX + 4, 119, "소프트웨어", -0.9)
+    mine(UX + 10, 132, "마이크로소프트", "MSFT", "$402", 7.7)
+    ghost(UX + 102, 136, "오라클"); ghost(UX + 152, 136, "어도비")
+    sign(UX + 4, 215, "지수 ETF", -0.7)
+    mine(UX + 10, 228, "SPY", "SPY", "$1,040", 4.9, kind="etf", roof=("roofB", "roofBL", "roofBD"))
+    visit(UX + 104, 228, "QQQ", "QQQ")
+    p.rect(UX + 10, 314, 120, 82, C["dirt"]); p.grain(UX + 10, 314, UX + 130, 396, 300, [C["dirtD"], "#c99a6c"])
+    p.ctxt(UX + 70, 350, "빈 터", F7, "#ffffff")
+    p.block(UX, 2, 136, 2, 16, C["steelL"], C["navy"])
+    for k in range(3):                                              # 비구름
+        d.ellipse((UX + 5 + k * 3, 7, UX + 12 + k * 3, 13), fill="#9aa6bb")
+    p.txt(UX + 22, 6, "미국 단지  나스닥 -1.1%", F7, "#ffffff", C["navy"])
 
-    p.save("mock-park.png", "단지 전경(L0) — 업종 구역 → 평가금액 순 · 국내 | 환전 다리 | 미국",
-           "회색 = 안 가진 같은 업종(이웃 공장) · 공장 옆 더미 = 지금 가치 ÷ 산 값(노란 선 = 원금) · 예시 종목·숫자는 지어낸 것")
+    for x in range(8, RX0 - 10, 34):
+        tree(x, 104)
+    for x in range(UX + 6, W - 10, 34):
+        tree(x, 104)
+    for x in (96, 196, 300, 420, 590, 740):
+        lamp(x, 222)
+    car(60, 195, C["up"]); car(170, 201, C["steelL"], False); car(320, 195, C["gold"]); car(600, 201, C["downL"], False); car(700, 195, C["wall"])
+    car(219, 150, C["grassL"]); car(700, 6, C["steelL"])
+
+    # 미국 하늘 = 비: 어둑하게 + 빗줄 + 웅덩이
+    lay = Image.new("RGBA", (W, H)); ld = ImageDraw.Draw(lay)
+    ld.rectangle((RX1 + 2, 20, W, H), fill=(30, 40, 70, 60))
+    for _ in range(420):
+        x, y = p.r.randrange(RX1 + 2, W), p.r.randrange(20, H)
+        ld.line((x, y, x - 1, y + 3), fill=(190, 210, 240, 150))
+    for _ in range(10):
+        x, y = p.r.randrange(RX1 + 10, W - 20), p.r.choice([195, 200, 104, 290])
+        ld.ellipse((x, y, x + p.r.randrange(8, 16), y + 3), fill=(120, 160, 210, 110))
+    p.img.alpha_composite(lay)
+
+    p.save("mock-park.png", "단지 전경(L0) 2판 — 업종 구역 → 평가금액 순 · 국내 | 환전 다리 | 미국",
+           "공장 옆 상자 = 지금 가치 ÷ 산 값(기둥 노란 띠 = 원금) · 깃발 = 견학(관심 목록) · 빛 바랜 건물 = 이웃 · 예시는 지어낸 것")
 
 
 # ════════════════════════════════════════════════════════════════════════
-# L1 공장 안 — 정문 대기열(호가) · 차단기 · 벨트(체결) · 생산 일지판(차트) · 내 창고
+# L1 공장 안
 # ════════════════════════════════════════════════════════════════════════
 def plant_inside():
-    p = Pic(23)
+    p = Pic(23, C["asph"])
     d = p.d
-    p.grain(0, 0, W, H, 900, [C["asph2"], C["asphD"]])
-    GX = 262                                    # 정문 벽(세로)
+    GX = 258
+    p.grain(0, 0, GX, H, 2600, [C["asphD"], C["asphL"]])
 
-    # ── 바깥: 정문 대기열 — 위 = 팔려는 줄(매도호가, 높은 값이 위), 아래 = 사려는 줄(매수호가) ──
-    ASK = [(72800, 3), (72700, 5), (72600, 2), (72500, 6), (72400, 4)]      # (가격, 잔량 트럭 수)
+    ASK = [(72800, 3), (72700, 6), (72600, 2), (72500, 5), (72400, 4)]
     BID = [(72300, 7), (72200, 3), (72100, 5), (72000, 9), (71900, 2)]
-    LANE = 22
-    y0 = 40
+    LANE, Y0, MED = 20, 62, 10
 
-    def truck(x, y, cargo, cargoS, mine=False):
-        for wx in (x + 3, x + 22):
-            d.rectangle((wx, y - 1, wx + 4, y), fill="#1d1d22"); d.rectangle((wx, y + 13, wx + 4, y + 14), fill="#1d1d22")
-        p.box(x, y, 26, 14, cargo, C["line"] if not mine else C["goldS"])
-        for k in range(x + 4, x + 24, 6):
-            d.line((k, y + 2, k, y + 11), fill=cargoS)
-        p.box(x + 26, y + 2, 9, 10, C["gold"] if mine else "#dee2e9"); d.rectangle((x + 31, y + 4, x + 33, y + 9), fill=C["screen"])
+    def lane_y(i):
+        return Y0 + i * LANE + (MED if i >= 5 else 0)
 
-    lanes = [(pr, n, "ask") for pr, n in ASK] + [(pr, n, "bid") for pr, n in BID]
-    for i, (pr, n, side) in enumerate(lanes):
-        y = y0 + i * LANE + (14 if side == "bid" else 0)
-        d.rectangle((0, y - 3, GX - 1, y + 17), fill=C["asph"] if i % 2 else C["asph2"])
-        for x in range(4, GX - 40, 12):
-            d.point((x, y + 18), fill=C["white"])
-        p.box(2, y + 1, 42, 12, C["navy"]); p.rtext(42, y + 2, f"{pr:,}", F7, C["down"] if side == "ask" else C["up"])
-        cargo, cargoS = ((C["down"], C["downD"]) if side == "ask" else (C["up"], C["upD"]))
+    for i in range(11):
+        y = lane_y(i) if i < 10 else lane_y(9) + LANE
+        if i in (0, 10):
+            p.rect(0, y - 1, GX, 1, C["white"])
+        elif i != 5:
+            for x in range(0, GX, 10):
+                p.rect(x, y - 1, 5, 1, "#c9ccd2")
+    my = lane_y(5) - MED
+    p.rect(0, my, GX, MED - 1, C["asphD"])
+    for x in range(0, GX - 4, 8):
+        p.rect(x, my + 1, 4, 1, C["paint"]); p.rect(x, my + MED - 3, 4, 1, C["paint"])
+
+    def truck(x, y, cargo, cargoT, stripe, cab, cabT):
+        """3/4 트럭(오른쪽 = 정문 쪽) — 짐칸 윗면 + 옆면, 운전석, 바퀴."""
+        for wx in (x + 3, x + 17, x + 29):
+            p.rect(wx, y + 15, 4, 2, OL)
+        p.block(x, y + 2, 26, 6, 8, cargoT, cargo)
+        for k in range(x + 4, x + 24, 5):
+            p.rect(k, y + 9, 1, 6, stripe)
+        p.block(x + 26, y + 5, 10, 4, 7, cabT, cab)
+        p.rect(x + 31, y + 6, 4, 2, C["glass"]); p.rect(x + 31, y + 10, 4, 3, C["glassD"])
+
+    for i in range(10):
+        pr, n = (ASK + BID)[i]
+        ask = i < 5
+        y = lane_y(i)
+        cargo, cargoT, stripe = (C["down"], C["downL"], C["downD"]) if ask else (C["up"], C["upL"], C["upD"])
+        p.txt(4, y + 5, f"{pr:,}", F7, C["downL"] if ask else C["upL"], C["asphD"])
         for k in range(n):
-            x = GX - 44 - k * 38
-            if x < 48:
-                p.text(50, y + 3, f"+{n - k}", F7, C["white"]); break
-            mine = side == "bid" and pr == 72100 and k == 2
-            truck(x, y, C["gold"] if mine else cargo, C["goldS"] if mine else cargoS, mine)
-    # 호가 차이 = 두 줄 사이 노란 중앙 분리대
-    my = y0 + 5 * LANE
-    d.rectangle((0, my - 1, GX - 1, my + 9), fill=C["asphD"])
-    for x in range(0, GX, 8):
-        d.rectangle((x, my + 3, x + 4, my + 5), fill=C["paint"])
-    p.box(50, my - 1, 76, 11, C["navy"]); p.text(53, my, "호가 차이 100원", F7, C["cream"])
-    # 내 트럭 말(DOM)
-    ly = y0 + 9 * LANE + 14
-    p.box(50, ly + 1, 112, 12, C["gold"], C["goldS"])
-    p.text(53, ly + 2, "금색 = 내 매수 10주 · 줄 섬", F7, C["navy"])
+            x = GX - 42 - k * 39
+            if x < 50:
+                p.txt(47, y + 5, f"+{n - k}", F7, "#ffffff", C["asphD"])
+                break
+            mine = (not ask) and pr == 72100 and k == 1
+            if mine:
+                truck(x, y, C["gold"], C["goldL"], C["goldD"], C["gold"], C["goldL"])
+                gold_at = (x, y)
+            else:
+                truck(x, y, cargo, cargoT, stripe, C["wall"], C["steelL"])
+    p.txt(66, my, "호가 차이 100원", F7, C["paint"], C["asphD"])
+    gy_ = lane_y(9)
+    p.txt(52, gy_ + 5, "↑ 금색 = 내 매수 10주", F7, C["goldL"], C["asphD"])
 
-    # ── 정문 벽 · KRX 정문(가운데) · NXT 옆문(아래) · 차단기 ──
-    d.rectangle((GX, 0, GX + 7, H), fill=C["line"]); d.rectangle((GX + 1, 0, GX + 6, H), fill=C["wallT"])
-    gy0, gy1 = my - 28, my + 36
-    d.rectangle((GX, gy0, GX + 7, gy1), fill=C["conc"])
-    d.rectangle((GX + 2, gy0 - 2, GX + 5, gy0), fill=C["line"]); d.rectangle((GX + 2, gy1, GX + 5, gy1 + 2), fill=C["line"])
-    # 차단기(올라감 = 통과 가능) — 기둥 + 세운 막대
-    p.box(GX - 8, gy0 - 8, 7, 7, C["steelD"]); d.rectangle((GX - 6, gy0 - 30, GX - 4, gy0 - 8), fill=C["up"])
-    for k in range(gy0 - 30, gy0 - 8, 6):
-        d.rectangle((GX - 6, k, GX - 4, k + 2), fill=C["white"])
-    d.ellipse((GX - 7, gy0 - 36, GX - 3, gy0 - 32), fill=C["grass"])        # 초록 불
-    p.box(GX + 10, gy0 - 2, 30, 11, C["navy"]); p.text(GX + 13, gy0 - 1, "KRX", F7, C["cream"])
-    ny = 330
-    d.rectangle((GX, ny, GX + 7, ny + 22), fill=C["conc"])
-    p.box(GX + 10, ny + 5, 30, 11, C["navy"]); p.text(GX + 13, ny + 6, "NXT", F7, C["cream"])
-    # 정문 위 가격판(상한가 철판 / 가격 / 하한가 철판)
-    p.box(GX - 96, 2, 90, 34, C["navy"])
-    d.rectangle((GX - 94, 4, GX - 9, 6), fill=C["steel"]); d.rectangle((GX - 94, 32, GX - 9, 34), fill=C["steel"])
-    p.text(GX - 92, 8, "72,400", F9, C["up"]); p.text(GX - 92, 21, "+1.8% · 15:59", F7, C["up"])
-    # 정문 옆: 머릿돌 · 경고판 · 공문
-    p.box(GX - 60, 370, 26, 18, C["concS"], C["steelD"]); p.text(GX - 58, 374, "1975", F7, C["navy"])
-    p.box(GX - 30, 366, 24, 24, C["cream"], C["paint"]); p.text(GX - 25, 373, "과열", F7, C["navy"])
-    p.box(GX - 134, 366, 70, 24, C["paper"], C["paperS"]); p.text(GX - 131, 368, "공문", F7, C["navy"]); p.text(GX - 131, 378, "무상증자 12/03", F7, "#6b5040")
+    # 정문 벽 · KRX 정문 · NXT 옆문 · 차단기 · 가격판
+    p.rect(GX, 0, 8, H, OL); p.rect(GX + 1, 0, 6, H, C["wallD"]); p.rect(GX + 1, 0, 2, H, C["wall"])
+    g0, g1 = lane_y(4), lane_y(5) + LANE
+    p.rect(GX, g0, 8, g1 - g0, C["pave"])
+    for y in range(g0, g1, 4):
+        p.rect(GX + 2, y, 4, 1, C["paveD"])
+    p.block(GX - 10, g1 + 2, 8, 3, 6, C["steelL"], C["steelM"])
+    for k in range(0, 24, 4):
+        p.rect(GX - 7, g1 - 3 - k, 2, 2, C["up"]); p.rect(GX - 7, g1 - 1 - k, 2, 2, "#ffffff")
+    d.ellipse((GX - 9, g1 + 3, GX - 4, g1 + 8), fill="#57e06a")
+    p.block(GX + 10, g0 - 4, 24, 3, 10, C["steelL"], C["navy"]); p.ctxt(GX + 22, g0 - 1, "KRX", F7, C["goldL"], C["navy"])
+    ny = 300
+    p.rect(GX, ny, 8, 22, C["pave"])
+    p.block(GX + 10, ny + 4, 24, 3, 10, C["steelL"], C["navy"]); p.ctxt(GX + 22, ny + 7, "NXT", F7, C["goldL"], C["navy"])
+    p.rect(0, ny - 1, GX, 1, "#c9ccd2"); p.rect(0, ny + 22, GX, 1, "#c9ccd2")
+    p.txt(4, ny + 7, "NXT 옆문", F7, "#dfe3ea", C["asphD"])
+    truck(GX - 42, ny + 2, C["up"], C["upL"], C["upD"], C["wall"], C["steelL"])
+    sx, sy = GX - 118, 4
+    for x in (sx + 10, sx + 98):
+        p.rect(x, sy + 49, 3, 8, C["steelD"])
+    p.block(sx, sy, 112, 3, 46, C["steelL"], C["navy"])
+    p.rect(sx + 3, sy + 4, 106, 42, "#1a1d2b")
+    for yy in range(sy + 5, sy + 45, 2):
+        p.rect(sx + 4, yy, 104, 1, "#20243a")
+    p.txt(sx + 8, sy + 6, "72,400", F11, C["led"], C["ledD"])
+    p.txt(sx + 8, sy + 21, "+1.8%  15:59", F7, C["led"], C["ledD"])
+    p.flat(sx + 6, sy + 34, "상한 94,100", F7, "#8a90a8"); p.flat(sx + 58, sy + 34, "하한 50,700", F7, "#8a90a8")
+    # 정문 옆: 경고판 · 공문 게시판 · 머릿돌
+    wx_, wy_ = 22, 344
+    p.rect(wx_ + 7, wy_ + 14, 2, 14, C["steelD"])
+    d.polygon([(wx_ + 8, wy_), (wx_ + 17, wy_ + 15), (wx_ - 1, wy_ + 15)], fill=OL)
+    d.polygon([(wx_ + 8, wy_ + 2), (wx_ + 15, wy_ + 14), (wx_ + 1, wy_ + 14)], fill=C["hazard"])
+    p.rect(wx_ + 8, wy_ + 6, 1, 4, OL); p.rect(wx_ + 8, wy_ + 11, 1, 1, OL)
+    p.txt(wx_ - 10, wy_ + 30, "단기과열", F7, C["hazard"], C["asphD"])
+    nx_, ny_ = 70, 334
+    p.rect(nx_ + 6, ny_ + 35, 2, 12, C["steelD"]); p.rect(nx_ + 74, ny_ + 35, 2, 12, C["steelD"])
+    p.block(nx_, ny_, 82, 3, 33, C["corkD"], C["cork"])
+    p.ol(nx_ + 6, ny_ + 6, 46, 24, C["paper"], C["paperD"]); d.ellipse((nx_ + 27, ny_ + 4, nx_ + 31, ny_ + 8), fill=C["up"])
+    p.flat(nx_ + 9, ny_ + 9, "무상증자", F7, OL); p.flat(nx_ + 9, ny_ + 19, "12/03", F7, "#6b5040")
+    p.ol(nx_ + 56, ny_ + 8, 20, 22, C["paper"], C["paperD"]); d.ellipse((nx_ + 64, ny_ + 6, nx_ + 68, ny_ + 10), fill=C["down"])
+    p.ctxt(nx_ + 41, ny_ + 50, "공문(DART)", F7, "#ffffff", C["asphD"])
+    p.block(172, 360, 30, 3, 14, "#c9c4b6", "#a9a395"); p.flat(178, 364, "1975", F7, "#5d574a")
+    p.ctxt(187, 380, "머릿돌", F7, "#dfe3ea", C["asphD"])
 
-    # ── 안: 콘크리트 바닥 ──
+    # 안: 북쪽 벽(3/4 앞면) + 콘크리트 바닥
     IX = GX + 8
-    d.rectangle((IX, 0, W, H), fill=C["conc"])
-    for yy in range(0, H, 24):
-        d.line((IX, yy, W, yy), fill=C["concS"])
-    for xx in range(IX, W, 24):
-        d.line((xx, 0, xx, H), fill=C["concS"])
-    p.grain(IX, 0, W, H, 400, [C["concS"], C["concL"]])
+    WALL = 100
+    p.rect(IX, 0, W - IX, WALL, "#c8c1b2")
+    for yy in range(4, WALL, 8):
+        p.rect(IX, yy, W - IX, 1, "#b7af9e")
+    for xx in range(IX + 30, W, 48):
+        p.rect(xx, 0, 1, WALL, "#b7af9e")
+    p.rect(IX, WALL - 4, W - IX, 4, "#a59c89"); p.rect(IX, WALL, W - IX, 2, OL)
+    p.rect(IX, WALL + 2, W - IX, H - WALL - 2, "#b3b8c2")
+    for yy in range(WALL + 2, H, 16):
+        p.rect(IX, yy, W - IX, 1, "#a5aab5")
+    for xx in range(IX, W, 16):
+        p.rect(xx, WALL + 2, 1, H - WALL - 2, "#a5aab5")
+    p.grain(IX, WALL + 2, W, H, 1200, ["#a5aab5", "#c1c5ce"])
 
-    # 체결 벨트: 정문 → 오른쪽 하역장(시장 체결) / 내 체결만 내 창고로
-    belt_y = my - 4
-    for x in range(IX, 600, 16):
-        p.tile(2, 2, x, belt_y)
-    for k, (c, cs) in enumerate([(C["up"], C["upD"]), (C["box"], C["tape"]), (C["down"], C["downD"]), (C["up"], C["upD"])]):
-        p.crate(IX + 18 + k * 64, belt_y + 3, cs, c)
-    p.worker("orange_idle", IX + 120, belt_y + 16)
-    p.box(600, belt_y - 6, 40, 28, C["asphD"]); p.text(604, belt_y + 2, "하역장", F7, C["cream"])
-
-    # 생산 일지판(차트) — 벽 큰 판, 하루 = 상자 탑, 크레인 줄 = 고가~저가, 아래 = 거래량
-    cx0, cy0, cw, ch = IX + 8, 8, 330, 132
-    p.box(cx0, cy0, cw, ch, C["navy"])
-    p.text(cx0 + 4, cy0 + 2, "생산 일지 · 일봉 30", F7, C["cream"])
-    p.rtext(cx0 + cw - 4, cy0 + 2, "보기 설정에서 바꿈", F7, "#9da3ae")
+    # 생산 일지판(차트)
+    cx0, cy0, cw, ch = IX + 8, 6, 312, 84
+    p.rect(cx0 - 2, cy0 + ch, cw + 4, 3, "#9c937f")
+    p.ol(cx0, cy0, cw, ch, C["steelM"]); p.rect(cx0 + 3, cy0 + 3, cw - 6, ch - 6, OL); p.rect(cx0 + 4, cy0 + 4, cw - 8, ch - 8, "#1f2436")
+    for (rx, ry) in [(1, 1), (cw - 2, 1), (1, ch - 2), (cw - 2, ch - 2), (cw // 2 + 7, 1), (cw // 3 - 5, ch - 2)]:
+        d.point((cx0 + rx, cy0 + ry), fill=C["steelL"])
+    p.flat(cx0 + 7, cy0 + 5, "생산 일지 · 일봉 30", F7, "#8a90a8")
     rr = random.Random(5)
-    price = 66000.0
-    bars = []
+    price, bars = 66000.0, []
     for _ in range(30):
         o = price; c = o * (1 + rr.gauss(0.003, 0.018)); hi = max(o, c) * (1 + abs(rr.gauss(0, 0.007))); lo = min(o, c) * (1 - abs(rr.gauss(0, 0.007)))
-        bars.append((o, hi, lo, c, rr.uniform(0.3, 1))); price = c
-    lo_all = min(b[2] for b in bars); hi_all = max(b[1] for b in bars)
-    py0, py1 = cy0 + 14, cy0 + 100
+        bars.append((o, hi, lo, c, rr.uniform(0.25, 1))); price = c
+    lo_all, hi_all = min(b[2] for b in bars), max(b[1] for b in bars)
+    py0, py1 = cy0 + 16, cy0 + 64
 
     def Y(v):
         return int(py1 - (v - lo_all) / (hi_all - lo_all) * (py1 - py0))
     for i, (o, hi, lo, c, v) in enumerate(bars):
-        x = cx0 + 8 + i * 10
+        x = cx0 + 10 + i * 10
         col, colD = (C["up"], C["upD"]) if c >= o else (C["down"], C["downD"])
-        d.line((x + 3, Y(hi), x + 3, Y(lo)), fill=C["steel"])               # 크레인 줄
-        top, bot = min(Y(o), Y(c)), max(Y(o), Y(c))
-        bot = max(bot, top + 2)
-        for yy in range(top, bot, 3):                                       # 상자 탑(몸통)
-            d.rectangle((x, yy, x + 6, min(yy + 2, bot)), fill=col)
-            d.line((x, yy, x + 6, yy), fill=colD)
-        vh = int(v * 22)
-        d.rectangle((x, cy0 + ch - 4 - vh, x + 6, cy0 + ch - 5), fill=C["navy2"])   # 그날 트럭 수(거래량)
-    # 평단선(내 매수 평균가)
+        p.rect(x + 3, Y(hi), 1, Y(lo) - Y(hi) + 1, "#7e869c")
+        top, bot = min(Y(o), Y(c)), max(Y(o), Y(c)) + 1
+        bot = max(bot, top + 3)
+        for yy in range(top, bot, 3):
+            p.rect(x, yy, 7, 2, col); p.rect(x, yy + 2, 7, 1, colD)
+        vh = int(v * 12)
+        p.rect(x + 1, cy0 + ch - 6 - vh, 5, vh, "#3a4260")
     ay = Y(64600)
-    for x in range(cx0 + 4, cx0 + cw - 4, 4):
+    for x in range(cx0 + 6, cx0 + cw - 6, 3):
         d.point((x, ay), fill=C["gold"])
-    p.text(cx0 + cw - 60, ay - 9, "내 평단", F7, C["gold"])
+    p.txt(cx0 + cw - 44, ay - 10, "내 평단", F7, C["goldL"], "#1f2436")
 
-    # 하루 기록판(날짜 도장, 움직이지 않음) — 손님 · 외국인 칸
-    bx0 = cx0 + cw + 10
-    p.box(bx0, 8, W - bx0 - 6, 70, C["paper"], C["paperS"])
-    p.text(bx0 + 4, 10, "손님 기록 12/16", F7, C["navy"])
+    def clip(x, y, w, h, title):
+        p.rect(x + 2, y + 2, w, h, "#9c937f")
+        p.ol(x, y, w, h, "#8a6a48"); p.ol(x + 2, y + 4, w - 4, h - 6, C["paper"], C["paperD"])
+        p.block(x + w // 2 - 7, y, 14, 2, 4, C["steelL"], C["steelM"])
+        p.flat(x + 5, y + 6, title, F7, OL)
+        d.ellipse((x + w - 20, y + h - 18, x + w - 5, y + h - 4), outline=C["up"])
+        p.flat(x + w - 17, y + h - 15, "16", F7, C["up"])
+    bx0 = cx0 + cw + 8
+    clip(bx0, 4, 82, 88, "손님 기록")
     for k, (who, v) in enumerate([("개인", -42), ("외국인", 61), ("기관", -19)]):
-        yy = 24 + k * 16
-        p.text(bx0 + 4, yy, who, F7, C["navy"])
-        mid = bx0 + 70
-        d.line((mid, yy - 1, mid, yy + 9), fill=C["paperS"])
-        w_ = int(abs(v) / 2)
+        yy = 22 + k * 14
+        p.flat(bx0 + 6, yy, who, F7, OL)
+        mid = bx0 + 50
+        p.rect(mid, yy, 1, 9, C["paperD"])
+        w_ = max(2, int(abs(v) / 3))
         if v > 0:
-            d.rectangle((mid + 1, yy + 1, mid + w_, yy + 7), fill=C["up"])
+            p.rect(mid + 1, yy + 2, w_, 5, C["up"])
         else:
-            d.rectangle((mid - w_, yy + 1, mid - 1, yy + 7), fill=C["down"])
-    p.box(bx0, 84, W - bx0 - 6, 52, C["paper"], C["paperS"])
-    p.text(bx0 + 4, 86, "외국인 칸 12/16", F7, C["navy"])
-    for k in range(20):                                                     # 한도까지 칸, 채운 만큼 상자
-        x, y = bx0 + 6 + (k % 10) * 13, 100 + (k // 10) * 11
+            p.rect(mid - w_, yy + 2, w_, 5, C["down"])
+    clip(bx0 + 88, 4, 82, 88, "외국인 칸")
+    for k in range(20):
+        x, y = bx0 + 95 + (k % 5) * 13, 20 + (k // 5) * 11
         if k < 11:
             p.crate(x, y)
         else:
-            d.rectangle((x, y, x + 8, y + 6), outline=C["paperS"])
-    p.text(bx0 + 4, 124, "한도의 54%", F7, "#6b5040")
+            for xx in range(x, x + 9, 2):
+                d.point((xx, y + 7), fill=C["paperD"])
+    p.flat(bx0 + 94, 66, "한도의 54%", F7, "#6b5040")
 
-    # 내 창고 — 더미(평가 ÷ 원금), 원금선, 수익률 센서(감시 중 노란 불), 판매 가능 꼬리표
-    wx, wy = IX + 40, 236
-    p.box(wx - 8, wy - 8, 210, 150, "#7d6a4f", "#3f2a1c")
-    for yy in range(wy - 4, wy + 140, 6):
-        d.line((wx - 6, yy, wx + 199, yy), fill="#735f45")
-    p.box(wx - 6, wy - 6, 60, 11, C["navy"]); p.text(wx - 3, wy - 5, "내 창고 · 42주", F7, C["cream"])
-    base_y = wy + 120
-    n = 8                                                                   # 6 = 원금, 8 = +33% 예시
+    # 체결 벨트
+    belt_y = (g0 + g1) // 2 - 8
+    for x in range(IX, 700, 16):
+        p.tile(2, 2, x, belt_y)
+    for k, (t, f) in enumerate([(C["upL"], C["up"]), (C["crateT"], C["crate"]), (C["downL"], C["down"]), (C["upL"], C["up"]), (C["crateT"], C["crate"])]):
+        p.crate(IX + 22 + k * 62, belt_y + 3, t, f)
+    p.tile(3, 7, IX + 150, belt_y - 17)
+    p.tile(0, 10, IX + 120, belt_y + 17)
+    p.rect(700, belt_y - 10, 68, 36, C["asphD"])
+    for yy in range(belt_y - 8, belt_y + 24, 3):
+        p.rect(704, yy, 60, 1, "#3f444f")
+    p.txt(714, belt_y + 27, "하역장", F7, "#ffffff")
 
-    def big(x, y, solid):
-        if solid:
-            p.box(x, y, 16, 12, "#dcbb8e", C["goldS"]); d.line((x + 8, y + 1, x + 8, y + 10), fill=C["goldS"]); d.line((x + 1, y + 1, x + 14, y + 1), fill=C["cream"])
+    # 내 창고
+    wx0, wy0, ww, wh = IX + 16, 236, 226, 166
+    for k in range(0, ww, 6):
+        p.rect(wx0 + k, wy0, 3, 3, C["hazard"]); p.rect(wx0 + k + 3, wy0, 3, 3, OL)
+    for k in range(0, wh, 6):
+        p.rect(wx0, wy0 + k, 3, 3, C["hazard"]); p.rect(wx0, wy0 + k + 3, 3, 3, OL)
+        p.rect(wx0 + ww - 3, wy0 + k, 3, 3, C["hazard"]); p.rect(wx0 + ww - 3, wy0 + k + 3, 3, 3, OL)
+    p.txt(wx0 + 8, wy0 + 6, "내 창고 · 42주", F7, "#ffffff")
+    for y in range(belt_y + 16, wy0 + 4, 16):
+        p.tile(4, 4, wx0 + 96, y)
+    p.crate(wx0 + 99, belt_y + 34, C["goldL"], C["crate"], C["goldD"])
+    def bigcrate(x, y, gain):
+        t, f, e = (C["gold"], C["goldD"], "#a8730f") if gain else (C["crateT"], C["crate"], C["crateD"])
+        p.block(x, y, 16, 5, 9, t, f)
+        p.rect(x + 7, y + 5, 2, 8, e); p.rect(x + 1, y + 1, 14, 1, "#fff1d2" if gain else "#f6dcb0")
+    # 선반(뒤) — 창고 맛
+    for k in range(3):
+        p.block(wx0 + 140 + k * 26, wy0 + 112, 22, 4, 40, C["steelL"], C["steelM"])
+        for yy in (wy0 + 124, wy0 + 138):
+            p.rect(wx0 + 141 + k * 26, yy, 20, 1, OL)
+        p.crate(wx0 + 146 + k * 26, wy0 + 115)
+    px, py = wx0 + 48, wy0 + 150
+    p.shadow(px + 2, py + 6, 54, 5)
+    p.block(px, py, 52, 3, 5, "#a77b4f", "#86603c")
+    for k in range(12):
+        col, lay = k % 3, k // 3
+        x, y = px + 2 + col * 16, py - 13 - lay * 14
+        if k < 8:
+            bigcrate(x, y, k >= 6)
         else:
             for xx in range(x, x + 16, 3):
-                d.point((xx, y), fill=C["paperS"]); d.point((xx, y + 11), fill=C["paperS"])
-    for k in range(12):
-        big(wx + 20 + (k % 3) * 18, base_y - (k // 3) * 14, k < n)
-    oy = base_y - 15                                                        # 두 줄(6상자) 위 = 원금
-    d.line((wx + 14, oy, wx + 76, oy), fill=C["paint"]); p.text(wx + 78, oy - 4, "원금", F7, C["cream"])
-    # 수익률 센서 기둥(익절 +40%)
-    sx = wx + 10
-    d.rectangle((sx, base_y - 40, sx + 1, base_y + 6), fill=C["steelD"])
-    d.rectangle((sx - 2, base_y - 26, sx + 3, base_y - 23), fill=C["gold"])
-    p.text(wx - 4, base_y - 52, "센서 +40% 감시", F7, C["cream"])
-    # 손익판
-    p.box(wx + 104, wy + 8, 92, 40, C["navy"])
-    p.text(wx + 108, wy + 10, "평가 ₩304만", F7); p.text(wx + 108, wy + 21, "+₩75.9만", F7, C["up"]); p.text(wx + 108, wy + 32, "+33.2%", F9, C["up"])
-    # 통행료 영수증 · 배당 동전
-    p.box(wx + 104, wy + 56, 44, 26, C["white"], C["steelD"]); p.text(wx + 107, wy + 58, "수수료", F7, C["navy"]); p.text(wx + 107, wy + 69, "0.015%", F7, C["navy"])
+                d.point((xx, y + 13), fill="#8f96a3"); d.point((xx, y + 5), fill="#8f96a3")
+    mx = px - 14
+    p.rect(mx, py - 66, 3, 74, OL); p.rect(mx + 1, py - 65, 1, 72, C["steelL"])
+    for k in range(0, 66, 7):
+        p.rect(mx + 3, py - k, 2, 1, OL)
+    oy = py - 13 - 14 - 1                                                   # 두 층(6상자) 위 = 원금
+    p.rect(mx - 2, oy, 72, 2, C["paint"]); p.txt(px + 54, oy - 5, "원금", F7, C["paint"])
+    sy_ = py - 13 - 3 * 14 + 4                                              # +40% 높이 근처
+    p.block(mx - 4, sy_ - 6, 10, 2, 5, C["steelL"], C["steelM"]); d.ellipse((mx - 1, sy_ - 4, mx + 2, sy_ - 1), fill=C["gold"])
+    p.txt(mx - 8, sy_ - 18, "센서 +40%", F7, C["goldL"])
+    sx2, sy2 = wx0 + 120, wy0 + 18
+    p.rect(sx2 + 40, sy2 + 44, 4, 8, C["steelD"]); p.block(sx2 + 30, sy2 + 51, 24, 2, 3, C["steelL"], C["steelM"])
+    p.block(sx2, sy2, 88, 3, 42, C["steelL"], C["navy"]); p.rect(sx2 + 3, sy2 + 5, 82, 36, "#1a1d2b")
+    p.txt(sx2 + 6, sy2 + 7, "평가 ₩304만", F7, "#ffffff", "#1a1d2b"); p.txt(sx2 + 6, sy2 + 18, "+₩75.9만", F7, C["upL"], "#1a1d2b")
+    p.txt(sx2 + 6, sy2 + 28, "+33.2%", F9, C["upL"], "#1a1d2b")
+    rx_, ry_ = wx0 + 10, wy0 + 26
+    p.ol(rx_, ry_, 40, 22, "#ffffff", "#9aa0ad")
+    p.flat(rx_ + 3, ry_ + 2, "수수료", F7, OL); p.flat(rx_ + 3, ry_ + 11, "0.015%", F7, OL)
     for k in range(3):
-        d.ellipse((wx + 160 + k * 9, wy + 64, wx + 167 + k * 9, wy + 71), fill=C["goldS"]); d.ellipse((wx + 161 + k * 9, wy + 64, wx + 166 + k * 9, wy + 69), fill=C["gold"])
-    p.text(wx + 156, wy + 74, "배당", F7, C["cream"])
-    # 내 체결 금 테 상자가 벨트에서 창고로 내려오는 갈래
-    for y in range(belt_y + 16, wy - 8, 16):
-        p.tile(4, 4, wx + 62, y)
-    p.crate(wx + 65, belt_y + 30, C["goldS"], "#dcbb8e")
+        cx_, cy_ = rx_ + 48 + k * 9, ry_ + 10 - k
+        d.ellipse((cx_, cy_, cx_ + 8, cy_ + 8), fill=OL)
+        d.ellipse((cx_ + 1, cy_ + 1, cx_ + 7, cy_ + 6), fill=C["gold"]); d.point((cx_ + 3, cy_ + 3), fill=C["goldL"])
+    p.txt(rx_ + 48, ry_ + 20, "배당", F7, C["goldL"])
 
-    # 로봇팔 둘(프로그램매매, 하루 단위 → 쉬는 자세) · 빌린 상자 판
-    rx = 520
+    # 로봇팔 둘(하루 단위 — 쉬는 자세)
     for k, t in enumerate(["차익", "비차익"]):
-        x = rx + k * 60
-        p.box(x, 236, 16, 16, C["steelD"]); d.line((x + 8, 236, x + 8, 222), fill=C["steel"], width=3); d.line((x + 8, 222, x + 20, 216), fill=C["steel"], width=3)
-        p.text(x, 256, t, F7, C["navy"])
-    p.box(rx, 280, 112, 40, C["paper"], C["paperS"])
-    p.text(rx + 4, 282, "로봇팔 12/16", F7, C["navy"]); p.text(rx + 4, 294, "순매수 +3.1만 주", F7, C["up"])
-    p.text(rx + 4, 306, "(켜고 끄기: 보기 설정)", F7, "#6b5040")
-    p.box(rx, 330, 112, 40, C["paper"], C["paperS"])
-    p.text(rx + 4, 332, "빌린 상자 12/16", F7, C["navy"]); p.text(rx + 4, 344, "공매도 비중 2.4%", F7, C["navy"])
+        x, y = 548 + k * 56, 198
+        p.shadow(x + 2, y + 14, 20, 4)
+        p.block(x, y + 6, 18, 4, 8, C["steelL"], C["steelM"])
+        p.rect(x + 7, y - 12, 4, 18, OL); p.rect(x + 8, y - 11, 2, 16, C["hazard"])
+        p.rect(x + 8, y - 14, 16, 4, OL); p.rect(x + 9, y - 13, 14, 2, C["hazard"])
+        p.rect(x + 22, y - 12, 2, 8, OL); p.rect(x + 20, y - 4, 6, 2, OL)
+        p.txt(x - 2, y + 18, t, F7, "#ffffff")
+    clip(540, 240, 112, 60, "로봇팔")
+    p.flat(546, 256, "순매수 +3.1만 주", F7, C["upD"])
+    clip(540, 306, 112, 60, "빌린 상자")
+    p.flat(546, 322, "공매도 비중 2.4%", F7, OL)
+    clip(660, 240, 100, 60, "외상 장부")
+    p.flat(666, 256, "신용 잔고율 0.8%", F7, OL)
+    p.txt(540, 374, "기록판 켜고 끄기: 보기 설정", F7, "#ffffff")
 
-    p.save("mock-plant.png", "공장 안(L1) — 가나전자(예시): 정문 대기열 = 호가 · 벨트 = 체결 · 일지판 = 차트 · 내 창고",
-           "위 줄 = 팔려는 트럭(매도호가) · 아래 줄 = 사려는 트럭(매수호가) · 짐 = 잔량 · 금색 = 내 주문 · 기록판은 하루 단위(날짜 도장)")
+    for x in (IX + 4, 520, 760):
+        for y in (WALL + 8, 226):
+            p.block(x - 3, y, 7, 3, 5, C["steelL"], C["steelD"])
+
+    p.save("mock-plant.png", "공장 안(L1) 2판 — 가나전자(예시): 정문 대기열 = 호가 · 벨트 = 체결 · 벽 일지판 = 차트 · 내 창고",
+           "위 다섯 줄 = 팔려는 트럭(매도호가) · 아래 = 사려는 트럭(매수호가) · 트럭 수 = 잔량 · 금색 = 내 주문 · 클립보드는 하루 단위(날짜 도장)")
 
 
 park()
