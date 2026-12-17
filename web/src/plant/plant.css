@@ -571,11 +571,6 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
 /* 전광판 선의 봉 단위 — 일봉 고정(26단계 5차, 사용자: "몇분짜리 차트인지 모르잖아"). 지수 이름 뒤 작은 꼬리표 */
 .plant-banner > .pb-tf { position: absolute; left: calc(4 * var(--u)); top: calc(-11 * var(--u)); padding: 0 var(--u); color: #c0cbdc; background: #262b44; font-size: var(--fs-s, 8px); font-family: var(--ff-s, "Galmuri7"); line-height: 1.2; }
 
-/* 사장실 문패(26단계 5차) — 놋쇠 판(btn-on 9칸 틀) 위 짙은 글. 누르는 것이 아니라 이름표라 마우스를 받지 않는다. */
-.plant-boss-sign { position: absolute; padding: var(--u) calc(2 * var(--u)) 0; font: var(--fs-s) / 1 var(--ff-s); color: #3f2631;
-  border-style: solid; border-color: transparent; border-width: var(--u) var(--u) calc(2 * var(--u)); white-space: nowrap; pointer-events: none;
-  border-image: url(/sprites/ui/btn-on.png) 3 fill / calc(3 * var(--u)) stretch; image-rendering: pixelated; }
-
 /* 넓은 공장(26단계 5차) — 양 끝 화살 단추. 단추 9칸 틀, 아래 빈 기초판 높이(가운데는 명판 숫자를 가렸다). */
 .plant-more { position: absolute; bottom: 14%; z-index: 4; padding: calc(3 * var(--u, 2px)) var(--u, 2px); color: #3f2631; cursor: pointer;
   font: 16px / 1 "Galmuri11", sans-serif; border-style: solid; border-color: transparent; border-width: 2px 2px 6px;
@@ -607,7 +602,7 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
 .plant-ledger tbody th { padding-left: var(--u); }
 .plant-ledger tbody tr:nth-child(odd) { background: #263830; }   /* 줄 띠 — 이름에서 숫자까지 눈이 줄을 안 놓친다 */
 .plant-ledger .pl-head[data-one] { border-bottom: 0; padding-bottom: 0; }
-/* 사장실 가구 이름패 — 셋이 같은 꼴(남색 판 9칸 틀)·같은 높이. 윗줄 이름(흐림), 아랫줄 값(밝게, 한 크기 위). */
+/* 금고방 가구 이름패 — 셋이 같은 꼴(남색 판 9칸 틀)·같은 높이. 윗줄 이름(흐림), 아랫줄 값(밝게, 한 크기 위). */
 .plant-plaque { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; white-space: nowrap; pointer-events: auto; cursor: help;
   border: var(--u) solid transparent; border-image: url(/sprites/ui/plate.png) 3 fill / calc(3 * var(--u)) stretch; image-rendering: pixelated; }
 .plant-plaque > span { font: var(--fs-s) / 1.1 var(--ff-s); color: #b9c2d6; }

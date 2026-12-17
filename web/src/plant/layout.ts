@@ -89,7 +89,7 @@ export interface Plan {
   desks: Array<{ x: number; y: number; who: "a" | "b" | "c"; phone: boolean }>;
   /** 배당·실현 글판 띠(DOM 판 둘). */
   slate: Rect;
-  /** 사장실(배당 진열장·내 금고·현금 금고) — 누르면 사장이 말한다. */
+  /** 금고방(배당 진열장·내 금고·현금 금고) — 누르면 장부를 말한다. 사장·사장 책상은 2026-12-17 걷었다(사용자 "사장같은거나 굳이 싶잖아"). */
   vault: Rect;
   /** 유리 진열장 둘: 0 = 올해 배당(금괴), 1 = 내 금고(전체 가치). */
   cases: Rect[];
@@ -98,16 +98,12 @@ export interface Plan {
   /** 아래 벨트 끝 — 나간 상자 더미와 손수레(세운 배치에는 없다). */
   /** 하역 더미 왼끝 x 와 바닥 선 y(26단계 4차 — 낱개 상자 3열×2단) */
   dump: { x: number; y: number } | null;
-  /** 사장 책상(44×24, 위 왼쪽 — 위 10칸은 스탠드) — 사장(플레이어)이 늘 앉아 있다. */
-  bossDesk: { x: number; y: number };
-  /** 사장실 판벽 아래끝 = 마루가 시작하는 줄. */
+  /** 금고방 판벽 아래끝 = 마루가 시작하는 줄. */
   roomFloor: number;
-  /** 사장실 벽 「내 계좌」 현황판 — 진열장 위 벽이 넉넉하면 그 위 가로로 길게, 아니면 사장 책상 위(진열장 사이). 자리가 없으면 null. */
+  /** 금고방 벽 「내 계좌」 현황판 — 진열장 위 벽이 넉넉하면 그 위 가로로 길게. 자리가 없으면 null. */
   ledger: Rect | null;
   /** 하역 문(오른쪽 벽 아래) — 지게차가 드나드는 곳 */
   door: { x: number; y: number } | null;
-  /** 꾸밈(뜻 없음 — 화분·서랍장·정수기·휴지통). */
-  decor: Array<{ sheet: "p_plant" | "p_cabinet" | "p_cooler" | "p_bin"; x: number; y: number }>;
 }
 
 /** 위 크림 벽 — 전광판은 가운데, 시계는 그 왼쪽, 창은 남는 벽에 고르게. */
@@ -218,7 +214,7 @@ function landscape(n: number, Wd: number, Hd: number, view?: number): Plan {
   // 데스크 셋(26단계 5차): 국내 · 주문(전화) · 미국 — 46칸 책상에 큰 모니터(위 18칸)와 사람. 오른쪽 끝 14칸은 정수기 자리.
   const step = Math.floor((OW - 8 - 14 - 46) / 2);
   const desks = flat ? [] : (["a", "b", "c"] as const).map((who, k) => ({ x: OX + 4 + k * step, y: officeFloor + 24 - lift, who, phone: k === 1 }));
-  const room = bossRoom(OX, vault.y, OW, B - 28 - vault.y);
+  const room = vaultRoom(OX, vault.y, OW, B - 28 - vault.y);
   const { banner, tv, clock, windows, notice } = band(Wd);
   const slateY = flat ? officeFloor + 2 : 155 - lift;
   return {
@@ -228,46 +224,38 @@ function landscape(n: number, Wd: number, Hd: number, view?: number): Plan {
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: Hd - 20, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: OX + 24,
     boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: 50, w: 84, h: 36 })),
     banner, tv, clock, windows, notice,
-    phone: flat ? room.phone : { x: desks[1].x + 34, y: desks[1].y - 6 },   // 주문 데스크 사람 앞 · 낮으면(책상 줄 없음) 사장 책상 위
+    phone: flat ? room.phone : { x: desks[1].x + 34, y: desks[1].y - 6 },   // 주문 데스크 사람 앞 · 낮으면(책상 줄 없음) 현금 금고 위
     office: { x: OX, y: BAND, w: OW, h: flat ? slateY - 3 - BAND : 106 },
     officeFloor, desks,
     slate: { x: OX + 4, y: slateY, w: OW - 8, h: 22 },
     vault,
-    cases: room.cases, safe: room.safe, bossDesk: room.desk, roomFloor: room.floor, ledger: room.ledger,
+    cases: room.cases, safe: room.safe, roomFloor: room.floor, ledger: room.ledger,
     dump: { x: OX + 26, y: B },
     door: { x: R - 26, y: B - 26 },
-    // 휴지통은 금고 오른쪽 옆(자리가 있을 때만) — 오른쪽 벽 아래는 하역 문 자리다(예전엔 거기서 지게차가 나와 휴지통을 드나드는 것처럼 보였다)
-    decor: flat ? [] : [
-      { sheet: "p_cooler", x: R - 14, y: officeFloor + 14 - lift },
-    ],
   };
 }
 
-/** 사장실 높이 최소 — 이름표 11 + 진열장 42. */
+/** 금고방 높이 최소 — 이름표 11 + 진열장 42. */
 const ROOM_MIN_H = 53;
 
-/** 사장실(26단계 5차 다시) — 판벽 앞 바닥선에 나란히: 배당 진열장(40) · 사장 책상(44) · 내 금고(44) · 현금 금고(30).
+/** 금고방 — 판벽 앞 바닥선에 나란히: 배당 진열장(40) · 내 금고(44) · 현금 금고(30). (사장 책상은 2026-12-17 걷었다)
  *  `h` = 방 높이(출하 통로 위까지). 진열장 위 이름표 자리 11칸은 남기고, 방이 높으면 바닥선을 남는 높이의 3/4 만큼 내린다(판벽이 길고 마루는 양탄자 깔 만큼). */
-function bossRoom(x0: number, y0: number, w: number, h: number) {
+function vaultRoom(x0: number, y0: number, w: number, h: number) {
   const base = y0 + ROOM_MIN_H + Math.max(0, Math.floor((h - ROOM_MIN_H - 12) * 0.75));
-  const [tx, dx, vx, sx] = spread(x0, w, [40, 44, 44, 30]);
-  const desk = { x: dx, y: base - 24 };
-  // 현황판 — 진열장 이름표(위 10칸) 위 벽이 22칸 넘게 남으면 그 띠에 가로로, 아니면 사장 책상 위(배당 진열장과 내 금고 이름표 사이).
+  const [tx, vx, sx] = spread(x0, w, [40, 44, 30]);
+  // 현황판 — 진열장 이름표(위 10칸) 위 벽이 15칸 넘게 남으면 그 띠에 가로로. 모자라면 없다(4단계에 맨 위 띠로 올린다).
   const tabs = base - 42 - 15;   // 가구 이름패(두 줄, 12칸) 위
   let ledger: Rect | null = null;
   if (tabs - (y0 + 4) >= 15) {
     const lw = Math.min(150, w - 12), lh = Math.min(40, tabs - (y0 + 4));
     ledger = { x: x0 + Math.floor((w - lw) / 2), y: tabs - lh, w: lw, h: lh };
-  } else {
-    const lx = tx + 40 + 5, rx = vx - 11, lh = Math.min(40, desk.y - 2 - (y0 + 3));
-    if (rx - lx >= 50 && lh >= 18) ledger = { x: lx, y: desk.y - 2 - lh, w: rx - lx, h: lh };
   }
   return {
     ledger,
     cases: [{ x: tx, y: base - 42, w: 40, h: 42 }, { x: vx, y: base - 42, w: 44, h: 42 }],
     safe: { x: sx, y: base - 34, w: 30, h: 34 },
-    desk, floor: base - 7,
-    phone: { x: desk.x + 32, y: desk.y + 4 },   // 책상 상판 오른쪽 — 책상 줄이 없는 배치(낮은 창·폰)의 비상 전화
+    floor: base - 7,
+    phone: { x: sx + 10, y: base - 34 - 7 },   // 현금 금고 위 — 책상 줄이 없는 배치(낮은 창·폰)의 비상 전화
   };
 }
 
@@ -290,7 +278,7 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
   const vault = { x: FRAME, y: officeFloor + 26, w: inner, h: B - officeFloor - 26 };
   const even = (k: number, w: number, of: number) => { const g = Math.floor((inner - of * w) / (of + 1)); return FRAME + g + k * (w + g); };
   const { banner, tv, clock, windows, notice } = band(Wd);
-  const room = bossRoom(FRAME, vault.y, inner, vault.h);
+  const room = vaultRoom(FRAME, vault.y, inner, vault.h);
   return {
     W: Wd, H: Hd, portrait: true, cols, rows, cap: cols * rows,
     hall: { x: FRAME, y: BAND, w: inner, h: beamY - BAND },
@@ -303,8 +291,7 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
     officeFloor, desks: [],
     slate: { x: FRAME + 4, y: officeFloor + 2, w: inner - 8, h: 22 },
     vault,
-    cases: room.cases, safe: room.safe, bossDesk: room.desk, roomFloor: room.floor, ledger: room.ledger,
+    cases: room.cases, safe: room.safe, roomFloor: room.floor, ledger: room.ledger,
     dump: null, door: null,
-    decor: [],
   };
 }

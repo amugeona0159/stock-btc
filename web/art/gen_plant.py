@@ -319,90 +319,11 @@ def worker(hat, pose):
     return thin(g)
 
 
-def boss(pose):
-    """사장 = 플레이어(26단계 5차, 사용자: "사장실이라고 하고 플레이어 캐릭터 하나") — 작업자와 같은 Kenney 몸이지만
-    안전모 대신 짙은 갈색 머리(가르마), 작업복 대신 남색 양복 + 흰 셔츠 깃 + 빨간 넥타이. 걷기는 작업자와 같은 규칙(한 발 들기)."""
-    g = worker("orange", "walk" + pose[-1] if pose.startswith("walk") else "idle")
-    hair = {"P": "b", "Q": "b"}
-    for y in range(2, 5):
-        for x in range(16):
-            ch = g.px[y][x]
-            if ch in hair:
-                g.px[y][x] = hair[ch]
-            elif ch == "T":
-                g.px[y][x] = "b"
-    g.rect(5, 2, 2, 1, "t"); g.dot(8, 3, "t")                    # 머리 빛(왼쪽 위)
-    g.dot(9, 2, "A")                                              # 가르마
-    for x in range(16):                                           # 모자 챙 → 이마(피부)와 앞머리
-        if g.px[5][x] in ("Q", "T"):
-            g.px[5][x] = "b"
-        if g.px[6][x] == "Q":
-            g.px[6][x] = "T"
-    g.dot(4, 6, "b"); g.dot(4, 7, "b"); g.dot(11, 6, "b")        # 옆머리
-    for y in range(10, 14):                                       # 양복
-        for x in range(16):
-            if g.px[y][x] in ("L", "B", "N"):
-                g.px[y][x] = "n"
-    g.rect(6, 10, 4, 1, "W"); g.dot(7, 11, "R"); g.dot(8, 11, "R"); g.dot(7, 12, "r"); g.dot(8, 12, "r")
-    g.dot(5, 11, "u"); g.dot(10, 11, "u")                         # 옷깃 빛
-    for y in (13, 14):                                            # 바지
-        for x in range(16):
-            if g.px[y][x] == "B":
-                g.px[y][x] = "n"
-    for x in range(16):                                           # 구두(검정)
-        if g.px[15][x] == "T":
-            g.px[15][x] = "J"
-        if g.px[14][x] == "T":
-            g.px[14][x] = "J"
-    if pose == "blink":
-        for y in (7, 8):
-            for x in range(16):
-                if g.px[y][x] == "J":
-                    g.px[y][x] = "I"
-    return g
-
-
-# 책상 뒤 사람(머리·어깨만 12×11) — 직원 셋(머리 색·옷), 사장(흰 안전모 + 넥타이).
-SEATED = [
-    "...kkkkkk...",
-    "..kHHHHHHk..",
-    ".kHHHHHHHHk.",
-    ".kHffffffHk.",
-    ".kfkffffkfk.",
-    ".kffffffffk.",
-    "..kffFFffk..",
-    "...kkkkkk...",
-    "..kSSWWSSk..",
-    ".kSSSSSSSSk.",
-    ".kSSSSSSSSk.",
-]
-BOSS = [
-    "...kkkkkk...",
-    "..kWWWWWWk..",
-    ".kWWWYWWWWk.",
-    "kGGGGGGGGGGk",
-    ".kbffffffbk.",
-    ".kfkffffkfk.",
-    "..kffFFffk..",
-    "...kkkkkk...",
-    "..knnWWnnk..",
-    ".knnnWRnnnk.",
-    ".knnnnRnnnk.",
-]
-
 
 def seated(kind):
     """책상 뒤 사람 16×12 — Kenney 작업자(칸 120)의 머리·어깨만. 직원은 안전모를 머리카락 색으로, 옷 색을 바꾼다.
-    사장은 걷는 사장 그림의 위 12줄(머리·양복·넥타이)."""
-    if kind in ("boss", "boss_blink"):   # 사장실 책상의 사장 = 걷는 사장(플레이어)과 같은 사람의 머리·어깨(26단계 5차) — 앉았다 일어나도 같은 얼굴
-        src, g = boss("blink" if kind == "boss_blink" else "idle"), Grid(16, 12)
-        for y in range(12):
-            for x in range(16):
-                if src.px[y][x] not in (None, "."):
-                    g.dot(x, y, src.px[y][x])
-        return g
-    hair, dark, shirt, shade = {"a": ("b", "1", "W", "2"), "b": ("A", "A", "U", "u"), "c": ("t", "b", "E", "e"),
-                                "boss": ("W", "L", "N", "J")}[kind]
+    (사장 그림은 2026-12-17 걷었다 — 사용자 "사장같은거나 굳이 싶잖아")."""
+    hair, dark, shirt, shade = {"a": ("b", "1", "W", "2"), "b": ("A", "A", "U", "u"), "c": ("t", "b", "E", "e")}[kind]
     k = thin(kenney(120, {"Q": hair, "P": dark, "L": shirt, "B": shade}))
     g = Grid(16, 12)
     for y in range(12):
@@ -410,8 +331,6 @@ def seated(kind):
             ch = k.px[y][x]
             if ch != ".":
                 g.dot(x, y, ch)
-    if kind == "boss":
-        g.dot(7, 10, "Q"); g.dot(8, 10, "Q"); g.dot(7, 11, "y"); g.dot(8, 11, "y")
     return g
 
 
@@ -443,27 +362,6 @@ def bigmon(state):
     g.dot(24, 13, "j" if state == "on" else "d")
     g.rect(12, 15, 4, 2, "K"); g.rect(9, 17, 10, 1, "k")
     return g
-
-def plant():
-    """화분 12×16 — 잎 세 덩이(밝은 왼쪽 위), 테라코타 화분."""
-    return art([
-        "....kkk.....",
-        "...kjjEk....",
-        ".kkkjEEkkk..",
-        "kjjEkEkjjEk.",
-        "kjEEEkEEEEk.",
-        ".kEEeEeEEek.",
-        "..kkEeeEkk..",
-        "...kkeekk...",
-        "..kkkkkkkk..",
-        "..kOOOOOok..",
-        "...kOOOok...",
-        "...kOoOok...",
-        "...kooook...",
-        "....kkkk....",
-        "...qqqqqq...",
-        "............",
-    ])
 
 
 def board():
@@ -567,26 +465,6 @@ def strongbox():
     return g
 
 
-def bdesk():
-    """사장 책상 44×24 — 왼쪽 놋쇠 스탠드(위 0..9), 호두나무 상판(10..12, 초록 가죽 상판 띠), 앞판 서랍장 둘 + 가운데 무릎 자리, 바닥 그늘.
-    사장(앉은 그림)은 상판 뒤 x 16..31 에 선다(장면이 놓는다)."""
-    g = Grid(44, 24)
-    g.rect(2, 1, 8, 3, "e"); g.rect(3, 0, 6, 1, "e"); g.rect(3, 1, 5, 1, "j")   # 스탠드 갓(초록 은행원 등)
-    g.rect(2, 4, 8, 1, "Y")                                        # 갓 아래 불빛
-    g.rect(5, 5, 1, 4, "o"); g.rect(4, 9, 4, 1, "o"); g.dot(5, 5, "y")         # 기둥·받침
-    g.rect(0, 10, 44, 3, "!")
-    g.rect(0, 10, 44, 1, "%"); g.rect(3, 11, 38, 1, "&"); g.rect(3, 11, 12, 1, "$")   # 가죽 상판(왼쪽 빛)
-    g.rect(0, 12, 44, 1, "+")
-    g.rect(1, 13, 42, 9, "!")                                      # 앞판
-    g.rect(1, 13, 1, 9, "%"); g.rect(42, 13, 1, 9, "+")
-    g.rect(15, 13, 14, 9, "+"); g.rect(16, 13, 12, 1, "!")          # 무릎 자리(짙은 틈)
-    for x0 in (3, 30):                                             # 서랍 둘씩
-        g.rect(x0, 15, 11, 1, "+"); g.rect(x0, 18, 11, 1, "+")
-        g.dot(x0 + 5, 14, "y"); g.dot(x0 + 5, 17, "y"); g.dot(x0 + 5, 20, "y")
-    g.rect(1, 22, 42, 1, "+")
-    g.rect(2, 23, 41, 1, "+")                                      # 바닥 그늘
-    return g
-
 
 def cash(kind="stack"):
     """지폐 묶음 6×3(26단계 5차 — 새 금고 칸에 맞춰 작게). 초록 묶음 + 가운데 띠. gain 산 값 위(번 몫, 빨간 띠), ghost 산 값까지 모자란 몫(파란 점선)."""
@@ -649,21 +527,6 @@ def dock():
         g.rect(x, 24, 1, 2, "Q" if (x // 3) % 2 == 0 else "A")
     return g
 
-
-def bin_():
-    """휴지통 11×15 — 위 테(밝은 L·그늘 z), 열린 입(J) 위로 구긴 종이 한 뭉치, 몸통 세로 골(B 사이 D), 왼쪽 빛·오른쪽 그늘, 아래 띠, 바닥 그림자."""
-    g = Grid(11, 15)
-    g.rect(1, 13, 10, 2, "q")
-    g.rect(0, 2, 11, 3, "A"); g.rect(1, 3, 9, 1, "L"); g.rect(1, 4, 9, 1, "z")      # 테
-    g.rect(2, 2, 7, 1, "J")                                                          # 입
-    g.rect(4, 0, 3, 1, "A"); g.rect(3, 1, 5, 2, "A"); g.rect(4, 1, 3, 1, "2"); g.dot(6, 1, "w"); g.rect(4, 2, 2, 1, "w")   # 구긴 종이 뭉치
-    g.rect(1, 5, 9, 8, "A")
-    g.rect(2, 5, 7, 7, "B")
-    for x in (4, 6):
-        g.rect(x, 6, 1, 5, "D")
-    g.rect(2, 5, 1, 7, "L"); g.rect(8, 5, 1, 7, "z")
-    g.rect(2, 11, 7, 1, "D")
-    return g
 
 
 # ── 위 띠: 창·시계·전광판 ────────────────────────────────
@@ -770,33 +633,6 @@ def phone():
 
 
 
-def cabinet():
-    """서류함 14×22 — 회색 서랍 셋(손잡이·이름표), 바닥 그림자."""
-    g = Grid(14, 22)
-    g.rect(1, 20, 12, 2, "q")
-    g.box(0, 0, 14, 20, "G", "k"); g.rect(1, 1, 12, 1, "l")
-    for k in range(3):
-        y = 2 + k * 6
-        g.box(2, y, 10, 5, "l", "d"); g.rect(5, y + 2, 4, 1, "k"); g.dot(3, y + 1, "W")
-    return g
-
-
-def cooler():
-    """정수기 12×24 — 물통(둥근 어깨·빛 한 줄·물 높이 줄), 목, 흰 몸통(오른쪽 그늘 w), 꼭지 홈(짙음) 안 꼭지 하나 + 물받이 살, 발판."""
-    g = Grid(12, 24)
-    g.rect(1, 22, 10, 2, "q")
-    # 물통
-    g.rect(3, 0, 6, 1, "A"); g.rect(2, 1, 8, 6, "A")
-    g.rect(3, 1, 6, 5, "S"); g.rect(3, 1, 6, 1, "2"); g.rect(3, 4, 6, 2, "s"); g.rect(4, 2, 1, 2, "2")
-    g.rect(4, 6, 4, 2, "A"); g.rect(5, 6, 2, 1, "s")             # 목
-    # 몸통
-    g.rect(1, 8, 10, 14, "A")
-    g.rect(2, 9, 8, 12, "2"); g.rect(9, 9, 1, 12, "w"); g.rect(2, 9, 7, 1, "W")
-    g.rect(3, 11, 6, 6, "A"); g.rect(4, 12, 4, 4, "J")            # 꼭지 홈
-    g.rect(5, 12, 2, 2, "B"); g.dot(5, 12, "L"); g.dot(6, 14, "s")   # 꼭지 + 물방울
-    g.rect(4, 15, 4, 1, "D")                                      # 물받이 살
-    g.rect(2, 19, 8, 1, "w"); g.rect(2, 20, 8, 1, "z")
-    return g
 
 
 # ── 22단계: 토스 계좌의 나머지(대기 주문·조건주문·주문 가능 현금) ─────────────
@@ -1266,13 +1102,11 @@ if __name__ == "__main__":
           + [(f"{k}_l", mine(k)) for k in ("mbuy", "msell")], H)
     write("p_rack", (28, 28), [("rack", rack())], H)
     write("p_crate", (8, 6), [(k, crate(k)) for k in ("box", "up", "down", "ghost")], H)
-    write("p_boss", (16, 16), [(p, boss(p)) for p in ("idle", "blink")], H)
     write("p_worker", (16, 16), [(f"{h}_{p}", worker(h, p)) for h in KHATS for p in ("idle", "blink", "carry", "walk0", "walk1", "cwalk0", "cwalk1")]
           + [(f"orange_{p}", worker("orange", p)) for p in ("beam", "bwalk0", "bwalk1", "visor", "hup")], H)
-    write("p_seated", (16, 12), [(k, seated(k)) for k in ("a", "b", "c", "boss", "boss_blink")], H)
+    write("p_seated", (16, 12), [(k, seated(k)) for k in ("a", "b", "c")], H)
     write("p_odesk", (46, 14), [("desk", kc(odesk()))], H)
     write("p_bigmon", (28, 18), [(k, kc(bigmon(k))) for k in ("on", "off")], H)
-    write("p_plant", (12, 16), [("pot", kc(plant()))], H)
     write("p_board", (84, 38), [("board", kc(board()))], H)
     write("p_cash", (6, 3), [(k, cash(k)) for k in ("stack", "gain", "ghost")], H)
     write("p_gold", (7, 3), [("bar", gold())], H)
@@ -1280,17 +1114,11 @@ if __name__ == "__main__":
     write("p_trophy", (40, 42), [("case", trophy())], H)
     write("p_vault", (44, 42), [("case", vault())], H)
     write("p_strongbox", (30, 34), [("box", strongbox())], H)
-    write("p_bdesk", (44, 24), [("desk", bdesk())], H)
     write("p_coin", (6, 5), [("coin", kc(coin()))], H)
     write("p_dock", (26, 26), [("door", dock())], H)
-    write("p_bin", (11, 15), [("bin", kc(bin_()))], H)
     write("p_window", (34, 26), [(k, window(k)) for k in ("frame", "glass")], H)
     write("p_clock", (CLOCK["w"], CLOCK["h"]), [("face", clock())], H)
     write("p_banner", (120, 36), [("sign", kc(banner()))], H)
-    cab = kenney(72)   # Kenney 철제 서랍장 — 원래 칸은 바닥 테가 없다(타일로 이어 쓰는 칸). 따로 세우면 바닥이 뚫려 보여 맨 아래 줄을 외곽선으로 닫는다(25단계)
-    cab.px[15] = list(".AAAAAAAAAAAAAA.")
-    write("p_cabinet", (16, 16), [("cab", cab)], H)
-    write("p_cooler", (12, 24), [("cool", kc(cooler()))], H)
     write("p_phone", (10, 7), [("phone", kc(phone()))], H)
     write("p_slip", (7, 9), [(k, slip(k)) for k in ("buy", "sell")], H)
     write("p_capsule", (5, 8), [(k, capsule(k)) for k in ("krw", "usd")], H)

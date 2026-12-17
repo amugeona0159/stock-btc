@@ -648,7 +648,7 @@ export default function PlantView() {
       const lines: string[] = [];
       if (!inc) {
         lines.push(account?.incomeLoading ? "장부 넘기는 중… 토스 거래내역을 받는 대로 채운다." : "장부(토스 거래내역)를 아직 못 받았다.");
-        return { who: "사장(나) · 사장실", face: { sheet: "p_boss", frame: "idle" }, lines };
+        return { who: "장부 · 금고방", face: { sheet: "p_seated", frame: "c" }, lines };
       }
       const earn: Row[] = [], money1: Row[] = [];
       for (const c of curs) earn.push([`${inc.year}년 배당 ${c === "KRW" ? "원화" : "달러"}`, `${money(divs[c] ?? 0, c)} (세후)`]);
@@ -675,7 +675,7 @@ export default function PlantView() {
         const e = flows.last[0];
         if (e) money1.push([`마지막 ${e.at.slice(5, 10).replace("-", "/")}`, `${names[e.kind] ?? e.kind} ${e.kind.startsWith("securities") ? qty(e.quantity ?? 0, true) : money(e.amount, e.currency as "KRW" | "USD")}${e.fx ? ` (거래 환율 ${e.fx.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원)` : ""}`]);
       }
-      return { who: "사장(나) · 사장실", face: { sheet: "p_boss", frame: "idle" }, lines, sheet: [{ head: "번 돈", rows: earn }, { head: "드나든 돈", rows: money1 }] };
+      return { who: "장부 · 금고방", face: { sheet: "p_seated", frame: "c" }, lines, sheet: [{ head: "번 돈", rows: earn }, { head: "드나든 돈", rows: money1 }] };
     }
     const it = items[Number(talk.split(":")[1])];
     if (!it) return null;
@@ -1126,7 +1126,7 @@ export default function PlantView() {
               );
             })}
             {/* 좁은 현황판에 원화·달러 두 칸이면 토스 낱말 그대로는 칠판 밖으로 밀린다 — 그때만 줄인 이름(한 줄 모드의 「평가」와 같은 말), 원래 이름은 title 에. */}
-            {/* 「내 계좌」 현황판 — 사장 책상 뒤 판벽. 계좌번호는 안 쓴다. 통화는 칸을 나눠 더하지 않는다. */}
+            {/* 「내 계좌」 현황판 — 금고방 판벽. 계좌번호는 안 쓴다. 통화는 칸을 나눠 더하지 않는다. */}
             {plan.ledger ? (() => {
               const L = plan.ledger, rowsFit = Math.max(1, Math.floor((L.h - 18) / 5));
               const cs = (["KRW", "USD"] as const).filter((c) => c === "KRW" || items.some((i) => i.currency === "USD") || account?.cash?.USD != null);
@@ -1144,13 +1144,13 @@ export default function PlantView() {
               ];
               return (
                 <div className="plant-ledger" style={at(L.x + 4, L.y + 4, L.w - 8, L.h - 8)}
-                  title="토스 계좌에서 읽은 값 — 계좌번호는 적지 않는다. 원화·달러는 더하지 않고 칸을 나눈다. 사장실을 누르면 자세히">
-                  {L.h < 23 ? <div className="pl-head" data-one="1"><b>내 계좌</b><span>평가 {cs.map((c) => (account ? short(sum(c, (x) => x.value), c) : "—")).join(" · ")}</span></div> : <><div className="pl-head">{L.w >= 110 ? <><b>사장실 · 내 계좌{account?.accountType ? ` (${account.accountType})` : ""}</b><span>{items.length}종목 · 체결 대기 {account?.orders?.length ?? 0}</span></> : <b>내 계좌 · {items.length}종목</b>}</div>
+                  title="토스 계좌에서 읽은 값 — 계좌번호는 적지 않는다. 원화·달러는 더하지 않고 칸을 나눈다. 금고방을 누르면 자세히">
+                  {L.h < 23 ? <div className="pl-head" data-one="1"><b>내 계좌</b><span>평가 {cs.map((c) => (account ? short(sum(c, (x) => x.value), c) : "—")).join(" · ")}</span></div> : <><div className="pl-head">{L.w >= 110 ? <><b>금고방 · 내 계좌{account?.accountType ? ` (${account.accountType})` : ""}</b><span>{items.length}종목 · 체결 대기 {account?.orders?.length ?? 0}</span></> : <b>내 계좌 · {items.length}종목</b>}</div>
                   <table><tbody>{rows.slice(0, rowsFit).map(([k, f]) => <tr key={k}><th title={k}>{L.w < 110 && cs.length > 1 ? (NARROW[k] ?? k) : k}</th>{cs.map((c) => <td key={c}>{account ? f(c) : "—"}</td>)}</tr>)}</tbody></table></>}
                 </div>
               );
-            })() : <div className="plant-boss-sign" style={at(plan.bossDesk.x + 12, plan.bossDesk.y - 10)}>사장실</div>}
-            {/* 사장실 가구 이름패(26단계 6차, 사용자: "일목요연하게 할말이 정확하게") — 셋 다 같은 꼴·같은 높이: 윗줄 정확한 이름, 아랫줄 값 하나.
+            })() : null}
+            {/* 금고방 가구 이름패(26단계 6차, 사용자: "일목요연하게 할말이 정확하게") — 셋 다 같은 꼴·같은 높이: 윗줄 정확한 이름, 아랫줄 값 하나.
                 숫자는 이름패에만 둔다(유리 딱지·금고 창 글씨를 겹쳐 두지 않는다). */}
             {(() => {
               const c0 = plan.cases[0], c1 = plan.cases[1], sf = plan.safe;
@@ -1169,7 +1169,7 @@ export default function PlantView() {
               ];
             })()}
             {(flows?.unsettled.length ?? 0) > 0 && <div className="pc-settle" style={at(plan.safe.x + 1, plan.safe.y + plan.safe.h - 1)}
-              title="산·판 돈이 아직 결제되지 않았다(국내 D+2) — 사장실을 누르면 날짜와 금액">결제 대기 {flows!.unsettled.length}</div>}
+              title="산·판 돈이 아직 결제되지 않았다(국내 D+2) — 금고방을 누르면 날짜와 금액">결제 대기 {flows!.unsettled.length}</div>}
 
           </div>
         )}

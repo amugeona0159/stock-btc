@@ -189,7 +189,7 @@ async function tapWorld(page, x, y) {
     await page.keyboard.press("Escape");
     await tapWorld(page, P.vault.x + 30, P.vault.y + 30);
     const vault = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
-    return [talk.includes("삼성전자") && full.includes("30주") && !full.includes("주문은 아직") && vault.includes("사장실") && vault.includes("어림")
+    return [talk.includes("삼성전자") && full.includes("30주") && !full.includes("주문은 아직") && vault.includes("금고방") && vault.includes("어림") && !vault.includes("사장")
       && !/사세요|파세요|하세요/.test(full + vault), `${full.slice(0, 90)} | ${vault.slice(0, 60)}`];
   });
   await check("P6", "날것 오류·계좌번호 글이 화면에 없다", async () => [!RAW.test(t), RAW.exec(t)?.[0] ?? "깨끗"]);
@@ -283,10 +283,13 @@ async function tapWorld(page, x, y) {
   await check("P21", "그림 범례 — 「?」 로 열고 Esc 로 닫는 창, 그림 조각과 한 줄 뜻(더미·원금선·체결·경광등·테이프·창밖·칠판·전광판·전화)", async () =>
     [hidden && closed && sprites >= 12 && ["원금선", "사는 쪽 체결", "파는 쪽 체결", "빨간 상자", "파란 상자", "경광등", "테이프", "창밖", "칠판", "전광판", "전화"].every((w) => key.includes(w)),
       `처음 숨김 ${hidden} · 그림 ${sprites}개 · 닫힘 ${closed}`]);
-  // 사장(플레이어) — 사장실 책상에 늘 앉아 있다(사용자: "사장 그냥 책상 하나 만들고 거기 앉게 해").
-  const b0 = (await snap()).boss;
-  await check("P44", "사장실 — 사장(플레이어)이 사장 책상 뒤에 앉아 있다(사장실 안)", async () =>
-    [!!b0 && b0.shown && b0.inVault && b0.x === b0.desk.x + 16 && Math.abs(b0.y - (b0.desk.y + 1)) <= 1, JSON.stringify(b0)]);
+  // 사장은 걷었다(2026-12-17, 사용자 "사장같은거나 굳이 싶잖아") — 아래는 금고방(가구 셋), 비상 전화는 주문 데스크(넓은 창) 또는 현금 금고 위(낮은 창).
+  const s44 = await snap(), P44 = await page.evaluate(() => window.__plant.planOf());
+  const ph = s44.phone, d1 = P44.desks[1], sf = P44.safe;
+  const phoneAt = d1 ? (ph.x >= d1.x && ph.x + 10 <= d1.x + 46) : (ph.x >= sf.x && ph.x + 10 <= sf.x + sf.w && ph.y + 7 <= sf.y);
+  const bossLeft = await page.evaluate(() => !!document.querySelector(".plant-boss-sign") || /사장/.test(document.querySelector(".plant")?.textContent ?? ""));
+  await check("P44", "사장 걷음 — 사장·사장 책상·문패 없음, 금고방 가구 셋, 비상 전화는 주문 데스크 또는 현금 금고 위", async () =>
+    [!("boss" in s44) && !bossLeft && P44.cases.length === 2 && !!sf && !("bossDesk" in P44) && phoneAt, `전화 ${JSON.stringify(ph)} 문패·글 ${bossLeft}`]);
   // 전광판 = 지금 도는 시장(국장 정규장)의 지수 — 선은 장면이, 수준·등락은 글로. 칠판엔 오늘 변화까지.
   const tv = await page.$eval(".plant-banner", (e) => e.textContent).catch(() => "");
   const sTv = await snap();
@@ -350,7 +353,7 @@ async function tapWorld(page, x, y) {
     : i === 2 ? { warnings: [{ code: "OVERHEATED", name: "단기과열" }] } : {}))) });
   await page.screenshot({ path: shot("alarms") });
   const s = await snap();
-  await check("P10", "VI: 경보등·경광등, 벨트 멈춤, 명판에 ! 표시, 사장 책상 전화가 울린다", async () =>
+  await check("P10", "VI: 경보등·경광등, 벨트 멈춤, 명판에 ! 표시, 비상 전화가 울린다", async () =>
     [s.lines[0].machine === "alarm" && s.lines[0].beacon && !s.lines[0].moving && s.ringing && !!(await page.$('.plant-card[data-line="0"] .plant-flag')), `${JSON.stringify(s.lines[0])} 전화 ${s.ringing}`]);
   const full = await page.$$eval(".plant-full", (els) => els.map((e) => e.textContent));
   await check("P11", "상한가 근처: 벨트 끝 정체, 벨트가 서고 더미 위에 '만차'", async () => [s.lines[1].jam && !s.lines[1].moving && full.includes("만차"), `${JSON.stringify(s.lines[1])} ${full}`]);

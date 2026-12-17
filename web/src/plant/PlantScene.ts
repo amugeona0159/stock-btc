@@ -112,10 +112,6 @@ interface Hand { s: Phaser.GameObjects.Sprite; busy: boolean }
 interface Lift { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Rectangle; busy: boolean }
 /** 벨트 위 상자. `mine` = 내 체결(금 테) — 매수만 더미로 들어가고, 시장 체결은 색과 상관없이 선반을 지나 세로 벨트 → 하역장으로 간다. */
 interface Parcel { img: Phaser.GameObjects.Image; line: number; leg: "belt" | "cross" | "trunk" | "floor"; x: number; y: number; mine?: "buy" | "sell"; side?: string }
-interface Boss {
-  /** 사장 책상 뒤에 앉은 사장(머리·어깨). */
-  sit: Phaser.GameObjects.Image; y: number; blink: number; beat: number;
-}
 /** 라인 공사 현장(30단계) — parts 는 늘 서 있는 것(뼈대·레일·더미·바리케이드), 사람·불꽃은 장이 체결될 수 있는 단계일 때만. */
 interface Site {
   parts: Phaser.GameObjects.Image[]; x: number; y: number;
@@ -178,8 +174,6 @@ export class PlantScene extends Phaser.Scene {
   /** 라인 공사 현장(30단계) — 빈 자리마다 하나. 안 가진 종목에 건 매수 주문이 체결되기 전까지 선다. */
   private sites: Site[] = [];
   private cashFill?: Phaser.GameObjects.Graphics;
-  /** 사장(플레이어) — 사장실을 오간다. */
-  private boss: Boss | null = null;
   private staff: Array<{ who: Phaser.GameObjects.Image; screen: Phaser.GameObjects.Image | null; y: number; beat: number }> = [];
   private fx?: Phaser.GameObjects.Graphics;
   private tvG?: Phaser.GameObjects.Graphics;
@@ -302,8 +296,7 @@ export class PlantScene extends Phaser.Scene {
     const name = (o: LineObjs) => (ATLAS.p_machine.frames as readonly string[])[Number(o.machine.frame.name)];
     return {
       tube: !!this.tube, post: { ...this.postTrips }, envelope: !!this.envelope?.visible,
-      boss: this.boss ? { shown: this.boss.sit.visible, x: this.boss.sit.x, y: this.boss.sit.y, desk: { ...this.plan.bossDesk },
-        inVault: this.boss.sit.x >= this.plan.vault.x && this.boss.sit.x + 16 <= this.plan.vault.x + this.plan.vault.w } : null,
+      phone: { ...this.plan.phone },
       lift: { hauled: this.dock?.hauled ?? 0, out: this.dock?.lifts.filter((l) => l.busy).length ?? 0, fleet: this.dock?.lifts.length ?? 0,
         boxes: this.dock?.pallets.map((p) => p.n) ?? [], speeds: this.lines.map((o) => Math.round(o.speed)) },
       lines: this.lines.map((o) => ({
@@ -367,7 +360,7 @@ export class PlantScene extends Phaser.Scene {
       fg.fillStyle(0x307e4d, 0.6).fillRect(cc.x + 3, cc.y + 35 - rows * 3, 38, rows * 3);
       fg.fillStyle(0x57b57a, 1).fillRect(cc.x + 3, cc.y + 35 - rows * 3, 38, 1);
     }
-    // 장이 다 닫히면 직원은 퇴근 — 사장(플레이어)은 사장실에 남는다.
+    // 장이 다 닫히면 직원은 퇴근.
     this.staff.forEach((st) => { st.who.setVisible(!s.dark); st.screen?.setFrame(frame("p_bigmon", s.dark ? "off" : "on")); });
   }
 
@@ -454,7 +447,7 @@ export class PlantScene extends Phaser.Scene {
   private build(n: number) {
     this.children.removeAll(true);
     this.tube = null; this.envelope = null;
-    this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.dock = null; this.gold = []; this.cash = []; this.sites = []; this.staff = []; this.lastVault = null; this.boss = null;
+    this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.dock = null; this.gold = []; this.cash = []; this.sites = []; this.staff = []; this.lastVault = null;
     this.plan = planOf(n, this.size ?? undefined);
     const P = this.plan;
     const img = (sheet: keyof typeof ATLAS, name: string, x: number, y: number, depth = 0) =>
@@ -470,7 +463,7 @@ export class PlantScene extends Phaser.Scene {
     if (P.slate.y - 3 > P.officeFloor)
       for (let y = P.officeFloor; y < P.slate.y; y += 16) for (let x = O.x; x < OR; x += 16)
         img("p_carpet", (((x - O.x) >> 4) + ((y - P.officeFloor) >> 4)) % 2 ? "v" : "h", x, y, -3);
-    // 사장실(26단계 5차, 사용자: "사장실 다시 만들고") — 위는 호두나무 판벽(판 사이 홈·허리 몰딩·걸레받이), 아래는 나무 마루.
+    // 금고방(26단계 5차의 사장실에서 사장만 걷음) — 위는 호두나무 판벽(판 사이 홈·허리 몰딩·걸레받이), 아래는 나무 마루.
     //   가구는 판벽과 마루가 만나는 줄 바로 아래에 나란히 선다. 아래 출하 통로가 마루 끝을 덮는다.
     {
       const wg = this.add.graphics().setDepth(-3), y0 = P.vault.y, fl = P.roomFloor;
@@ -547,7 +540,7 @@ export class PlantScene extends Phaser.Scene {
     this.clockImg = this.add.image(P.clock.x + CLOCK.cx + 0.5, P.clock.y + CLOCK.cy + 0.5, "p_clock", 0)
       .setOrigin((CLOCK.cx + 0.5) / CLOCK.w, (CLOCK.cy + 0.5) / CLOCK.h).setDepth(1);
     this.hands = this.add.graphics().setDepth(2);
-    // 사무실: 칠판 둘, 직원 책상 셋(가운데는 전화 담당 — VI·경보 때 울린다). 사장은 아래 사장실에 있다.
+    // 사무실: 칠판 둘, 직원 책상 셋(가운데는 전화 담당 — VI·경보 때 울린다). 낮은 창은 책상 줄이 없어 전화가 현금 금고 위에 있다.
     for (const b of P.boards) img("p_board", "board", b.x, b.y, 1);
     this.phone = img("p_phone", "phone", P.phone.x, P.phone.y, 5);
     this.rings = this.add.graphics().setDepth(6);
@@ -558,11 +551,7 @@ export class PlantScene extends Phaser.Scene {
       img("p_odesk", "desk", d.x, d.y, 4);
       this.staff.push({ who, screen, y: who.y, beat: Math.random() });
     }
-    const DECOR = { p_plant: "pot", p_cabinet: "cab", p_cooler: "cool", p_bin: "bin" } as const;
-    for (const d of P.decor) img(d.sheet, DECOR[d.sheet], d.x, d.y, 4);
-    const decoShade = this.add.graphics().setDepth(-2).fillStyle(SHADE, 1);   // 서랍장도 책상처럼 바닥 그림자(오른쪽 아래로 2px)
-    for (const d of P.decor) if (d.sheet === "p_cabinet") decoShade.fillRect(d.x + 2, d.y + 16, 15, 2).fillRect(d.x + 16, d.y + 2, 1, 14);
-    // 사장실 가구(26단계 5차 다시): 배당 진열장(호두나무, 왼쪽 ₩ · 오른쪽 $ — 통화를 더하지 않는다) · 내 금고(쇠 유리장) · 현금 금고 · 사장 책상
+    // 금고방 가구: 배당 진열장(호두나무, 왼쪽 ₩ · 오른쪽 $ — 통화를 더하지 않는다) · 내 금고(쇠 유리장) · 현금 금고
     const [gc, cc] = P.cases;
     const standShade = (r: { x: number; y: number; w: number; h: number }) => this.add.graphics().setDepth(-2).fillStyle(0x8f673f, 1).fillRect(r.x + 2, r.y + r.h - 1, r.w - 1, 2);
     img("p_trophy", "case", gc.x, gc.y, 2); standShade(gc);
@@ -592,19 +581,6 @@ export class PlantScene extends Phaser.Scene {
       lg.fillStyle(0x1f2c27, 1).fillRect(L.x + 4, L.y + 4, L.w - 8, L.h - 8);
       lg.fillStyle(0x2a3a33, 1).fillRect(L.x + 4, L.y + 4, L.w - 8, 1);
       lg.fillStyle(0x3a2420, 1).fillRect(L.x + 2, L.y + L.h, L.w - 1, 1);   // 벽 그늘
-    }
-    // 사장 책상 — 사장(플레이어)이 늘 앉아 있다(사용자: "사장 그냥 책상 하나 만들고 거기 앉게 해"). 앞에 붉은 양탄자.
-    {
-      const d = P.bossDesk, rg = this.add.graphics().setDepth(-2.8);
-      const ry = d.y + 22, rh = Math.min(10, P.H - FRAME - ry);
-      if (rh >= 4) {
-        rg.fillStyle(0x6b2a22, 1).fillRect(d.x - 4, ry, 52, rh);
-        rg.fillStyle(0x8a3b2b, 1).fillRect(d.x - 3, ry + 1, 50, rh - 2);
-        rg.fillStyle(0xe0b23a, 1).fillRect(d.x - 1, ry + 2, 46, 1).fillRect(d.x - 1, ry + rh - 3, 46, 1);
-      }
-      const sit = img("p_seated", "boss", d.x + 16, d.y + 1, 3.5);
-      img("p_bdesk", "desk", d.x, d.y, 4);
-      this.boss = { sit, y: d.y + 1, blink: 2, beat: 0 };
     }
     img("p_strongbox", "box", P.safe.x, P.safe.y, 2); standShade(P.safe);   // 현금 금고(주문 가능 현금) — 액수는 DOM 글이 잔고 창에
     // 기송관(24단계) — 금고방 천장(은행 쪽)에서 내려와 현금 금고 왼쪽 옆구리로 들어가는 유리관. 입금·이자·환전으로 들어온 돈은 캡슐이 내려오고,
@@ -889,8 +865,7 @@ export class PlantScene extends Phaser.Scene {
     }
     for (const o of this.lines) this.tickLine(o, dt);
     for (const t of this.sites) this.tickSite(t, dt);
-    this.tickBoss(dt, any);
-    // 사무실 — 도는 라인이 있으면 직원이 자판을 두드린다(1px 까딱). 빠르기 = 전체 체결 속도(초당 건수), 사장은 가만히.
+    // 사무실 — 도는 라인이 있으면 직원이 자판을 두드린다(1px 까딱). 빠르기 = 전체 체결 속도(초당 건수).
     const tps = this.lines.reduce((n, o) => n + (o.state?.open && !o.state.auction ? o.tps : 0), 0);
     for (const st of this.staff) {
       if (!any || !st.screen) { st.who.y = st.y; continue; }
@@ -933,20 +908,6 @@ export class PlantScene extends Phaser.Scene {
     });
     this.drawRings();
     this.drawFx();
-  }
-
-  /** 사장 — 책상에 앉아 있다. 가끔 눈을 깜빡이고, 도는 라인이 있으면 직원처럼 1px 까딱(일하는 중). */
-  private tickBoss(dt: number, busy: boolean) {
-    const b = this.boss;
-    if (!b) return;
-    b.blink -= dt;
-    if (b.blink <= 0) {
-      b.blink = 2.5 + Math.random() * 3;
-      b.sit.setFrame(frame("p_seated", "boss_blink"));
-      this.time.delayedCall(150, () => { if (b.sit.active) b.sit.setFrame(frame("p_seated", "boss")); });
-    }
-    b.beat += dt * 1.2;
-    b.sit.y = b.y + (busy ? Math.floor(b.beat * 2) % 2 : 0);
   }
 
   /** VI·경보가 하나라도 있으면 가운데 책상 전화가 울린다(비상 연락). */

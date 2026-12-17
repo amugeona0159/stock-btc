@@ -16,13 +16,6 @@
    "sign"
   ]
  },
- "p_bdesk": {
-  "frameWidth": 44,
-  "frameHeight": 24,
-  "frames": [
-   "desk"
-  ]
- },
  "p_belt": {
   "frameWidth": 16,
   "frameHeight": 9,
@@ -41,33 +34,11 @@
    "off"
   ]
  },
- "p_bin": {
-  "frameWidth": 11,
-  "frameHeight": 15,
-  "frames": [
-   "bin"
-  ]
- },
  "p_board": {
   "frameWidth": 84,
   "frameHeight": 38,
   "frames": [
    "board"
-  ]
- },
- "p_boss": {
-  "frameWidth": 16,
-  "frameHeight": 16,
-  "frames": [
-   "idle",
-   "blink"
-  ]
- },
- "p_cabinet": {
-  "frameWidth": 16,
-  "frameHeight": 16,
-  "frames": [
-   "cab"
   ]
  },
  "p_capsule": {
@@ -117,13 +88,6 @@
   "frameHeight": 5,
   "frames": [
    "coin"
-  ]
- },
- "p_cooler": {
-  "frameWidth": 12,
-  "frameHeight": 24,
-  "frames": [
-   "cool"
   ]
  },
  "p_crate": {
@@ -304,13 +268,6 @@
    "phone"
   ]
  },
- "p_plant": {
-  "frameWidth": 12,
-  "frameHeight": 16,
-  "frames": [
-   "pot"
-  ]
- },
  "p_rack": {
   "frameWidth": 28,
   "frameHeight": 28,
@@ -331,9 +288,7 @@
   "frames": [
    "a",
    "b",
-   "c",
-   "boss",
-   "boss_blink"
+   "c"
   ]
  },
  "p_sensor": {
