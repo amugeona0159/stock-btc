@@ -66,8 +66,15 @@ export function takeReplay(provider: string, symbol: string): { at?: number } | 
 
 /** 수량 — 주식은 "주", 코인은 "개". 소수는 넷째 자리까지. */
 export function qtyWords(l: { shares: number; market: string | null }): string {
-  const n = Math.round(l.shares * 1e4) / 1e4;
-  return `${n.toLocaleString("ko-KR", { maximumFractionDigits: 4 })}${l.market === "crypto" ? "개" : "주"}`;
+  return `${shareNum(l.shares)}${l.market === "crypto" ? "개" : "주"}`;
+}
+/** 수량 글 — **올려 적지 않는다**(가진 것보다 많게 보이면 팔 수 있는 양을 잘못 읽는다). 1 미만(소수 주식)은 유효숫자 `sig` 자리까지 내림,
+ *  1 이상은 소수 넷째 자리까지 내림. 예전엔 반올림이라 0.000168주가 「0.0002주」, 0.0265주가 「0.027주」로 부풀었다(실계좌). */
+export function shareNum(q: number, sig = 3): string {
+  if (!(q > 0)) return q.toLocaleString("ko-KR");
+  const p = q < 1 ? Math.pow(10, sig - 1 - Math.floor(Math.log10(q))) : 1e4;
+  const f = Math.floor(q * p * (1 + 1e-12)) / p;
+  return f.toLocaleString("ko-KR", { maximumFractionDigits: 12 });
 }
 /** 랙의 상자 — 상자 하나 단위(1·10·100…)와 꽉 찬 상자 수, 덜 찬 상자의 비율. 그림과 문장이 같은 함수로 센다. */
 export function crates(shares: number): { unit: number; full: number; part: number } {

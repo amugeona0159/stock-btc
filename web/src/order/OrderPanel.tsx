@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { factory, type OrderSheet } from "../api";
+import { shareNum } from "../factory/words";
 import "./order.css";
 
 export type Skin = "app" | "plant";
@@ -32,7 +33,7 @@ export function moneyOf(v: number | null | undefined, cur: "KRW" | "USD"): strin
 }
 const num = (s: string) => s.replace(/[^\d.]/g, "");
 // 소수 주식(미국)은 자릿수를 다 적는다 — toLocaleString 기본(소수 셋째 자리 반올림)이면 0.0265주가 「0.027주」로, 가진 것보다 많게 보였다.
-const qtyText = (q: number | null | undefined) => (q == null ? "—" : `${q.toLocaleString("ko-KR", { maximumFractionDigits: 6 })}주`);
+const qtyText = (q: number | null | undefined) => (q == null ? "—" : `${shareNum(q, 6)}주`);
 
 const goWord = (sh: OrderSheet) => {
   const s = sh.summary;

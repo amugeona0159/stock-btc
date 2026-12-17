@@ -8,7 +8,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { factory, type BreakerRow } from "../api";
 import type { FactoryOutside, FactoryPulse, OutsideIndex } from "../types";
-import { outsideWords, useVisible } from "../factory/words";
+import { outsideWords, shareNum, useVisible } from "../factory/words";
 import { LineChart } from "./LineChart";
 import { useWatch } from "./watch";
 import { useView } from "./view";
@@ -283,7 +283,8 @@ const short0 = (v: number | null | undefined, cur: "KRW" | "USD") => {
 };
 const rate1 = (r: number | null | undefined) => (r == null ? "—" : pctOf(r, 1));
 /** 수량 — 명판(`brief`)은 소수 넷째 자리까지(소수점 매수 0.000321주 → 0.0003주), 말에서는 그대로. */
-const qty = (q: number, brief = false) => `${q.toLocaleString("ko-KR", { maximumFractionDigits: brief ? 4 : q < 1 ? 6 : 4 })}주`;
+// 수량은 올려 적지 않는다(`shareNum`) — 명판(brief)은 유효숫자 셋, 말 창은 여섯.
+const qty = (q: number, brief = false) => `${shareNum(q, brief ? 3 : 6)}주`;
 /** 원화 큰 금액 — 조·억 단위(투자자별 매매대금). */
 const won = (v: number | null | undefined, sign = true) => {
   if (v == null || !Number.isFinite(v)) return "—";
