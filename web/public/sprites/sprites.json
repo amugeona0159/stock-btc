@@ -34,13 +34,6 @@
    "off"
   ]
  },
- "p_board": {
-  "frameWidth": 84,
-  "frameHeight": 38,
-  "frames": [
-   "board"
-  ]
- },
  "p_capsule": {
   "frameWidth": 5,
   "frameHeight": 8,
@@ -74,13 +67,6 @@
    "stack",
    "gain",
    "ghost"
-  ]
- },
- "p_clock": {
-  "frameWidth": 28,
-  "frameHeight": 32,
-  "frames": [
-   "face"
   ]
  },
  "p_coin": {
@@ -372,14 +358,6 @@
   "frameHeight": 42,
   "frames": [
    "case"
-  ]
- },
- "p_window": {
-  "frameWidth": 34,
-  "frameHeight": 26,
-  "frames": [
-   "frame",
-   "glass"
   ]
  },
  "p_worker": {

@@ -11,12 +11,14 @@ type Skin = "plant" | "app";
 type Hit = { provider: "toss_kr" | "toss_us"; symbol: string; label: string; name: string; where: string };
 const TOSS = ["toss_kr", "toss_us"] as const;
 
-export default function NewBuy({ skin, cash, held, onDone }: {
+export default function NewBuy({ skin, cash, held, onDone, watch }: {
   skin: Skin;
   cash?: Partial<Record<"KRW" | "USD", number | null>> | null;
   /** 이미 가진 종목(provider:symbol → 수량) — 고르면 매도도 같은 판에서 된다 */
   held?: Record<string, number>;
   onDone?: (msg: string) => void;
+  /** 견학 공장(⑥, 공장 화면만) — 고른 종목을 이 브라우저의 관심 목록에 넣는다. 주문과는 상관없다. */
+  watch?: { has: (provider: string, symbol: string) => boolean; add: (w: { provider: "toss_kr" | "toss_us"; symbol: string; name: string }) => void };
 }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
@@ -55,6 +57,10 @@ export default function NewBuy({ skin, cash, held, onDone }: {
       <div className="ord-new" data-skin={skin}>
         <p className="ord-new-head">
           <b>{pick.name}</b> <span className="dim">{pick.symbol} · {pick.provider === "toss_kr" ? "국내" : "미국"}</span>
+          {watch && !held?.[`${pick.provider}:${pick.symbol}`] && (watch.has(pick.provider, pick.symbol)
+            ? <span className="ord-new-watch" data-on="1">견학 중</span>
+            : <button type="button" className="ord-new-watch" onClick={() => watch.add({ provider: pick.provider as "toss_kr" | "toss_us", symbol: pick.symbol, name: pick.name })}
+                title="사지 않고 생산동에 견학 라인으로 세워 둔다 — 이 브라우저에만 적힌다">견학 공장으로</button>)}
           <button type="button" className="ord-new-back" onClick={() => setPick(null)}>다른 종목</button>
         </p>
         <OrderPanel key={`${pick.provider}:${pick.symbol}:${pick.last ?? "?"}`} t={pick} skin={skin} onDone={onDone} />

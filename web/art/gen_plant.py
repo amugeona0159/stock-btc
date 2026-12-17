@@ -319,7 +319,6 @@ def worker(hat, pose):
     return thin(g)
 
 
-
 def seated(kind):
     """책상 뒤 사람 16×12 — Kenney 작업자(칸 120)의 머리·어깨만. 직원은 안전모를 머리카락 색으로, 옷 색을 바꾼다.
     (사장 그림은 2026-12-17 걷었다 — 사용자 "사장같은거나 굳이 싶잖아")."""
@@ -361,17 +360,6 @@ def bigmon(state):
     g.rect(2, 2, 24, 1, "N" if state == "on" else "A")
     g.dot(24, 13, "j" if state == "on" else "d")
     g.rect(12, 15, 4, 2, "K"); g.rect(9, 17, 10, 1, "k")
-    return g
-
-
-def board():
-    """칠판 84×38 — 나무 틀 + 짙은 초록 판 + 분필 받침. 글은 DOM."""
-    g = Grid(84, 38)
-    g.box(0, 0, 84, 36, "t", "k")
-    g.rect(1, 1, 82, 1, "c")
-    g.box(3, 3, 78, 30, "v", "k")
-    g.rect(4, 4, 76, 1, "e")
-    g.rect(28, 35, 28, 3, "t"); g.rect(28, 37, 28, 1, "k"); g.rect(34, 35, 4, 1, "W")
     return g
 
 
@@ -465,7 +453,6 @@ def strongbox():
     return g
 
 
-
 def cash(kind="stack"):
     """지폐 묶음 6×3(26단계 5차 — 새 금고 칸에 맞춰 작게). 초록 묶음 + 가운데 띠. gain 산 값 위(번 몫, 빨간 띠), ghost 산 값까지 모자란 몫(파란 점선)."""
     if kind == "ghost":
@@ -528,35 +515,7 @@ def dock():
     return g
 
 
-
-# ── 위 띠: 창·시계·전광판 ────────────────────────────────
-
-def window(kind):
-    """공장 창 34×26 — Kenney 철판 창틀(2px 자두 먹 테, 밝은 위·왼쪽, 짙은 아래·오른쪽), 가운데 십자 창살로 유리 넷,
-    유리 위·왼쪽에 틀 그늘 한 줄, 아래 튀어나온 창턱(밝은 윗면) + 벽에 진 그림자.
-    frame 은 유리 칸(4..30 × 4..20)을 비워 둔다 — 장면이 그 아래에 하늘(날씨·밤·먼 건물 윤곽)을 그린다. glass 는 맑은 날 그림(범례용)."""
-    g = Grid(34, 26)
-    g.rect(1, 24, 32, 2, "M")                    # 벽에 진 그림자
-    g.rect(0, 0, 34, 23, "A")
-    g.rect(1, 1, 32, 21, "B")
-    g.rect(1, 1, 32, 1, "L"); g.rect(1, 1, 1, 21, "L")       # 빛은 왼쪽 위
-    g.rect(1, 21, 32, 1, "D"); g.rect(32, 1, 1, 21, "D")
-    g.rect(3, 3, 28, 1, "N"); g.rect(3, 3, 1, 18, "N")      # 유리 위·왼쪽 틀 그늘
-    if kind == "frame":
-        g.rect(4, 4, 27, 17, ".")
-    else:
-        g.rect(4, 4, 27, 17, "S")
-        for k in range(4):
-            g.dot(6 + k, 8 - k, "2"); g.dot(20 + k, 18 - k, "2")
-    g.rect(16, 3, 2, 18, "B"); g.dot(17, 3, "D"); g.rect(17, 4, 1, 17, "D")   # 세로 창살(오른쪽 그늘)
-    g.rect(3, 11, 28, 2, "B"); g.rect(4, 12, 27, 1, "D"); g.rect(16, 11, 1, 1, "L")   # 가로 창살
-    g.rect(3, 21, 28, 1, "A")
-    # 창턱 — 틀보다 한 칸씩 튀어나온 철판
-    g.rect(0, 22, 34, 2, "A"); g.rect(1, 22, 32, 1, "L"); g.rect(1, 23, 32, 1, "z")
-    return g
-
-
-CLOCK = {"w": 28, "h": 32, "cx": 13, "cy": 17}
+# ── 위 띠: 전광판 ────────────────────────────────
 
 
 def _spans(d):
@@ -570,41 +529,6 @@ def _disc(g, cx, cy, d, ch):
     for i, h in enumerate(_spans(d)):
         g.rect(cx - h, cy - d // 2 + i, 2 * h + 1, 1, ch)
 
-
-def clock():
-    """사무실 벽시계 28×32(26단계 5차, 사용자: "사무실에 있는 느낌으로") — 자명종(종 둘)을 걷고 벽에 거는 둥근 시계로.
-    검은 플라스틱 테 2칸(빛은 왼쪽 위 한 호만) + 흰 판 + 12 눈금(3·6·9·12 는 두 칸, 나머지 한 칸) + 못에 건 고리.
-    원은 반폭 표(`_spans`), 지름 27(홀수)이라 가운데가 한 칸 (13, 17) 에 선다. 바늘·초침은 장면이 지금 시각으로 그린다."""
-    import math
-    W, H, cx, cy = CLOCK["w"], CLOCK["h"], CLOCK["cx"], CLOCK["cy"]
-    g = Grid(W, H)
-    g.dot(cx, 1, "g"); g.dot(cx, 2, "A"); g.dot(cx, 3, "A")     # 벽 못 + 고리
-    _disc(g, cx + 1, cy + 1, 27, "M")                           # 벽 그림자(오른쪽 아래 한 칸)
-    _disc(g, cx, cy, 27, "A")                                   # 외곽선
-    s25 = _spans(25)
-    for i, h in enumerate(s25):                                 # 테 — 짙은 회색, 왼쪽 위 호만 한 단계 밝게
-        y = cy - 12 + i
-        for x in range(cx - h, cx + h + 1):
-            d = (x - cx) + (y - cy)
-            g.dot(x, y, "g" if d < -12 else "d" if d < 10 else "K")
-    _disc(g, cx, cy, 21, "A")                                   # 판 안쪽 턱
-    _disc(g, cx, cy, 19, "W")                                   # 흰 판
-    s19 = _spans(19)
-    for i, h in enumerate(s19):                                 # 판 오른쪽 아래 가장자리 그늘 한 칸(유리 안 깊이)
-        y = cy - 9 + i
-        for x in (cx + h,):
-            if y > cy - 3:
-                g.dot(x, y, "w")
-        if i == len(s19) - 1:
-            g.rect(cx - h, y, 2 * h + 1, 1, "w")
-    for k in range(12):                                         # 눈금 12 — 반지름 8, 넷은 안쪽으로 한 칸 더
-        a = k / 12 * 2 * math.pi
-        x, y = cx + round(math.sin(a) * 8), cy - round(math.cos(a) * 8)
-        g.dot(x, y, "A" if k % 3 == 0 else "g")
-        if k % 3 == 0:
-            g.dot(cx + round(math.sin(a) * 7), cy - round(math.cos(a) * 7), "A")
-    g.dot(cx - 5, cy - 6, "w"); g.dot(cx - 6, cy - 5, "w")      # 유리 빛 — 왼쪽 위 두 점(눈금과 안 닿게)
-    return g
 
 
 def banner():
@@ -630,7 +554,6 @@ def phone():
         "kggggggggk",
         ".kkkkkkkk.",
     ])
-
 
 
 
@@ -1107,7 +1030,6 @@ if __name__ == "__main__":
     write("p_seated", (16, 12), [(k, seated(k)) for k in ("a", "b", "c")], H)
     write("p_odesk", (46, 14), [("desk", kc(odesk()))], H)
     write("p_bigmon", (28, 18), [(k, kc(bigmon(k))) for k in ("on", "off")], H)
-    write("p_board", (84, 38), [("board", kc(board()))], H)
     write("p_cash", (6, 3), [(k, cash(k)) for k in ("stack", "gain", "ghost")], H)
     write("p_gold", (7, 3), [("bar", gold())], H)
     write("p_carton", (6, 6), [(k, carton(k)) for k in ("up", "down", "flat", "msell")], H)
@@ -1116,8 +1038,6 @@ if __name__ == "__main__":
     write("p_strongbox", (30, 34), [("box", strongbox())], H)
     write("p_coin", (6, 5), [("coin", kc(coin()))], H)
     write("p_dock", (26, 26), [("door", dock())], H)
-    write("p_window", (34, 26), [(k, window(k)) for k in ("frame", "glass")], H)
-    write("p_clock", (CLOCK["w"], CLOCK["h"]), [("face", clock())], H)
     write("p_banner", (120, 36), [("sign", kc(banner()))], H)
     write("p_phone", (10, 7), [("phone", kc(phone()))], H)
     write("p_slip", (7, 9), [(k, slip(k)) for k in ("buy", "sell")], H)

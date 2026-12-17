@@ -1,15 +1,16 @@
 /** 단면 공장 자리표 — 21단계(docs/FACTORY.md). 좌표의 출처는 여기 한 곳이다(장면·글자 얹기·검사가 같이 쓴다).
  *
- *  앞에서 자른 모습(사용자가 처음 보여 준 그림의 구도): 위 크림 벽(창·시계·가운데 전광판) → 나무 틀 안쪽 →
- *  왼쪽 생산동(타일 바닥, 종목 라인 여러 열 — 열마다 오른쪽 끝 세로 벨트가 아래 벨트로 모아 창고로 보낸다)
- *  → 나무 기둥 → 오른쪽 위 사무실(칠판 둘·책상 셋), 가운데 글판 띠, 아래 창고(유리 진열장 둘). 1px = 화면의 정수 배율 한 칸.
+ *  앞에서 자른 모습(사용자가 처음 보여 준 그림의 구도): 위 벽돌 벽(국내동·미국동 이름판, 가운데 전광판) → 나무 틀 안쪽 →
+ *  왼쪽 생산동(타일 바닥, 종목 라인 여러 열 — 열마다 오른쪽 끝 세로 벨트가 아래 벨트로 모아 창고로 보낸다. ③ 두 시장이 열로 갈리면 경계에 벽기둥)
+ *  → 나무 기둥 → 오른쪽 위 사무실(게시판·주문 데스크), 가운데 글판 띠, 아래 금고방. 1px = 화면의 정수 배율 한 칸.
+ *  (2026-12-17 실제 장면 교체 ②: 창·벽시계·칠판 둘·데스크 둘을 걷었다 — 합계는 머리줄 맨 위 띠, 장 단계는 동 이름판.)
  *
  *  **창 크기에 맞춘다**(사용자: "스크롤 없애고 창별로 … 자동으로 칸이랑 맞출 수 있게, 한 화면에 전부"). 화면이 남는 넓이(W×H, 배율로 나눈 값)를
  *  넘기면 열 수·줄 간격·사무실 폭·창 수가 거기에 맞춰진다. 좁은 창(폰)은 생산동 위·사무실 아래로 세운다(`portrait`).
  *  한 화면에 들어가는 라인 수가 `cap` 이고, 그보다 많으면 1창고·2창고로 나눈다. */
 
 export const FRAME = 6;          // 바깥 나무 틀 두께
-export const BAND = 46;          // 위 크림 벽(창·시계·전광판)의 아래 끝 = 안쪽의 위
+export const BAND = 46;          // 위 벽돌 벽(동 이름판·전광판)의 아래 끝 = 안쪽의 위
 export const TOP = 52;           // 첫 라인 줄의 위
 export const ROW_H = 48;         // 라인 한 줄(최소): 명판 13 + 기계 18 + 벨트 + 틈 — 남으면 줄 간격을 늘린다(60까지)
 export const COL_W = 110;
@@ -25,9 +26,7 @@ export const TRUNK_W = 10;
 export const HALL_X = FRAME + 8;
 /** 사무실 최소 폭 — 칠판 둘(84×2)과 진열장 둘(64×2)이 나란히 들어가는 폭. */
 export const OFFICE_MIN = 174;
-/** 창(그림 p_window) 크기. */
-export const WIN = { w: 34, h: 26 };
-/** 오늘 시장 게시판(23단계) — 위 벽 전광판 오른쪽 코르크 판. 쪽지 셋(26×28)이 들어가는 폭. */
+/** 오늘 시장 게시판(23단계) — 사무실 벽 코르크 판(2026-12-17 위 벽에서 내림). 쪽지 셋(26×28)이 들어가는 폭. */
 export const NOTICE = { w: 92, h: 34 };
 /** 넓은 배치의 최소 크기 — 라인 한 열 + 사무실. 이보다 좁으면 세운다. */
 export const LAND_MIN = { w: FRAME * 2 + 8 + COL_W - 2 + 8 + OFFICE_MIN, h: 212 };   // 낮으면 책상 줄을 뺀다(landscape flat)
@@ -63,6 +62,8 @@ export interface Plan {
   cols: number; rows: number; cap: number;
   /** 생산동 바닥(타일). */
   hall: Rect;
+  /** ③ 국내동 | 미국동 경계 x(미국동이 여기서 시작). 두 시장이 한 열에 섞이지 않게 나눌 수 있을 때만 — 아니면 null(한 화면 라인 수를 줄이지 않는다). */
+  split: number | null;
   /** 생산동과 사무 쪽 사이 나무 기둥(넓은 배치는 세로, 세운 배치는 가로 보). */
   pillar: Rect;
   lines: LineBox[];
@@ -73,19 +74,19 @@ export interface Plan {
   trunkTop: number;
   /** 아래 벨트(세로 벨트들이 모여 창고로)의 위 y 와 양 끝 x. */
   floorBelt: number; beltX0: number; beltX1: number;
-  boards: Rect[];
+  /** 동 이름판(2026-12-17 ②, 목업 mock_floor 4판) — 위 벽돌 벽에 건다. 국내동·미국동: 장 단계 등 + 대표 지수. 창(날씨)·시계 자리를 대신한다. */
+  signs: Array<{ m: "kr" | "us"; x: number; y: number; w: number; h: number }>;
   banner: Rect;
   /** 전광판 화면 안쪽 — 장면이 지수 선을 그리는 칸(아래 8px 은 글자 띠). */
   tv: Rect;
-  clock: { x: number; y: number };
-  /** 가운데(전화 담당) 책상 전화(10×7) — VI·경보 때 울린다. */
+  /** 주문 데스크 전화(10×7) — VI·경보 때 울린다. 책상 줄이 없는 낮은 창은 현금 금고 위. */
   phone: { x: number; y: number };
-  windows: Array<{ x: number; y: number }>;
-  /** 오늘 시장 게시판(급등·급락·외국인 순매수 쪽지) — 넓은 벽에만, 좁으면 없다. */
+  /** 오늘 시장 게시판(급등·급락·외국인 순매수 쪽지) — 사무실 벽. */
   notice: Rect | null;
   office: Rect;
   /** 사무실 바닥(타일)이 시작하는 y — 그 위는 크림 벽. */
   officeFloor: number;
+  /** 주문 데스크(하나 — 2026-12-17 ② 국내·미국 데스크는 걷고 장 단계는 동 이름판으로). */
   desks: Array<{ x: number; y: number; who: "a" | "b" | "c"; phone: boolean }>;
   /** 배당·실현 글판 띠(DOM 판 둘). */
   slate: Rect;
@@ -106,35 +107,38 @@ export interface Plan {
   door: { x: number; y: number } | null;
 }
 
-/** 위 크림 벽 — 전광판은 가운데, 시계는 그 왼쪽, 창은 남는 벽에 고르게. */
+/** 위 벽돌 벽 — 전광판은 가운데(좁으면 오른쪽), 동 이름판 둘은 양옆(좁으면 왼쪽에 위아래로). */
 function band(W: number) {
   const R = W - FRAME;
-  const wide = W - 2 * FRAME >= 120 + 44 + 2 * (WIN.w + 12);
+  const wide = W - 2 * FRAME >= 120 + 2 * (84 + 10);
   const banner = wide ? { x: Math.round(W / 2 - 60), y: 4, w: 120, h: 36 } : { x: R - 6 - 120, y: 4, w: 120, h: 36 };
-  const clock = wide ? { x: banner.x - 44, y: 9 } : { x: FRAME + 6, y: 9 };
-  const windows: Array<{ x: number; y: number }> = [];
-  const fill = (x0: number, x1: number) => {
-    const n = Math.floor((x1 - x0 + 10) / (WIN.w + 10));
-    if (n <= 0) return;
-    const gap = Math.floor((x1 - x0 - n * WIN.w) / (n + 1));
-    for (let k = 0; k < n; k++) windows.push({ x: x0 + gap + k * (WIN.w + gap), y: 9 });
-  };
-  // 게시판은 전광판 오른쪽 — 그 뒤로도 창이 하나 이상 남을 때만(창 = 날씨라 다 가리지 않는다).
-  const notice = wide && R - 4 - (banner.x + banner.w + 10 + NOTICE.w + 4) >= WIN.w + 10
-    ? { x: banner.x + banner.w + 10, y: 5, w: NOTICE.w, h: NOTICE.h } : null;
-  if (wide) { fill(FRAME + 4, clock.x - 6); fill(notice ? notice.x + notice.w + 4 : banner.x + banner.w + 4, R - 4); }
-  else fill(clock.x + 28, banner.x - 4);
-  return { banner, tv: { x: banner.x + 6, y: banner.y + 3, w: 108, h: 10 }, clock, windows, notice };
+  let signs: Plan["signs"];
+  if (wide) {
+    // 놋쇠 이름판 — 벽돌 벽에 걸린 작은 판(글 한 줄). 전광판 양옆에 붙여 건다.
+    const lw = Math.min(100, banner.x - 10 - (FRAME + 4)), rw = Math.min(100, R - 4 - (banner.x + banner.w + 10));
+    signs = [{ m: "kr", x: banner.x - 10 - lw, y: 13, w: lw, h: 18 }, { m: "us", x: banner.x + banner.w + 10, y: 13, w: rw, h: 18 }];
+  } else {
+    const w = Math.max(40, Math.min(124, banner.x - 6 - (FRAME + 4)));
+    signs = [{ m: "kr", x: FRAME + 4, y: 6, w, h: 15 }, { m: "us", x: FRAME + 4, y: 23, w, h: 15 }];
+  }
+  return { banner, tv: { x: banner.x + 6, y: banner.y + 3, w: 108, h: 10 }, signs };
 }
 
-/** 생산동 라인 자리 — 열마다 위에서 아래로 먼저 채운다(평가액 순 — 큰 것이 왼쪽 위). 열 길이는 고르게. */
-function hallLines(n: number, x0: number, top: number, cols: number, rows: number, rowH: number) {
+/** 생산동 라인 자리 — 열마다 위에서 아래로 먼저 채운다(평가액 순 — 큰 것이 왼쪽 위). 열 길이는 고르게.
+ *  `markets` 를 주면(③) 국내 라인과 미국 라인이 한 열에 섞이지 않게 열을 가른다 — 줄을 늘려서라도 열 수 안에 들어갈 때만(안 되면 예전처럼 섞는다). */
+function hallLines(n: number, x0: number, top: number, cols: number, rows: number, rowH: number, markets?: string[]) {
   const trunks = Array.from({ length: cols }, (_, c) => x0 + c * COL_W + COL_W - 10);   // 선반 오른쪽 바로 옆, 다음 열 명판 앞
-  const used = Math.min(rows, Math.max(1, Math.ceil(n / cols)));
+  let used = Math.min(rows, Math.max(1, Math.ceil(n / cols)));
+  const k = markets ? markets.slice(0, n).filter((m) => m !== "us").length : n, u = n - k;
+  let ck = 0;
+  if (markets && k > 0 && u > 0 && markets.slice(0, k).every((m) => m !== "us")) {
+    for (let r = used; r <= rows; r++) if (Math.ceil(k / r) + Math.ceil(u / r) <= cols) { used = r; ck = Math.ceil(k / r); break; }
+  }
   const lines: LineBox[] = [];
   const taken = new Set<string>();
   for (let i = 0; i < Math.max(n, 1); i++) {
-    const col = Math.floor(i / used), r = i % used;
+    const j = ck && i >= k ? i - k : i;
+    const col = (ck && i >= k ? ck : 0) + Math.floor(j / used), r = j % used;
     if (n > 0) taken.add(`${col}:${r}`);
     const lx = x0 + col * COL_W, y0 = top + r * rowH;
     const my = y0 + 20;   // 명판(13) 아래 — 작업자 머리가 명판에 안 가린다
@@ -154,7 +158,7 @@ function hallLines(n: number, x0: number, top: number, cols: number, rows: numbe
       bays.push({ x: x0 + c * COL_W - 2, y: top + r * rowH + 14, w: COL_W - 16, h: 28 });
     }
   }
-  return { lines, bays, trunks };
+  return { lines, bays, trunks, split: ck ? x0 + ck * COL_W - 1 : null };
 }
 
 /** 너비가 다른 칸들을 `x0..x0+w` 에 고르게 — 왼쪽 x 들. */
@@ -179,14 +183,14 @@ export const fitsLandscape = (w: number, h: number) => w >= LAND_MIN.w && h >= L
 export const fitsPortrait = (w: number, h: number) => w >= PORT_MIN.w && h >= PORT_MIN.h;
 
 /** 라인 `n` 개를 `w×h`(배율로 나눈 넓이)에 놓는다. 크기를 안 주면 옛 고정 크기(420 × 줄 수만큼). */
-export function planOf(n: number, size?: { w: number; h: number; view?: number }): Plan {
+export function planOf(n: number, size?: { w: number; h: number; view?: number }, markets?: string[]): Plan {
   if (!size) size = { w: W, h: Math.max(MIN_H, TOP + Math.max(1, Math.ceil(n / 2)) * ROW_H + 32) };
   const { w: Wd, h: Hd } = size;
-  return fitsLandscape(Wd, Hd) || !fitsPortrait(Wd, Hd) ? landscape(n, Math.max(Wd, LAND_MIN.w), Math.max(Hd, LAND_MIN.h), size.view) : portrait(n, Wd, Hd);
+  return fitsLandscape(Wd, Hd) || !fitsPortrait(Wd, Hd) ? landscape(n, Math.max(Wd, LAND_MIN.w), Math.max(Hd, LAND_MIN.h), size.view, markets) : portrait(n, Wd, Hd, markets);
 }
 
 /** `view` = 넓은 공장일 때 한 화면 넓이 — 사무실이 한 화면 안에 들어가게 폭을 그 안으로 줄인다(오른쪽 끝으로 밀면 사무실이 통째로 보인다). */
-function landscape(n: number, Wd: number, Hd: number, view?: number): Plan {
+function landscape(n: number, Wd: number, Hd: number, view?: number, markets?: string[]): Plan {
   const R = Wd - FRAME, B = Hd - FRAME;
   const inner = Wd - 2 * FRAME;
   // 사무실은 안쪽 폭의 40% 안팎(174~300) — 남는 생산동 자투리도 사무실로 준다.
@@ -200,7 +204,7 @@ function landscape(n: number, Wd: number, Hd: number, view?: number): Plan {
   const loose = rowsOf(Hd - 32 - TOP);
   const tight = rowsOf(Hd - 16 - TOP, TIGHT.rowH);
   const { rows, rowH } = tight.rows > loose.rows ? tight : loose;
-  const { lines, bays, trunks } = hallLines(n, hallX, TOP, cols, rows, rowH);
+  const { lines, bays, trunks, split } = hallLines(n, hallX, TOP, cols, rows, rowH, markets);
   // 사무실 높이 세 단계 — 창이 낮아도 배율(그림 크기)을 한 단계 더 키울 수 있게(2026-12-15 "단순하지만 가장 세세하게").
   //   넉넉(B ≥ 274): 칠판 → 책상 줄 → 글판 → 창고.  조금 낮음(B ≥ 250): 글판·창고·소품을 14px 올려 아래 짐 더미(B-23)가 진열장을 안 가린다.
   //   낮음: 폰처럼 책상 줄을 뺀다(칠판 → 글판 → 창고, 전화는 금고 옆). 짐 더미 위끝(B-23)이 진열장 바닥(vault.y+8+56) 아래.
@@ -210,21 +214,19 @@ function landscape(n: number, Wd: number, Hd: number, view?: number): Plan {
   const vy = flat ? officeFloor + 26 : 180 - lift;
   const vault = { x: OX, y: vy, w: OW, h: B - vy };
   // 칠판 둘·진열장 둘은 사무실 폭에 고르게, 책상 셋은 오른쪽 정수기 자리(30)를 남기고 고르게.
-  const even = (k: number, w: number, of: number) => { const g = Math.floor((OW - of * w) / (of + 1)); return OX + g + k * (w + g); };
-  // 데스크 셋(26단계 5차): 국내 · 주문(전화) · 미국 — 46칸 책상에 큰 모니터(위 18칸)와 사람. 오른쪽 끝 14칸은 정수기 자리.
-  const step = Math.floor((OW - 8 - 14 - 46) / 2);
-  const desks = flat ? [] : (["a", "b", "c"] as const).map((who, k) => ({ x: OX + 4 + k * step, y: officeFloor + 24 - lift, who, phone: k === 1 }));
+  // 주문 데스크 하나(46칸 책상 + 큰 모니터 + 사람 + 전화) — 국내·미국 데스크는 2026-12-17 ② 걷음(장 단계는 동 이름판).
+  const desks = flat ? [] : [{ x: OX + Math.floor((OW - 46) / 2), y: officeFloor + 24 - lift, who: "b" as const, phone: true }];
   const room = vaultRoom(OX, vault.y, OW, B - 28 - vault.y);
-  const { banner, tv, clock, windows, notice } = band(Wd);
+  const { banner, tv, signs } = band(Wd);
+  const notice = { x: OX + Math.floor((OW - NOTICE.w) / 2), y: BAND + Math.max(3, Math.floor((officeFloor - 4 - BAND - NOTICE.h) / 2)), w: NOTICE.w, h: NOTICE.h };
   const slateY = flat ? officeFloor + 2 : 155 - lift;
   return {
     W: Wd, H: Hd, portrait: false, cols, rows, cap: cols * rows,
-    hall: { x: FRAME, y: BAND, w: pillarX - FRAME, h: B - BAND },
+    hall: { x: FRAME, y: BAND, w: pillarX - FRAME, h: B - BAND }, split,
     pillar: { x: pillarX, y: BAND, w: 8, h: B - BAND },
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: Hd - 20, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: OX + 24,
-    boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: 50, w: 84, h: 36 })),
-    banner, tv, clock, windows, notice,
-    phone: flat ? room.phone : { x: desks[1].x + 34, y: desks[1].y - 6 },   // 주문 데스크 사람 앞 · 낮으면(책상 줄 없음) 현금 금고 위
+    signs, banner, tv, notice,
+    phone: flat ? room.phone : { x: desks[0].x + 34, y: desks[0].y - 6 },   // 주문 데스크 사람 앞 · 낮으면(책상 줄 없음) 현금 금고 위
     office: { x: OX, y: BAND, w: OW, h: flat ? slateY - 3 - BAND : 106 },
     officeFloor, desks,
     slate: { x: OX + 4, y: slateY, w: OW - 8, h: 22 },
@@ -260,7 +262,7 @@ function vaultRoom(x0: number, y0: number, w: number, h: number) {
 }
 
 /** 세운 배치(폰) — 위 벽 → 생산동(한두 열) → 가로 보 → 사무실(칠판 둘 → 글판 → 진열장 둘). 책상 줄은 뺀다(전화는 진열장 옆). */
-function portrait(n: number, Wd: number, Hd: number): Plan {
+function portrait(n: number, Wd: number, Hd: number, markets?: string[]): Plan {
   const R = Wd - FRAME, B = Hd - FRAME;
   const inner = Wd - 2 * FRAME;
   const cols = Math.max(1, Math.floor((inner - 8 - 6) / COL_W));
@@ -273,19 +275,18 @@ function portrait(n: number, Wd: number, Hd: number): Plan {
   const loose = layoutOf({ rowH: ROW_H, below: 26, caseTop: 12 });
   const tight = loose.rows < 2 ? layoutOf(TIGHT) : loose;
   const { officeY, beamY, rows, rowH } = tight.rows > loose.rows ? tight : loose;
-  const { lines, bays, trunks } = hallLines(n, hallX, TOP, cols, rows, rowH);
+  const { lines, bays, trunks, split } = hallLines(n, hallX, TOP, cols, rows, rowH, markets);
   const officeFloor = officeY + 44;
   const vault = { x: FRAME, y: officeFloor + 26, w: inner, h: B - officeFloor - 26 };
-  const even = (k: number, w: number, of: number) => { const g = Math.floor((inner - of * w) / (of + 1)); return FRAME + g + k * (w + g); };
-  const { banner, tv, clock, windows, notice } = band(Wd);
+  const { banner, tv, signs } = band(Wd);
+  const notice = inner >= NOTICE.w + 8 ? { x: FRAME + Math.floor((inner - NOTICE.w) / 2), y: officeY + 5, w: NOTICE.w, h: NOTICE.h } : null;
   const room = vaultRoom(FRAME, vault.y, inner, vault.h);
   return {
     W: Wd, H: Hd, portrait: true, cols, rows, cap: cols * rows,
-    hall: { x: FRAME, y: BAND, w: inner, h: beamY - BAND },
+    hall: { x: FRAME, y: BAND, w: inner, h: beamY - BAND }, split,
     pillar: { x: FRAME, y: beamY, w: inner, h: 8 },
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: beamY - 14, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: R,
-    boards: [0, 1].map((k) => ({ x: even(k, 84, 2), y: officeY + 3, w: 84, h: 36 })),
-    banner, tv, clock, windows, notice,
+    signs, banner, tv, notice,
     phone: room.phone,
     office: { x: FRAME, y: officeY, w: inner, h: 44 },
     officeFloor, desks: [],

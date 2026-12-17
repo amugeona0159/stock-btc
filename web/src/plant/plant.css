@@ -78,18 +78,6 @@
 .pn-note[data-kind="up"] em { color: #d0342c; } .pn-note[data-kind="down"] em { color: #2f62c8; } .pn-note[data-kind="foreign"] em { color: #33302e; }
 .pn-none { margin: auto; font-size: 0.66em; color: #f4e6c8; text-align: center; line-height: 1.2; }
 
-/* 칠판 — 표처럼: 위 머리줄(제목 | 종목 수), 왼쪽 큰 수익률, 오른쪽 손익·평가·오늘 세 줄. 분필 색. */
-.plant-board { color: #f6f6f6; display: flex; flex-direction: column; padding: 0.1em 0.35em; line-height: 1.2; }
-.plant-board header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dashed rgba(222, 226, 233, 0.35);
-  padding-bottom: 0.1em; margin-bottom: 0.15em; }
-.plant-board header b { font-weight: bold; color: #fff4c9; font-size: 0.95em; }
-.plant-board header small { color: #a8c7b2; font-size: 0.8em; }
-.pb-body { flex: 1; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 0.4em; }
-.plant-board strong { font-weight: bold; font-size: 1.45em; line-height: 1; letter-spacing: -0.03em; }
-.plant-board dl { margin: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 0.3em; font-size: 0.78em; line-height: 1.3; }
-.plant-board dt { color: #a8c7b2; } .plant-board dd { margin: 0; text-align: right; white-space: nowrap; }
-.pb-none { color: #a8c7b2; font-size: 0.85em; margin: auto; }
-
 /* 배당·실현 글판 — 크림 칸막이 가운데 작은 짙은 판 둘(참고 그림의 정보 띠): 머리줄 앞 작은 점, 값은 굵게. */
 /* 사무실 명패 둘(25단계) — 사무실 폭을 다 채우던 띠를 내용 크기의 벽 명패로. 왼쪽 색 띠 = 이름표(금 = 배당, 구리 = 실현수익 — 빨강·파랑은 오름·내림 몫이라 안 쓴다). */
 .plant-slate { display: flex; gap: 1.2em; justify-content: center; align-items: center; }
@@ -626,3 +614,88 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
   background: #feae34; border-bottom: var(--u, 1px) solid #3f2631; }
 .plant-breaker small { display: block; color: #c0cbdc; font-size: 0.85em; }
 .pc-halt[data-halt="breaker"] { border-image-source: url(/sprites/ui/tag-yellow.png); color: #262b44; font-weight: bold; }
+
+/* 동 이름판(2026-12-17 ②) — 위 벽돌 벽의 남색 판(9칸 틀). 등은 2칸 네모(둥근 점 아님), 장 단계가 바뀌면 좌우 한 칸씩 흔들린다(돌리지 않는다). */
+.plant-sign { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: var(--u);
+  padding: 0 calc(3 * var(--u)) 0 calc(9 * var(--u)); white-space: nowrap; overflow: hidden; pointer-events: auto; cursor: help;
+  /* 놋쇠 판: 먹 테 1u, 위·왼쪽 빛 줄, 아래 2u 그늘(흐린 그림자 없음), 네 귀 나사(고르지 않게 — 오른쪽 아래만 빠짐) */
+  background: #c9963f; border: var(--u) solid #2a1e2a;
+  box-shadow: inset var(--u) var(--u) 0 #f0c867, inset 0 calc(-1 * var(--u)) 0 #8a5a2a, 0 calc(2 * var(--u)) 0 #3f2631; }
+.plant-sign::before, .plant-sign::after { content: ""; position: absolute; top: var(--u); width: var(--u); height: var(--u); background: #6b3f2c; }
+.plant-sign::before { left: var(--u); } .plant-sign::after { right: var(--u); }
+.plant-sign > b { font: var(--fs-m) / 1 var(--ff-m); font-weight: normal; color: #2a1e2a; overflow: hidden; text-overflow: ellipsis; }
+.plant-sign > span { font: var(--fs-s) / 1 var(--ff-s); color: #4a2c25; overflow: hidden; text-overflow: ellipsis; }
+.plant-sign em { font-style: normal; } .plant-sign em.up { color: #b0281e; } .plant-sign em.down { color: #24489a; }
+.plant-sign > i { position: absolute; left: calc(3 * var(--u)); top: 50%; width: calc(3 * var(--u)); height: calc(3 * var(--u)); margin-top: calc(-1.5 * var(--u));
+  background: #5a4a4a; box-shadow: 0 0 0 var(--u) #2a1e2a; }
+.plant-sign > i[data-lamp="on"] { background: #57b57a linear-gradient(#c8f0c8, #c8f0c8) 0 0 / var(--u) var(--u) no-repeat; }
+.plant-sign > i[data-lamp="half"] { background: #f7a23b linear-gradient(#fff4c9, #fff4c9) 0 0 / var(--u) var(--u) no-repeat; }
+.plant-sign[data-one] { flex-direction: row; align-items: center; gap: calc(3 * var(--u)); }
+.plant-sign[data-ring] { animation: sign-ring 140ms steps(1) 0s 21; }
+@keyframes sign-ring { 0% { transform: translateX(var(--u)); } 50% { transform: translateX(calc(-1 * var(--u))); } }
+
+/* 맨 위 띠 합계(2026-12-17 ④ — 칠판 둘을 올림). 통화를 더하지 않는다 — 시장마다 한 칸. */
+.plant-sum { flex: 0 1 auto; display: flex; gap: 6px; margin: 0; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 12px; }
+.psum { flex: none; display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 8px 3px; line-height: 1; color: #c0cbdc;
+  border: 2px solid transparent; border-image: url(/sprites/ui/plate.png) 3 fill / 6px stretch; image-rendering: pixelated; }
+.psum small { font-size: 11px; color: #8b9bb4; } .psum b { font-weight: normal; color: #fff4c9; }
+.psum em, .psum i { font-style: normal; } .psum .up { color: #ff6b57; } .psum .down { color: #6fa3ff; }
+.psum .pb-otc { position: static; font-size: 11px; color: #f7a23b; }
+@media (max-width: 1100px) { .psum > i:not(.pb-otc) { display: none; } }
+@media (max-width: 760px) { .plant-sum { display: none; } }
+
+/* 범례의 동 이름판 조각 — 놋쇠 판 + 불 하나(9칸 틀 대신 각진 2px 테) */
+.lg-sign { display: inline-block; width: 30px; height: 14px; background: #6b3f2c; border: 2px solid #2a1e2a; box-shadow: inset 1px 1px 0 #8f5a3a; position: relative; }
+.lg-sign i { position: absolute; left: 3px; top: 3px; width: 4px; height: 4px; background: #ffd35a; }
+.lg-sum { display: inline-block; padding: 1px 4px; background: #3f2631; color: #fff4c9; border-bottom: 2px solid #2a1e2a; font-size: 11px; }
+
+/* ③ 동 경계 기둥의 환전 판 — 짙은 법랑 판에 흰 글, 먹 테, 아래 2u 그늘 */
+.plant-fx { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: var(--u);
+  background: #2f4a6b; border: var(--u) solid #2a1e2a; box-shadow: inset var(--u) var(--u) 0 #4a6b8f, 0 calc(2 * var(--u)) 0 #3f2631;
+  font: var(--fs-s) / 1 var(--ff-s); color: #c9d6e8; white-space: nowrap; pointer-events: auto; cursor: help; }
+.plant-fx b { font-weight: normal; color: #fff4c9; }
+
+/* ⑤ 라인 상세(목업 4판) — 카메라가 라인으로 다가가고(.plant-zoom 정수 2배) 상세는 오른쪽에 세로로 붙는다. 움직임은 단번에(픽셀 그림이라 중간 배율을 안 거친다). */
+.plant-zoom { position: relative; }
+.plant-stage[data-zoom] .plant-zoom { pointer-events: none; }
+.plant-stage[data-zoom] .plant-zoom * { pointer-events: none !important; }
+.plant-stage[data-zoom] .plant-more { display: none; }
+.plant-stage[data-zoom]::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(21, 19, 27, 0.18); }
+.talk[data-place="side"] { left: auto; right: 10px; top: 14px; bottom: 10px; transform: none; width: min(440px, 44%);
+  grid-template-columns: 1fr; padding: 18px 26px 12px 14px; z-index: 6; overflow: auto; animation: talk-side 0.12s steps(2) both; }
+.talk[data-place="side"] .talk-face { display: none; }
+.talk[data-place="side"] .talk-who { left: 14px; max-width: calc(100% - 60px); }
+.talk[data-place="side"] .talk-body { max-height: none; overflow: visible; }
+@keyframes talk-side { from { translate: 12px 0; } to { translate: 0 0; } }
+/* 다가간 라인의 금색 귀 넷(테 전체가 아니라 귀만 — 목업 4판) */
+.plant-focus { position: absolute; pointer-events: none; }
+.plant-focus i { position: absolute; width: calc(6 * var(--u)); height: calc(6 * var(--u)); border: 0 solid #e0b23a; }
+.plant-focus i:nth-child(1) { left: 0; top: 0; border-width: var(--u) 0 0 var(--u); }
+.plant-focus i:nth-child(2) { right: 0; top: 0; border-width: var(--u) var(--u) 0 0; }
+.plant-focus i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 var(--u) var(--u); }
+.plant-focus i:nth-child(4) { right: 0; bottom: 0; border-width: 0 var(--u) var(--u) 0; }
+/* 생산 일지(LineChart) — 캔버스는 정수 2배, 글은 DOM */
+.talk-chart { margin: 4px 0 8px; }
+.lc { margin: 0; max-width: 100%; overflow: hidden; }
+.lc figcaption { font-size: 12px; color: #fff4c9; margin-bottom: 3px; } .lc figcaption small { color: #8b9bb4; margin-left: 4px; }
+.lc-plot { position: relative; border: 2px solid #2a1e2a; box-shadow: inset 2px 2px 0 #3a3040; box-sizing: content-box; }
+.lc-plot canvas { display: block; image-rendering: pixelated; }
+.lc-tick, .lc-tag { position: absolute; transform: translateY(-50%); font: 10px/1 "Galmuri11", system-ui, sans-serif; white-space: nowrap; }
+.lc-tick { color: #8b9bb4; }
+.lc-tag { padding: 2px 3px 1px; color: #fff; } .lc-tag[data-k="up"] { background: #d0342c; } .lc-tag[data-k="down"] { background: #2f62c8; }
+.lc-tag[data-k="avg"] { background: #e0b23a; color: #2a1e2a; }
+.lc-far { position: absolute; left: 4px; top: 3px; font-size: 10px; color: #e0b23a; }
+.lc-wait { position: absolute; inset: 0; display: grid; place-items: center; color: #8b9bb4; font-size: 11px; }
+.lc-days { position: relative; height: 13px; margin-left: 2px; }
+.lc-days span { position: absolute; top: 2px; font-size: 10px; color: #8b9bb4; white-space: nowrap; }
+
+/* ⑥ 견학 라인 — 명판에 견학 깃발(삼각 깃 + 깃대, 각진 픽셀), 명판 바탕은 한 단 어둡게(내 것이 아님) */
+.plant-card[data-watch] { filter: saturate(0.55) brightness(0.92); }
+.pc-tour { position: relative; padding-left: calc(5 * var(--u)); color: #e0b23a !important; }
+.pc-tour::before { content: ""; position: absolute; left: 0; top: 0; width: var(--u); height: calc(6 * var(--u)); background: #2a1e2a; }
+/* 깃 — 픽셀 계단(3·2·1 칸)을 그림자 칸으로 찍는다(사선 자르기 없음) */
+.pc-tour::after { content: ""; position: absolute; left: var(--u); top: 0; width: var(--u); height: var(--u); background: #e0b23a;
+  box-shadow: var(--u) 0 #e0b23a, calc(2 * var(--u)) 0 #f0c867, 0 var(--u) #e0b23a, var(--u) var(--u) #c9963f, 0 calc(2 * var(--u)) #c9963f; }
+.talk-tour { display: flex; flex-direction: column; gap: 8px; }
+.talk-tour .tour-end { align-self: flex-start; }
+.talk[data-place="side"] .talk-who { position: static; display: inline-block; margin: -6px 0 8px; max-width: 100%; }

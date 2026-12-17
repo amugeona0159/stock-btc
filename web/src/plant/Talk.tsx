@@ -35,6 +35,8 @@ export interface TalkView {
   sheet?: { head: string; rows: [string, string, string?][]; bars?: Bar[] }[];
   /** 글 아래에 붙는 것(사고팔기·게시판 보기). */
   extra?: ReactNode;
+  /** 글 위에 바로 뜨는 것(⑤ 라인 상세의 생산 일지 — 한 글자씩 쓰기를 기다리지 않는다). */
+  chart?: ReactNode;
 }
 
 const SCALE = 4;
@@ -55,7 +57,7 @@ function Portrait({ face }: { face: Face }) {
 const still = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** `talkKey` 가 바뀔 때만 처음부터 다시 쓴다 — 같은 자리에서 자료가 새로 오면(3초마다) 이미 쓴 글은 그대로 둔다. */
-export function Talk({ view, talkKey, place, onClose }: { view: TalkView; talkKey: string; place: "top" | "bottom"; onClose: () => void }) {
+export function Talk({ view, talkKey, place, onClose }: { view: TalkView; talkKey: string; place: "top" | "bottom" | "side"; onClose: () => void }) {
   const total = useMemo(() => view.lines.reduce((n, l) => n + l.length, 0), [view.lines]);
   const [shown, setShown] = useState(() => (still() ? Infinity : 0));
   const done = shown >= total;
@@ -78,6 +80,7 @@ export function Talk({ view, talkKey, place, onClose }: { view: TalkView; talkKe
       <Portrait face={view.face} />
       <div className="talk-body" onClick={() => setShown(Infinity)}>
         <b className="talk-who">{view.who}</b>
+        {view.chart && <div className="talk-chart">{view.chart}</div>}
         {/* 화면 읽기 프로그램에는 다 쓴 글을 바로 준다 */}
         <div className="sr-only">{view.lines.join(" ")}{view.sheet?.map((g) => ` ${g.head}: ${[...(g.bars ?? []).map((b) => `${b.k} ${b.text}`), ...g.rows.map(([k, v]) => `${k} ${v}`)].join(", ")}.`).join("")}</div>
         <div aria-hidden="true">

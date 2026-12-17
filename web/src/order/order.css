@@ -81,7 +81,9 @@
 .ord-new { display: flex; flex-direction: column; gap: 8px; }
 .ord-new .dim { opacity: 0.7; }
 .ord-new-head { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ord-new-head .ord-new-watch { margin-left: auto; } .ord-new-head .ord-new-watch + .ord-new-back { margin-left: 0; }
 .ord-new-head .ord-new-back { margin-left: auto; }
+span.ord-new-watch { font-size: 11px; color: #e0b23a; }
 .ord-new-find { grid-template-columns: 5.4em 1fr; }
 .ord-new-find input { text-align: left; padding: 4px 6px; }
 .ord-hits { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }

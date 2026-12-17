@@ -1,0 +1,100 @@
+/** 라인 상세의 「생산 일지」(2026-12-17 ⑤, 목업 4판 `web/art/mock_line.py`) — 그 종목 일봉 24개를 도트로 그린다.
+ *
+ *  캔버스는 작은 픽셀 판(W×H)을 정수 2배로 키워 보인다 — 봉·심지·눈금이 한 픽셀 격자에 선다(흐린 선 없음).
+ *  글(가격 눈금·평단·현재가·날짜)은 캔버스에 쓰지 않고 DOM 으로 얹는다 — 캔버스에 한글·숫자를 그리면 흐려진다.
+ *  색은 한국식(오름 빨강·내림 파랑), 매수 평균가는 금색 점선. 지표·예측은 그리지 않는다(지표 계산은 서버, 여기선 봉만). */
+import { useEffect, useRef, useState } from "react";
+
+import { factory } from "../api";
+import type { Candle } from "../types";
+
+const N = 24, W = 164, H = 74, AX = 34, VOL = 10, PAD = 3, S = 2;
+const C = {
+  bg: "#211b27", grid: "#3a3040", vol: "#4a3d52",
+  up: "#d0342c", upHi: "#ff6b57", down: "#2f62c8", downHi: "#6fa3ff", avg: "#e0b23a",
+};
+
+/** 눈금 간격 — 1·2·5 × 10^k 중 범위를 세 칸 남짓으로 나누는 것. */
+function stepOf(range: number) {
+  const raw = range / 3, k = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 5, 10].map((m) => m * k).find((s) => s >= raw) ?? 10 * k;
+}
+
+export function LineChart({ provider, symbol, avg, last, currency }: {
+  provider: string; symbol: string; avg: number | null; last: number | null; currency: string;
+}) {
+  const [bars, setBars] = useState<Candle[] | null>(null);
+  const cv = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let live = true;
+    setBars(null);
+    factory.candles(provider, symbol, "1d", N + 1)
+      .then((r) => { if (live) setBars(Array.isArray(r?.candles) ? r.candles.slice(-N) : []); })
+      .catch(() => { if (live) setBars([]); });
+    return () => { live = false; };
+  }, [provider, symbol]);
+
+  const ok = !!bars && bars.length >= 2;
+  const lo0 = ok ? Math.min(...bars!.map((b) => b.low)) : 0, hi0 = ok ? Math.max(...bars!.map((b) => b.high)) : 1;
+  // 매수 평균가는 범위 안팎 30% 까지만 끼운다 — 아주 멀면 봉이 납작해지므로 끝에 화살표 글로만 알린다.
+  const span = hi0 - lo0 || hi0 * 0.02 || 1;
+  const avgIn = avg != null && avg > lo0 - span * 0.3 && avg < hi0 + span * 0.3;
+  const lo = Math.min(lo0, avgIn ? avg! : lo0), hi = Math.max(hi0, avgIn ? avg! : hi0);
+  const top = PAD + 2, bot = H - VOL - PAD - 2, gw = W - AX;
+  const y = (v: number) => Math.round(bot - ((v - lo) / (hi - lo || 1)) * (bot - top));
+  const step = Math.floor((gw - PAD * 2) / N);
+
+  useEffect(() => {
+    const g = cv.current?.getContext("2d");
+    if (!g) return;
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+    if (!ok) return;
+    const px = (x: number, yy: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(x, yy, w, h); };
+    // 눈금 — 점선(두 칸에 하나)
+    const st = stepOf(hi - lo);
+    for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) for (let x = 1; x < gw; x += 2) px(x, y(v), 1, 1, C.grid);
+    const vmax = Math.max(...bars!.map((b) => b.volume), 1);
+    const x0 = gw - PAD - step * bars!.length;
+    bars!.forEach((b, i) => {
+      const up = b.close >= b.open, col = up ? C.up : C.down, hi2 = up ? C.upHi : C.downHi;
+      const x = x0 + i * step, bw = Math.max(2, step - 1), mid = x + Math.floor(bw / 2);
+      const yo = y(b.open), yc = y(b.close), yt = Math.min(yo, yc), h = Math.max(1, Math.abs(yo - yc));
+      px(mid, y(b.high), 1, Math.max(1, y(b.low) - y(b.high) + 1), col);       // 심지 — 몸통과 같은 색
+      px(x, yt, bw, h, col);
+      if (h > 1) px(x, yt, 1, h - 1, hi2);                                     // 왼쪽 빛 줄(빛은 왼쪽 위)
+      const vh = Math.max(1, Math.round((b.volume / vmax) * (VOL - 1)));
+      px(x, H - PAD - vh, bw, vh, C.vol);                                       // 거래량 — 밝기 한 단만
+    });
+    if (avgIn) for (let x = 1; x < gw; x += 4) px(x, y(avg!), 2, 1, C.avg);     // 매수 평균가 점선
+    // 오른쪽 가격 칸 가르는 줄
+    px(gw, 0, 1, H, "#2a1e2a");
+  }, [bars, ok, avg, avgIn, lo, hi, gw, step]);
+
+  // 가격 칸은 34칸(68px) — 달러도 1,000 넘으면 센트를 뗀다(눈금 글이 잘리지 않게).
+  const money = (v: number) => currency === "USD" ? `$${v.toLocaleString("en-US", v >= 1000 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : v.toLocaleString("ko-KR", { maximumFractionDigits: 0 });
+  const tags: Array<{ k: string; v: number; cls: string }> = [];
+  if (ok && last != null && last > 0) tags.push({ k: "now", v: Math.min(hi, Math.max(lo, last)), cls: bars![bars!.length - 1].close >= bars![bars!.length - 2].close ? "up" : "down" });
+  if (ok && avgIn) tags.push({ k: "avg", v: avg!, cls: "avg" });
+  const ticks: number[] = [];
+  if (ok) { const st = stepOf(hi - lo); for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) if (tags.every((t) => Math.abs(y(t.v) - y(v)) >= 5)) ticks.push(v); }
+  const day = (t: number) => { const d = new Date(t * 1000); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+  const marks = ok ? [0, Math.floor(bars!.length / 2), bars!.length - 1].map((i) => ({ i, t: day(bars![i].time) })) : [];
+  const x0 = gw - PAD - step * (bars?.length ?? 0);
+
+  return (
+    <figure className="lc" aria-label={`생산 일지 — 일봉 ${bars?.length ?? 0}개`} style={{ width: W * S }}>
+      <figcaption>생산 일지 <small>일봉 {bars?.length ?? N}일</small></figcaption>
+      <div className="lc-plot" style={{ width: W * S, height: H * S }}>
+        <canvas ref={cv} width={W} height={H} style={{ width: W * S, height: H * S }} />
+        {ticks.map((v) => <span key={v} className="lc-tick" style={{ top: y(v) * S, left: (gw + 2) * S }}>{money(v)}</span>)}
+        {tags.map((t) => <span key={t.k} className="lc-tag" data-k={t.cls} style={{ top: y(t.v) * S, left: (gw + 1) * S }}>{t.k === "avg" ? "평단 " : ""}{money(t.v)}</span>)}
+        {ok && avg != null && !avgIn && <span className="lc-far">평단 {money(avg)} {avg > hi ? "▲ 위쪽" : "▼ 아래쪽"}</span>}
+        {!ok && <span className="lc-wait">{bars ? "일봉을 못 받았다" : "일지 넘기는 중…"}</span>}
+      </div>
+      <div className="lc-days" style={{ width: gw * S }}>
+        {marks.map((m) => <span key={m.i} style={{ left: (x0 + m.i * step) * S }}>{m.t}</span>)}
+      </div>
+    </figure>
+  );
+}

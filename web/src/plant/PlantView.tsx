@@ -9,6 +9,8 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { factory, type BreakerRow } from "../api";
 import type { FactoryOutside, FactoryPulse, OutsideIndex } from "../types";
 import { outsideWords, useVisible } from "../factory/words";
+import { LineChart } from "./LineChart";
+import { useWatch } from "./watch";
 import { type Bar, Talk, type TalkView } from "./Talk";
 import { PendingOrders, type OrderTarget } from "../order/OrderPanel";
 import TradeBox from "../order/TradeBox";
@@ -27,6 +29,8 @@ export interface AccountItem {
   provider: string; symbol: string; name: string; market: Market; currency: "KRW" | "USD";
   quantity: number; last: number | null; avg: number | null; invested: number | null; value: number | null;
   pnl: number | null; pnlRate: number | null; daily: number | null; dailyRate: number | null;
+  /** 견학 라인(⑥) — 내 계좌 종목이 아니라 이 브라우저 관심 목록에서 온 것. 수량·손익이 없다. */
+  watch?: boolean;
   /** 세금·수수료 공제 후(토스 amountAfterCost·rateAfterCost) · 지금 팔면 낼 예상 세금·수수료(토스 cost). 26단계 7차. */
   valueAfter?: number | null; pnlAfter?: number | null; pnlRateAfter?: number | null; cost?: { commission: number | null; tax: number | null } | null;
 }
@@ -318,6 +322,16 @@ export default function PlantView() {
   const [again, setAgain] = useState(0);   // 출입증 창에서 키를 바꾸면 계좌를 바로 다시 읽는다
   const [account, accDown] = usePoll<AccountView>(() => factory.account<AccountView>(), 20_000, [again]);
   const all = useMemo(() => account?.items ?? [], [account]);
+  // ⑥ 견학 공장 — 관심 목록(이 브라우저) 중 안 가진 것만 견학 라인으로 붙인다. 라인 순서는 시장끼리 모은다(③ 국내동 | 미국동, 같은 시장 안은 토스 순서 그대로).
+  const tour = useWatch();
+  const lineAll = useMemo(() => {
+    const held = new Set(all.map((i) => `${i.provider}:${i.symbol}`));
+    const extra: AccountItem[] = account?.available ? tour.list.filter((w) => !held.has(`${w.provider}:${w.symbol}`)).map((w) => ({
+      provider: w.provider, symbol: w.symbol, name: w.name, market: w.provider === "toss_kr" ? "kr" : "us", currency: w.provider === "toss_kr" ? "KRW" : "USD",
+      quantity: 0, last: null, avg: null, invested: null, value: null, pnl: null, pnlRate: null, daily: null, dailyRate: null, watch: true })) : [];
+    const rank = (i: AccountItem) => (i.market === "us" ? 1 : 0);
+    return [...all, ...extra].map((it, k) => ({ it, k })).sort((a, b) => rank(a.it) - rank(b.it) || a.k - b.k).map((x) => x.it);
+  }, [all, tour.list, account?.available]);
   // 창 넓이 → 배율·장면 넓이·한 창고 라인 수(창 크기를 바꾸면 다시 잰다)
   const room = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: window.innerWidth - 8, h: window.innerHeight - 50 });
@@ -338,12 +352,12 @@ export default function PlantView() {
     const held = new Set(all.map((i) => i.symbol));
     return new Set((account?.orders ?? []).filter((o) => o.side === "buy" && !held.has(o.symbol)).map((o) => o.symbol)).size;
   }, [account?.orders, all]);
-  const fit = useMemo(() => fitOf(box.w, box.h, all.length + siteCount), [box.w, box.h, all.length, siteCount]);
+  const fit = useMemo(() => fitOf(box.w, box.h, lineAll.length + siteCount), [box.w, box.h, lineAll.length, siteCount]);
   const MAX_LINES = Math.max(1, planOf(0, { w: fit.ww, h: fit.h, view: fit.ww > fit.w ? fit.w : undefined }).cap);
-  const pages = Math.max(1, Math.ceil(all.length / MAX_LINES));
+  const pages = Math.max(1, Math.ceil(lineAll.length / MAX_LINES));
   const [page, setPage] = useState(0);
   const pg = Math.min(page, pages - 1);
-  const items = useMemo(() => all.slice(pg * MAX_LINES, pg * MAX_LINES + MAX_LINES), [all, pg]);
+  const items = useMemo(() => lineAll.slice(pg * MAX_LINES, pg * MAX_LINES + MAX_LINES), [lineAll, pg]);
   const pairs = useMemo(() => items.map((i) => ({ provider: i.provider, symbol: i.symbol })), [items]);
   const sig = pairs.map((p) => `${p.provider}:${p.symbol}`).join(",");
   // 라인 공사(30단계)는 안 가진 종목의 시장 단계도 본다 — 바닥(`/floor`)은 가진 종목의 시장만 답하므로, 빠진 시장은 장 운영 정보로 채운다.
@@ -379,6 +393,8 @@ export default function PlantView() {
   /** 토스가 현재가를 0(또는 비움)으로 준다 — 장외·상장 예정·오래 멈춘 종목. 시세를 모르는 것이지 값이 0 인 게 아니다.
    *  가진 수량이 있고 산 값이 있을 때만(빈 줄을 시세 없음으로 그리지 않는다). */
   const blind = (it: AccountItem) => !it.last && (it.quantity ?? 0) > 0;
+  /** 견학 라인의 지금 값 — 바닥(`/floor`)의 마지막 체결 값. 없으면 모름(지어내지 않는다). */
+  const lastOf = (it: AccountItem) => { const t = [...(lineOf(it)?.ticks ?? [])].reverse().find((x) => x.price != null); return t ? Number(t.price) : null; };
   /** 상장 상태 꼬리표 낱말 — 장외 중 국내(KR_ETC)는 무엇인지 명세에 없어 '기타 시장'(코넥스일 수도 있어 '장외'라 하면 틀릴 수 있다). */
   const haltWord = (sym: string) => { const st = standView?.standing?.[sym]; return !st ? null : st.kind === "otc" && st.market === "KR_ETC" ? "기타 시장" : HALT_WORD[st.kind]; };
   // 내 체결(26단계 8차) — 토스 주문(진행 중 + 최근 끝난 것)의 체결 수량이 보는 사이 늘면 그 종목 라인에 금 테 상자 하나.
@@ -429,13 +445,13 @@ export default function PlantView() {
   const lineOf = (it: AccountItem) => floor?.lanes.find((x) => x.provider === it.provider && x.symbol === it.symbol && !x.error);
   const pulseOf = (it: AccountItem) => pulse?.pulse.find((x) => x.provider === it.provider && x.symbol === it.symbol && !x.error);
   const phaseOf = (m: Market) => floor?.phases?.[m];
-  // 창밖 날씨 = 지금 장이 돌고 있는 쪽 시장 지수(둘 다 닫혔으면 국장).
+  // 대표 지수 = 지금 장이 돌고 있는 쪽 시장 지수(둘 다 닫혔으면 국장).
   const busy = (m: Market) => { const p = phaseOf(m)?.phase; return !!p && p !== "closed" && p !== "holiday"; };
   const site: Market = busy("kr") ? "kr" : busy("us") ? "us" : "kr";
   const index: OutsideIndex | undefined = outside ? outside.indexes[outside.defaults[site]] : undefined;
   const tvRows = (TV_INDEXES[site === "kr" ? 0 : 1]).map((k) => outside?.indexes[k]).filter((r): r is OutsideIndex => !!r && !r.error);
   const tvMain = tvRows[0];
-  // 장 단계가 바뀌면(개장·단일가·마감…) 시계 종 + 위에 한 줄 알림. 처음 받은 값은 기준만 잡는다.
+  // 장 단계가 바뀌면(개장·단일가·마감…) 동 이름판 종 + 위에 한 줄 알림. 처음 받은 값은 기준만 잡는다.
   const [bell, setBell] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const seenPhase = useRef<Record<string, string>>({});
@@ -451,7 +467,7 @@ export default function PlantView() {
     }
     if (!changed.length) return;
     setBell((b) => b + 1);
-    setNotice(`${changed.join(" · ")} — 시계 종이 울렸다`);
+    setNotice(`${changed.join(" · ")} — 동 이름판 종이 울렸다`);
     const id = window.setTimeout(() => setNotice(null), 6000);
     return () => window.clearTimeout(id);
   }, [phaseSig]);
@@ -474,7 +490,7 @@ export default function PlantView() {
       const ticks = f?.ticks ?? [];
       const trace = ticks.filter((t) => t.price != null).map((t) => t.price as number);
       return {
-        key: `${it.provider}:${it.symbol}`,
+        key: `${it.provider}:${it.symbol}`, market: it.market, watch: !!it.watch, sector: sectorView?.sectors?.[it.symbol]?.name ?? null,
         open: f ? !!f.active : !!p?.open, auction: !!f?.auction,
         workers: p?.workers ?? (f?.active ? 1 : 0), alarm: !!p?.alarm, vi: !!f?.vi,
         warned: !!f?.warnings?.length, near: f?.limit?.near ?? null, ticks,
@@ -498,7 +514,7 @@ export default function PlantView() {
       dark: lines.length > 0 && lines.every((l) => !l.open && !l.auction),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, floor, pulse, index, hour, divs.KRW, divs.USD, account?.activity, account?.all?.pnlRate, tvMain, bell, account?.orders, account?.conditional, incoming, pg, flows?.unsettled.length, post, standView, fills, breakView, outside]);
+  }, [items, floor, pulse, index, hour, divs.KRW, divs.USD, account?.activity, account?.all?.pnlRate, tvMain, bell, account?.orders, account?.conditional, incoming, pg, flows?.unsettled.length, post, standView, fills, breakView, outside, sectorView]);
 
   // ── Phaser ──
   const host = useRef<HTMLDivElement>(null);
@@ -599,7 +615,7 @@ export default function PlantView() {
           [`${MARKET_NAME[m]} 일간 손익`, money(s.daily, s.currency, true), tone(s.daily)]);
         if (s.pnlAfter != null) mk1.push([`${MARKET_NAME[m]} 세금·수수료 공제 후`, `평가금액 ${money(s.valueAfter, s.currency)} · 손익 ${money(s.pnlAfter, s.currency, true)} (${rate(s.pnlRateAfter)})`, tone(s.pnlAfter)]);
       }
-      if (index) mk1.push(["창밖(지수)", outsideWords(index)]);
+      if (index) mk1.push(["대표 지수", outsideWords(index)]);
       const cash = account?.cash;
       if (account?.all?.pnlRateAfter != null) mk1.push(["전체 손익률(세금·수수료 공제 후)", rate(account.all.pnlRateAfter), tone(account.all.pnlRateAfter)]);
       if (cash) for (const c of ["KRW", "USD"] as const) if (cash[c] != null) cash1.push([`매수 가능 금액 ${c === "KRW" ? "원화" : "달러"}`, money(cash[c], c)]);
@@ -624,7 +640,8 @@ export default function PlantView() {
         <div className="plant-order" data-skin="plant">
           <h4>새 종목 사기 <small>{acctWord} · 확인표를 거쳐야 나간다</small></h4>
           {deskLine}
-          <NewBuy skin="plant" cash={account.cash} held={heldMap} onDone={ordered} />
+          <NewBuy skin="plant" cash={account.cash} held={heldMap} onDone={ordered}
+            watch={{ has: (pv, sy) => tour.list.some((w) => w.provider === pv && w.symbol === sy), add: tour.add }} />
           {refs.length > 0 && <>
             <h4>체결 대기 정정·취소 <small>{refs.length}건</small></h4>
             <PendingOrders orders={refs} skin="plant" onDone={ordered} />
@@ -681,6 +698,19 @@ export default function PlantView() {
     if (!it) return null;
     const f = lineOf(it), p = pulseOf(it);
     const ph = phaseOf(it.market);
+    if (it.watch) {
+      // ⑥ 견학 라인 — 내 몫이 없으니 표는 「오늘」만. 사기는 사무실 「새 종목 사기」와 같은 주문판, 견학 끝내기는 목록에서만 뺀다.
+      const v = lastOf(it), ticks = f?.ticks ?? [];
+      const lines = [`견학 라인이다 — 이 브라우저 관심 목록에 넣어 둔 종목이고, 내 몫이 없어 더미·원금선이 없다.`];
+      if (ph) lines.push(`${MARKET_NAME[it.market]} ${PHASE_WORDS[ph.phase].split(" — ")[0]}.`);
+      const today: Row[] = [["현재가", v != null ? money(v, it.currency) : "아직 모름"], ["방금 체결", ticks.length ? `${ticks.length}건` : "없음"]];
+      return { who: `안내원 · ${it.name} 견학`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines,
+        chart: <LineChart provider={it.provider} symbol={it.symbol} avg={null} last={v} currency={it.currency} />,
+        sheet: [{ head: "오늘", rows: today }],
+        extra: <div className="talk-tour">
+          <TradeBox t={{ provider: it.provider as "toss_kr" | "toss_us", symbol: it.symbol, name: it.name, currency: it.currency, last: v, held: null, cash: account?.cash?.[it.currency] ?? null }} skin="plant" onDone={ordered} />
+          <button type="button" className="tour-end" onClick={() => { tour.drop(it.provider, it.symbol); setTalk(null); }}>견학 끝내기</button></div> };
+    }
     const day = (d?: string | null) => (d ? d.slice(5, 10).replace("-", "/") : "");
     // 글 한두 줄 = 지금 이 종목의 상태. 나머지는 표(내 몫 · 오늘 · 주문) — 그림 뜻풀이는 「?」 범례에만 둔다.
     const lines: string[] = [];
@@ -819,14 +849,16 @@ export default function PlantView() {
         </>}
       </div>
     ) : undefined;
-    return { who: `반장 · ${it.name} 라인`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines, extra,
+    // ⑤ 라인 상세(목업 4판) — 옆 판 맨 위에 그 종목 일봉 「생산 일지」. 시세를 안 주는 종목(장외 등)은 그리지 않는다.
+    const chart = blind(it) ? undefined : <LineChart provider={it.provider} symbol={it.symbol} avg={it.avg} last={it.last} currency={it.currency} />;
+    return { who: `반장 · ${it.name} 라인`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines, extra, chart,
       sheet: [{ head: "내 몫", rows: mine, bars: mineBars }, { head: "오늘", rows: today, bars: bookBars }, { head: "주문", rows: orders }, { head: flowHead, rows: [], bars: flowBars },
         { head: "종목", rows: stock1 }, { head: "기업 행사", rows: corp1 }, { head: "동향", rows: trend1 }, { head: "업종", rows: sector1 }] };
   })();
 
   const [away, dismissAway] = useAway(account, all, pileOfItem);
   const statusText = [(["kr", "us"] as const).map((m) => { const ph = phaseOf(m); return ph ? `${MARKET_NAME[m]} ${PHASE_WORDS[ph.phase].split(" — ")[0]}` : null; })
-    .filter(Boolean).join(" · ") || "근무표 받는 중…", index ? `창밖: ${outsideWords(index)}` : ""].filter(Boolean).join(" · ");
+    .filter(Boolean).join(" · ") || "근무표 받는 중…", index ? `대표 지수: ${outsideWords(index)}` : ""].filter(Boolean).join(" · ");
   const [help, setHelp] = useState(false);
   // 게시판 쪽지를 누르면 뜨는 순위 창(위 10) — 무슨 순위·어느 시장
   const [rank, setRank] = useState<{ kind: RankKind; m: Market } | null>(null);
@@ -854,6 +886,7 @@ export default function PlantView() {
     return out;
   };
   // 출입증(25단계): 키가 없으면 처음 한 번 저절로 연다. 닫으면 다시 안 띄운다 — 머리줄 단추로 언제든 연다.
+  const stageRef = useRef<HTMLDivElement>(null);
   const [pass, setPass] = useState<null | "first" | "open">(null);
   const asked = useRef(false);
   useEffect(() => {
@@ -864,9 +897,27 @@ export default function PlantView() {
   const placeOf = (spot: string) => {
     const P = sceneRef.current?.planOf();
     if (!P) return "bottom" as const;
+    if (spot.startsWith("line:") && (stageRef.current?.clientWidth ?? 0) >= 900) return "side" as const;
     const y = spot.startsWith("line:") ? P.lines[Number(spot.split(":")[1])]?.hit.y ?? 0 : spot === "vault" ? P.vault.y : P.office.y;
     return y > P.H * 0.5 ? "top" as const : "bottom" as const;
   };
+
+  // ⑤ 라인 상세 = 카메라가 그 라인으로 다가간다(목업 4판): 그림판·글판을 통째로 정수 2배로 키워 그 라인을 왼쪽 빈 곳 가운데에,
+  //   오른쪽엔 상세 판. 장면 좌표는 그대로라 그림과 글판이 갈라지지 않는다. 다가간 동안 그림은 못 누르고, 밖을 누르면 물러난다.
+  const zoomed = !!talk && !!plan && placeOf(talk) === "side" ? (() => {
+    const L = plan!.lines[Number(talk!.split(":")[1])], st = stageRef.current;
+    if (!L || !st) return null;
+    const sw = st.clientWidth, sh = st.clientHeight, panel = Math.min(440, sw * 0.44) + 20;
+    const cx = (L.hit.x + L.hit.w / 2 - cam.x) * z, cy = (L.hit.y + L.hit.h / 2 - cam.y) * z;
+    return { box: L.hit, style: { transform: `translate(${Math.round((sw - panel) / 2 - 2 * cx)}px, ${Math.round(sh / 2 - 2 * cy)}px) scale(2)`, transformOrigin: "0 0" } };
+  })() : null;
+  // 다가가기를 켜고 끌 때 Phaser 가 캔버스 자리(누른 점 → 장면 좌표)를 바로 다시 재게 한다 — 안 그러면 물러난 직후의 첫 누름이 2배 자리로 계산된다.
+  const zoomOn = !!zoomed;
+  useEffect(() => {
+    sceneRef.current?.scale?.refresh();
+    const id = requestAnimationFrame(() => sceneRef.current?.scale?.refresh());
+    return () => cancelAnimationFrame(id);
+  }, [zoomOn]);
 
   return (
     <div className="plant">
@@ -880,13 +931,29 @@ export default function PlantView() {
             return <span key={m} className="ps-chip" data-lamp={lamp} title={`${MARKET_NAME[m]} ${PHASE_WORDS[ph.phase]}`}><i aria-hidden="true" />{MARKET_NAME[m]} <b>{PHASE_WORDS[ph.phase].split(" — ")[0]}</b></span>;
           })}
           {!phaseOf("kr") && !phaseOf("us") && <span className="ps-chip" data-lamp="off"><i aria-hidden="true" />근무표 받는 중…</span>}
-          {index && <span className="ps-chip ps-sky">창밖 <b>{outsideWords(index)}</b></span>}
+        </p>
+        {/* 맨 위 띠(2026-12-17 ④ — 칠판 둘을 올림): 시장별 평가·총 수익률·오늘, 매수 가능 금액. 통화는 더하지 않는다. */}
+        <p className="plant-sum" aria-label="시장별 총 수익률">
+          {(["kr", "us"] as const).map((m) => {
+            const s = mk(m), n = all.filter((i) => i.market === m).length, otc = all.filter((i) => i.market === m && blind(i)).length;
+            if (!s && !n) return null;
+            return (
+              <span key={m} className="psum" data-market={m} title={s ? `${MARKET_NAME[m]} 총 수익률 — ${n}종목 · 손익 ${money(s.pnl, s.currency, true)} · 평가 ${money(s.value, s.currency)} · 오늘 ${money(s.daily, s.currency, true)}` : undefined}>
+                <small>{MARKET_NAME[m]}</small>
+                {s ? <><b>{money(s.value, s.currency)}</b><em className={tone(s.pnlRate)}>{rate(s.pnlRate)}</em><i className={tone(s.daily)}>오늘 {money(s.daily, s.currency, true)}</i></> : <i>가진 종목 없음</i>}
+                {otc ? <i className="pb-otc" title={`시세 없는 ${otc}종목(장외 등)은 토스가 현재가를 0 으로 줘 토스 합계에 0 으로 들어가 있다`}>시세 없음 {otc}종목</i> : null}
+              </span>
+            );
+          })}
+          {account?.cash && (["KRW", "USD"] as const).some((c) => account.cash?.[c] != null) && (
+            <span className="psum" data-k="cash" title="미수 없이 지금 주문에 쓸 수 있는 현금(토스 매수 가능 금액)"><small>매수 가능</small>
+              <b>{(["KRW", "USD"] as const).filter((c) => account.cash?.[c] != null).map((c) => short(account.cash?.[c], c)).join(" · ")}</b></span>)}
         </p>
         {pages > 1 && (
           <div className="plant-pages" role="tablist" aria-label="창고">
             {Array.from({ length: pages }, (_, k) => (
               <button key={k} role="tab" aria-selected={k === pg} data-on={k === pg} onClick={() => { setPage(k); setTalk(null); }}>
-                <span className="pp-n">{k + 1}</span><span className="pp-w">창고</span> <small>{Math.min(MAX_LINES, all.length - k * MAX_LINES)}</small></button>
+                <span className="pp-n">{k + 1}</span><span className="pp-w">창고</span> <small>{Math.min(MAX_LINES, lineAll.length - k * MAX_LINES)}</small></button>
             ))}
           </div>
         )}
@@ -923,7 +990,9 @@ export default function PlantView() {
             <small>토스가 알려 준 것이 아니라 지수·체결로 어림한 것이다.</small></p> : null;
         })()}
       </div>
-      <div className="plant-stage">
+      <div className="plant-stage" ref={stageRef} data-zoom={zoomed ? "1" : undefined}
+        onPointerDown={zoomed ? (e) => { if (!(e.target as HTMLElement).closest(".talk")) setTalk(null); } : undefined}>
+        <div className="plant-zoom" style={zoomed?.style}>
         <div ref={host} className="plant-canvas" aria-label="내 주식 공장 — 라인·사무실·금고를 누르면 그 자리 사람이 말을 건다. 끌면 화면이 옮겨진다." />
         {plan && fit.ww > fit.w && (() => {
           // 넓은 공장 — 양 끝에 더 있음을 알리는 화살 단추(누르면 한 화면씩). 손가락·마우스로 끌어도, 휠로도 옮겨진다.
@@ -1006,14 +1075,17 @@ export default function PlantView() {
               const it = items[l.i];
               const f = lineOf(it);
               return (
-                <div key={l.i} className="plant-card" data-line={l.i} data-open={state.lines[l.i]?.open ?? false} data-hat={hatOf(l.i)}
+                <div key={l.i} className="plant-card" data-line={l.i} data-watch={it.watch ? "1" : undefined} data-open={state.lines[l.i]?.open ?? false} data-hat={hatOf(l.i)}
                   title={`${it.name} · ${money(it.value, it.currency)} · ${qty(it.quantity)} · 산 값 대비 ${rate(it.pnlRate)} · 오늘 ${rate(it.dailyRate)}`}
                   style={at(l.card.x, l.card.y, l.card.w, CARD.h)}>
                   <Badge it={it} z={z} />
-                  <div className="pc-l"><b>{it.name}</b><span>{qty(it.quantity, true)}</span></div>
+                  {it.watch ? <>
+                    <div className="pc-l"><b>{it.name}</b><span className="pc-tour">견학</span></div>
+                    <div className="pc-r" title="견학 라인 — 이 브라우저 관심 목록에서 왔다. 내 몫이 없어 손익이 없다"><strong>{(() => { const v = lastOf(it); return v != null ? money(v, it.currency) : "—"; })()}</strong><em className="flat">관심 목록</em></div>
+                  </> : <><div className="pc-l"><b>{it.name}</b><span>{qty(it.quantity, true)}</span></div>
                   {blind(it)
                     ? <div className="pc-r" title="토스가 이 종목 현재가를 0 으로 준다 — 시세를 모르는 것이지 값이 0 이라는 뜻이 아니다(장외·상장 전·오래 멈춘 종목)."><strong>시세 없음</strong><em className="flat">{haltWord(it.symbol) ?? "값 모름"}</em></div>
-                    : <div className="pc-r"><strong>{short(it.value, it.currency)}</strong><em className={tone(it.pnlRate)}>{rate1(it.pnlRate)}</em></div>}
+                    : <div className="pc-r"><strong>{short(it.value, it.currency)}</strong><em className={tone(it.pnlRate)}>{rate1(it.pnlRate)}</em></div>}</>}
                   {(f?.vi || f?.limit?.near || f?.warnings?.length) ? <i className="plant-flag" aria-label="알림">!</i> : null}
                   {powerOff(it) ? <i className="pc-halt" data-halt="breaker">매매 정지(추정)</i>
                     : haltOf(it.symbol) && !blind(it) && <i className="pc-halt" data-halt={haltOf(it.symbol)}>{haltWord(it.symbol)}</i>}
@@ -1065,27 +1137,27 @@ export default function PlantView() {
             {plan.lines.slice(0, items.length).map((l) => (lineOf(items[l.i])?.limit?.near
               ? <div key={`full${l.i}`} className="plant-full" style={at(l.pile.x - 2, l.pile.y - 2.5 * PILE.h, PILE.cols * PILE.w + 4)}>
                   {lineOf(items[l.i])?.limit?.near === "upper" ? "만차" : "정체"}</div> : null))}
-            {(["kr", "us"] as const).map((m, k) => {
-              const s = mk(m), b = plan.boards[k];
+            {/* 동 이름판(2026-12-17 ②) — 위 벽돌 벽. 장 단계 등(초록 정규장 · 주황 장 밖 · 꺼짐 닫힘) + 대표 지수. 장 단계가 바뀌면 3초 흔들린다(종). */}
+            {plan.signs.map((sg) => {
+              const ph = phaseOf(sg.m), ix = outside ? outside.indexes[outside.defaults[sg.m]] : undefined;
+              const lamp = !ph ? "off" : ph.phase === "regular" ? "on" : ph.phase === "closed" || ph.phase === "holiday" ? "off" : "half";
+              const hm = (ms: number) => stampOf(ms).split(" ")[1];
+              const pct = (r: number | null | undefined) => (r == null ? "" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}%`);
+              const word = ph ? PHASE_SHORT[ph.phase] ?? "—" : "근무표 받는 중";
               return (
-                <div key={m} className="plant-board" data-market={m} style={at(b.x + 4, b.y + 4, b.w - 8, b.h - 9)}>
-                  <header><b>{MARKET_NAME[m]} 총 수익률</b><small>{all.filter((i) => i.market === m).length}종목</small></header>
-                  {(() => {
-                    // 장외 종목은 토스가 시세를 안 줘 토스 합계에 0 으로 든다 — 큰 수익률 아래에 밝힌다(합계는 토스 값 그대로 둔다).
-                    const n = all.filter((i) => i.market === m && blind(i)).length;
-                    return n ? <i className="pb-otc" title={`시세 없는 ${n}종목(장외 등)은 토스가 현재가를 0 으로 줘 토스 합계(수익률·평가)에 0 으로 들어가 있다 — 실제보다 낮게 보일 수 있다`}>시세 없음 {n}종목</i> : null;
-                  })()}
-                  {s ? (<div className="pb-body">
-                    <strong className={tone(s.pnlRate)}>{rate(s.pnlRate)}</strong>
-                    <dl>
-                      <dt>손익</dt><dd className={tone(s.pnl)}>{money(s.pnl, s.currency, true)}</dd>
-                      <dt>평가</dt><dd>{money(s.value, s.currency)}</dd>
-                      <dt>오늘</dt><dd className={tone(s.daily)}>{money(s.daily, s.currency, true)}</dd>
-                    </dl>
-                  </div>) : <span className="pb-none">가진 종목 없음</span>}
+                <div key={`sign-${sg.m}-${bell}`} className="plant-sign" data-m={sg.m} data-one={sg.h < 20 ? "1" : undefined} data-ring={bell > 0 ? "1" : undefined}
+                  style={at(sg.x, sg.y, sg.w, sg.h)} title={`${MARKET_NAME[sg.m]}동 — ${ph ? PHASE_WORDS[ph.phase] : "장 운영 시간을 받는 중"}${ph?.next ? ` · 다음 ${PHASE_SHORT[ph.next.phase] ?? ""} ${hm(ph.next.at)}` : ""}${ix && !ix.error ? ` · ${ix.name} ${pct(ix.change)}` : ""}`}>
+                  <i data-lamp={lamp} aria-hidden="true" />
+                  <b>{MARKET_NAME[sg.m]}동 · {word}</b>
+                  {ix && !ix.error && <span>{ix.name} <em className={tone(ix.change)}>{pct(ix.change)}</em></span>}
                 </div>
               );
             })}
+            {/* ③ 동 경계 기둥의 환전 판 — 국내동·미국동이 갈렸을 때만. 토스 매수 환율 그대로(통화를 더하지는 않는다). */}
+            {plan.split != null && news?.fx && (
+              <div className="plant-fx" style={at(plan.split - 20, plan.hall.y - 12, 41, 11)}
+                title={`환전 — 토스 매수 환율 1달러 ${news.fx.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원${news.fx.at ? ` (${news.fx.at})` : ""}. 국내동은 원화, 미국동은 달러로 따로 센다`}>
+                $ <b>{Math.round(news.fx.rate).toLocaleString("ko-KR")}</b>원</div>)}
             <div className="plant-slate" style={at(plan.slate.x, plan.slate.y, plan.slate.w, plan.slate.h)}>
               <div><span><i data-dot="gold" />{inc ? `${inc.month}월 배당` : "이달 배당"}</span>
                 <b data-wait={inc ? undefined : ""}>{inc ? curs.map((c) => money(inc.monthDividends[c] ?? 0, c)).join(" · ") : account?.incomeLoading ? "장부 넘기는 중…" : "—"}</b></div>
@@ -1109,7 +1181,7 @@ export default function PlantView() {
             })}
             {/* 사무실 데스크 모니터 — 누르기 전에 읽혀야 할 것만: 국내 장 단계·다음 바뀜 / 대기·감시 주문 / 미국 장 단계·다음 바뀜 */}
             {plan.desks.map((d, k) => {
-              const m = k === 0 ? "kr" : k === 2 ? "us" : null;
+              const m = d.who === "a" ? "kr" : d.who === "c" ? "us" : null;
               const ph = m ? phaseOf(m) : null;
               const hm = (ms: number) => stampOf(ms).split(" ")[1];
               const lines: [string, string?][] = m
@@ -1168,11 +1240,13 @@ export default function PlantView() {
                   "미수 없이 지금 주문에 쓸 수 있는 현금(토스 매수 가능 금액)"),
               ];
             })()}
+            {zoomed && <div className="plant-focus" style={at(zoomed.box.x - 2, zoomed.box.y - 2, zoomed.box.w + 4, zoomed.box.h + 4)} aria-hidden="true"><i /><i /><i /><i /></div>}
             {(flows?.unsettled.length ?? 0) > 0 && <div className="pc-settle" style={at(plan.safe.x + 1, plan.safe.y + plan.safe.h - 1)}
               title="산·판 돈이 아직 결제되지 않았다(국내 D+2) — 금고방을 누르면 날짜와 금액">결제 대기 {flows!.unsettled.length}</div>}
 
           </div>
         )}
+        </div>
         {talk && talkView && <Talk view={talkView} talkKey={talk} place={placeOf(talk)} onClose={() => setTalk(null)} />}
       </div>
       </div>
