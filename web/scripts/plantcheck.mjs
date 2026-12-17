@@ -306,7 +306,7 @@ async function tapWorld(page, x, y) {
   const sTv = await snap();
   const krBoard = await page.$eval('.psum[data-market="kr"]', (e) => e.textContent);
   await check("P23", "전광판 = 국장 시간엔 코스피·코스닥(수준·등락·최근 선), 맨 위 띠에 오늘 변화", async () =>
-    [tv.includes("코스피") && tv.includes("2,650.5") && tv.includes("+1.30%") && tv.includes("코스닥") && tv.includes("장중") && sTv.tv === 7
+    [tv.includes("코스피") && tv.includes("2,650.5") && tv.includes("+1.30%") && tv.includes("코스닥") && tv.includes("정규장") && sTv.tv === 7
       && krBoard.includes("오늘") && krBoard.includes("+₩79,000"), `${tv} · 선 ${sTv.tv}점 · ${krBoard}`]);
   await ctx.close();
 }

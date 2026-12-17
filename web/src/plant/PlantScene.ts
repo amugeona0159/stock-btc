@@ -319,7 +319,7 @@ export class PlantScene extends Phaser.Scene {
       const mine = s.lines.filter((l) => (l.market ?? "kr") === m);
       const night = mine.length > 0 && mine.every((l) => !l.open && !l.auction);
       // 미국동 바닥은 낮에도 한 단 차갑게(두 동이 바닥으로 갈려 읽히게), 그 시장 라인이 다 쉬면 밤 줄기.
-      for (const t of this.hallTiles[m]) t.setTint(night ? 0x8796c8 : m === "us" ? 0xebe6f3 : 0xffffff);
+      for (const t of this.hallTiles[m]) t.setTint(night ? 0x8796c8 : m === "us" ? 0xd9dcf0 : 0xffffff);
       this.nightOf[m] = mine.length ? night : null;
     }
     s.lines.forEach((l, i) => this.applyLine(this.lines[i], l));
@@ -477,6 +477,19 @@ export class PlantScene extends Phaser.Scene {
       if (usC.length && krC.length) {
         const all = this.hallTiles.kr;
         this.hallTiles = { kr: all.filter((t) => inside(krC, t)), us: all.filter((t) => inside(usC, t)) };
+        // 두 동이 맞닿는 칸 가장자리에 바닥 줄눈(먹 1칸 + 국내 쪽 밝은 1칸) — 낮에 둘 다 돌 때도 동이 갈려 읽히게.
+        const sg = this.add.graphics().setDepth(-2.8);
+        const inK = (x: number, y: number) => krC.some((c) => x >= c.x0 && x < c.x1 && y >= c.y0 && y < c.y1);
+        for (const c of usC) {
+          for (let x = c.x0; x < c.x1; x++) {
+            if (inK(x, c.y0 - 1)) { sg.fillStyle(0x3f2631, 1).fillRect(x, c.y0, 1, 1); sg.fillStyle(0xf6c48a, 1).fillRect(x, c.y0 - 1, 1, 1); }
+            if (inK(x, c.y1)) { sg.fillStyle(0x3f2631, 1).fillRect(x, c.y1 - 1, 1, 1); sg.fillStyle(0xf6c48a, 1).fillRect(x, c.y1, 1, 1); }
+          }
+          for (let y = c.y0; y < c.y1; y++) {
+            if (inK(c.x0 - 1, y)) { sg.fillStyle(0x3f2631, 1).fillRect(c.x0, y, 1, 1); sg.fillStyle(0xf6c48a, 1).fillRect(c.x0 - 1, y, 1, 1); }
+            if (inK(c.x1, y)) { sg.fillStyle(0x3f2631, 1).fillRect(c.x1 - 1, y, 1, 1); sg.fillStyle(0xf6c48a, 1).fillRect(c.x1, y, 1, 1); }
+          }
+        }
       }
     }
     // 사무실은 카펫 타일(32단계) — 생산동과 같은 주황 타일이면 두 방이 한 방으로 읽혔다. 결이 칸마다 엇갈린다(진짜 카펫 타일 깔기).

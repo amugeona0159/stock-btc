@@ -239,7 +239,15 @@ const money0 = (v: number | null | undefined, cur: "KRW" | "USD", sign = false) 
   return cur === "KRW" ? `${s}₩${Math.round(a).toLocaleString("ko-KR")}`
     : `${s}$${a.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: a < 1 && a > 0 ? 4 : 2 })}`;
 };
-const rate = (r: number | null | undefined) => (r == null ? "—" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r * 100).toFixed(2)}%`);
+/** 비율 글 — 반올림이 뜻을 바꾸지 않게 자릿수를 늘린다: −99.98% 를 「−100.0%」(다 잃음)로, +0.04% 를 「+0.0%」(변화 없음)로 적지 않는다.
+ *  실계좌에서 장외 종목(현재가 $0.0001, 실제 −99.98%)이 −100.0% 로 찍혀 원금이 0 이 된 것처럼 읽혔다(2026-12-17). */
+const pctOf = (r: number, d: number) => {
+  const a = Math.abs(r * 100);
+  let k = d;
+  while (k < 4 && ((a < 100 && Number(a.toFixed(k)) >= 100) || (a > 0 && Number(a.toFixed(k)) === 0))) k++;
+  return `${r > 0 ? "+" : r < 0 ? "−" : ""}${a.toFixed(k)}%`;
+};
+const rate = (r: number | null | undefined) => (r == null ? "—" : pctOf(r, 2));
 const tone = (r: number | null | undefined) => (r == null || r === 0 ? "flat" : r > 0 ? "up" : "down");
 /** 명판용 짧은 돈 — ₩ 는 만 단위(₩123.4만), $ 는 그대로. 자세한 값은 누르면 반장이 말한다. */
 const short = (v: number | null | undefined, cur: "KRW" | "USD") => {
@@ -254,7 +262,7 @@ const short0 = (v: number | null | undefined, cur: "KRW" | "USD") => {
   const m = Math.abs(v) / 1e4;
   return `${v < 0 ? "−" : ""}₩${m.toLocaleString("ko-KR", { maximumFractionDigits: m >= 1000 ? 0 : 1 })}만`;
 };
-const rate1 = (r: number | null | undefined) => (r == null ? "—" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r * 100).toFixed(1)}%`);
+const rate1 = (r: number | null | undefined) => (r == null ? "—" : pctOf(r, 1));
 /** 수량 — 명판(`brief`)은 소수 넷째 자리까지(소수점 매수 0.000321주 → 0.0003주), 말에서는 그대로. */
 const qty = (q: number, brief = false) => `${q.toLocaleString("ko-KR", { maximumFractionDigits: brief ? 4 : q < 1 ? 6 : 4 })}주`;
 /** 원화 큰 금액 — 조·억 단위(투자자별 매매대금). */
@@ -280,8 +288,9 @@ const stampOf = (ms: number) => {
 
 /** 전광판에 띄우는 지수 — 국장이 돌 땐 코스피·코스닥, 미장이 돌 땐 나스닥100·S&P 500(토스의 지수 ETF). 선은 첫째 것. */
 const TV_INDEXES = [["KOSPI", "KOSDAQ"], ["NASDAQ", "SP500"]];
-const PHASE_SHORT: Record<string, string> = { pre: "장 전", open_auction: "시가 단일가", regular: "장중", close_auction: "종가 단일가", after: "장 후",
-  day: "데이마켓", closed: "마감", holiday: "휴장" };
+// 짧은 이름(동 이름판·전광판 꼬리표) — 머리줄 칩(PHASE_WORDS 앞부분)과 같은 토스 낱말로. 예전엔 이름판 「장 후」, 머리줄 「애프터마켓」으로 같은 단계를 달리 적었다(실계좌 2026-12-17).
+const PHASE_SHORT: Record<string, string> = { pre: "프리마켓", open_auction: "시가 단일가", regular: "정규장", close_auction: "종가 단일가", after: "애프터마켓",
+  day: "데이마켓", closed: "장 닫힘", holiday: "휴장일" };
 const pileOfItem = (it: AccountItem) => pileOf(it.invested ? (it.value ?? 0) / it.invested : null);
 
 /** 칸보다 긴 글(업종 딱지 「자동차부품」)은 말줄임 대신 전광판 띠처럼 그림 1칸씩 흘린다 — 안 넘치면 그대로 서 있다. */

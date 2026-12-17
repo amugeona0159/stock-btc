@@ -642,7 +642,12 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
 .psum em, .psum i { font-style: normal; } .psum .up { color: #ff6b57; } .psum .down { color: #6fa3ff; }
 .psum .pb-otc { position: static; font-size: 11px; color: #f7a23b; }
 @media (max-width: 1100px) { .psum > i:not(.pb-otc) { display: none; } }
-@media (max-width: 760px) { .plant-sum { display: none; } }
+/* 좁은 창(폰): 숨기면 시장별 총 수익률이 화면 어디에도 없게 된다(칠판을 걷었으니) — 시장 이름 + 수익률만 남기고, 넘치면 그 칸 안에서 옆으로 민다. */
+@media (max-width: 760px) {
+  .plant-sum { gap: 4px; overflow-x: auto; scrollbar-width: none; font-size: 11px; }
+  .psum { gap: 3px; padding: 3px 5px 2px; }
+  .psum > b, .psum > i:not(.pb-otc), .psum[data-k="cash"] { display: none; }
+}
 
 /* 범례의 동 이름판 조각 — 놋쇠 판 + 불 하나(9칸 틀 대신 각진 2px 테) */
 .lg-sign { display: inline-block; width: 30px; height: 14px; background: #6b3f2c; border: 2px solid #2a1e2a; box-shadow: inset 1px 1px 0 #8f5a3a; position: relative; }

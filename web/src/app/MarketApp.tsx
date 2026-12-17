@@ -60,7 +60,13 @@ function changeOf(q: FactoryQuote | undefined): number | null {
   if (!q || q.price == null || !q.prevClose) return null;
   return (q.price / q.prevClose - 1) * 100;
 }
-const pct = (v: number | null) => (v === null ? "—" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
+// 반올림이 뜻을 바꾸지 않게(−99.998% 를 −100.00% 「다 잃음」으로 적지 않게) 자릿수를 늘린다 — 공장 `rate` 와 같은 규칙.
+const pct = (v: number | null) => {
+  if (v === null) return "—";
+  let k = 2;
+  while (k < 4 && Math.abs(v) < 100 && Number(Math.abs(v).toFixed(k)) >= 100) k++;
+  return `${v >= 0 ? "+" : ""}${v.toFixed(k)}%`;
+};
 const tone = (v: number | null) => (v === null || Math.abs(v) < 0.005 ? "flat" : v > 0 ? "up" : "down");
 
 export default function MarketApp() {
