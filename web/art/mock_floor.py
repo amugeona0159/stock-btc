@@ -41,9 +41,9 @@ arrow(KX1 + 12, FY0 + 82, True)
 # 동 이름판(위 벽 앞면) — 장 단계 등 + 지수
 for (x, name, lamp, idx, up) in [(16, "국내동 · 정규장", R["gold"][2], "코스피 +0.8%", True), (UX0 + 16, "미국동 · 장 마감", R["steel"][2], "나스닥 -1.1%", False)]:
     plate(x, TOP + 13, 92, name)
-    d.ellipse((x + 96, TOP + 14, x + 105, TOP + 23), fill=INK); d.ellipse((x + 97, TOP + 15, x + 104, TOP + 22), fill=lamp)
+    disc(x + 100, TOP + 18, 9, INK); disc(x + 100, TOP + 18, 7, lamp); rect(x + 98, TOP + 16, 1, 1, R["paper"][2])
     plate(x + 110, TOP + 13, 72, idx, c=R["up"][1] if up else R["down"][1])
-for x in range(232, KX1 - 8, 56):                                  # 벽 등
+for x in (226, 290, 338, 402):                                     # 벽 등 — 자로 잰 간격이 아니게
     rect(x, TOP + 15, 10, 5, INK); rect(x + 1, TOP + 16, 8, 3, R["brass"][3])
 
 # ════════════ 라인 ════════════
@@ -91,7 +91,7 @@ def line(x, y, name, sym, qty, val, rate, hat, on=True, watch=False):
     """라인 한 줄(높이 48 = 3칸): 명찰 0~20 / 더미 · 기계 20~44 · 벨트 4칸 → 모음 벨트."""
     nametag(x + 20, y, name, qty, val, rate, watch)
     if watch:
-        rect(x + 112, y - 6, 1, 14, INK); d.polygon([(x + 113, y - 6), (x + 120, y - 3), (x + 113, y)], fill=R["gold"][2], outline=INK)
+        rect(x + 112, y - 6, 1, 14, INK); [rect(x + 113, y - 6 + j, w_, 1, INK) for j, w_ in enumerate([2, 5, 7, 5, 2])]; [rect(x + 113, y - 5 + j, w_, 1, R["gold"][2]) for j, w_ in enumerate([2, 4, 2])]
     else:
         pile(x, y + 44, rate)
     machine(x + 20, y + 20, sym, name, on)
@@ -199,8 +199,8 @@ label(128, OF + 2, "주문 데스크 · 대기 2")
 for k, cur in enumerate(["₩", "$"]):
     vx = 208 + k * 40
     solid(vx, OF + 18, 32, 8, 16, R["steel"], R["wood"][0])
-    d.ellipse((vx + 9, OF + 27, vx + 19, OF + 37), fill=INK); d.ellipse((vx + 10, OF + 28, vx + 18, OF + 36), fill=R["steel"][4])
-    rect(vx + 13, OF + 30, 2, 5, INK)
+    disc(vx + 14, OF + 32, 11, INK); disc(vx + 14, OF + 32, 9, R["steel"][4]); ring_light(vx + 14, OF + 32, 9, "#ffffff")
+    rect(vx + 14, OF + 29, 1, 4, INK)
     text(vx + 23, OF + 28, cur, R["gold"][2])
 label(244, OF + 2, "현금 금고")
 # 배당 진열장(받은 배당만)

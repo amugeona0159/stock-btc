@@ -46,12 +46,14 @@ def frame(x0, y0, x1, y1, fill):
     rect(x0 + 1, y0, x1 - x0 - 2, y1 - y0, INK); rect(x0, y0 + 1, x1 - x0, y1 - y0 - 2, INK)
     rect(x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2, R["steel"][1])
     rect(x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4, fill)
+    rect(x0 + 2, y0 + 2, x1 - x0 - 4, 1, R["steel"][2]); rect(x0 + 2, y0 + 2, 1, y1 - y0 - 4, R["steel"][2])   # 왼쪽·위 밝은 테 한 칸
+    rect(x0 + 3, y1 - 4, x1 - x0 - 5, 2, R["hud"][0])                                                         # 아래 그늘 띠 두 칸
 
 
 rect(PX0 + 3, PY0 + 3, PX1 - PX0, PY1 - PY0, R["hud"][0])        # 그림자 한 색
 frame(PX0, PY0, PX1, PY1, R["hud"][1])
 X = PX0 + 10
-text(PX1 - 18, PY0 + 6, "×", R["paper"][1], F9)
+frame3(PX1 - 20, PY0 + 6, 13, 13, R["hud"][0]); pxX(PX1 - 17, PY0 + 9, R["paper"][1])   # 닫기 — 13칸 단추 가운데 7×7(사방 3칸)
 
 
 def rule(y):
@@ -81,12 +83,12 @@ text(X, y, "생산 일지", R["paper"][1])
 for k, t in enumerate(["1분", "일", "주"]):
     x = X + 60 + k * 24
     on = t == "일"
-    rect(x, y - 1, 21, 11, INK); rect(x + 1, y, 19, 9, R["paper"][2] if on else R["steel"][1])
+    frame3(x, y - 1, 21, 11, R["paper"][2] if on else R["steel"][1])
     text(x + 4, y, t, INK if on else R["steel"][4])
 text(PX1 - 14 - tw("30개 · 보기 설정"), y, "30개 · 보기 설정", DIM)
 GRID = "#2a3550"
 gx0, gy0, gw, gh = X, y + 13, PX1 - PX0 - 20, 82
-rect(gx0, gy0, gw, gh, INK); rect(gx0 + 1, gy0 + 1, gw - 2, gh - 2, R["screen"][1])
+frame3(gx0, gy0, gw, gh, R["screen"][1])
 AX = gx0 + gw - 46                                   # 가격 축 시작
 rect(AX, gy0 + 1, 1, gh - 2, GRID)
 rr = random.Random(5)
@@ -134,7 +136,7 @@ for i, (o, hi, lo, c, v) in enumerate(bars):
 def tag(yv, s, fill, ink):
     yy = Y(yv)
     w = tw(s) + 6
-    rect(AX + 1, yy - 5, w, 11, INK); rect(AX + 2, yy - 4, w - 2, 9, fill)
+    frame3(AX + 1, yy - 5, w, 11, fill)
     rect(AX - 1, yy - 1, 2, 3, INK); rect(AX, yy, 1, 1, fill)
     text(AX + 4, yy - 4, s, ink)
 
@@ -187,7 +189,7 @@ y = PY0 + 273
 
 def chip(x, s, warn=False):
     w = tw(s) + 10
-    rect(x, y, w, 13, INK); rect(x + 1, y + 1, w - 2, 11, R["gold"][2] if warn else R["hud"][0])
+    frame3(x, y, w, 13, R["gold"][2] if warn else R["hud"][0])
     text(x + 5, y + 2, s, INK if warn else R["paper"][1])
     return x + w + 4
 
@@ -213,7 +215,7 @@ rule(PY0 + 347)
 y = PY0 + 352
 for k, t in enumerate(["손님 기록", "외국인 칸", "빌린 상자", "외상 장부", "더 보기"]):
     x = X + k * 72
-    rect(x, y, 68, 12, INK); rect(x + 1, y + 1, 66, 10, R["hud"][0])
+    frame3(x, y, 68, 12, R["hud"][0])
     text(x + 34 - tw(t) // 2, y + 2, t, R["paper"][1])
 text(X, y + 16, "12/16 하루 기록 · 개인 -42만 · 외국인 +61만 · 기관 -19만 주", DIM)
 
