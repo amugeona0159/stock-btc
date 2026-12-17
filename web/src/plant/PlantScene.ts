@@ -745,8 +745,11 @@ export class PlantScene extends Phaser.Scene {
       for (let k = 0; k < DOCK.pallets; k++) this.dock.pallets.push(this.newPallet(dx + 10 + (P.chute ? DOCK.pallets - 1 - k : k) * DOCK.step, base));
       if (P.door) img("p_dock", "door", P.door.x, P.door.y, 3);
     }
-    // 세로 벨트(열마다) → 아래 벨트 → 창고
-    for (const tx of P.trunks) {
+    // 세로 벨트(열마다) → 아래 벨트 → 창고. 라인도 칠한 빈 구획(다음 자리·공사 현장)도 없는 열은 세로 벨트를 세우지 않는다 — 빈 열에 벨트만 홀로 서 있었다.
+    const keep = (this.plant?.incoming?.length ?? 0) + 1;
+    const usedT = new Set([...P.lines.slice(0, Math.max(n, 1)).map((l) => l.trunk), ...P.bays.slice(0, keep).map((b) => b.x + 2 + COL_W - 10)]);
+    const trunks = P.trunks.filter((t) => usedT.has(t));
+    for (const tx of trunks) {
       for (let y = P.trunkTop; y < P.floorBelt; y += 16) {
         const t = this.add.sprite(tx, y, "p_trunk", 0).setOrigin(0, 0).setDepth(2);
         t.setCrop(0, 0, TRUNK_W, Math.min(16, P.floorBelt - y));
@@ -757,9 +760,9 @@ export class PlantScene extends Phaser.Scene {
     // 세로 벨트 고정 쇠(32px 마다, 벨트를 양쪽에서 잡는 띠) · 아래 벨트 받침다리(24px 마다)
     const rig = this.add.graphics().setDepth(2.5);
     const floorShade = this.add.graphics().setDepth(-2).fillStyle(SHADE, 1);
-    for (const tx of P.trunks) floorShade.fillRect(tx + TRUNK_W, P.trunkTop + 2, 2, P.floorBelt - P.trunkTop);
+    for (const tx of trunks) floorShade.fillRect(tx + TRUNK_W, P.trunkTop + 2, 2, P.floorBelt - P.trunkTop);
     floorShade.fillRect(P.beltX0 + 2, P.floorBelt + BELT_H, P.beltX1 - P.beltX0, 1);
-    for (const tx of P.trunks) {
+    for (const tx of trunks) {
       for (let y = P.trunkTop + 12; y < P.floorBelt - 8; y += 32) {
         rig.fillStyle(0x3f2631, 1).fillRect(tx - 1, y, TRUNK_W + 2, 3);
         rig.fillStyle(0x8b9bb4, 1).fillRect(tx, y + 1, TRUNK_W, 1);
@@ -772,7 +775,7 @@ export class PlantScene extends Phaser.Scene {
     rig.fillStyle(0xc0cbdc, 1).fillRect(P.beltX0 - 2, P.floorBelt, 1, BELT_H - 2);
     rig.fillStyle(0x5a6988, 1).fillRect(P.beltX0 - 2, P.floorBelt + Math.floor(BELT_H / 2) - 1, 2, 2);
     // 세로 벨트 위 덮개(먼지막이) — 벨트가 천장 밑에서 칼로 자른 듯 끝나지 않게
-    for (const tx of P.trunks) {
+    for (const tx of trunks) {
       const y = P.trunkTop - 4;
       rig.fillStyle(0x3f2631, 1).fillRect(tx - 2, y, TRUNK_W + 4, 6);
       rig.fillStyle(0x8b9bb4, 1).fillRect(tx - 1, y + 1, TRUNK_W + 2, 3);
@@ -832,7 +835,9 @@ export class PlantScene extends Phaser.Scene {
       bay.fillStyle(0x8b9bb4, 1).fillRect(bx, by, 2, 2);
       bay.fillStyle(0xc0cbdc, 1).fillRect(bx, by, 1, 1);
     };
-    for (const { x, y, w, h } of this.props ? P.bays : []) {
+    // 칠하는 빈 구획은 공사 현장 수 + 1(다음 라인이 설 자리)까지만(37단계, 목업 4판) — 넓은 창에서 빈 구획이 라인보다 많아(1366 실계좌 8 라인 · 12 칸) 생산동 절반이 빈 칸으로 읽혔다.
+    //   구획 순서가 곧 들어설 순서라 앞에서부터 남긴다. 자리(P.bays)와 공사 현장은 그대로 — 매수 대기가 늘면 칸도 같이 는다.
+    for (const { x, y, w, h } of this.props ? P.bays.slice(0, keep) : []) {
       bay.fillStyle(SHADE, 0.55).fillRect(x + 1, y + 1, w - 2, h - 2);                         // 기초판
       bay.fillStyle(0xe0b23a, 1).fillRect(x, y, w, 1).fillRect(x, y + h - 1, w, 1).fillRect(x, y, 1, h).fillRect(x + w - 1, y, 1, h);
       bay.fillStyle(0xc98f55, 1).fillRect(x + 1, y + 1, w - 2, 1).fillRect(x + 1, y + 1, 1, h - 2);   // 페인트 안쪽 그림자
