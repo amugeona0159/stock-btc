@@ -171,21 +171,20 @@ const MARKET_NAME: Record<Market, string> = { kr: "국내", us: "미국" };   //
 /** 창 넓이 → 정수 배율과 그 배율에서의 장면 넓이. **가진 종목 `n` 개가 한 화면에 다 들어가는 가장 큰 배율**을 고른다
  *  (사용자: "스크롤 없애고 … 한 화면에 전부"). 2배로도 다 안 들어가면 2배에서 창고를 나눈다. 넓은 배치가 들어가면 그것, 아니면 세운 배치(폰).
  *  배율은 정수만(docs/WORLD.md) — 1배는 글자가 안 읽혀 아주 좁은 창에서만. */
+/** 한 화면에 꼭 넣는 라인 수 — 이보다 많으면 생산동을 옆으로 늘린다. */
+export const ONE_SCREEN = 15;
 export function fitOf(aw: number, ah: number, n: number): { zoom: number; w: number; h: number; ww: number } {
   let best: { zoom: number; w: number; h: number; ww: number } | null = null;
-  let up: { zoom: number; w: number; h: number; ww: number } | null = null;   // 한 단계 큰 배율(넓은 배치가 들어갈 때만)
+  // 한 화면이 기본 — 15개까지는 늘 다 들어가는 가장 큰 배율. 15개를 넘으면 첫 화면에 15개가 들어가는 배율로 두고 나머지는 옆으로(사용자 2026-12-17:
+  //   "한 창에 들어가는 게 기본이고, 15칸 초과하면 좌우로"). 그 전의 「빈 구획 1/3 넘으면 큰 배율 + 옆으로」(33단계)는 이걸로 바꿨다.
+  const want = Math.max(1, Math.min(n, ONE_SCREEN));
   for (let z = 6; z >= 2; z--) {
     const w = Math.floor(aw / z), h = Math.floor(ah / z);
     if (!(fitsLandscape(w, h) || fitsPortrait(w, h))) continue;
     best = { zoom: z, w, h, ww: w };
     const cap = planOf(0, { w, h }).cap;
-    if (cap >= Math.max(1, n)) {
-      // 한 단계 내려 한 화면에 넣었더니 빈 구획이 1/3 넘게 남으면 — 큰 배율로 두고 옆으로 늘린다(2026-12-17 사용자가 그림 둘 중 고름:
-      //   1536 폭 9종목이 2배로 내려가 빈 구획 19칸이던 것 → 3배 + 끌어 넘기기, 라인은 첫 화면·사무실은 오른쪽).
-      if (up && (cap - n) * 3 > cap) { best = up; break; }
-      return best;
-    }
-    up = fitsLandscape(w, h) ? best : null;
+    if (cap >= n) return best;
+    if (cap >= want) break;
   }
   if (!best) return { zoom: 1, w: Math.floor(aw), h: Math.floor(ah), ww: Math.floor(aw) };
   // 2배로도 한 화면에 다 안 들어가면 — 창고를 탭으로 나누지 않고 생산동을 옆으로 늘린다(26단계 5차, 사용자: "15개 다 차면 … 손가락으로 넘기면

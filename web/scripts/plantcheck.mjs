@@ -441,24 +441,21 @@ async function tapWorld(page, x, y) {
     [bays8 === 0 && s.lines.length === 8 && s.sites === 1 && card.includes("카카오"), `주문 없을 때 빈 구획 ${bays8} · 라인 ${s.lines.length} · 현장 ${s.sites} · ${card}`]);
   await ctx.close();
 }
-// P51 — 넓은 화면 빈 구획(33단계, 2026-12-17 사용자가 그림 둘 중 고름): 1536×864 에 9종목이면 2배 한 화면(빈 구획 19칸)으로 내려가지 않고
-//   3배 + 옆으로 늘리기 — 라인 9개가 첫 화면, 빈 구획 3칸, 사무실은 끌어서. 8종목은 그대로 3배 한 화면.
+// P51 — 한 화면이 기본, 15개를 넘으면 옆으로(사용자 2026-12-17 "한 창에 들어가는 게 기본이고, 15칸 초과하면 좌우로"):
+//   1536×864 에 9종목 = 한 화면(옆으로 안 늘림), 30종목 = 첫 화면에 15개 넘게 보이는 배율로 두고 나머지는 옆으로.
 {
   const many = (n) => Array.from({ length: n }, (_, k) => item(["toss_kr", `9200${String(k).padStart(2, "0")}`, `종목${k + 1}`, "kr", "KRW", 10, 10000, 10000]));
   const look = async (n) => {
     const its = many(n);
     const { ctx, page } = await open({ account: accountOf({ items: its }), floor: floorOf("regular", its.map((it) => lane([it.provider, it.symbol]))), viewport: { width: 1536, height: 864 } });
-    const r = await page.evaluate(() => { const s = window.__plant, p = s.planOf(), z = s.cameras.main.zoom;
-      return { z, W: p.W, view: Math.floor(innerWidth / z), bays: p.bays.length, lines: p.lines.length,
-        firstScreen: p.lines.filter((l) => l.mx + 110 <= Math.floor(innerWidth / z)).length }; });
-    if (n === 9) await page.screenshot({ path: shot("wide9") });
+    const r = await page.evaluate(() => { const s = window.__plant, p = s.planOf(), z = s.cameras.main.zoom, view = Math.floor(innerWidth / z);
+      return { z, W: p.W, view, lines: p.lines.length, firstScreen: p.lines.filter((l) => l.mx + 110 <= view).length }; });
     await ctx.close();
     return r;
   };
-  const r9 = await look(9), r8 = await look(8);
-  await check("P51", "넓은 화면 9종목 — 2배로 내려가 빈 구획을 스무 칸 남기지 않고 3배 + 옆으로 늘림(라인 전부 첫 화면, 빈 구획 ≤3), 8종목은 3배 한 화면 그대로", async () =>
-    [r9.z === 3 && r9.W > r9.view && r9.lines === 9 && r9.firstScreen === 9 && r9.bays <= 3 && r8.z === 3 && r8.W <= r8.view + 1,
-     JSON.stringify({ r9, r8 })]);
+  const r9 = await look(9), r30 = await look(30);
+  await check("P51", "한 화면이 기본 — 9종목은 한 화면(옆으로 안 늘림), 30종목은 첫 화면에 15개 이상 + 나머지는 옆으로", async () =>
+    [r9.W <= r9.view + 1 && r9.firstScreen === 9 && r30.W > r30.view && r30.lines === 30 && r30.firstScreen >= 15, JSON.stringify({ r9, r30 })]);
 }
 // P52 — 기업 행사 팻말(34단계, DART 공시 — 응답 모양은 `factory/corp_events.py: of()` 그대로): 명판 위 공시 종이 팻말 = 행사 이름·날짜, 누르면 DART 원문.
 {
