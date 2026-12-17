@@ -210,7 +210,7 @@ async function tapWorld(page, x, y) {
     await page.click(".talk-body").catch(() => {});
     const full = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
     await page.keyboard.press("Escape");
-    await tapWorld(page, P.vault.x + 30, P.vault.y + 30);
+    await tapWorld(page, P.safe.x + 15, P.safe.y + 18);   // 현금 금고 몸통(글판·이름패 DOM 을 피해서)
     const vault = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
     return [talk.includes("삼성전자") && full.includes("30주") && !full.includes("주문은 아직") && vault.includes("금고방") && vault.includes("어림") && !vault.includes("사장")
       && !/사세요|파세요|하세요/.test(full + vault), `${full.slice(0, 90)} | ${vault.slice(0, 60)}`];
@@ -468,7 +468,7 @@ async function tapWorld(page, x, y) {
   await ctx.close();
 }
 // P51 — 한 화면이 기본, 15개를 넘으면 옆으로(사용자 2026-12-17 "한 창에 들어가는 게 기본이고, 15칸 초과하면 좌우로"):
-//   1536×864 에 9종목 = 한 화면(옆으로 안 늘림), 30종목 = 첫 화면에 15개 넘게 보이는 배율로 두고 나머지는 옆으로.
+//   1536×864 에 9종목 = 한 화면(옆으로 안 늘림), 30종목 = 첫 화면에 15개 넘게 보이는 배율로 두고 나머지는 옆으로(아래 줄 배치가 30개를 한 화면에 다 담으면 그대로).
 {
   const many = (n) => Array.from({ length: n }, (_, k) => item(["toss_kr", `9200${String(k).padStart(2, "0")}`, `종목${k + 1}`, "kr", "KRW", 10, 10000, 10000]));
   const look = async (n) => {
@@ -481,7 +481,7 @@ async function tapWorld(page, x, y) {
   };
   const r9 = await look(9), r30 = await look(30);
   await check("P51", "한 화면이 기본 — 9종목은 한 화면(옆으로 안 늘림), 30종목은 첫 화면에 15개 이상 + 나머지는 옆으로", async () =>
-    [r9.W <= r9.view + 1 && r9.firstScreen === 9 && r30.W > r30.view && r30.lines === 30 && r30.firstScreen >= 15, JSON.stringify({ r9, r30 })]);
+    [r9.W <= r9.view + 1 && r9.firstScreen === 9 && r30.lines === 30 && r30.firstScreen >= 15 && (r30.W > r30.view || r30.firstScreen === 30), JSON.stringify({ r9, r30 })]);
 }
 // P52 — 기업 행사 팻말(34단계, DART 공시 — 응답 모양은 `factory/corp_events.py: of()` 그대로): 명판 위 공시 종이 팻말 = 행사 이름·날짜, 누르면 DART 원문.
 {
@@ -952,6 +952,24 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
       && JSON.stringify(tags) === '[["0","매매 정지(추정)"],["1","매매 정지(추정)"]]' && sign.includes("매매 일시 정지 추정") && sign.includes("−8.4%")
       && sign.includes("1단계 기준선 −8%") && sign.includes("어림") && !/사세요|파세요|하세요/.test(sign),
      `벨트 ${s.lines.map((l) => l.moving).join(",")} · 작업자 ${s.lines.map((l) => l.workers).join(",")} · ${JSON.stringify(tags)} · ${sign.slice(0, 90)}`]);
+  await ctx.close();
+}
+
+// P58 — 아래 줄 배치(목업 4판, 2026-12-17 "너가 해"): 넓은 화면에서 가진 라인이 다 들어가면 생산동이 위 전체 폭, 가로 보 아래에 사무실 | 금고방 | 하역장.
+//        칸끼리 안 겹치고, 라인은 전부 보 위, 글판은 금고 이름패 위, 체결 상자는 오른쪽 끝 세로 벨트로 내려와 하역장 팔레트에 쌓인다.
+{
+  const { ctx, page, snap } = await open({ viewport: { width: 1920, height: 1080 } });
+  // 첫 상자가 라인 → 세로 벨트 → 아래 벨트 → 하역장 세로 벨트 → 일손 → 팔레트까지 오는 데 10초 남짓
+  await page.waitForFunction(() => { const l = window.__plant.snapshot().lift; return l.boxes.some((n) => n > 0) || l.hauled > 0; }, null, { timeout: 30000 }).catch(() => {});
+  const P = await page.evaluate(() => window.__plant.planOf()), s = await snap();
+  await page.screenshot({ path: shot("strip") });
+  const o = P.office, v = P.vault, d = P.dock, beam = P.pillar.y + P.pillar.h;
+  const ok = P.strip && d && o.y >= beam && v.y >= beam && d.y >= beam && o.x + o.w <= v.x && v.x + v.w <= d.x && d.x + d.w <= P.W - 6
+    && P.lines.every((l) => l.hit.y + l.hit.h <= P.pillar.y) && P.slate.y + P.slate.h <= P.cases[0].y - 13 + 1
+    && P.chute && P.chute.x > Math.max(...P.trunks) + 10 && P.door.x < P.dump.x;
+  const stacked = s.lift.boxes.reduce((a, b) => a + b, 0) + s.lift.hauled * 6;
+  await check("P58", "아래 줄 배치(1920×1080) — 생산동 위 전체 폭, 보 아래 사무실|금고방|하역장(안 겹침), 상자가 세로 벨트로 내려와 하역장 팔레트에 쌓인다", async () =>
+    [ok && stacked > 0, `배치 ${ok} · strip ${P.strip} · 칸 ${o.x},${v.x},${d?.x} · 보 ${beam} · 들어온 ${JSON.stringify(s.moved)} · 팔레트 ${JSON.stringify(s.lift.boxes)} 실어 냄 ${s.lift.hauled}`]);
   await ctx.close();
 }
 

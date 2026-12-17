@@ -323,14 +323,14 @@ export class PlantScene extends Phaser.Scene {
   }
 
   private apply(s: PlantState) {
-    const sig = s.lines.map((l) => `${l.market ?? ""}/${l.sector ?? ""}`).join("|");
+    const sig = s.lines.map((l) => `${l.market ?? ""}/${l.sector ?? ""}`).join("|") + `#${s.incoming?.length ?? 0}`;   // 공사 현장 수도 — 아래 줄 배치는 빈 구획이 모자라면 고르지 않는다
     if (this.built !== s.lines.length || sig !== this.builtSig) { this.builtSig = sig; this.build(s.lines.length); }
     // 미국동 바닥 — 미국 라인이 다 쉬면 밤 줄기(타일을 푸른 쪽으로 어둡게). 국내동도 같은 규칙.
     for (const m of ["kr", "us"] as const) {
       const mine = s.lines.filter((l) => (l.market ?? "kr") === m);
       const night = mine.length > 0 && mine.every((l) => !l.open && !l.auction);
       // 미국동 바닥은 낮에도 한 단 차갑게(두 동이 바닥으로 갈려 읽히게), 그 시장 라인이 다 쉬면 밤 줄기.
-      for (const t of this.hallTiles[m]) t.setTint(night ? 0x8796c8 : m === "us" ? 0xd9dcf0 : 0xffffff);
+      for (const t of this.hallTiles[m]) t.setTint(night ? 0x7f90d8 : m === "us" ? 0xd9dcf0 : 0xffffff);
       this.nightOf[m] = mine.length ? night : null;
     }
     s.lines.forEach((l, i) => this.applyLine(this.lines[i], l));
@@ -471,7 +471,7 @@ export class PlantScene extends Phaser.Scene {
     this.children.removeAll(true);
     this.tube = null; this.envelope = null;
     this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.dock = null; this.gold = []; this.cash = []; this.sites = []; this.staff = []; this.lastVault = null;
-    this.plan = planOf(n, this.size ?? undefined, this.plant?.lines.map((l) => l.market ?? "kr"));
+    this.plan = planOf(n, this.size ?? undefined, this.plant?.lines.map((l) => l.market ?? "kr"), this.plant?.incoming?.length ?? 0);
     this.hallTiles = { kr: [], us: [] };
     const P = this.plan;
     const img = (sheet: keyof typeof ATLAS, name: string, x: number, y: number, depth = 0) =>
@@ -501,44 +501,46 @@ export class PlantScene extends Phaser.Scene {
         const inK = (x: number, y: number) => krC.some((c) => x >= c.x0 && x < c.x1 && y >= c.y0 && y < c.y1);
         for (const c of usC) {
           for (let x = c.x0; x < c.x1; x++) {
-            if (inK(x, c.y0 - 1)) { sg.fillStyle(0x3f2631, 1).fillRect(x, c.y0, 1, 1); sg.fillStyle(0xf6c48a, 1).fillRect(x, c.y0 - 1, 1, 1); }
-            if (inK(x, c.y1)) { sg.fillStyle(0x3f2631, 1).fillRect(x, c.y1 - 1, 1, 1); sg.fillStyle(0xf6c48a, 1).fillRect(x, c.y1, 1, 1); }
+            if (inK(x, c.y0 - 1)) { sg.fillStyle(0x3f2631, 1).fillRect(x, c.y0, 1, 1); sg.fillStyle(0x86ad76, 1).fillRect(x, c.y0 - 1, 1, 1); }
+            if (inK(x, c.y1)) { sg.fillStyle(0x3f2631, 1).fillRect(x, c.y1 - 1, 1, 1); sg.fillStyle(0x86ad76, 1).fillRect(x, c.y1, 1, 1); }
           }
           for (let y = c.y0; y < c.y1; y++) {
-            if (inK(c.x0 - 1, y)) { sg.fillStyle(0x3f2631, 1).fillRect(c.x0, y, 1, 1); sg.fillStyle(0xf6c48a, 1).fillRect(c.x0 - 1, y, 1, 1); }
-            if (inK(c.x1, y)) { sg.fillStyle(0x3f2631, 1).fillRect(c.x1 - 1, y, 1, 1); sg.fillStyle(0xf6c48a, 1).fillRect(c.x1, y, 1, 1); }
+            if (inK(c.x0 - 1, y)) { sg.fillStyle(0x3f2631, 1).fillRect(c.x0, y, 1, 1); sg.fillStyle(0x86ad76, 1).fillRect(c.x0 - 1, y, 1, 1); }
+            if (inK(c.x1, y)) { sg.fillStyle(0x3f2631, 1).fillRect(c.x1 - 1, y, 1, 1); sg.fillStyle(0x86ad76, 1).fillRect(c.x1, y, 1, 1); }
           }
         }
       }
     }
     // 사무실은 카펫 타일(32단계) — 생산동과 같은 주황 타일이면 두 방이 한 방으로 읽혔다. 결이 칸마다 엇갈린다(진짜 카펫 타일 깔기).
-    if (P.slate.y - 3 > P.officeFloor)
-      for (let y = P.officeFloor; y < P.slate.y; y += 16) for (let x = O.x; x < OR; x += 16)
+    const carpetEnd = P.strip ? B : P.slate.y;   // 아래 줄 배치는 사무실 칸 바닥 끝까지
+    if (carpetEnd - 3 > P.officeFloor)
+      for (let y = P.officeFloor; y < carpetEnd; y += 16) for (let x = O.x; x < OR; x += 16)
         img("p_carpet", (((x - O.x) >> 4) + ((y - P.officeFloor) >> 4)) % 2 ? "v" : "h", x, y, -3);
     // 금고방(26단계 5차의 사장실에서 사장만 걷음) — 위는 호두나무 판벽(판 사이 홈·허리 몰딩·걸레받이), 아래는 나무 마루.
     //   가구는 판벽과 마루가 만나는 줄 바로 아래에 나란히 선다. 아래 출하 통로가 마루 끝을 덮는다.
     {
+      const V = P.vault, VR = V.x + V.w;   // 넓은 배치는 사무실 아래, 아래 줄 배치는 사무실 옆 칸
       const wg = this.add.graphics().setDepth(-3), y0 = P.vault.y, fl = P.roomFloor;
-      wg.fillStyle(0x6b3f2c, 1).fillRect(O.x, y0, O.w, fl - y0);                               // 판벽
-      wg.fillStyle(0x4a2c25, 1).fillRect(O.x, y0, O.w, 2);                                     // 위 몰딩 그늘
-      wg.fillStyle(0x8f5a3a, 1).fillRect(O.x, y0 + 2, O.w, 1);
+      wg.fillStyle(0x6b3f2c, 1).fillRect(V.x, y0, V.w, fl - y0);                               // 판벽
+      wg.fillStyle(0x4a2c25, 1).fillRect(V.x, y0, V.w, 2);                                     // 위 몰딩 그늘
+      wg.fillStyle(0x8f5a3a, 1).fillRect(V.x, y0 + 2, V.w, 1);
       const rail = y0 + Math.max(6, Math.floor((fl - y0) * 0.35));                            // 허리 몰딩
-      for (let x = O.x + 9 + ((O.w * 7) % 5); x < OR - 2; x += 22) {                           // 판 사이 홈(왼쪽 빛·오른쪽 그늘)
+      for (let x = V.x + 9 + ((V.w * 7) % 5); x < VR - 2; x += 22) {                           // 판 사이 홈(왼쪽 빛·오른쪽 그늘)
         wg.fillStyle(0x4a2c25, 1).fillRect(x, y0 + 3, 1, fl - y0 - 3);
         wg.fillStyle(0x8f5a3a, 1).fillRect(x + 1, y0 + 3, 1, fl - y0 - 3);
       }
-      wg.fillStyle(0x4a2c25, 1).fillRect(O.x, rail, O.w, 1);
-      wg.fillStyle(0x8f5a3a, 1).fillRect(O.x, rail + 1, O.w, 1);
-      wg.fillStyle(0x4a2c25, 1).fillRect(O.x, fl - 3, O.w, 3);                                 // 걸레받이
-      wg.fillStyle(0x6b3f2c, 1).fillRect(O.x, fl - 2, O.w, 1);
-      wg.fillStyle(0xb48355, 1).fillRect(O.x, fl, O.w, B - fl);                                // 마루 — 널 3칸, 이음매 엇갈리게
+      wg.fillStyle(0x4a2c25, 1).fillRect(V.x, rail, V.w, 1);
+      wg.fillStyle(0x8f5a3a, 1).fillRect(V.x, rail + 1, V.w, 1);
+      wg.fillStyle(0x4a2c25, 1).fillRect(V.x, fl - 3, V.w, 3);                                 // 걸레받이
+      wg.fillStyle(0x6b3f2c, 1).fillRect(V.x, fl - 2, V.w, 1);
+      wg.fillStyle(0xb48355, 1).fillRect(V.x, fl, V.w, B - fl);                                // 마루 — 널 3칸, 이음매 엇갈리게
       for (let y = fl, r = 0; y < B; y += 3, r++) {
-        wg.fillStyle(0xc8a480, 1).fillRect(O.x, y, O.w, 1);
-        if (y + 2 < B) wg.fillStyle(0x8f673f, 1).fillRect(O.x, y + 2, O.w, 1);
+        wg.fillStyle(0xc8a480, 1).fillRect(V.x, y, V.w, 1);
+        if (y + 2 < B) wg.fillStyle(0x8f673f, 1).fillRect(V.x, y + 2, V.w, 1);
         const len = [37, 29, 43, 33][r % 4];
-        for (let x = O.x + ((r * 17) % len); x < OR; x += len) wg.fillStyle(0x8f673f, 1).fillRect(x, y, 1, 2);
+        for (let x = V.x + ((r * 17) % len); x < VR; x += len) wg.fillStyle(0x8f673f, 1).fillRect(x, y, 1, 2);
       }
-      wg.fillStyle(0x8f673f, 1).fillRect(O.x, fl, O.w, 1);                                     // 벽 밑 그늘 한 줄
+      wg.fillStyle(0x8f673f, 1).fillRect(V.x, fl, V.w, 1);                                     // 벽 밑 그늘 한 줄
     }
     // 벽·틀(그래픽 한 장)
     const g = this.add.graphics().setDepth(-1);
@@ -557,10 +559,12 @@ export class PlantScene extends Phaser.Scene {
     g.fillStyle(0x8f673f, 1).fillRect(O.x, P.officeFloor - 4, O.w, 4);                              // 걸레받이
     g.fillStyle(0xb48355, 1).fillRect(O.x, P.officeFloor - 4, O.w, 1);
     g.fillStyle(0x3f2631, 1).fillRect(O.x, P.officeFloor - 1, O.w, 1);
-    const sl = P.slate;                                                                                // 글판 띠(크림 칸막이)
-    g.fillStyle(0xdcc7a0, 1).fillRect(O.x, sl.y - 3, O.w, P.vault.y - sl.y + 3);
-    g.fillStyle(0x3f2631, 1).fillRect(O.x, sl.y - 3, O.w, 1).fillRect(O.x, P.vault.y - 1, O.w, 1);
-    g.fillStyle(0xf4e6c8, 1).fillRect(O.x, sl.y - 2, O.w, 1);
+    const sl = P.slate;                                                                                // 글판 띠(크림 칸막이) — 아래 줄 배치는 금고방 판벽에 건다
+    if (!P.strip) {
+      g.fillStyle(0xdcc7a0, 1).fillRect(O.x, sl.y - 3, O.w, P.vault.y - sl.y + 3);
+      g.fillStyle(0x3f2631, 1).fillRect(O.x, sl.y - 3, O.w, 1).fillRect(O.x, P.vault.y - 1, O.w, 1);
+      g.fillStyle(0xf4e6c8, 1).fillRect(O.x, sl.y - 2, O.w, 1);
+    }
     // 처마(위 벽과 안쪽 사이 나무 보)
     g.fillStyle(0x8f673f, 1).fillRect(FRAME, BAND - 4, P.W - 2 * FRAME, 4);
     g.fillStyle(0xc8a480, 1).fillRect(FRAME, BAND - 4, P.W - 2 * FRAME, 1);
@@ -568,7 +572,7 @@ export class PlantScene extends Phaser.Scene {
     // 생산동과 사무 쪽 사이 나무 기둥(세운 배치는 가로 보)
     const pi = P.pillar;
     g.fillStyle(0x3f2631, 1).fillRect(pi.x, pi.y, pi.w, pi.h);
-    if (P.portrait) {
+    if (pi.w > pi.h) {
       g.fillStyle(0x8f673f, 1).fillRect(pi.x, pi.y + 1, pi.w, pi.h - 2);
       g.fillStyle(0xc8a480, 1).fillRect(pi.x, pi.y + 1, pi.w, 1);
       for (let x = pi.x + 12; x < pi.x + pi.w; x += 16) g.fillStyle(0x725839, 1).fillRect(x, pi.y + 1, 1, pi.h - 2);
@@ -576,6 +580,13 @@ export class PlantScene extends Phaser.Scene {
       g.fillStyle(0x8f673f, 1).fillRect(pi.x + 1, pi.y, pi.w - 2, pi.h);
       g.fillStyle(0xc8a480, 1).fillRect(pi.x + 1, pi.y, 1, pi.h);
       for (let y = pi.y + 12; y < pi.y + pi.h; y += 16) g.fillStyle(0x725839, 1).fillRect(pi.x + 1, y, pi.w - 2, 1);
+    }
+    // 아래 줄 칸막이 기둥(사무실 | 금고방 | 하역장) — 보와 같은 나무, 빛은 왼쪽 한 줄
+    for (const px of P.posts) {
+      g.fillStyle(0x3f2631, 1).fillRect(px, pi.y + pi.h, 6, B - pi.y - pi.h);
+      g.fillStyle(0x8f673f, 1).fillRect(px + 1, pi.y + pi.h, 4, B - pi.y - pi.h);
+      g.fillStyle(0xc8a480, 1).fillRect(px + 1, pi.y + pi.h, 1, B - pi.y - pi.h);
+      g.fillStyle(0x725839, 1).fillRect(px + 4, pi.y + pi.h, 1, B - pi.y - pi.h);
     }
     // 바깥 나무 틀
     g.fillStyle(0x8f673f, 1).fillRect(0, 0, P.W, FRAME).fillRect(0, B, P.W, FRAME).fillRect(0, 0, FRAME, P.H).fillRect(R, 0, FRAME, P.H);
@@ -666,8 +677,16 @@ export class PlantScene extends Phaser.Scene {
       // 출하 통로(26단계 5차, 사용자: "금고랑 있는게 안어울리잖아, 현실성은 갖춰야지") — 하역 더미·지게차·셔터가 금고 방 바닥에 그냥 놓여 있었다.
       // 사무실 아래 띠를 콘크리트 통로로 깔고, 위끝에 노랑·먹 안전 띠 + 쇠 난간을 둘러 금고 방과 가른다. 금고 쪽이 낮아 난간 자리가 없으면 띠만.
       {
-        const lx = P.vault.x, lw = P.W - FRAME - lx, top = base - 28;
+        const lx = P.dock?.x ?? P.vault.x, lw = P.W - FRAME - lx, top = base - 28;
         const lg = this.add.graphics().setDepth(-2.5);
+        if (P.dock) {
+          // 아래 줄 배치의 하역장 칸 뒷벽 — 골함석(세로 골 4칸마다, 빛 왼쪽) + 위 테. 셔터는 이 벽에 단다.
+          const d = P.dock;
+          lg.fillStyle(0x3e4e6e, 1).fillRect(d.x, d.y, d.w, top - d.y);
+          for (let x = d.x + 1; x < d.x + d.w; x += 4) lg.fillStyle(0x5a6988, 1).fillRect(x, d.y + 2, 2, top - d.y - 2).fillStyle(0x8b9bb4, 1).fillRect(x, d.y + 2, 1, top - d.y - 2);
+          lg.fillStyle(0x3f2631, 1).fillRect(d.x, d.y, d.w, 2);
+          lg.fillStyle(0x33302e, 1).fillRect(d.x, top - 3, d.w, 3);
+        }
         lg.fillStyle(0xb9b4ac, 1).fillRect(lx, top, lw, base - top);                            // 콘크리트
         lg.fillStyle(0xa39d94, 1);
         for (let x = lx + 15; x < lx + lw; x += 16) lg.fillRect(x, top + 3, 1, base - top - 3);  // 줄눈(16칸)
@@ -677,7 +696,7 @@ export class PlantScene extends Phaser.Scene {
           lg.fillStyle(0x33302e, 1).fillRect(x + 4, top, Math.max(0, Math.min(4, lx + lw - x - 4)), 2);
         }
         const roomBottom = Math.max(P.safe.y + P.safe.h, ...P.cases.map((c) => c.y + c.h));
-        if (roomBottom <= top - 9) {                                                               // 난간 — 기둥 20칸마다, 가로대 둘
+        if (!P.dock && roomBottom <= top - 9) {                                                               // 난간 — 기둥 20칸마다, 가로대 둘
           const rg = this.add.graphics().setDepth(-1.5);
           rg.fillStyle(0x3f2631, 1).fillRect(lx, top - 7, lw, 1).fillRect(lx, top - 4, lw, 1);
           rg.fillStyle(0xc0cbdc, 1).fillRect(lx, top - 8, lw, 1);
@@ -689,18 +708,35 @@ export class PlantScene extends Phaser.Scene {
       // 팔레트가 차면 셔터 쪽에서 지게차가 와서 통째로 싣고 나간다. 쌓이는 속도가 빠르면(체결이 몰리면) 지게차가 둘·셋 같이 온다 —
       // 그림이 말하는 것은 '지금 이 종목들이 시장에서 많이 팔려 나간다(체결이 몰린다)' 이지 내 잔고가 아니다(잔고는 라인 더미).
       const dx = P.dump.x;
-      const pg = this.add.graphics().setDepth(2.6);                     // 미끄럼판 — 벨트 끝에서 첫 팔레트 앞까지 비스듬히
-      const sx0 = P.beltX1 - 2, sy0 = P.floorBelt + BELT_H - 1;
-      const len = Math.max(8, dx + 8 - sx0);
-      for (let k = 0; k <= len; k++) {
-        const x = sx0 + k, y = sy0 + Math.round(k * ((base - 6 - sy0) / len));
-        pg.fillStyle(0x3f2631, 1).fillRect(x, y - 1, 1, 3);
-        pg.fillStyle(0x8b9bb4, 1).fillRect(x, y, 1, 1);
+      let chute: { x: number; y: number };
+      if (P.chute) {
+        // 아래 줄 배치 — 아래 벨트 끝에서 보·벽을 지나 세로 벨트로 하역장 바닥까지 내려온다(목업 4판). 끝에 받침판.
+        chute = P.chute;
+        const vx = chute.x, y0 = P.floorBelt + BELT_H, y1 = base - 8;
+        for (let y = y0; y < y1; y += 16) {
+          const t = this.add.sprite(vx, y, "p_trunk", 0).setOrigin(0, 0).setDepth(2.6);
+          t.setCrop(0, 0, TRUNK_W, Math.min(16, y1 - y));
+          this.moving.push(t);
+        }
+        const pg = this.add.graphics().setDepth(2.7);
+        pg.fillStyle(0x3f2631, 1).fillRect(vx - 2, y1, TRUNK_W + 4, 3);
+        pg.fillStyle(0x8b9bb4, 1).fillRect(vx - 1, y1 + 1, TRUNK_W + 2, 1);
+      } else {
+        const pg = this.add.graphics().setDepth(2.6);                     // 미끄럼판 — 벨트 끝에서 첫 팔레트 앞까지 비스듬히
+        const sx0 = P.beltX1 - 2, sy0 = P.floorBelt + BELT_H - 1;
+        const len = Math.max(8, dx + 8 - sx0);
+        for (let k = 0; k <= len; k++) {
+          const x = sx0 + k, y = sy0 + Math.round(k * ((base - 6 - sy0) / len));
+          pg.fillStyle(0x3f2631, 1).fillRect(x, y - 1, 1, 3);
+          pg.fillStyle(0x8b9bb4, 1).fillRect(x, y, 1, 1);
+        }
+        chute = { x: sx0 + len, y: base - 6 };
       }
       // 하역 작업자 — 미끄럼판 끝에서 상자를 집어 채우는 팔레트에 얹는다(상자가 혼자 날아가 붙지 않게)
-      this.dock = { pallets: [], lifts: [], base, hauled: 0, recent: [], hands: [], chute: { x: sx0 + len, y: base - 6 }, queue: [] };
+      this.dock = { pallets: [], lifts: [], base, hauled: 0, recent: [], hands: [], chute, queue: [] };
       this.dock.hands.push(this.newHand(0), this.newHand(1));
-      for (let k = 0; k < DOCK.pallets; k++) this.dock.pallets.push(this.newPallet(dx + 10 + k * DOCK.step, base));
+      // 팔레트는 미끄럼판(세로 벨트)에 가까운 것부터 채운다 — 아래 줄 배치는 팔레트가 벨트 왼쪽이라 순서를 뒤집는다(먼 팔레트부터 채우면 일손이 오가느라 줄이 넘쳤다).
+      for (let k = 0; k < DOCK.pallets; k++) this.dock.pallets.push(this.newPallet(dx + 10 + (P.chute ? DOCK.pallets - 1 - k : k) * DOCK.step, base));
       if (P.door) img("p_dock", "door", P.door.x, P.door.y, 3);
     }
     // 세로 벨트(열마다) → 아래 벨트 → 창고
@@ -1088,9 +1124,11 @@ export class PlantScene extends Phaser.Scene {
     const name = (ATLAS.p_gift.frames as readonly string[])[Number(img.frame.name)] ?? "flat_m";
     img.setTexture("p_carton", frame("p_carton", name.split("_")[0]));
     D.recent.push(this.time.now);
-    D.queue.push(img);
-    this.lineUp();
-    this.work();
+    const enter = () => { if (!img.active) return; D.queue.push(img); this.lineUp(); this.work(); };
+    if (!this.plan.chute) { enter(); return; }
+    // 아래 줄 배치 — 세로 벨트를 타고 하역장 바닥까지 내려온 뒤 줄에 선다
+    img.setDepth(2.65).setX(this.plan.chute.x + 2);
+    this.tweens.add({ targets: img, y: D.base - 14, duration: Math.max(200, (D.base - 14 - img.y) * 9), ease: "Linear", onComplete: enter });
   }
 
   /** 미끄럼판 끝 — 기다리는 상자를 두 줄로 틈 없이 쌓는다(테 한 칸 겹침). */
@@ -1142,9 +1180,10 @@ export class PlantScene extends Phaser.Scene {
       H.setFlipX(false).setFrame(frame("p_worker", "orange_idle"));
       img.setDepth(4.6);
       this.tweens.add({ targets: img, x: H.x + 4, y: H.y + 6, duration: 160, ease: "Quad.easeOut", onComplete: () => {
-        const t = p.boxes[k], stand = p.c.x - 12;
+        // 팔레트가 미끄럼판 왼쪽이면(아래 줄 배치) 팔레트 오른쪽에 서서 왼쪽을 보고 얹는다
+        const t = p.boxes[k], md = p.home < D.chute.x - 20, stand = md ? p.c.x + 16 : p.c.x - 12;
         walk(stand, img, () => {
-          H.setFlipX(false).setFrame(frame("p_worker", "orange_idle"));
+          H.setFlipX(md).setFrame(frame("p_worker", "orange_idle"));
           const tx = p.c.x + t.x, ty = p.c.y + t.y;
           // 위 칸이면 머리 위로 들어 올렸다가 내려놓는다
           this.tweens.add({ targets: img, x: tx, y: Math.min(ty, H.y + 4) - 3, duration: 170, ease: "Quad.easeOut", onComplete: () => {
@@ -1179,7 +1218,9 @@ export class PlantScene extends Phaser.Scene {
     }
     if (!L) { this.time.delayedCall(800, () => this.haul(p)); return; }   // 다 나가 있다 — 돌아오면 싣는다
     L.busy = true;
-    const lift = L, door = (P.door?.x ?? P.W - FRAME - 30) - 2, stop = p.home + 9, back = stop + 14;
+    // 셔터가 팔레트 오른쪽(넓은 배치)이면 왼쪽을 보고 들어오고, 왼쪽(아래 줄 배치의 뒷벽 셔터)이면 오른쪽을 보고 들어온다.
+    const lift = L, door = (P.door?.x ?? P.W - FRAME - 30) - 2, A = door > p.home;
+    const stop = A ? p.home + 9 : p.home - 17, back = A ? stop + 14 : stop - 14;
     const top = () => 6.05 + D.lifts.indexOf(lift) * 0.1;
     // 차 놓기 — 왼쪽을 볼 때 포크(x..x+7)가 팔레트 가운데 밑(팔레트 왼끝 = x − 9), 오른쪽을 볼 때 팔레트 왼끝 = x + 17.
     // 바퀴는 간 거리로 돈다(2칸에 한 프레임) — 시간으로 돌리면 미끄러져 보인다. 그림자는 차 밑에 붙어 같이 간다.
@@ -1205,21 +1246,21 @@ export class PlantScene extends Phaser.Scene {
       this.tweens.add({ targets: lift.shadow, alpha: on ? 0.3 : 0, duration: 200, onComplete: done });
     };
     // ① 들어와 포크를 넣고 두 칸 들어 올린다 → ② 물러나 돌아 → ③ 앞을 보고 셔터 밖으로
-    sit(door, true, false);
-    show(true, false, () => drive(door, stop, true, false, () => {
+    sit(door, A, false);
+    show(true, false, () => drive(door, stop, A, false, () => {
       this.tweens.add({ targets: p.c, y: D.base - 2, duration: 240, onComplete: () => {
         p.c.setDepth(top());
-        drive(stop, back, true, true, () => turn(back, false, true, () => drive(back, door, false, true, () => show(false, true, () => {
+        drive(stop, back, A, true, () => turn(back, !A, true, () => drive(back, door, !A, true, () => show(false, true, () => {
           // ④ 셔터 밖 — 실은 짐을 내리고 빈 팔레트를 포크에 얹어 돌아온다
           p.away = false; D.hauled++;   // 실어 낸 것으로 센다(빈 판 가져오기 전)
           p.boxes.forEach((b) => b.setVisible(false)); p.wrap.setVisible(false); p.n = 0; p.res = 0;
           p.c.setY(D.base - 2).setDepth(top());
-          sit(door, true, true);
-          show(true, true, () => drive(door, stop, true, true, () => {
+          sit(door, A, true);
+          show(true, true, () => drive(door, stop, A, true, () => {
             // ⑤ 제자리에 내려놓고(두 칸 내림) 포크를 빼 물러나 돌아 나간다
             this.tweens.add({ targets: p.c, y: D.base, duration: 220, onComplete: () => {
               p.c.setDepth(4); p.claimed = false; this.work();
-              drive(stop, back, true, false, () => turn(back, false, false, () => drive(back, door, false, false, () => show(false, false, () => {
+              drive(stop, back, A, false, () => turn(back, !A, false, () => drive(back, door, !A, false, () => show(false, false, () => {
                 lift.img.setVisible(false).setAlpha(1); lift.shadow.setVisible(false).setAlpha(0.3); lift.busy = false;
               }), "Sine.easeIn")));
             } });

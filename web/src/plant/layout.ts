@@ -7,6 +7,7 @@
  *
  *  **창 크기에 맞춘다**(사용자: "스크롤 없애고 창별로 … 자동으로 칸이랑 맞출 수 있게, 한 화면에 전부"). 화면이 남는 넓이(W×H, 배율로 나눈 값)를
  *  넘기면 열 수·줄 간격·사무실 폭·창 수가 거기에 맞춰진다. 좁은 창(폰)은 생산동 위·사무실 아래로 세운다(`portrait`).
+ *  넓은 창에서 가진 라인이 다 들어가면 사무실·금고방·하역장을 생산동 아래 한 줄로 놓는다(`strip`, 목업 4판 — 36단계).
  *  한 화면에 들어가는 라인 수가 `cap` 이고, 그보다 많으면 1창고·2창고로 나눈다. */
 
 export const FRAME = 6;          // 바깥 나무 틀 두께
@@ -105,6 +106,14 @@ export interface Plan {
   ledger: Rect | null;
   /** 하역 문(오른쪽 벽 아래) — 지게차가 드나드는 곳 */
   door: { x: number; y: number } | null;
+  /** 아래 줄 배치(목업 4판) — 생산동이 위 전체 폭, 가로 보 아래에 사무실 | 금고방 | 하역장. 아니면 false. */
+  strip: boolean;
+  /** 아래 줄 칸막이 기둥(왼쪽 x, 폭 6) — 아래 줄 배치에만. */
+  posts: number[];
+  /** 하역장 칸(아래 줄 배치) — 뒷벽 셔터·콘크리트 바닥. */
+  dock: Rect | null;
+  /** 아래 벨트 끝에서 상자가 세로 벨트로 내려와 닿는 곳(아래 줄 배치). 없으면 미끄럼판. */
+  chute: { x: number; y: number } | null;
 }
 
 /** 위 벽돌 벽 — 전광판은 가운데(좁으면 오른쪽), 동 이름판 둘은 양옆(좁으면 왼쪽에 위아래로). */
@@ -183,10 +192,16 @@ export const fitsLandscape = (w: number, h: number) => w >= LAND_MIN.w && h >= L
 export const fitsPortrait = (w: number, h: number) => w >= PORT_MIN.w && h >= PORT_MIN.h;
 
 /** 라인 `n` 개를 `w×h`(배율로 나눈 넓이)에 놓는다. 크기를 안 주면 옛 고정 크기(420 × 줄 수만큼). */
-export function planOf(n: number, size?: { w: number; h: number; view?: number }, markets?: string[]): Plan {
+/** `extra` = 라인 말고 빈 구획이 더 있어야 하는 수(안 가진 종목 매수 대기 = 공사 현장). 아래 줄 배치를 고를 때만 본다. */
+export function planOf(n: number, size?: { w: number; h: number; view?: number }, markets?: string[], extra = 0): Plan {
   if (!size) size = { w: W, h: Math.max(MIN_H, TOP + Math.max(1, Math.ceil(n / 2)) * ROW_H + 32) };
   const { w: Wd, h: Hd } = size;
-  return fitsLandscape(Wd, Hd) || !fitsPortrait(Wd, Hd) ? landscape(n, Math.max(Wd, LAND_MIN.w), Math.max(Hd, LAND_MIN.h), size.view, markets) : portrait(n, Wd, Hd, markets);
+  const base = fitsLandscape(Wd, Hd) || !fitsPortrait(Wd, Hd) ? landscape(n, Math.max(Wd, LAND_MIN.w), Math.max(Hd, LAND_MIN.h), size.view, markets) : portrait(n, Wd, Hd, markets);
+  // 아래 줄 배치(목업 4판)는 한 화면 넓이일 때만 — 같은 배율에서 라인이 더 들어가거나, 가진 라인이 다 들어갈 때. 배율(그림 크기)은 줄이지 않는다:
+  //   배율은 `fitOf` 가 `planOf(0)` 의 cap(둘 중 큰 쪽)으로 고르고, 그 배율에서 아래 줄이 다 담으면 아래 줄로 그린다.
+  if (base.portrait || size.view) return base;
+  const s = strip(n, Wd, Hd, markets);
+  return s && (s.cap >= base.cap || (n > 0 && s.cap >= n + extra)) ? s : base;
 }
 
 /** `view` = 넓은 공장일 때 한 화면 넓이 — 사무실이 한 화면 안에 들어가게 폭을 그 안으로 줄인다(오른쪽 끝으로 밀면 사무실이 통째로 보인다). */
@@ -234,6 +249,53 @@ function landscape(n: number, Wd: number, Hd: number, view?: number, markets?: s
     cases: room.cases, safe: room.safe, roomFloor: room.floor, ledger: room.ledger,
     dump: { x: OX + 26, y: B },
     door: { x: R - 26, y: B - 26 },
+    strip: false, posts: [], dock: null, chute: null,
+  };
+}
+
+/** 아래 줄(사무실·금고방·하역장) 높이 — 사무실 벽(게시판 34) 44 + 데스크, 금고방 글판 22 + 진열장 42. */
+const STRIP_H = 84;
+const STRIP_OFFICE_W = 112;
+const STRIP_DOCK_W = 152;
+const STRIP_VAULT_MIN = 150;
+
+/** 아래 줄 배치(목업 4판, 사용자 2026-12-17 "너가 해") — 위 벽 → 생산동(전체 폭) → 가로 보 → [사무실 | 금고방 | 하역장].
+ *  벨트는 오른쪽으로 흐르므로 하역장은 오른쪽 끝: 아래 벨트 끝에서 세로 벨트로 내려와, 팔레트는 그 왼쪽, 셔터는 하역장 뒷벽. 들어가지 않으면 null. */
+function strip(n: number, Wd: number, Hd: number, markets?: string[]): Plan | null {
+  const R = Wd - FRAME, B = Hd - FRAME, inner = Wd - 2 * FRAME;
+  if (inner < STRIP_OFFICE_W + 6 + STRIP_VAULT_MIN + 6 + STRIP_DOCK_W) return null;
+  const SY = B - STRIP_H, beamY = SY - 8;
+  if (beamY - 12 - TOP < TIGHT.rowH) return null;
+  // 마지막 열 세로 벨트가 하역장 세로 벨트(R-14) 왼쪽에 오게 오른쪽 14칸을 남긴다.
+  const cols = Math.max(1, Math.floor((inner - 22) / COL_W));
+  const hallX = FRAME + 8 + Math.floor((inner - 22 - cols * COL_W) / 2);
+  const loose = rowsOf(beamY - 26 - TOP);
+  const tight = rowsOf(beamY - 12 - TOP, TIGHT.rowH);
+  const { rows, rowH } = tight.rows > loose.rows ? tight : loose;
+  const { lines, bays, trunks, split } = hallLines(n, hallX, TOP, cols, rows, rowH, markets);
+  const OW = STRIP_OFFICE_W, vx = FRAME + OW + 6, dx0 = R - STRIP_DOCK_W, vw = dx0 - 6 - vx;
+  const officeFloor = SY + 44;
+  const desk = { x: FRAME + Math.floor((OW - 46) / 2), y: officeFloor + 14, who: "b" as const, phone: true };
+  const room = vaultRoom(vx, SY + 26, vw, B - 4 - (SY + 26));
+  const { banner, tv, signs } = band(Wd);
+  return {
+    W: Wd, H: Hd, portrait: false, cols, rows, cap: cols * rows,
+    hall: { x: FRAME, y: BAND, w: inner, h: beamY - BAND }, split,
+    pillar: { x: FRAME, y: beamY, w: inner, h: 8 },
+    lines, bays, trunks, trunkTop: TOP + 18, floorBelt: beamY - 14, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: R - 4,
+    signs, banner, tv,
+    notice: { x: FRAME + Math.floor((OW - NOTICE.w) / 2), y: SY + 5, w: NOTICE.w, h: NOTICE.h },
+    phone: { x: desk.x + 34, y: desk.y - 6 },
+    office: { x: FRAME, y: SY, w: OW, h: B - SY },
+    officeFloor, desks: [desk],
+    slate: { x: vx + 4, y: SY + 2, w: vw - 8, h: 22 },
+    vault: { x: vx, y: SY, w: vw, h: B - SY },
+    cases: room.cases, safe: room.safe, roomFloor: room.floor, ledger: room.ledger,
+    dump: { x: R - 120, y: B },          // 팔레트 셋 = R-110 · R-88 · R-66
+    door: { x: dx0 + 4, y: B - 26 },     // 하역장 뒷벽 셔터(왼쪽) — 지게차가 왼쪽에서 들어와 오른쪽을 보고 팔레트를 뜬다
+    strip: true, posts: [FRAME + OW, dx0 - 6],
+    dock: { x: dx0, y: SY, w: STRIP_DOCK_W, h: B - SY },
+    chute: { x: R - 14, y: B - 6 },
   };
 }
 
@@ -294,6 +356,7 @@ function portrait(n: number, Wd: number, Hd: number, markets?: string[]): Plan {
     vault,
     cases: room.cases, safe: room.safe, roomFloor: room.floor, ledger: room.ledger,
     dump: null, door: null,
+    strip: false, posts: [], dock: null, chute: null,
   };
 }
 
