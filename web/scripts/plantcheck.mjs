@@ -712,7 +712,9 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   const dayLine = await page.$eval(".ls-days p", (e) => e.textContent).catch(() => "");
   await page.click('.ls-days button:has-text("더 보기")').catch(() => {});
   const opened = await page.$eval("details.talk-more", (e) => e.open).catch(() => false);
-  const tf = { asked: CANDLE_URLS.some((u) => u.includes("timeframe=1w")), cap: await page.$eval(".lc figcaption", (e) => e.textContent).catch(() => ""), dayTabs, dayLine, opened };
+  // 「더 보기」는 판 안에서만 내린다 — 그림 무대·방이 밀리면 다가간 그림과 글판이 엇갈린다(실계좌로 봄)
+  const stageTop = await page.evaluate(() => [".plant-stage", ".plant-room", ".plant"].map((q) => document.querySelector(q)?.scrollTop ?? 0).reduce((a, b) => a + b, 0));
+  const tf = { stageTop, asked: CANDLE_URLS.some((u) => u.includes("timeframe=1w")), cap: await page.$eval(".lc figcaption", (e) => e.textContent).catch(() => ""), dayTabs, dayLine, opened };
   await page.mouse.click(60, 300);
   await page.waitForTimeout(400);
   const after = await page.evaluate(() => ({ talk: !!document.querySelector(".talk"), zoom: document.querySelector(".plant-stage")?.dataset.zoom ?? null, tf: document.querySelector(".plant-zoom")?.style.transform ?? "" }));
@@ -721,7 +723,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
       && d.tags.some((t) => /^(up|down):/.test(t) && t.includes("101,000")) && d.days === 3
       && d.head.includes("삼성전자") && d.head.includes("평가금액") && d.head.includes("매수 평균가") && d.head.includes("₩101,000")
       && d.tower.length === 10 && d.tower[0] === "bid:99,500" && d.tower[5] === "ask:100,000" && d.chips.includes("VI 없음") && d.more && d.order
-      && tf.asked && tf.cap.includes("주봉") && tf.dayTabs[0] === "투자자별" && tf.dayTabs.includes("신용") && tf.dayLine.includes("신용") && tf.opened && d.right != null && d.right < 20 && d.who?.includes("삼성전자")
+      && tf.asked && tf.cap.includes("주봉") && tf.dayTabs[0] === "투자자별" && tf.dayTabs.includes("신용") && tf.dayLine.includes("신용") && tf.opened && tf.stageTop === 0 && d.right != null && d.right < 20 && d.who?.includes("삼성전자")
       && !after.talk && after.zoom === null && !after.tf, JSON.stringify({ d, tf, after })]);
   await ctx.close();
 }

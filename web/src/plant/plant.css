@@ -219,9 +219,11 @@
 .talk-bars i b.up { background: #e05c3c; box-shadow: inset 0 2px 0 #ff8a73; } .talk-bars i b.down { background: #3f6aa8; box-shadow: inset 0 2px 0 #5b8bd0; }
 .talk-bars i b.flat { background: #a6a9ae; box-shadow: inset 0 2px 0 #dee2e9; }
 .talk-bars em { font-style: normal; text-align: right; min-width: 6em; }
-.talk-sheet dl > div { display: grid; grid-template-columns: max-content 1fr; gap: 12px; padding: 1px 0; border-bottom: 2px dotted #3a3448; }
-.talk-sheet dt { color: #a6a9ae; }
-.talk-sheet dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+/* 이름 칸은 max-content 까지만 자라고(긴 이름은 줄을 바꿈), 값 칸은 늘 45% 를 지킨다 — max-content 1fr 이면 긴 이름(「세금·수수료 공제 후 평가금액」)이
+   값 칸을 0 으로 눌러 숫자가 한 글자씩 세로로 쪼개졌다(실계좌 옆 판). 값은 띄어쓰기에서만 접는다(낱말·숫자 가운데서 끊지 않음). */
+.talk-sheet dl > div { display: grid; grid-template-columns: minmax(5em, max-content) minmax(45%, 1fr); gap: 12px; padding: 1px 0; border-bottom: 2px dotted #3a3448; }
+.talk-sheet dt { color: #a6a9ae; word-break: keep-all; }
+.talk-sheet dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: break-word; word-break: keep-all; }
 .talk-extra { margin-top: 8px; padding-top: 8px; border-top: 2px dashed #3a3448; }
 .talk-extra > button { font: inherit; color: #33302e; background: #e0b23a; border: 2px solid #33302e; padding: 4px 12px; cursor: pointer;
   box-shadow: 0 3px 0 #8f673f; }

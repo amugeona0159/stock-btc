@@ -12,6 +12,7 @@ import { outsideWords, shareNum, useVisible } from "../factory/words";
 import { LineChart } from "./LineChart";
 import { useWatch } from "./watch";
 import { useView } from "./view";
+import { scrollInPanel } from "../scrollInPanel";
 import { ViewSettings } from "./ViewSettings";
 import { type Bar, Talk, type TalkView } from "./Talk";
 import { PendingOrders, type OrderTarget } from "../order/OrderPanel";
@@ -102,8 +103,9 @@ function DayTabs({ tabs }: { tabs: Array<[string, string]> }) {
       <div role="tablist" aria-label="하루 기록">
         {tabs.map(([w], i) => <button key={w} type="button" role="tab" aria-selected={i === k} data-on={i === k ? "1" : undefined} onClick={() => setOn(i)}>{w}</button>)}
         <button type="button" onClick={(e) => {
-          const d = e.currentTarget.closest(".talk")?.querySelector<HTMLDetailsElement>("details.talk-more");
-          if (d) { d.open = true; d.scrollIntoView({ block: "start" }); }
+          // 판 안에서만 내린다 — scrollIntoView 는 넘침을 감춘 그림 무대까지 같이 밀어, 다가간 그림이 위로 밀려 글판과 엇갈렸다(실계좌).
+          const t = e.currentTarget.closest<HTMLElement>(".talk"), d = t?.querySelector<HTMLDetailsElement>("details.talk-more");
+          if (t && d) { d.open = true; scrollInPanel(d, "start"); }
         }}>더 보기</button>
       </div>
       <p>{tabs[k][1]}</p>
@@ -591,7 +593,7 @@ export default function PlantView() {
   useEffect(() => setDeskMsg(null), [talk]);
   const ordered = (msg: string) => { setDeskMsg(msg); setAgain((n) => n + 1); };
   // 아래 목록에서 누른 정정·취소의 결과도 눈에 들어오게 — 새 글마다 다시 붙여(key) 그 줄까지 창을 옮긴다.
-  const deskLine = deskMsg ? <p key={deskMsg} ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="ord-result" data-ok="true" role="status">{deskMsg}</p> : null;
+  const deskLine = deskMsg ? <p key={deskMsg} ref={(el) => scrollInPanel(el)} className="ord-result" data-ok="true" role="status">{deskMsg}</p> : null;
   const acctWord = account?.virtual ? "가상 토스" : "토스 실제 계좌";
   // 라인을 누르면 그때만 묻는다 — 팔 수 있는 수량 + 국내 종목 하루 단위 동향(종목마다 한 번씩이라 주기 요청에 넣지 않는다).
   const [detail, setDetail] = useState<{ key: string; v: StockDetail | null } | null>(null);

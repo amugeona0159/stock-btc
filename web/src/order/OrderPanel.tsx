@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { factory, type OrderSheet } from "../api";
 import { shareNum } from "../factory/words";
+import { scrollInPanel } from "../scrollInPanel";
 import "./order.css";
 
 export type Skin = "app" | "plant";
@@ -56,7 +57,7 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
   }, [sheet]);
   // 확인표가 대화창 안에서 위로 밀려 첫 줄(무엇을 하나)이 가리지 않게 — 나타날 때 첫 줄이 보이게 당긴다.
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { box.current?.scrollIntoView({ block: "start" }); }, [sheet]);
+  useEffect(() => { scrollInPanel(box.current, "start"); }, [sheet]);   // 그 판 안에서만 — 공장 옆 판에선 그림 무대까지 밀었다
   const s = sheet.summary;
   const cur = s?.currency ?? "KRW";
   const e = s?.estimate;
