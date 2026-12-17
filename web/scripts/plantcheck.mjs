@@ -695,7 +695,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
     let ink = 0;
     if (cv) { const px = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; for (let i = 0; i < px.length; i += 4) if (px[i] > 150 || px[i + 2] > 150) ink++; }
     const talk = document.querySelector(".talk"), tr = talk?.getBoundingClientRect(), sr = st?.getBoundingClientRect();
-    return { place: talk?.dataset.place, zoom: st?.dataset.zoom, tf: zm?.style.transform ?? "", focus: !!document.querySelector(".plant-focus"), ink,
+    return { z: window.__plant.cameras.main.zoom, place: talk?.dataset.place, zoom: st?.dataset.zoom, tf: zm?.style.transform ?? "", focus: !!document.querySelector(".plant-focus"), ink,
       tags: [...document.querySelectorAll(".lc-tag")].map((e) => `${e.dataset.k}:${e.textContent}`), days: document.querySelectorAll(".lc-days span").length,
       right: tr && sr ? Math.round(sr.right - tr.right) : null, who: talk?.querySelector(".talk-who")?.textContent,
       head: talk?.querySelector(".ls-head")?.textContent ?? "", tower: [...document.querySelectorAll(".ls-tower > div")].map((e) => `${e.dataset.side}:${e.textContent}`),
@@ -716,13 +716,25 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await page.mouse.click(60, 300);
   await page.waitForTimeout(400);
   const after = await page.evaluate(() => ({ talk: !!document.querySelector(".talk"), zoom: document.querySelector(".plant-stage")?.dataset.zoom ?? null, tf: document.querySelector(".plant-zoom")?.style.transform ?? "" }));
-  await check("P54", "라인 상세 — 넓은 창은 그 라인으로 2배 다가가 금색 귀, 오른쪽 세로 판 = 머리(이름·현재가·숫자 넷) → 생산 일지(일봉 도트·평단·현재가·날짜) → 호가 상자 탑(5+5층) → 표지 칩 → 하루 기록 꼬리표 → 주문 → 자세히(접힘), 일지 기간 꼬리표(분·일·주), 밖을 누르면 물러난다", async () =>
-    [d.place === "side" && d.zoom === "1" && d.tf.includes("scale(2)") && d.focus && d.ink > 40 && d.tags.some((t) => t.startsWith("avg:") && t.includes("90,000"))
+  await check("P54", "라인 상세 — 넓은 창은 그 라인에 금색 귀(그림이 3배 미만이면 2배로 다가감 — 3배 이상은 이미 커서 그대로), 오른쪽 세로 판 = 머리(이름·현재가·숫자 넷) → 생산 일지(일봉 도트·평단·현재가·날짜) → 호가 상자 탑(5+5층) → 표지 칩 → 하루 기록 꼬리표 → 주문 → 자세히(접힘), 일지 기간 꼬리표(분·일·주), 밖을 누르면 물러난다", async () =>
+    [d.place === "side" && d.zoom === "1" && (d.z >= 3 ? d.tf === "" : d.tf.includes("scale(2)")) && d.focus && d.ink > 40 && d.tags.some((t) => t.startsWith("avg:") && t.includes("90,000"))
       && d.tags.some((t) => /^(up|down):/.test(t) && t.includes("101,000")) && d.days === 3
       && d.head.includes("삼성전자") && d.head.includes("평가금액") && d.head.includes("매수 평균가") && d.head.includes("₩101,000")
       && d.tower.length === 10 && d.tower[0] === "bid:99,500" && d.tower[5] === "ask:100,000" && d.chips.includes("VI 없음") && d.more && d.order
       && tf.asked && tf.cap.includes("주봉") && tf.dayTabs[0] === "투자자별" && tf.dayTabs.includes("신용") && tf.dayLine.includes("신용") && tf.opened && d.right != null && d.right < 20 && d.who?.includes("삼성전자")
       && !after.talk && after.zoom === null && !after.tf, JSON.stringify({ d, tf, after })]);
+  await ctx.close();
+}
+// P54b — 그림이 2배인 창(1024×700)에서는 라인 상세가 그 라인으로 2배 다가간다(목업 4판).
+{
+  const { ctx, page } = await open({ news: NEWS, viewport: { width: 1024, height: 700 } });
+  const P = await page.evaluate(() => window.__plant.planOf());
+  await tapWorld(page, P.lines[0].mx + 10, P.lines[0].my + 10);
+  await page.waitForTimeout(800);
+  const d = await page.evaluate(() => ({ z: window.__plant.cameras.main.zoom, place: document.querySelector(".talk")?.dataset.place,
+    tf: document.querySelector(".plant-zoom")?.style.transform ?? "", focus: !!document.querySelector(".plant-focus") }));
+  await check("P54b", "라인 상세 — 그림이 2배인 창(1024)은 그 라인으로 2배 다가가 금색 귀", async () =>
+    [d.z < 3 && d.place === "side" && d.tf.includes("scale(2)") && d.focus, JSON.stringify(d)]);
   await ctx.close();
 }
 // P55 — ⑥ 견학 공장: 관심 목록(이 브라우저 localStorage 만)에 넣은 안 가진 종목은 견학 라인 — 국내동 끝에 서고, 더미·원금선 없음,

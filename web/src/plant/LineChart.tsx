@@ -10,9 +10,10 @@ import { useView } from "./view";
 import type { Candle } from "../types";
 
 /** 판 크기 — 봉이 40개 넘으면(보기 설정 「길이」) 한 픽셀 격자를 두 배로 촘촘히(1배 확대) 둬서 보이는 넓이는 그대로. */
-function dims(n: number) {
-  const k = n > 40 ? 2 : 1;
-  return { W: 164 * k, H: 74 * k, AX: 34 * k, VOL: 10 * k, PAD: 3 * k, S: 2 / k };
+//  판 넓이는 놓인 칸에 맞춘다(폰의 아래 창은 초상화 옆이라 300px 이 안 된다 — 넓이를 못 줄이면 오른쪽 가격 칸이 통째로 잘렸다).
+function dims(n: number, room: number) {
+  const k = n > 40 ? 2 : 1, w = Math.max(110, Math.min(164, Math.floor(room / 2)));
+  return { W: w * k, H: 74 * k, AX: 34 * k, VOL: 10 * k, PAD: 3 * k, S: 2 / k };
 }
 const C = {
   bg: "#211b27", grid: "#3a3040", vol: "#4a3d52",
@@ -31,7 +32,16 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
   const [bars, setBars] = useState<Candle[] | null>(null);
   // 기본 봉·길이는 보기 설정 한 벌(`view.ts`). 꼬리표(목업 4판 — 토스가 주는 봉 셋)로 바꾼 것은 이 창 안에서만.
   const [pref] = useView();
-  const N = pref.bars, { W, H, AX, VOL, PAD, S } = dims(N);
+  const fig = useRef<HTMLElement>(null);
+  const [room, setRoom] = useState(328);
+  useEffect(() => {
+    const el = fig.current?.parentElement;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setRoom(el.clientWidth || 328));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const N = pref.bars, { W, H, AX, VOL, PAD, S } = dims(N, room);
   const [tf, setTf] = useState(pref.tf);
   useEffect(() => { setTf(pref.tf); }, [pref.tf]);
   const cv = useRef<HTMLCanvasElement>(null);
@@ -95,7 +105,7 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
   const x0 = gw - PAD - step * (bars?.length ?? 0);
 
   return (
-    <figure className="lc" aria-label={`생산 일지 — ${tf === "1m" ? "1분봉" : tf === "1d" ? "일봉" : "주봉"} ${bars?.length ?? 0}개`} style={{ width: W * S }}>
+    <figure ref={fig} className="lc" aria-label={`생산 일지 — ${tf === "1m" ? "1분봉" : tf === "1d" ? "일봉" : "주봉"} ${bars?.length ?? 0}개`} style={{ width: W * S }}>
       <figcaption>생산 일지
         <span className="lc-tf" role="tablist" aria-label="봉 길이">
           {([["1m", "분"], ["1d", "일"], ["1w", "주"]] as const).map(([k, w]) => (
@@ -110,7 +120,9 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
         {!ok && <span className="lc-wait">{bars ? "봉을 못 받았다" : "일지 넘기는 중…"}</span>}
       </div>
       <div className="lc-days" style={{ width: gw * S }}>
-        {marks.map((m) => <span key={m.i} style={{ left: (x0 + m.i * step) * S }}>{m.t}</span>)}
+        {/* 날짜 셋 — 첫 것은 봉 왼쪽에, 가운데는 봉 가운데에, 마지막은 봉 오른쪽 끝에 맞춘다(왼쪽 맞춤이면 좁은 창에서 마지막 날짜가 판 밖으로 잘렸다 — 폰 실계좌). */}
+        {marks.map((m, k) => <span key={m.i} style={{ left: (x0 + m.i * step + (k === 2 ? step - 1 : k === 1 ? step / 2 : 0)) * S,
+          transform: k === 2 ? "translateX(-100%)" : k === 1 ? "translateX(-50%)" : undefined }}>{m.t}</span>)}
       </div>
     </figure>
   );

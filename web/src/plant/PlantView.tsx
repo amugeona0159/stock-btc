@@ -1029,9 +1029,12 @@ export default function PlantView() {
     if (!L || !st) return null;
     const sw = st.clientWidth, sh = st.clientHeight, panel = Math.min(440, sw * 0.44) + 20;
     const cx = (L.hit.x + L.hit.w / 2 - cam.x) * z, cy = (L.hit.y + L.hit.h / 2 - cam.y) * z;
+    // 이미 3배 이상으로 그린 큰 창(1920 등)에서 2배 더 당기면 6배 — 도트가 너무 커져 무엇을 보는지 안 읽힌다(실계좌 1920 으로 봄).
+    //   그때는 당기지 않고 금색 귀만 — 단 그 라인이 상세 판 밑에 깔리면 보이게 2배로 당긴다.
+    const k = z >= 3 && (L.hit.x + L.hit.w - cam.x) * z < sw - panel ? 1 : 2;
     // 무대 밖(빈 검은 띠)이 안 보이게 가둔다 — 그림 오른쪽은 상세 판 밑으로 들어가도 된다.
-    const tx = Math.min(0, Math.max(-sw, Math.round((sw - panel) / 2 - 2 * cx))), ty = Math.min(0, Math.max(-sh, Math.round(sh / 2 - 2 * cy)));
-    return { box: L.hit, style: { transform: `translate(${tx}px, ${ty}px) scale(2)`, transformOrigin: "0 0" } };
+    const tx = Math.min(0, Math.max(-sw * (k - 1), Math.round((sw - panel) / 2 - k * cx))), ty = Math.min(0, Math.max(-sh * (k - 1), Math.round(sh / 2 - k * cy)));
+    return { box: L.hit, style: k === 1 ? {} : { transform: `translate(${tx}px, ${ty}px) scale(2)`, transformOrigin: "0 0" } };
   })() : null;
   // 다가가기를 켜고 끌 때 Phaser 가 캔버스 자리(누른 점 → 장면 좌표)를 바로 다시 재게 한다 — 안 그러면 물러난 직후의 첫 누름이 2배 자리로 계산된다.
   const zoomOn = !!zoomed;
