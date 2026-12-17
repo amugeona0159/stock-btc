@@ -860,6 +860,8 @@ export interface FactoryQuote {
   nextOpen?: number | null;
   /** 평일인데 쉬는 날 · 장 판정의 출처(toss = 장 운영 정보, weekdays = 주말만 아는 계산). */
   holiday?: boolean; marketSource?: "toss" | "weekdays" | "always";
+  /** 장 단계(`sessions.phase`) — 정규장 밖이어도 프리마켓·애프터마켓이면 그 이름으로 적는다. */
+  phase?: string;
 }
 
 /** 위험 기준 수량(`positions/plan.py: risk_size`). */

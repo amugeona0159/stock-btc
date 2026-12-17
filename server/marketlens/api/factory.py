@@ -52,8 +52,11 @@ async def _session_state(provider: str) -> dict:
     (`factory/sessions.py`). 토스에 못 닿으면 주말만 아는 계산으로 내려가고 `marketSource` 로 밝힌다. 코인은 늘 열려 있다."""
     from ..factory import sessions
 
-    s = await sessions.state(_market(provider), _now_ms())
-    return {"marketOpen": s["marketOpen"], "nextOpen": s["nextOpen"], "marketSource": s["source"], "holiday": s["holiday"]}
+    now = _now_ms()
+    s = await sessions.state(_market(provider), now)
+    # 장 단계도 — 정규장이 닫혀도 프리마켓·애프터마켓이면 거래가 되므로 「장이 닫혀 있다」로만 적으면 틀린다(앱 종목 화면).
+    ph = (await sessions.phase(_market(provider), now))["phase"]
+    return {"marketOpen": s["marketOpen"], "nextOpen": s["nextOpen"], "marketSource": s["source"], "holiday": s["holiday"], "phase": ph}
 
 
 def _named(provider: str, symbol: str) -> dict:

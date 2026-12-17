@@ -88,13 +88,17 @@ export function crateWords(l: { shares: number; market: string | null }): string
 }
 
 /** 닫힌 장 문장. 평일인데 쉬는 날이면(토스 장 운영 정보) "오늘은 휴장일" 을 앞에. */
-export function closedWords(nextOpen: number | null | undefined, holiday?: boolean): string {
+export function closedWords(nextOpen: number | null | undefined, holiday?: boolean, phase?: string): string {
+  // 정규장 밖이지만 거래가 되는 단계(프리마켓·애프터마켓·데이마켓·단일가)면 그 이름을 — 「장이 닫혀 있다」는 틀린 말이다.
+  const live = phase ? OUTSIDE[phase] : undefined;
   const head = holiday ? "오늘은 휴장일 · " : "";
+  const when = (at: number) => { const d = new Date(at);
+    return `${d.getMonth() + 1}/${d.getDate()} (${WEEKDAYS[d.getDay()]}) ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  if (live) return nextOpen ? `${live} · 다음 정규장 ${when(nextOpen)}` : live;
   if (!nextOpen) return `${head}장이 닫혀 있다`;
-  const d = new Date(nextOpen);
-  const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
-  return `${head}장이 닫혀 있다 · 다음 개장 ${d.getMonth() + 1}/${d.getDate()} (${WEEKDAYS[d.getDay()]}) ${hh}:${mm}`;
+  return `${head}장이 닫혀 있다 · 다음 개장 ${when(nextOpen)}`;
 }
+const OUTSIDE: Record<string, string> = { pre: "프리마켓", after: "애프터마켓", day: "데이마켓", open_auction: "시가 단일가", close_auction: "종가 단일가" };
 
 /** 라인의 '지금' 을 문장으로(1분봉 맥박). **명령하지 않는다** — 일어난 일만. */
 export function liveWords(p: FactoryPulse): string[] {

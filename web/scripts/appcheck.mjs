@@ -168,6 +168,27 @@ try {
     const busy = await shutWith(true), idle = await shutWith(false);
     return [busy === 0 && idle >= 1, `장 밖 체결 있음 → 휴무 글 ${busy}개 · 체결 없음 → ${idle}개`];
   });
+  // A10 — 정규장 밖이어도 프리마켓이면 「장이 닫혀 있다」가 아니라 「프리마켓 · 다음 정규장 …」(실계좌 미국 종목으로 봄), 정말 닫혔으면 그대로.
+  await check("A10", "종목 — 정규장 밖 프리마켓이면 「프리마켓 · 다음 정규장」, 닫혔으면 「장이 닫혀 있다」", async () => {
+    const wordsWith = async (phase) => {
+      const c2 = await browser.newContext({ ...devices["iPhone 12"], viewport: { width: 390, height: 664 } });
+      await guard(c2);
+      const p2 = await c2.newPage();
+      await p2.route("**/api/factory/quotes**", async (r) => {
+        try {
+          const res = await r.fetch(); const body = await res.json();
+          body.quotes = body.quotes.map((x) => ({ ...x, marketOpen: false, holiday: false, phase, nextOpen: Date.now() + 3600_000 }));
+          await r.fulfill({ response: res, json: body });
+        } catch {}
+      });
+      await p2.goto(stockUrl);
+      const t = await p2.locator("[data-closed]").first().textContent({ timeout: 40000 }).catch(() => "");
+      await c2.close();
+      return t;
+    };
+    const pre = await wordsWith("pre"), shut = await wordsWith("closed");
+    return [pre.startsWith("프리마켓 · 다음 정규장") && !pre.includes("닫혀") && shut.includes("장이 닫혀 있다"), `${pre} | ${shut}`];
+  });
 } catch (e) {
   rows.push({ id: "—", name: "검사 흐름이 멈춤", ok: false, detail: String(e.message ?? e).split("\n")[0] });
 } finally {

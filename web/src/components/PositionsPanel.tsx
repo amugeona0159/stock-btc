@@ -286,7 +286,7 @@ function PositionCard({ item, onChange, onPick }: {
         <span className="scope">
           {item.status === "closed"
             ? `${REASON[item.closeReason ?? "manual"] ?? ""} 로 닫힘`
-            : `${item.sharesLeft.toLocaleString("ko-KR")}주`}
+            : `${item.sharesLeft.toLocaleString("ko-KR", { maximumFractionDigits: 6 })}주`}
         </span>
       </h2>
 
@@ -328,7 +328,7 @@ function PositionCard({ item, onChange, onPick }: {
         <div className="rows">
           <div className="row">
             <span>진입</span>
-            <b>{money(item.entry, item.currency)} × {item.shares.toLocaleString("ko-KR")}주</b>
+            <b>{money(item.entry, item.currency)} × {item.shares.toLocaleString("ko-KR", { maximumFractionDigits: 6 })}주</b>
           </div>
           <div className="row">
             <span>지금</span>

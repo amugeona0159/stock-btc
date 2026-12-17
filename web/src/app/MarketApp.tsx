@@ -297,7 +297,7 @@ function Stock({ pair, acct, onOrder, watched, onWatch }: {
       <section className="mapp-card mapp-price">
         <b className="now">{q?.price != null ? money(q.price, q.currency, q.spark) : q?.error ? "시세 없음" : "…"}</b>
         <span className={tone(c)}>{pct(c)} <span className="dim small">전일 종가 대비</span></span>
-        {q && q.marketOpen === false && <p className="dim small" data-closed>{closedWords(q.nextOpen, q.holiday)}</p>}
+        {q && q.marketOpen === false && <p className="dim small" data-closed>{closedWords(q.nextOpen, q.holiday, q.phase)}</p>}
         <LineChart candles={candles} cur={q?.currency ?? "KRW"} />
         <div className="mapp-seg" role="group" aria-label="기간">
           {RANGES.map((r) => <button key={r.key} aria-pressed={r.key === range} onClick={() => setRange(r.key)}>{r.label}</button>)}
