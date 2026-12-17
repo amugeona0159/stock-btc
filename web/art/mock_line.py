@@ -71,12 +71,12 @@ y = PY0 + 40
 for k, (lab, val, c) in enumerate([("평가금액", "₩41.0만", R["paper"][2]), ("손익", "-3.1% · -₩1.3만", R["down"][2]),
                                    ("수량", "57주", R["paper"][2]), ("매수 평균가", "74,700", R["paper"][2])]):
     x = X + (k % 2) * 184
-    yy = y + (k // 2) * 22
+    yy = y + (k // 2) * 16
     text(x, yy, lab, DIM); text(x + 62, yy - 1, val, c, F9)
-rule(PY0 + 84)
+rule(PY0 + 74)
 
-# 생산 일지(일봉 30) — 기간 꼬리표, 평단 점선
-y = PY0 + 90
+# 생산 일지(일봉 30) — 오른쪽 가격 축 · 눈금 · 현재가/평단 꼬리표 · 거래량 · 날짜
+y = PY0 + 80
 text(X, y, "생산 일지", R["paper"][1])
 for k, t in enumerate(["1분", "일", "주"]):
     x = X + 60 + k * 24
@@ -84,58 +84,105 @@ for k, t in enumerate(["1분", "일", "주"]):
     rect(x, y - 1, 21, 11, INK); rect(x + 1, y, 19, 9, R["paper"][2] if on else R["steel"][1])
     text(x + 4, y, t, INK if on else R["steel"][4])
 text(PX1 - 14 - tw("30개 · 보기 설정"), y, "30개 · 보기 설정", DIM)
-gx0, gy0, gw, gh = X, y + 14, PX1 - PX0 - 20, 54
+GRID = "#2a3550"
+gx0, gy0, gw, gh = X, y + 13, PX1 - PX0 - 20, 82
 rect(gx0, gy0, gw, gh, INK); rect(gx0 + 1, gy0 + 1, gw - 2, gh - 2, R["screen"][1])
+AX = gx0 + gw - 46                                   # 가격 축 시작
+rect(AX, gy0 + 1, 1, gh - 2, GRID)
 rr = random.Random(5)
 price, bars = 66000.0, []
 for _ in range(40):
     o = price; c = o * (1 + rr.gauss(0.003, 0.018)); hi = max(o, c) * (1 + abs(rr.gauss(0, 0.007))); lo = min(o, c) * (1 - abs(rr.gauss(0, 0.007)))
-    bars.append((o, hi, lo, c)); price = c
+    bars.append((o, hi, lo, c, rr.uniform(0.2, 1))); price = c
 bars = bars[-30:]
 kf = 72400 / bars[-1][3]
-bars = [(o * kf, h_ * kf, l * kf, c * kf) for o, h_, l, c in bars]
+bars = [(o * kf, h_ * kf, l * kf, c * kf, v) for o, h_, l, c, v in bars]
+o_, h_, l_, c_, v_ = bars[-1]
+P0 = 72400 / 1.018                                                                       # 어제 종가 — 오늘 +1.8% 가 머리 숫자와 같은 말이 되게
+o2, h2, l2, c2, v2 = bars[-2]
+bars[-2] = (o2, max(h2, o2, P0), min(l2, o2, P0), P0, v2)
+bars[-1] = (P0, 72700, P0 - 300, 72400, v_)
 lo_all, hi_all = min(b[2] for b in bars), max(max(b[1] for b in bars), 74700)
+pt, pb = gy0 + 6, gy0 + 60                           # 가격 칸
+vt, vb = gy0 + 65, gy0 + gh - 3                      # 거래량 칸
+rect(gx0 + 1, vt - 2, AX - gx0 - 1, 1, GRID)
 
 
 def Y(v):
-    return int(gy0 + gh - 6 - (v - lo_all) / (hi_all - lo_all) * (gh - 12))
+    return round(pb - (v - lo_all) / (hi_all - lo_all) * (pb - pt))
 
 
-for i, (o, hi, lo, c) in enumerate(bars):
-    x = gx0 + 6 + i * 11
+step = 5000
+lv = int(lo_all // step + 1) * step
+while lv < hi_all:
+    yy = Y(lv)
+    for x in range(gx0 + 2, AX, 4):
+        rect(x, yy, 2, 1, GRID)
+    if min(abs(yy - Y(74700)), abs(yy - Y(72400))) > 9:
+        text(AX + 4, yy - 4, f"{lv:,}", DIM)
+    lv += step
+for i, (o, hi, lo, c, v) in enumerate(bars):
+    x = gx0 + 6 + i * 10
     ramp = R["up"] if c >= o else R["down"]
-    rect(x + 3, Y(hi), 1, Y(lo) - Y(hi) + 1, R["steel"][2])
-    top, bot = min(Y(o), Y(c)), max(max(Y(o), Y(c)) + 1, min(Y(o), Y(c)) + 3)
-    rect(x, top, 7, bot - top, ramp[1]); rect(x, top, 7, 1, ramp[2])
+    rect(x + 3, Y(hi), 1, Y(lo) - Y(hi) + 1, ramp[1])                       # 심지 — 몸통과 같은 색
+    top = min(Y(o), Y(c)); bot = max(Y(o), Y(c), top + 1)
+    rect(x, top, 7, bot - top + 1, ramp[1]); rect(x, top, 1, bot - top + 1, ramp[2])   # 몸통 + 왼쪽 밝은 줄
+    vh = max(1, round(v * (vb - vt)))
+    rect(x, vb - vh, 7, vh, ramp[0])
+
+
+def tag(yv, s, fill, ink):
+    yy = Y(yv)
+    w = tw(s) + 6
+    rect(AX + 1, yy - 5, w, 11, INK); rect(AX + 2, yy - 4, w - 2, 9, fill)
+    rect(AX - 1, yy - 1, 2, 3, INK); rect(AX, yy, 1, 1, fill)
+    text(AX + 4, yy - 4, s, ink)
+
+
 ay = Y(74700)
-for x in range(gx0 + 4, gx0 + gw - 30, 3):
+for x in range(gx0 + 2, AX - 1, 3):
     rect(x, ay, 2, 1, R["gold"][2])
-text(gx0 + gw - 26, ay - 4, "평단", R["gold"][2])
-rule(PY0 + 164)
+cy = Y(72400)
+for x in range(gx0 + 6 + 29 * 10 + 8, AX - 1, 2):
+    rect(x, cy, 1, 1, R["up"][2])
+tag(74700, "평단", R["gold"][2], INK)
+tag(72400, "72,400", R["up"][1], R["paper"][2])
+days, dd = [], 17
+import datetime as _dt
+t = _dt.date(2026, 12, 17)
+while len(days) < 30:
+    if t.weekday() < 5:
+        days.append(t)
+    t -= _dt.timedelta(days=1)
+days = days[::-1]
+for i in (0, 10, 20, 29):
+    s = f"{days[i].month}/{days[i].day}"
+    text(min(gx0 + 6 + i * 10 + 3 - tw(s) // 2, AX - tw(s) - 2), gy0 + gh + 2, s, DIM)
+rule(PY0 + 188)
 
 # 호가 선반 — 가격 층마다 상자 탑(높이 = 잔량), 왼쪽 사려는 쪽 · 오른쪽 팔려는 쪽, 금색 = 내 주문
-y = PY0 + 170
+y = PY0 + 194
 text(X, y, "호가 선반", R["paper"][1]); text(X + 56, y, "높이 = 잔량 · 금색 = 내 주문", DIM)
 LAD = [(71900, 2, "b"), (72000, 9, "b"), (72100, 5, "b"), (72200, 3, "b"), (72300, 7, "b"),
        (72400, 4, "a"), (72500, 5, "a"), (72600, 2, "a"), (72700, 6, "a"), (72800, 3, "a")]
 CW_ = 36
-base = y + 70
+base = y + 60
 rect(X, base, CW_ * 10, 3, INK); rect(X, base, CW_ * 10, 1, R["steel"][3])
 for i, (pr, n, side) in enumerate(LAD):
     x = X + i * CW_ + 11
     ramp = R["up"] if side == "b" else R["down"]
     for k in range(n):
         rr_ = R["gold"] if (pr == 72100 and k == n - 1) else ramp
-        yy = base - 9 - k * 6
-        rect(x, yy, 14, 8, INK); rect(x + 1, yy + 1, 12, 2, rr_[-1]); rect(x + 1, yy + 3, 12, 4, rr_[-2])
+        yy = base - 8 - k * 5
+        rect(x, yy, 14, 7, INK); rect(x + 1, yy + 1, 12, 2, rr_[-1]); rect(x + 1, yy + 3, 12, 3, rr_[-2])
     s = f"{pr:,}"
     text(X + i * CW_ + 18 - tw(s) // 2, base + 5, s, ramp[2])
 for yy in range(y + 14, base, 4):
     rect(X + 5 * CW_ - 1, yy, 2, 2, R["brass"][2])
-rule(PY0 + 256)
+rule(PY0 + 268)
 
 # 표지 — 부르는 신호는 경고 하나만 노랑, 나머지는 흐린 칩
-y = PY0 + 262
+y = PY0 + 273
 
 
 def chip(x, s, warn=False):
@@ -148,22 +195,22 @@ def chip(x, s, warn=False):
 x = chip(X, "단기과열 ~12/20", True)
 x = chip(x, "공문 · 무상증자 12/03")
 x = chip(x, "VI 없음")
-y = PY0 + 279
+y = PY0 + 289
 chip(X, "상한 94,100 · 하한 50,700")
-rule(PY0 + 298)
+rule(PY0 + 306)
 
 # 사기 · 팔기 — 3/4 단추(윗면 4 : 앞면 8 은 너무 얇아 6:12), 누르면 확인표 두 걸음
-y = PY0 + 304
+y = PY0 + 311
 bw = (PX1 - PX0 - 28) // 2
 for k, (ramp, s) in enumerate([(R["up"], "사기"), (R["down"], "팔기")]):
     x = X + k * (bw + 8)
     solid(x, y, bw, 6, 14, ramp, R["hud"][0])
     text(x + bw // 2 - tw(s, F9) // 2, y + 7, s, R["paper"][2], F9)
 text(X, y + 24, "누르면 확인표 → 한 번 더 눌러야 토스로 나갑니다", DIM)
-rule(PY0 + 342)
+rule(PY0 + 347)
 
 # 하루 기록(접힘) — 꼬리표만, 날짜 함께
-y = PY0 + 348
+y = PY0 + 352
 for k, t in enumerate(["손님 기록", "외국인 칸", "빌린 상자", "외상 장부", "더 보기"]):
     x = X + k * 72
     rect(x, y, 68, 12, INK); rect(x + 1, y + 1, 66, 10, R["hud"][0])
