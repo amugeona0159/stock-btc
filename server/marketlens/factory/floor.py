@@ -111,7 +111,8 @@ BOOK_LEVELS = 5
 def book_of(book: dict) -> dict | None:
     """호가 한 장 → 게임에 쓰는 요약(24단계). 위아래 5호가 잔량·1호가·잔량 합. 비면 None.
 
-    {bid, ask: 잔량 합(5호가까지), bidTop/askTop: {price, volume} | None, asks/bids: [잔량] 1호가부터, spread: 1호가 차이}
+    {bid, ask: 잔량 합(5호가까지), bidTop/askTop: {price, volume} | None, asks/bids: [잔량] 1호가부터, bidPx/askPx: [가격] 같은 순서, spread: 1호가 차이}
+    가격 줄(`bidPx`/`askPx`)은 라인 상세의 호가 상자 탑이 층마다 값을 적고 내 주문 층을 금색으로 칠하는 데 쓴다(2026-12-17 ⑤).
     """
     def side(name: str) -> list[tuple[float, float]]:
         out = []
@@ -130,6 +131,7 @@ def book_of(book: dict) -> dict | None:
         "bid": sum(v for _, v in bids), "ask": sum(v for _, v in asks),
         "bidTop": top(bids), "askTop": top(asks),
         "bids": [v for _, v in bids], "asks": [v for _, v in asks],
+        "bidPx": [p for p, _ in bids], "askPx": [p for p, _ in asks],
         "spread": round(asks[0][0] - bids[0][0], 6) if asks and bids else None,
     }
 

@@ -37,6 +37,9 @@ export interface TalkView {
   extra?: ReactNode;
   /** 글 위에 바로 뜨는 것(⑤ 라인 상세의 생산 일지 — 한 글자씩 쓰기를 기다리지 않는다). */
   chart?: ReactNode;
+  /** 옆 판(⑤)에서만 — 생산 일지 위 머리(이름·현재가·숫자 넷)와 아래(호가 상자 탑·표지 칩). */
+  lead?: ReactNode;
+  mid?: ReactNode;
 }
 
 const SCALE = 4;
@@ -59,10 +62,12 @@ const still = () => typeof window !== "undefined" && window.matchMedia?.("(prefe
 /** `talkKey` 가 바뀔 때만 처음부터 다시 쓴다 — 같은 자리에서 자료가 새로 오면(3초마다) 이미 쓴 글은 그대로 둔다. */
 export function Talk({ view, talkKey, place, onClose }: { view: TalkView; talkKey: string; place: "top" | "bottom" | "side"; onClose: () => void }) {
   const total = useMemo(() => view.lines.reduce((n, l) => n + l.length, 0), [view.lines]);
-  const [shown, setShown] = useState(() => (still() ? Infinity : 0));
+  // 옆 판(라인 상세)은 정보 판이라 한 글자씩 쓰지 않는다 — 대화(아래 창)만 쓴다.
+  const instant = () => still() || place === "side";
+  const [shown, setShown] = useState(() => (instant() ? Infinity : 0));
   const done = shown >= total;
   const timer = useRef<number | null>(null);
-  useEffect(() => { setShown(still() ? Infinity : 0); }, [talkKey]);
+  useEffect(() => { setShown(instant() ? Infinity : 0); }, [talkKey]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (done) { if (shown !== Infinity) setShown(Infinity); return; }
     timer.current = window.setTimeout(() => setShown((n) => n + 2), 16);
@@ -75,12 +80,15 @@ export function Talk({ view, talkKey, place, onClose }: { view: TalkView; talkKe
   }, [onClose]);
 
   let left = shown;
+  const side = place === "side";
   return (
     <section className="talk" data-place={place} data-talk={talkKey} role="dialog" aria-label={view.who}>
       <Portrait face={view.face} />
       <div className="talk-body" onClick={() => setShown(Infinity)}>
         <b className="talk-who">{view.who}</b>
+        {side && view.lead}
         {view.chart && <div className="talk-chart">{view.chart}</div>}
+        {side && view.mid}
         {/* 화면 읽기 프로그램에는 다 쓴 글을 바로 준다 */}
         <div className="sr-only">{view.lines.join(" ")}{view.sheet?.map((g) => ` ${g.head}: ${[...(g.bars ?? []).map((b) => `${b.k} ${b.text}`), ...g.rows.map(([k, v]) => `${k} ${v}`)].join(", ")}.`).join("")}</div>
         <div aria-hidden="true">
@@ -91,16 +99,21 @@ export function Talk({ view, talkKey, place, onClose }: { view: TalkView; talkKe
           })}
           {done ? null : <span className="talk-caret" />}
         </div>
-        {done && view.sheet && (
-          <div className="talk-sheet" aria-hidden="true">
-            {view.sheet.filter((g) => g.rows.length || g.bars?.length).map((g) => (
-              <section key={g.head} data-k={g.head}><h4>{g.head}</h4>
-                {g.bars?.length ? <Bars bars={g.bars} /> : null}
-                <dl>{g.rows.map(([k, v, t], i) => <div key={i}><dt>{k}</dt><dd className={t}>{v}</dd></div>)}</dl></section>
-            ))}
-          </div>
-        )}
-        {done && view.extra && <div className="talk-extra">{view.extra}</div>}
+        {(() => {
+          const sheet = done && view.sheet ? (
+            <div className="talk-sheet" aria-hidden="true">
+              {view.sheet.filter((g) => g.rows.length || g.bars?.length).map((g) => (
+                <section key={g.head} data-k={g.head}><h4>{g.head}</h4>
+                  {g.bars?.length ? <Bars bars={g.bars} /> : null}
+                  <dl>{g.rows.map(([k, v, t], i) => <div key={i}><dt>{k}</dt><dd className={t}>{v}</dd></div>)}</dl></section>
+              ))}
+            </div>
+          ) : null;
+          const extra = done && view.extra ? <div className="talk-extra">{view.extra}</div> : null;
+          // 옆 판: 주문이 먼저(목업 4판의 사기·팔기), 표는 「자세히」 아래로 접는다. 아래 창(폰)은 예전 순서.
+          return side ? <>{extra}{sheet && <details className="talk-more"><summary>자세히 — {view.sheet!.filter((g) => g.rows.length || g.bars?.length).map((g) => g.head.split(" ")[0]).join(" · ")}</summary>{sheet}</details>}</>
+            : <>{sheet}{extra}</>;
+        })()}
       </div>
       <button className="talk-close" onClick={onClose} aria-label="대화 닫기"></button>
     </section>

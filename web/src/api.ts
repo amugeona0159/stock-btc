@@ -357,6 +357,8 @@ export interface BookView {
   bid: number; ask: number;
   bidTop: { price: number; volume: number } | null; askTop: { price: number; volume: number } | null;
   bids: number[]; asks: number[]; spread: number | null;
+  /** 층마다 가격(잔량과 같은 순서) — 옛 서버면 없다. */
+  bidPx?: number[]; askPx?: number[];
 }
 
 /** 계좌를 드나든 돈·주식(24단계). */

@@ -704,3 +704,34 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
 .talk-tour { display: flex; flex-direction: column; gap: 8px; }
 .talk-tour .tour-end { align-self: flex-start; }
 .talk[data-place="side"] .talk-who { position: static; display: inline-block; margin: -6px 0 8px; max-width: 100%; }
+
+/* ⑤ 옆 판 머리(목업 4판) — 로고·이름 | 현재가, 아래 숫자 넷. 각진 줄(규칙선) 하나로만 가른다. */
+.ls-head { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 2px solid #3a3448; }
+.ls-id { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* 명판 로고를 그대로 쓴다 — 명판 CSS 는 로고 그림을 절대 위치로 띄우므로 여기서는 제자리에 눕힌다(안 그러면 판 가운데로 떨어진다). */
+.ls-id { --u: 2px; }
+.ls-id .pc-badge, .ls-id .pc-badge[data-logo] { position: relative; flex: none; width: 26px; height: 26px; margin: 0; font-size: 14px; }
+.ls-id .pc-badge > .pc-auto { position: static; transform: none; width: 26px; height: 26px; }
+.ls-id b { display: block; font: 16px/1.1 "Galmuri14", "Galmuri11", sans-serif; color: #fff4c9; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-id small, .ls-px small { display: block; font-size: 11px; color: #8b9bb4; }
+.ls-px { text-align: right; } .ls-px b { display: block; font: 18px/1.1 "Galmuri14", "Galmuri11", sans-serif; font-weight: normal; }
+.ls-head .up { color: #ff6b57; } .ls-head .down { color: #6fa3ff; } .ls-head .flat { color: #c0cbdc; }
+.ls-four { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 14px; margin: 4px 0 0; }
+.ls-four div { display: flex; justify-content: space-between; gap: 6px; } .ls-four dt { color: #8b9bb4; } .ls-four dd { margin: 0; color: #f6f6f6; white-space: nowrap; }
+/* 호가 상자 탑 — 층마다 상자를 쌓는다(상자 5칸 = 몸 4 + 틈 1, 위·왼쪽 빛 1칸). 금색 = 내 주문 층의 맨 위 상자. */
+.ls-book h4 { margin: 8px 0 4px; font-size: 12px; font-weight: normal; color: #fff4c9; } .ls-book h4 small { color: #8b9bb4; margin-left: 6px; }
+.ls-tower { display: flex; align-items: flex-end; gap: 2px; height: 78px; padding: 0 2px; border-bottom: 2px solid #3a3448; }
+.ls-tower > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; position: relative; }
+.ls-tower i { display: block; width: 14px; --c: #d0342c; --h: #ff6b57;
+  background: repeating-linear-gradient(to top, var(--c) 0 4px, #211b27 4px 5px); box-shadow: inset 1px 0 0 var(--h); }
+.ls-tower > div[data-side="ask"] i { --c: #2f62c8; --h: #6fa3ff; }
+.ls-tower > div[data-mine] i { border-top: 4px solid #e0b23a; }
+.ls-tower > div[data-side="ask"]:first-of-type, .ls-tower > div[data-side="bid"] + div[data-side="ask"] { border-left: 1px dashed #e0b23a; }
+.ls-tower span { position: absolute; bottom: -15px; font-size: 9px; color: #8b9bb4; white-space: nowrap; }
+.ls-tower > div[data-side="bid"] span { color: #ff8a7a; } .ls-tower > div[data-side="ask"] span { color: #8fb6ff; }
+.ls-book { margin-bottom: 18px; }
+.ls-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.ls-chips i { font-style: normal; font-size: 11px; padding: 2px 6px 1px; background: #2a2433; color: #c0cbdc; border: 1px solid #3a3448; }
+.ls-chips i[data-k="warn"] { background: #e0b23a; color: #2a1e2a; border-color: #2a1e2a; }
+.talk-more { margin-top: 10px; } .talk-more > summary { cursor: pointer; color: #e0b23a; font-size: 12px; padding: 4px 0; list-style: none; }
+.talk-more > summary::before { content: "▸ "; } .talk-more[open] > summary::before { content: "▾ "; }

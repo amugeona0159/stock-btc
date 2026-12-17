@@ -77,7 +77,8 @@ const NEWS = { ranks: { kr: { "005930": 3 }, us: {} },
 const SECTORS = { ready: true, sectors: { "005930": { name: "반도체", change: 0.031 }, AAPL: { name: "하드웨어", change: -0.004 } } };
 // 24단계 호가 잔량(`floor.books`)·돈 길(`account.flows`) 모양 — 삼성은 사려는 쪽이 세 배, 하이닉스는 팔려는 쪽이 많다. 삼성 매수 하나가 결제 대기.
 const BOOK = { books: {
-  "005930": { bid: 7500, ask: 2500, bidTop: { price: 99900, volume: 1200 }, askTop: { price: 100000, volume: 300 }, bids: [1200, 2000, 1500, 1800, 1000], asks: [300, 500, 600, 400, 700], spread: 100 },
+  "005930": { bid: 7500, ask: 2500, bidTop: { price: 99900, volume: 1200 }, askTop: { price: 100000, volume: 300 }, bids: [1200, 2000, 1500, 1800, 1000], asks: [300, 500, 600, 400, 700], spread: 100,
+    bidPx: [99900, 99800, 99700, 99600, 99500], askPx: [100000, 100100, 100200, 100300, 100400] },
   "000660": { bid: 1000, ask: 4000, bidTop: { price: 134900, volume: 100 }, askTop: { price: 135000, volume: 900 }, bids: [100, 200, 300, 200, 200], asks: [900, 800, 700, 800, 800], spread: 100 } } };
 const FLOWS = { flows: { unsettled: [{ side: "buy", symbol: "005930", quantity: 3, amount: 300000, currency: "KRW", date: "2026-12-16" }],
   recent: { KRW: { deposit: 500000, commission: 45, tax: 0 } },
@@ -683,15 +684,20 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
     const talk = document.querySelector(".talk"), tr = talk?.getBoundingClientRect(), sr = st?.getBoundingClientRect();
     return { place: talk?.dataset.place, zoom: st?.dataset.zoom, tf: zm?.style.transform ?? "", focus: !!document.querySelector(".plant-focus"), ink,
       tags: [...document.querySelectorAll(".lc-tag")].map((e) => `${e.dataset.k}:${e.textContent}`), days: document.querySelectorAll(".lc-days span").length,
-      right: tr && sr ? Math.round(sr.right - tr.right) : null, who: talk?.querySelector(".talk-who")?.textContent };
+      right: tr && sr ? Math.round(sr.right - tr.right) : null, who: talk?.querySelector(".talk-who")?.textContent,
+      head: talk?.querySelector(".ls-head")?.textContent ?? "", tower: [...document.querySelectorAll(".ls-tower > div")].map((e) => `${e.dataset.side}:${e.textContent}`),
+      chips: talk?.querySelector(".ls-chips")?.textContent ?? "", more: !!talk?.querySelector("details.talk-more"),
+      order: (() => { const o = talk?.querySelector(".plant-order"), m = talk?.querySelector(".talk-more"); return !!o && !!m && !!(o.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING); })() };
   });
   await page.screenshot({ path: shot("line-detail") });
   await page.mouse.click(60, 300);
   await page.waitForTimeout(400);
   const after = await page.evaluate(() => ({ talk: !!document.querySelector(".talk"), zoom: document.querySelector(".plant-stage")?.dataset.zoom ?? null, tf: document.querySelector(".plant-zoom")?.style.transform ?? "" }));
-  await check("P54", "라인 상세 — 넓은 창은 그 라인으로 2배 다가가 금색 귀, 상세는 오른쪽 세로 판, 맨 위 생산 일지(일봉 도트·평단·현재가·날짜), 밖을 누르면 물러난다", async () =>
+  await check("P54", "라인 상세 — 넓은 창은 그 라인으로 2배 다가가 금색 귀, 오른쪽 세로 판 = 머리(이름·현재가·숫자 넷) → 생산 일지(일봉 도트·평단·현재가·날짜) → 호가 상자 탑(5+5층) → 표지 칩 → 주문 → 자세히(접힘), 밖을 누르면 물러난다", async () =>
     [d.place === "side" && d.zoom === "1" && d.tf.includes("scale(2)") && d.focus && d.ink > 40 && d.tags.some((t) => t.startsWith("avg:") && t.includes("90,000"))
-      && d.tags.some((t) => /^(up|down):/.test(t) && t.includes("101,000")) && d.days === 3 && d.right != null && d.right < 20 && d.who?.includes("삼성전자")
+      && d.tags.some((t) => /^(up|down):/.test(t) && t.includes("101,000")) && d.days === 3
+      && d.head.includes("삼성전자") && d.head.includes("평가금액") && d.head.includes("매수 평균가") && d.head.includes("₩101,000")
+      && d.tower.length === 10 && d.tower[0] === "bid:99,500" && d.tower[5] === "ask:100,000" && d.chips.includes("VI 없음") && d.more && d.order && d.right != null && d.right < 20 && d.who?.includes("삼성전자")
       && !after.talk && after.zoom === null && !after.tf, JSON.stringify({ d, after })]);
   await ctx.close();
 }

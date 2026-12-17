@@ -158,7 +158,7 @@ const DUR_WORD: Record<string, string> = { "1d": "1일", "1w": "1주", "1mo": "1
 const n0 = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v).toLocaleString("ko-KR")}주`);
 interface FloorLine {
   provider: string; symbol: string; phase?: Phase; active?: boolean; auction?: boolean; ticks?: Tick[];
-  limit?: { near: "upper" | "lower" | null } | null; warnings?: Array<{ code: string; name: string | null }>; vi?: boolean; error?: string;
+  limit?: { near: "upper" | "lower" | null; upper?: string | number | null; lower?: string | number | null } | null; warnings?: Array<{ code: string; name: string | null }>; vi?: boolean; error?: string;
 }
 interface FloorView { lanes: FloorLine[]; phases: Record<string, { phase: Phase; next: { phase: Phase; at: number } | null }> }
 
@@ -860,7 +860,50 @@ export default function PlantView() {
     ) : undefined;
     // ⑤ 라인 상세(목업 4판) — 옆 판 맨 위에 그 종목 일봉 「생산 일지」. 시세를 안 주는 종목(장외 등)은 그리지 않는다.
     const chart = blind(it) ? undefined : <LineChart provider={it.provider} symbol={it.symbol} avg={it.avg} last={it.last} currency={it.currency} />;
-    return { who: `반장 · ${it.name} 라인`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines, extra, chart,
+    // 옆 판 머리(목업 4판): 로고·이름·시장·업종·장 단계 | 현재가·오늘. 그 아래 숫자 넷(토스 낱말 그대로).
+    const secName = sectorView?.sectors?.[it.symbol]?.name;
+    const lead = (
+      <div className="ls-head">
+        <div className="ls-id"><Badge it={it} z={2} /><div><b>{it.name}</b>
+          <small>{[MARKET_NAME[it.market], secName, ph ? PHASE_SHORT[ph.phase] : null].filter(Boolean).join(" · ")}</small></div></div>
+        <div className="ls-px">{blind(it) ? <><b>시세 없음</b><small>{haltWord(it.symbol) ?? "값 모름"}</small></>
+          : <><b className={tone(it.dailyRate)}>{money(it.last, it.currency)}</b><small className={tone(it.dailyRate)}>{rate(it.dailyRate)} 오늘</small></>}</div>
+        <dl className="ls-four">
+          <div><dt>평가금액</dt><dd>{blind(it) ? "—" : short(it.value, it.currency)}</dd></div>
+          <div><dt>손익</dt><dd className={tone(it.pnlRate)}>{blind(it) ? "—" : `${rate1(it.pnlRate)} · ${short(it.pnl, it.currency)}`}</dd></div>
+          <div><dt>수량</dt><dd>{qty(it.quantity)}</dd></div>
+          <div><dt>매수 평균가</dt><dd>{money(it.avg, it.currency)}</dd></div>
+        </dl>
+      </div>
+    );
+    // 호가 상자 탑(목업 4판) — 가격 층마다 잔량만큼 상자를 쌓는다(왼쪽 사려는 쪽 빨강·오른쪽 팔려는 쪽 파랑, 그 시장 5호가). 내 대기 주문 값의 층은 맨 위 상자가 금색.
+    const tower = (() => {
+      if (!bk || !bk.bidPx?.length && !bk.askPx?.length) return null;
+      const lv = [...(bk.bidPx ?? []).map((px, k) => ({ px, v: bk.bids[k] ?? 0, side: "bid" as const })).reverse(),
+        ...(bk.askPx ?? []).map((px, k) => ({ px, v: bk.asks[k] ?? 0, side: "ask" as const }))];
+      const max = Math.max(...lv.map((l) => l.v), 1), mine = new Set(ordersOf(it.symbol).map((o) => Number(o.price)));
+      const pxWord = (v: number) => it.currency === "USD" ? v.toFixed(2) : v.toLocaleString("ko-KR");
+      return (
+        <section className="ls-book" aria-label="호가 — 가격 층마다 잔량">
+          <h4>호가 선반 <small>높이 = 잔량 · 금색 = 내 주문</small></h4>
+          <div className="ls-tower">
+            {lv.map((l, k) => (
+              <div key={k} data-side={l.side} data-mine={mine.has(l.px) ? "1" : undefined} title={`${l.side === "bid" ? "사려는" : "팔려는"} ${money(l.px, it.currency)} · ${qty(l.v, true)}`}>
+                <i style={{ height: `${Math.max(1, Math.round((l.v / max) * 12)) * 5}px` }} /><span>{pxWord(l.px)}</span></div>
+            ))}
+          </div>
+        </section>
+      );
+    })();
+    // 표지 칩 — 경고만 노랑(유의·VI·상하한 근처), 나머지는 담담하게. 공시는 가장 최근 하나.
+    const ev0 = corpView?.events?.[it.symbol]?.[0];
+    const chips: Array<[string, string?]> = [];
+    for (const w of f?.warnings ?? []) chips.push([w.name ?? w.code, "warn"]);
+    chips.push([f?.vi ? "VI 발동" : "VI 없음", f?.vi ? "warn" : undefined]);
+    if (ev0) chips.push([`공시 · ${ev0.kind}${ev0.withdrawn ? " 철회" : ""} ${day(ev0.date)}`]);
+    if (f?.limit?.upper || f?.limit?.lower) chips.push([`상한 ${f.limit.upper ? money(Number(f.limit.upper), it.currency) : "—"} · 하한 ${f.limit.lower ? money(Number(f.limit.lower), it.currency) : "—"}`, f.limit.near ? "warn" : undefined]);
+    const mid = <>{tower}{chips.length > 0 && <p className="ls-chips">{chips.map(([t, k], i) => <i key={i} data-k={k}>{t}</i>)}</p>}</>;
+    return { who: `반장 · ${it.name} 라인`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines, extra, chart, lead, mid,
       sheet: [{ head: "내 몫", rows: mine, bars: mineBars }, { head: "오늘", rows: today, bars: bookBars }, { head: "주문", rows: orders }, { head: flowHead, rows: [], bars: flowBars },
         { head: "종목", rows: stock1 }, { head: "기업 행사", rows: corp1 }, { head: "동향", rows: trend1 }, { head: "업종", rows: sector1 }] };
   })();

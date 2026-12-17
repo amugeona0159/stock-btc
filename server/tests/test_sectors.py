@@ -44,5 +44,6 @@ def test_book_of_sums_five_levels_and_tops():
     assert b["askTop"] == {"price": 72200.0, "volume": 3400.0}
     assert b["bidTop"] == {"price": 72000.0, "volume": 5200.0}
     assert b["asks"] == [3400.0, 1200.0] and b["bids"] == [5200.0, 4100.0]
+    assert b["askPx"] == [72200.0, 72300.0] and len(b["bidPx"]) == 2 and b["bidPx"][0] > b["bidPx"][1]   # 층마다 값 — 잔량과 같은 순서
     assert b["ask"] == 4600 and b["bid"] == 9300 and b["spread"] == 200
     assert book_of({"asks": [], "bids": []}) is None
