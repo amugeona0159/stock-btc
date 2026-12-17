@@ -88,7 +88,7 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
       <div className="lc-plot" style={{ width: W * S, height: H * S }}>
         <canvas ref={cv} width={W} height={H} style={{ width: W * S, height: H * S }} />
         {ticks.map((v) => <span key={v} className="lc-tick" style={{ top: y(v) * S, left: (gw + 2) * S }}>{money(v)}</span>)}
-        {tags.map((t) => <span key={t.k} className="lc-tag" data-k={t.cls} style={{ top: y(t.v) * S, left: (gw + 1) * S }}>{t.k === "avg" ? "평단 " : ""}{money(t.v)}</span>)}
+        {tags.map((t) => <span key={t.k} className="lc-tag" data-k={t.cls} style={{ top: Math.min(H * S - 7, Math.max(7, y(t.v) * S)), left: (gw + 1) * S }}>{t.k === "avg" ? "평단 " : ""}{money(t.v)}</span>)}
         {ok && avg != null && !avgIn && <span className="lc-far">평단 {money(avg)} {avg > hi ? "▲ 위쪽" : "▼ 아래쪽"}</span>}
         {!ok && <span className="lc-wait">{bars ? "일봉을 못 받았다" : "일지 넘기는 중…"}</span>}
       </div>

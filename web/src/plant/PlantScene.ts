@@ -11,7 +11,7 @@
 import Phaser from "phaser";
 
 import { ATLAS } from "./atlas.gen";
-import { BELT_H, BELT_W, FRAME, MACHINE, PILE, TRUNK_W, type LineBox, type Plan, type Rect, planOf } from "./layout";
+import { BELT_H, BELT_W, COL_W, FRAME, MACHINE, PILE, TRUNK_W, type LineBox, type Plan, type Rect, planOf } from "./layout";
 
 export type Weather = "sun" | "cloud" | "rain" | null;
 export type Phase = "pre" | "open_auction" | "regular" | "close_auction" | "after" | "day" | "closed" | "holiday";
@@ -152,6 +152,7 @@ export class PlantScene extends Phaser.Scene {
   private built = -1;
   private builtSig = "";
   private sectorBays = 0;
+  private nightOf: { kr: boolean | null; us: boolean | null } = { kr: null, us: null };
   /** 동 바닥 타일(③) — 장이 쉬는 동은 밤 줄기로 칠한다. */
   private hallTiles: { kr: Phaser.GameObjects.Image[]; us: Phaser.GameObjects.Image[] } = { kr: [], us: [] };
   /** 화면이 정한 넓이(배율로 나눈 값) — 없으면 옛 고정 크기. */
@@ -304,7 +305,7 @@ export class PlantScene extends Phaser.Scene {
       })),
       parcels: this.parcels.length, moved: { ...this.moved }, gold: this.gold.filter((g) => g.visible).length,
       cash: this.cash.filter((c) => c.visible && String(c.frame.name) !== String(frame("p_cash", "ghost"))).length, cashGhosts: this.cash.filter((c) => c.visible && String(c.frame.name) === String(frame("p_cash", "ghost"))).length, sites: this.sites.filter((t) => t.parts[0].visible).length, siteCrew: this.sites.filter((t) => t.parts[0].visible && t.hammer.visible).length, safe: !!this.plan.safe,
-      split: this.plan.split, markets: this.plant?.lines.map((l) => l.market ?? "kr") ?? [], sectorBays: this.sectorBays, night: { kr: this.hallTiles.kr[0]?.tintTopLeft !== 0xffffff, us: this.hallTiles.us[0] ? this.hallTiles.us[0].tintTopLeft !== 0xffffff : null },
+      split: this.plan.split, markets: this.plant?.lines.map((l) => l.market ?? "kr") ?? [], sectorBays: this.sectorBays, night: { ...this.nightOf }, usTiles: this.hallTiles.us.length,
       ringing: this.ringing(), bells: this.rung, tv: this.plant?.tv?.closes.length ?? 0,
       dark: (this.shade?.alpha ?? 0) > 0.05, W: this.plan.W, H: this.plan.H,
     };
@@ -317,7 +318,9 @@ export class PlantScene extends Phaser.Scene {
     for (const m of ["kr", "us"] as const) {
       const mine = s.lines.filter((l) => (l.market ?? "kr") === m);
       const night = mine.length > 0 && mine.every((l) => !l.open && !l.auction);
-      for (const t of this.hallTiles[m]) t.setTint(night ? 0x8796c8 : 0xffffff);
+      // 미국동 바닥은 낮에도 한 단 차갑게(두 동이 바닥으로 갈려 읽히게), 그 시장 라인이 다 쉬면 밤 줄기.
+      for (const t of this.hallTiles[m]) t.setTint(night ? 0x8796c8 : m === "us" ? 0xebe6f3 : 0xffffff);
+      this.nightOf[m] = mine.length ? night : null;
     }
     s.lines.forEach((l, i) => this.applyLine(this.lines[i], l));
     this.shade?.setAlpha(s.dark ? (s.night ? 0.5 : 0.35) : 0);
@@ -463,6 +466,19 @@ export class PlantScene extends Phaser.Scene {
       this.hallTiles.kr.push(img("p_tile", ((x * 7 + y * 3) >> 4) % 5 === 0 ? "b" : "a", x, y, -3));
     if (P.split != null) for (let y = P.hall.y; y < P.hall.y + P.hall.h; y += 16) for (let x = split; x < P.hall.x + P.hall.w; x += 16)
       this.hallTiles.us.push(img("p_tile", ((x * 5 + y * 3) >> 4) % 5 === 0 ? "b" : "a", x, y, -3).setCrop(0, 0, Math.min(16, P.hall.x + P.hall.w - x), 16));
+    else {
+      // 열로 못 가른 계좌(한 시장이 열 수보다 많다 — 실계좌 국내 2 · 미국 6 에서 봤다): 미국 라인 칸의 바닥 타일만 미국동 타일로 바꿔 칠한다.
+      //   타일 가운데가 미국 라인 칸 안이면 미국동. 열 경계 기둥·환전 판은 열로 갈렸을 때만.
+      const mk = this.plant?.lines.map((l) => l.market ?? "kr") ?? [];
+      //   라인 칸 밖 빈 바닥(위·아래 여백·빈 구획)은 어느 동도 아니라 칠하지 않는다.
+      const cell = (b: LineBox) => ({ x0: b.mx - 1, x1: b.mx - 1 + COL_W, y0: b.hit.y, y1: b.hit.y + b.hit.h + 2 });
+      const boxes = P.lines.slice(0, n), usC = boxes.filter((_, i) => mk[i] === "us").map(cell), krC = boxes.filter((_, i) => mk[i] !== "us").map(cell);
+      const inside = (cs: typeof usC, t: Phaser.GameObjects.Image) => cs.some((c) => t.x + 8 >= c.x0 && t.x + 8 < c.x1 && t.y + 8 >= c.y0 && t.y + 8 < c.y1);
+      if (usC.length && krC.length) {
+        const all = this.hallTiles.kr;
+        this.hallTiles = { kr: all.filter((t) => inside(krC, t)), us: all.filter((t) => inside(usC, t)) };
+      }
+    }
     // 사무실은 카펫 타일(32단계) — 생산동과 같은 주황 타일이면 두 방이 한 방으로 읽혔다. 결이 칸마다 엇갈린다(진짜 카펫 타일 깔기).
     if (P.slate.y - 3 > P.officeFloor)
       for (let y = P.officeFloor; y < P.slate.y; y += 16) for (let x = O.x; x < OR; x += 16)

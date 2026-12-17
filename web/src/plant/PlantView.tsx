@@ -909,7 +909,9 @@ export default function PlantView() {
     if (!L || !st) return null;
     const sw = st.clientWidth, sh = st.clientHeight, panel = Math.min(440, sw * 0.44) + 20;
     const cx = (L.hit.x + L.hit.w / 2 - cam.x) * z, cy = (L.hit.y + L.hit.h / 2 - cam.y) * z;
-    return { box: L.hit, style: { transform: `translate(${Math.round((sw - panel) / 2 - 2 * cx)}px, ${Math.round(sh / 2 - 2 * cy)}px) scale(2)`, transformOrigin: "0 0" } };
+    // 무대 밖(빈 검은 띠)이 안 보이게 가둔다 — 그림 오른쪽은 상세 판 밑으로 들어가도 된다.
+    const tx = Math.min(0, Math.max(-sw, Math.round((sw - panel) / 2 - 2 * cx))), ty = Math.min(0, Math.max(-sh, Math.round(sh / 2 - 2 * cy)));
+    return { box: L.hit, style: { transform: `translate(${tx}px, ${ty}px) scale(2)`, transformOrigin: "0 0" } };
   })() : null;
   // 다가가기를 켜고 끌 때 Phaser 가 캔버스 자리(누른 점 → 장면 좌표)를 바로 다시 재게 한다 — 안 그러면 물러난 직후의 첫 누름이 2배 자리로 계산된다.
   const zoomOn = !!zoomed;
