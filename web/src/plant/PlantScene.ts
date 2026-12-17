@@ -77,7 +77,7 @@ export interface PlantState {
   /** 아직 결제 안 된 매매 수(토스 settled=false) — 현금 금고에 결제 대기 봉투. */
   pending?: number;
   /** 보는 사이 새로 계좌를 드나든 돈(입금·출금·환전·이자·수수료·배당) — 번호가 새로우면 기송관 캡슐 하나. dir +1 내려옴(들어옴) · −1 올라감(나감). */
-  post?: Array<{ id: number; dir: 1 | -1; cur: "krw" | "usd" }>;
+  post?: Array<{ id: number; dir: 1 | -1; cur: "krw" | "usd"; fx?: boolean }>;
 }
 
 const frame = (sheet: keyof typeof ATLAS, name: string) => (ATLAS[sheet].frames as readonly string[]).indexOf(name);
@@ -196,6 +196,9 @@ export class PlantScene extends Phaser.Scene {
   private envelope: Phaser.GameObjects.Image | null = null;
   private posted = 0;
   private postTrips = { in: 0, out: 0 };
+  /** 환전 통로(목업 4판) — 건널 길 위를 금 상자가 건너간다. 환전 받음 한 건에 한 번(맞짝인 환전 냄은 같은 환전이라 세지 않는다). */
+  private fxWay: { x0: number; x1: number; y: number; crate: Phaser.GameObjects.Image; busy: boolean; jobs: Array<1 | -1> } | null = null;
+  private fxTrips = 0;
 
   /** 빈 라인 자리 구획선 — 라인 하나만 잘라 보는 곳(LineStage)은 끈다(잘린 칸 아래에 걸린다). */
   props = true;
@@ -300,7 +303,7 @@ export class PlantScene extends Phaser.Scene {
   snapshot() {
     const name = (o: LineObjs) => (ATLAS.p_machine.frames as readonly string[])[Number(o.machine.frame.name)];
     return {
-      tube: !!this.tube, calm: this.calm, post: { ...this.postTrips }, envelope: !!this.envelope?.visible,
+      tube: !!this.tube, calm: this.calm, post: { ...this.postTrips }, fxTrips: this.fxTrips, envelope: !!this.envelope?.visible,
       phone: { ...this.plan.phone },
       lift: { hauled: this.dock?.hauled ?? 0, out: this.dock?.lifts.filter((l) => l.busy).length ?? 0, fleet: this.dock?.lifts.length ?? 0,
         boxes: this.dock?.pallets.map((p) => p.n) ?? [], speeds: this.lines.map((o) => Math.round(o.speed)) },
@@ -345,6 +348,8 @@ export class PlantScene extends Phaser.Scene {
       if (p.id <= this.posted) continue;
       this.posted = p.id;
       if (this.tube && this.tube.jobs.length < 4) { this.tube.jobs.push({ dir: p.dir, cur: p.cur }); this.runTube(); }
+      // 환전 받음 — 받은 돈 쪽 동으로 금 상자가 건너간다(달러를 받았으면 미국동 쪽 = 오른쪽).
+      if (p.fx && this.fxWay && this.fxWay.jobs.length < 4) { this.fxWay.jobs.push(p.cur === "usd" ? 1 : -1); this.runFx(); }
     }
     this.sites.forEach((t, k) => {
       const on = k < (s.incoming?.length ?? 0), busy = on && !!s.incoming?.[k];
@@ -469,7 +474,7 @@ export class PlantScene extends Phaser.Scene {
 
   private build(n: number) {
     this.children.removeAll(true);
-    this.tube = null; this.envelope = null;
+    this.tube = null; this.envelope = null; this.fxWay = null;
     this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.dock = null; this.gold = []; this.cash = []; this.sites = []; this.staff = []; this.lastVault = null;
     this.plan = planOf(n, this.size ?? undefined, this.plant?.lines.map((l) => l.market ?? "kr"), this.plant?.incoming?.length ?? 0);
     this.hallTiles = { kr: [], us: [] };
@@ -483,7 +488,8 @@ export class PlantScene extends Phaser.Scene {
     const split = P.split ?? P.hall.x + P.hall.w;
     for (let y = P.hall.y; y < P.hall.y + P.hall.h; y += 16) for (let x = P.hall.x; x < split; x += 16)
       this.hallTiles.kr.push(img("p_tile", ((x * 7 + y * 3) >> 4) % 5 === 0 ? "b" : "a", x, y, -3));
-    if (P.split != null) for (let y = P.hall.y; y < P.hall.y + P.hall.h; y += 16) for (let x = split; x < P.hall.x + P.hall.w; x += 16)
+    const usX = P.corridor ? P.corridor.x + P.corridor.w : split;   // 환전 통로가 있으면 그 오른쪽 벽 뒤부터
+    if (P.split != null) for (let y = P.hall.y; y < P.hall.y + P.hall.h; y += 16) for (let x = usX; x < P.hall.x + P.hall.w; x += 16)
       this.hallTiles.us.push(img("p_tile", ((x * 5 + y * 3) >> 4) % 5 === 0 ? "b" : "a", x, y, -3).setCrop(0, 0, Math.min(16, P.hall.x + P.hall.w - x), 16));
     else {
       // 열로 못 가른 계좌(한 시장이 열 수보다 많다 — 실계좌 국내 2 · 미국 6 에서 봤다): 미국 라인 칸의 바닥 타일만 미국동 타일로 바꿔 칠한다.
@@ -785,7 +791,8 @@ export class PlantScene extends Phaser.Scene {
       if (x + 16 > P.beltX1) b.setCrop(0, 0, P.beltX1 - x, BELT_H);
       this.moving.push(b);
     }
-    if (P.split != null) {
+    if (P.corridor) this.buildCorridor(P.corridor);
+    else if (P.split != null) {
       // 동 경계 — 위 벽에서 내려온 벽돌 기둥(세로 벨트 꼭대기까지)과 바닥 줄눈 두 칸. 환전 판(DOM)이 기둥에 걸린다.
       //   벽 띠 아랫단(위 13칸)부터 내려오는 벽기둥 — 앞으로 튀어나와 띠 벽돌보다 한 단 밝고, 머리에 돌 갓(환전 판이 여기 걸린다).
       const sx = P.split, wg = this.add.graphics().setDepth(-0.9), y0 = P.hall.y - 13, y1 = Math.max(P.hall.y + 4, P.trunkTop - 6);
@@ -1063,6 +1070,67 @@ export class PlantScene extends Phaser.Scene {
       const d = this.add.rectangle(o.box.mx + 4 + k * 5, o.box.my + MACHINE.h - 1, 2, 2, 0xdcc7a0, 1).setOrigin(0, 0).setDepth(6);
       this.tweens.add({ targets: d, y: d.y - 4 - (k % 2) * 2, x: d.x + (k - 1.5) * 2, alpha: 0, duration: 520, onComplete: () => d.destroy() });
     }
+  }
+
+  /** 환전 통로(목업 4판) — 두 동 사이 벽돌 칸막이 둘, 그 사이 어두운 틈, 가운데 두 동을 잇는 건널 길(놋쇠 점선), 아래 벨트는 쇠 덮개 밑으로 지나간다.
+   *  요금판(환율)은 DOM(.plant-fx)이 통로 입구 위 벽에 건다. */
+  private buildCorridor(c: { x: number; y: number; w: number; h: number; walk: number }) {
+    const P = this.plan, INK = 0x3f2631, bot = P.hall.y + P.hall.h, wy = c.walk, WH = 22;
+    const g = this.add.graphics().setDepth(-2.85);
+    g.fillStyle(0x241e30, 1).fillRect(c.x + 4, c.y, c.w - 8, bot - c.y);               // 틈 — 바닥이 없는 칸
+    g.fillStyle(0x15131b, 1).fillRect(c.x + 4, c.y, c.w - 8, 3);                         // 위 벽 밑 그늘
+    g.fillStyle(0x2f2840, 1).fillRect(c.x + 5, c.y + 3, 1, bot - c.y - 3);               // 안쪽 벽 반사
+    // 칸막이 벽 둘(5칸: 먹 · 벽돌 3 · 먹) — 건널 길 높이에서 끊겨 문이 된다.
+    const wall = (wx: number, y0: number, y1: number) => {
+      if (y1 - y0 < 3) return;
+      g.fillStyle(INK, 1).fillRect(wx, y0, 5, y1 - y0);
+      g.fillStyle(0xb85f45, 1).fillRect(wx + 1, y0, 3, y1 - y0);
+      for (let y = y0 + 4, k = 0; y < y1 - 1; y += 5, k++) g.fillStyle(0x86393a, 1).fillRect(wx + 1, y, 3, 1).fillRect(wx + (k % 2 ? 1 : 2), y - 4, 1, 4);
+      g.fillStyle(0xd88a63, 1).fillRect(wx + 1, y0, 1, y1 - y0);                           // 빛 쪽
+    };
+    const cap = (wx: number, y: number) => { g.fillStyle(INK, 1).fillRect(wx - 1, y, 7, 2); g.fillStyle(0xc9b79c, 1).fillRect(wx, y, 5, 1); };
+    for (const wx of [c.x, c.x + c.w - 5]) {
+      wall(wx, c.y, wy - 1); cap(wx, wy - 2);                                              // 문 위 돌 인방
+      wall(wx, wy + WH + 1, bot); cap(wx, wy + WH);
+    }
+    // 건널 길 — 양쪽 바닥과 같은 초록 판, 가장자리 먹 줄, 가운데 놋쇠 점선(목업 4판), 아래 그늘.
+    g.fillStyle(INK, 1).fillRect(c.x, wy - 1, c.w, WH + 2);
+    g.fillStyle(0x6e9a6c, 1).fillRect(c.x, wy, c.w, WH);
+    g.fillStyle(0x86ad76, 1).fillRect(c.x, wy, c.w, 1);
+    g.fillStyle(0x5a8566, 1).fillRect(c.x + 7, wy + 4, 2, 1).fillRect(c.x + 15, wy + 17, 3, 1);   // 닳은 자국 — 고르지 않게
+    for (let x = c.x + 1; x < c.x + c.w; x += 6) g.fillStyle(0xe0b23a, 1).fillRect(x, wy + 11, 3, 1);
+    g.fillStyle(0x15131b, 1).fillRect(c.x + 4, wy + WH + 1, c.w - 8, 2);
+    // 아래 벨트 덮개 — 벨트(깊이 3)와 그 위 상자(3.2)를 덮는다.
+    const cv = this.add.graphics().setDepth(3.5), fy = P.floorBelt;
+    cv.fillStyle(INK, 1).fillRect(c.x - 1, fy - 2, c.w + 2, BELT_H + 3);
+    cv.fillStyle(0x5a6988, 1).fillRect(c.x, fy - 1, c.w, BELT_H + 1);
+    cv.fillStyle(0x8b9bb4, 1).fillRect(c.x, fy - 1, c.w, 1);
+    for (let x = c.x + 2; x < c.x + c.w - 1; x += 4) cv.fillStyle(0x8b9bb4, 1).fillRect(x, fy + 3, 2, 2);
+    // 금 상자(환전) — 처음엔 숨겨 둔다.
+    if (!this.textures.exists("fx_crate")) {
+      const t = this.add.graphics();
+      t.fillStyle(INK, 1).fillRect(0, 0, 9, 8);
+      t.fillStyle(0xf3d36b, 1).fillRect(1, 1, 7, 2);
+      t.fillStyle(0xe0b23a, 1).fillRect(1, 3, 7, 4);
+      t.fillStyle(0xb07a2a, 1).fillRect(1, 5, 7, 1).fillRect(4, 3, 1, 4);
+      t.fillStyle(0xfff4c9, 1).fillRect(2, 1, 1, 1);
+      t.generateTexture("fx_crate", 9, 8); t.destroy();
+    }
+    const crate = this.add.image(c.x, wy + 6, "fx_crate").setOrigin(0, 0).setDepth(-2.8).setVisible(false);
+    this.fxWay = { x0: c.x - 4, x1: c.x + c.w - 5, y: wy + 6, crate, busy: false, jobs: [] };
+  }
+
+  /** 환전 받음 한 건 — 금 상자가 건널 길을 건너 받은 돈 쪽 동으로 들어간다. 한 번에 하나. */
+  private runFx() {
+    const F = this.fxWay;
+    if (!F || F.busy || !F.jobs.length) return;
+    const dir = F.jobs.shift()!;
+    F.busy = true; this.fxTrips++;
+    const [a, b] = dir > 0 ? [F.x0, F.x1] : [F.x1, F.x0];
+    F.crate.setPosition(a, F.y).setAlpha(1).setVisible(true);
+    this.tweens.add({ targets: F.crate, x: b, duration: 1600, ease: "Linear",
+      onUpdate: () => F.crate.setX(Math.round(F.crate.x)),
+      onComplete: () => { F.crate.setVisible(false); F.busy = false; this.runFx(); } });
   }
 
   /** 기송관 캡슐 한 번 — 들어옴: 천장 → 굽이 → 금고 속, 나감: 금고 속 → 굽이 → 천장. 한 번에 하나, 나머지는 줄을 선다. */

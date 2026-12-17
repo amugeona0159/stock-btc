@@ -65,6 +65,8 @@ export interface Plan {
   hall: Rect;
   /** ③ 국내동 | 미국동 경계 x(미국동이 여기서 시작). 두 시장이 한 열에 섞이지 않게 나눌 수 있을 때만 — 아니면 null(한 화면 라인 수를 줄이지 않는다). */
   split: number | null;
+  /** 동 사이 환전 통로(목업 4판) — 국내동 끝(split+1)부터 폭 24, 생산동 위끝에서 아래 벨트까지. 남는 폭이 있을 때만(배율·라인 수를 줄이지 않는다) — 없으면 null 이고 경계는 벽기둥. */
+  corridor: (Rect & { walk: number }) | null;
   /** 생산동과 사무 쪽 사이 나무 기둥(넓은 배치는 세로, 세운 배치는 가로 보). */
   pillar: Rect;
   lines: LineBox[];
@@ -116,6 +118,9 @@ export interface Plan {
   chute: { x: number; y: number } | null;
 }
 
+/** 환전 통로가 먹는 폭 — 통로 24 + 미국동 첫 열 앞 여백 4. */
+export const FX_GAP = 28;
+
 /** 위 벽돌 벽 — 전광판은 가운데(좁으면 오른쪽), 동 이름판 둘은 양옆(좁으면 왼쪽에 위아래로). */
 function band(W: number) {
   const R = W - FRAME;
@@ -135,21 +140,24 @@ function band(W: number) {
 
 /** 생산동 라인 자리 — 열마다 위에서 아래로 먼저 채운다(평가액 순 — 큰 것이 왼쪽 위). 열 길이는 고르게.
  *  `markets` 를 주면(③) 국내 라인과 미국 라인이 한 열에 섞이지 않게 열을 가른다 — 줄을 늘려서라도 열 수 안에 들어갈 때만(안 되면 예전처럼 섞는다). */
-function hallLines(n: number, x0: number, top: number, cols: number, rows: number, rowH: number, markets?: string[]) {
-  const trunks = Array.from({ length: cols }, (_, c) => x0 + c * COL_W + COL_W - 10);   // 선반 오른쪽 바로 옆, 다음 열 명판 앞
+function hallLines(n: number, x0: number, top: number, cols: number, rows: number, rowH: number, markets?: string[], gap = 0) {
   let used = Math.min(rows, Math.max(1, Math.ceil(n / cols)));
   const k = markets ? markets.slice(0, n).filter((m) => m !== "us").length : n, u = n - k;
   let ck = 0;
   if (markets && k > 0 && u > 0 && markets.slice(0, k).every((m) => m !== "us")) {
     for (let r = used; r <= rows; r++) if (Math.ceil(k / r) + Math.ceil(u / r) <= cols) { used = r; ck = Math.ceil(k / r); break; }
   }
+  // 환전 통로 — 열로 갈렸을 때만, 미국동 열을 `gap` 만큼 오른쪽으로 민다.
+  const g = ck ? gap : 0;
+  const cx = (c: number) => x0 + c * COL_W + (ck && c >= ck ? g : 0);
+  const trunks = Array.from({ length: cols }, (_, c) => cx(c) + COL_W - 10);   // 선반 오른쪽 바로 옆, 다음 열 명판 앞
   const lines: LineBox[] = [];
   const taken = new Set<string>();
   for (let i = 0; i < Math.max(n, 1); i++) {
     const j = ck && i >= k ? i - k : i;
     const col = (ck && i >= k ? ck : 0) + Math.floor(j / used), r = j % used;
     if (n > 0) taken.add(`${col}:${r}`);
-    const lx = x0 + col * COL_W, y0 = top + r * rowH;
+    const lx = cx(col), y0 = top + r * rowH;
     const my = y0 + 20;   // 명판(13) 아래 — 작업자 머리가 명판에 안 가린다
     const by = my + 9;    // 벨트 철판 띠(by+3..+6)가 기계 배출구(my+12..15)와 같은 높이
     lines.push({
@@ -164,10 +172,10 @@ function hallLines(n: number, x0: number, top: number, cols: number, rows: numbe
   for (let c = 0; c < cols; c++) {
     for (let r = 0; r < rows; r++) {
       if (taken.has(`${c}:${r}`)) continue;
-      bays.push({ x: x0 + c * COL_W - 2, y: top + r * rowH + 14, w: COL_W - 16, h: 28 });
+      bays.push({ x: cx(c) - 2, y: top + r * rowH + 14, w: COL_W - 16, h: 28 });
     }
   }
-  return { lines, bays, trunks, split: ck ? x0 + ck * COL_W - 1 : null };
+  return { lines, bays, trunks, split: ck ? x0 + ck * COL_W - 1 : null, gapX: ck && g ? x0 + ck * COL_W : null };
 }
 
 /** 너비가 다른 칸들을 `x0..x0+w` 에 고르게 — 왼쪽 x 들. */
@@ -182,6 +190,19 @@ function rowsOf(avail: number, min = ROW_H) {
   const rows = Math.max(1, Math.floor(avail / min));
   return { rows, rowH: Math.max(min, Math.min(60, Math.floor(avail / rows))) };
 }
+
+/** 줄 수를 고르고(보통 48 · 한 줄 더 들어가면 44) 라인을 놓는다. `room` = 환전 통로에 내줄 수 있는 남는 폭 — FX_GAP 이상이고 두 동이 열로 갈릴 때만 통로를 낸다. */
+function linesWithGap(n: number, x0: number, cols: number, availLoose: number, availTight: number, markets: string[] | undefined, room: number) {
+  const loose = rowsOf(availLoose), tight = rowsOf(availTight, TIGHT.rowH);
+  const { rows, rowH } = tight.rows > loose.rows ? tight : loose;
+  let hl = hallLines(n, x0, TOP, cols, rows, rowH, markets);
+  if (hl.split != null && room >= FX_GAP) hl = hallLines(n, x0, TOP, cols, rows, rowH, markets, FX_GAP);
+  return { ...hl, rows, rowH, x0 };
+}
+
+/** 환전 통로 칸 — 생산동 위끝부터 아래 벨트(벨트는 통로 밑 덮개 아래로 지나간다)까지. `walk` = 두 동을 잇는 건널 길(높이 22)의 위끝, 칸 가운데. */
+const corridorOf = (x: number | null, floorBelt: number) =>
+  x == null ? null : { x, y: BAND, w: FX_GAP - 4, h: floorBelt - BAND, walk: BAND + Math.floor((floorBelt - BAND - 22) / 2) };
 
 /** 폰이 낮아 라인이 한 줄뿐일 때만 조이는 값 — 한 줄 그림은 명판부터 선반 바닥까지 38px 라 44 면 줄 사이 6px 가 남는다.
  *  (390×664 아이폰 12 에서 1줄 → 2줄. 2026-12-15) */
@@ -212,14 +233,13 @@ function landscape(n: number, Wd: number, Hd: number, view?: number, markets?: s
   const officeGoal = Math.max(OFFICE_MIN, Math.min(300, Math.round(inner * 0.4), view ? view - FRAME - 8 - 4 : 300));
   const cols = Math.max(1, Math.floor((inner - officeGoal - 8 - 6) / COL_W));
   const hallX = FRAME + 8;
-  const pillarX = hallX + cols * COL_W - 2;
-  const OX = pillarX + 8, OW = R - OX;
   // 줄 수: 보통은 48(바닥 벨트 위 32). 한 줄 더 들어가면 44 로 조인다 — 마지막 줄 선반 바닥(+38)이 바닥 벨트(Hd-20) 2px 위.
   //   큰 창에서 배율을 한 단계 더 키울 수 있게 한다(1920×1080 · 8종목: 3배 5줄 중 3줄만 씀 → 4배 4줄 꽉). 2026-12-15 "단순하지만 가장 세세하게".
-  const loose = rowsOf(Hd - 32 - TOP);
-  const tight = rowsOf(Hd - 16 - TOP, TIGHT.rowH);
-  const { rows, rowH } = tight.rows > loose.rows ? tight : loose;
-  const { lines, bays, trunks, split } = hallLines(n, hallX, TOP, cols, rows, rowH, markets);
+  //   환전 통로는 사무실이 목표 폭(officeGoal) 밑으로 줄지 않을 때만 낸다.
+  const hl = linesWithGap(n, hallX, cols, Hd - 32 - TOP, Hd - 16 - TOP, markets, R - (hallX + cols * COL_W + 6) - officeGoal);
+  const { lines, bays, trunks, split, gapX, rows } = hl;
+  const pillarX = hallX + cols * COL_W - 2 + (gapX != null ? FX_GAP : 0);
+  const OX = pillarX + 8, OW = R - OX;
   // 사무실 높이 세 단계 — 창이 낮아도 배율(그림 크기)을 한 단계 더 키울 수 있게(2026-12-15 "단순하지만 가장 세세하게").
   //   넉넉(B ≥ 274): 칠판 → 책상 줄 → 글판 → 창고.  조금 낮음(B ≥ 250): 글판·창고·소품을 14px 올려 아래 짐 더미(B-23)가 진열장을 안 가린다.
   //   낮음: 폰처럼 책상 줄을 뺀다(칠판 → 글판 → 창고, 전화는 금고 옆). 짐 더미 위끝(B-23)이 진열장 바닥(vault.y+8+56) 아래.
@@ -237,7 +257,7 @@ function landscape(n: number, Wd: number, Hd: number, view?: number, markets?: s
   const slateY = flat ? officeFloor + 2 : 155 - lift;
   return {
     W: Wd, H: Hd, portrait: false, cols, rows, cap: cols * rows,
-    hall: { x: FRAME, y: BAND, w: pillarX - FRAME, h: B - BAND }, split,
+    hall: { x: FRAME, y: BAND, w: pillarX - FRAME, h: B - BAND }, split, corridor: corridorOf(gapX, Hd - 20),
     pillar: { x: pillarX, y: BAND, w: 8, h: B - BAND },
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: Hd - 20, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: OX + 24,
     signs, banner, tv, notice,
@@ -268,11 +288,10 @@ function strip(n: number, Wd: number, Hd: number, markets?: string[]): Plan | nu
   if (beamY - 12 - TOP < TIGHT.rowH) return null;
   // 마지막 열 세로 벨트가 하역장 세로 벨트(R-14) 왼쪽에 오게 오른쪽 14칸을 남긴다.
   const cols = Math.max(1, Math.floor((inner - 22) / COL_W));
-  const hallX = FRAME + 8 + Math.floor((inner - 22 - cols * COL_W) / 2);
-  const loose = rowsOf(beamY - 26 - TOP);
-  const tight = rowsOf(beamY - 12 - TOP, TIGHT.rowH);
-  const { rows, rowH } = tight.rows > loose.rows ? tight : loose;
-  const { lines, bays, trunks, split } = hallLines(n, hallX, TOP, cols, rows, rowH, markets);
+  const slack = inner - 22 - cols * COL_W;
+  let hl = linesWithGap(n, FRAME + 8 + Math.floor(slack / 2), cols, beamY - 26 - TOP, beamY - 12 - TOP, markets, 0);
+  if (hl.split != null && slack >= FX_GAP) hl = linesWithGap(n, FRAME + 8 + Math.floor((slack - FX_GAP) / 2), cols, beamY - 26 - TOP, beamY - 12 - TOP, markets, FX_GAP);
+  const { lines, bays, trunks, split, gapX, rows, x0: hallX } = hl;
   const OW = STRIP_OFFICE_W, vx = FRAME + OW + 6, dx0 = R - STRIP_DOCK_W, vw = dx0 - 6 - vx;
   const officeFloor = SY + 44;
   const desk = { x: FRAME + Math.floor((OW - 46) / 2), y: officeFloor + 14, who: "b" as const, phone: true };
@@ -280,7 +299,7 @@ function strip(n: number, Wd: number, Hd: number, markets?: string[]): Plan | nu
   const { banner, tv, signs } = band(Wd);
   return {
     W: Wd, H: Hd, portrait: false, cols, rows, cap: cols * rows,
-    hall: { x: FRAME, y: BAND, w: inner, h: beamY - BAND }, split,
+    hall: { x: FRAME, y: BAND, w: inner, h: beamY - BAND }, split, corridor: corridorOf(gapX, beamY - 14),
     pillar: { x: FRAME, y: beamY, w: inner, h: 8 },
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: beamY - 14, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: R - 4,
     signs, banner, tv,
@@ -328,7 +347,7 @@ function portrait(n: number, Wd: number, Hd: number, markets?: string[]): Plan {
   const R = Wd - FRAME, B = Hd - FRAME;
   const inner = Wd - 2 * FRAME;
   const cols = Math.max(1, Math.floor((inner - 8 - 6) / COL_W));
-  const hallX = FRAME + Math.max(8, Math.floor((inner - cols * COL_W) / 2) + 2);
+  const centre = (g: number) => FRAME + Math.max(8, Math.floor((inner - cols * COL_W - g) / 2) + 2);
   // 사무실 = 칠판 44 + 글판 26 + 진열장(위 여백 + 56 + 6). 바닥 벨트 위 여백 26 — 한 줄만 들어가면 TIGHT 로 다시 잰다.
   const layoutOf = (t: { rowH: number; below: number; caseTop: number }) => {
     const officeY = B - (44 + 26 + t.caseTop + 56 + 6), beamY = officeY - 8;
@@ -337,7 +356,9 @@ function portrait(n: number, Wd: number, Hd: number, markets?: string[]): Plan {
   const loose = layoutOf({ rowH: ROW_H, below: 26, caseTop: 12 });
   const tight = loose.rows < 2 ? layoutOf(TIGHT) : loose;
   const { officeY, beamY, rows, rowH } = tight.rows > loose.rows ? tight : loose;
-  const { lines, bays, trunks, split } = hallLines(n, hallX, TOP, cols, rows, rowH, markets);
+  let hl = hallLines(n, centre(0), TOP, cols, rows, rowH, markets);
+  if (hl.split != null && inner - cols * COL_W - FX_GAP >= 16) hl = hallLines(n, centre(FX_GAP), TOP, cols, rows, rowH, markets, FX_GAP);
+  const { lines, bays, trunks, split, gapX } = hl, hallX = centre(gapX != null ? FX_GAP : 0);
   const officeFloor = officeY + 44;
   const vault = { x: FRAME, y: officeFloor + 26, w: inner, h: B - officeFloor - 26 };
   const { banner, tv, signs } = band(Wd);
@@ -345,7 +366,7 @@ function portrait(n: number, Wd: number, Hd: number, markets?: string[]): Plan {
   const room = vaultRoom(FRAME, vault.y, inner, vault.h);
   return {
     W: Wd, H: Hd, portrait: true, cols, rows, cap: cols * rows,
-    hall: { x: FRAME, y: BAND, w: inner, h: beamY - BAND }, split,
+    hall: { x: FRAME, y: BAND, w: inner, h: beamY - BAND }, split, corridor: corridorOf(gapX, beamY - 14),
     pillar: { x: FRAME, y: beamY, w: inner, h: 8 },
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: beamY - 14, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: R,
     signs, banner, tv, notice,

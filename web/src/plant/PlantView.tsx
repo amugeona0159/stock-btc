@@ -476,14 +476,14 @@ export default function PlantView() {
   const flows = flowView?.flows ?? null;
   // 처음 읽은 내역은 '이미 있던 것' — 그다음부터 새로 생긴 것만 기송관 캡슐로 보낸다.
   const seenFlow = useRef<Set<string> | null>(null);
-  const [post, setPost] = useState<Array<{ id: number; dir: 1 | -1; cur: "krw" | "usd" }>>([]);
+  const [post, setPost] = useState<Array<{ id: number; dir: 1 | -1; cur: "krw" | "usd"; fx?: boolean }>>([]);
   useEffect(() => {
     if (!flows) return;
     const cash = flows.last.filter((e) => !e.kind.startsWith("securities"));
     if (!seenFlow.current) { seenFlow.current = new Set(flows.last.map((e) => e.id)); return; }
     const fresh = cash.filter((e) => !seenFlow.current!.has(e.id)).reverse();   // 오래된 것부터 차례로
     flows.last.forEach((e) => seenFlow.current!.add(e.id));
-    if (fresh.length) setPost((p) => [...p, ...fresh.map((e, k) => ({ id: (p.at(-1)?.id ?? 0) + k + 1, dir: e.dir, cur: e.currency === "USD" ? "usd" as const : "krw" as const }))].slice(-8));
+    if (fresh.length) setPost((p) => [...p, ...fresh.map((e, k) => ({ id: (p.at(-1)?.id ?? 0) + k + 1, dir: e.dir, cur: e.currency === "USD" ? "usd" as const : "krw" as const, fx: e.kind === "exchangeIn" }))].slice(-8));
   }, [flows]);
   const [outside] = usePoll<FactoryOutside>(() => factory.outside(pairs, ["kr", "us"], TV_INDEXES.flat()), 60_000, [sig]);
   // 서킷브레이커 추정(31단계) — 국내 라인은 그 종목이 상장된 시장의 지수, 미국 라인은 S&P 500(모든 거래소가 같이 멈춘다).
@@ -1289,7 +1289,7 @@ export default function PlantView() {
             })}
             {/* ③ 동 경계 기둥의 환전 판 — 국내동·미국동이 갈렸을 때만. 토스 매수 환율 그대로(통화를 더하지는 않는다). */}
             {plan.split != null && news?.fx && (
-              <div className="plant-fx" style={at(plan.split - 20, plan.hall.y - 12, 41, 11)}
+              <div className="plant-fx" style={at((plan.corridor ? plan.corridor.x + plan.corridor.w / 2 : plan.split) - 20, plan.hall.y - 12, 41, 11)}
                 title={`환전 — 토스 매수 환율 1달러 ${news.fx.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원${news.fx.at ? ` (${news.fx.at})` : ""}. 국내동은 원화, 미국동은 달러로 따로 센다`}>
                 $ <b>{Math.round(news.fx.rate).toLocaleString("ko-KR")}</b>원</div>)}
             <div className="plant-slate" style={at(plan.slate.x, plan.slate.y, plan.slate.w, plan.slate.h)}>

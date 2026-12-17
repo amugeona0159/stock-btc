@@ -973,6 +973,25 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await ctx.close();
 }
 
+// P59 — 환전 통로(목업 4판): 두 동이 열로 갈리고 남는 폭이 있으면 동 사이에 통로(벽 둘·건널 길·벨트 덮개)를 낸다 — 배율·라인 수는 그대로.
+//   국내 라인의 세로 벨트는 통로 왼쪽, 미국 라인은 통로 오른쪽. 환전 받음(거래내역)이 들어오면 금 상자가 건널 길을 한 번 건넌다.
+{
+  const { ctx, page, snap } = await open({ viewport: { width: 1366, height: 768 }, news: NEWS, floor: floorOf("regular", allLanes((i) => ({ active: ITEMS[i][3] !== "us" }))) });
+  const P = await page.evaluate(() => window.__plant.planOf());
+  const s = await snap(), c = P.corridor;
+  const kr = P.lines.filter((_, i) => s.markets[i] !== "us"), us = P.lines.filter((_, i) => s.markets[i] === "us");
+  const fx = await page.$eval(".plant-fx", (e) => e.textContent).catch(() => "");
+  await page.evaluate(() => { const sc = window.__plant; sc.setPlant({ ...sc.plant, post: [{ id: 1, dir: -1, cur: "krw" }, { id: 2, dir: 1, cur: "usd", fx: true }] }); });
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: shot("corridor") });
+  await page.waitForTimeout(1500);
+  const s2 = await snap();
+  const ok = c && s.split != null && kr.every((l) => l.trunk + 10 <= c.x) && us.every((l) => l.hit.x >= c.x + c.w) && c.walk > c.y && c.walk + 22 < c.y + c.h;
+  await check("P59", "환전 통로(1366×768) — 국내동 | 통로 | 미국동(라인이 통로에 안 걸림), 요금판, 환전 받음이면 금 상자가 한 번 건넌다(입금은 안 건넘)", async () =>
+    [ok && fx.includes("1,330") && s2.fxTrips === 1, JSON.stringify({ c, split: s.split, scale: P.W, fx, trips: s2.fxTrips })]);
+  await ctx.close();
+}
+
 await browser.close();
 let pass = 0;
 for (const r of rows) { console.log(`${r.ok ? "✔" : "✘"} ${r.id} ${r.name} — ${r.detail}`); if (r.ok) pass++; }

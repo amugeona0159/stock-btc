@@ -41,6 +41,7 @@
 | `boss.envelope` | 결제 대기 봉투 | 4 |
 | `boss.ledger` | 「내 계좌」 판 — 평가금액·투자원금·결제 대기·30일 입출금 | 12 |
 | `boss.tube` | 기송관 캡슐 — 입금·출금·환전·이자·수수료·배당 | 12 |
+| `hall.fx` | 환전 통로 — 두 동 사이 요금판(토스 환율), 환전 받음이면 금 상자가 받은 돈 쪽 동으로 건넌다 | 2 |
 | `talk.boss` | 사장 말(사장실을 누르면) — 번 돈·드나든 돈 | 28 |
 | `office.monitor` | 사무실 데스크 모니터 — 장 단계·다음 바뀜 / 체결 대기·감시 건수 | 37 |
 | `talk.office` | 관제 요원 말(사무실을 누르면) — 시장·현금·주문 | 18 |
@@ -76,7 +77,7 @@
 | `GET /api/v1/stocks/{symbol}/short-selling` | 공매도 동향 조회 | 화면 | talk.line.trend | 공매도 |
 | `GET /api/v1/stocks/{symbol}/credit-trades` | 신용거래 동향 조회 | 화면 | talk.line.trend | 신용거래 |
 | `GET /api/v1/stocks/{symbol}/securities-lending` | 대차거래 동향 조회 | 화면 | talk.line.trend | 대차거래 |
-| `GET /api/v1/exchange-rate` | 환율 조회 | 화면 | curbtn, talk.office, tv | 환율 |
+| `GET /api/v1/exchange-rate` | 환율 조회 | 화면 | curbtn, talk.office, tv, hall.fx | 환율 |
 | `GET /api/v1/market-calendar/KR` | 국내 장 운영 정보 조회 | 화면 | head.chips, clock, office.monitor, line | 국내 장 운영 |
 | `GET /api/v1/market-calendar/US` | 해외 장 운영 정보 조회 | 화면 | head.chips, clock, office.monitor, line | 해외 장 운영 |
 | `GET /api/v1/rankings` | 주식 랭킹 조회 | 화면 | notice, rankwin, line.chips, tv | 주식 랭킹 |
@@ -642,7 +643,7 @@
 | `TransactionType=SECURITIES_TRANSFER_OUT` | 증권 출고 (타사 이관, 옵션 만기 청산 등) | 화면 | talk.boss | 주식 출고 |
 | `TransactionType=DEPOSIT` | 현금 입금 (은행 이체, 채권 만기 원리금 등) | 화면 | boss.tube, boss.ledger, talk.boss | 입금 |
 | `TransactionType=WITHDRAWAL` | 현금 출금 (은행 이체, 채권 이자 세금 등) | 화면 | boss.tube, boss.ledger, talk.boss | 출금 |
-| `TransactionType=EXCHANGE_IN` | 환전으로 받은 통화의 입금 | 화면 | boss.tube, talk.boss | 환전 받음 |
+| `TransactionType=EXCHANGE_IN` | 환전으로 받은 통화의 입금 | 화면 | boss.tube, hall.fx, talk.boss | 환전 받음 |
 | `TransactionType=EXCHANGE_OUT` | 환전으로 낸 통화의 출금 | 화면 | boss.tube, talk.boss | 환전 냄 |
 | `TransactionType=DIVIDEND` | 배당금 입금 | 화면 | boss.trophy, line.coins, slate, boss.tube | 배당 |
 | `TransactionType=INTEREST` | 이자 입금 (예탁금이용료, 채권 이자) | 화면 | boss.tube, talk.boss | 이자 |
