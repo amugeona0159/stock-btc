@@ -187,6 +187,7 @@ export class PlantScene extends Phaser.Scene {
   private moved = { up: 0, down: 0, flat: 0, mineIn: 0, mineOut: 0 };
   /** 라인마다 이미 낸 내 체결 번호(같은 체결을 두 번 내지 않게). */
   private fillSeen = new Map<string, number>();
+  private tickSeen = new Map<string, number>();   // 종목마다 마지막으로 벨트에 올린 체결 시각(라인 자리와 상관없이)
   /** 하역장 — 팔레트(상자 쌓임) · 지게차들 · 실어 간 팔레트 수 · 최근 상자 도착 시각(몰림 재기). */
   private dock: { pallets: Pallet[]; lifts: Lift[]; base: number; hauled: number; recent: number[]; hands: Hand[]; chute: { x: number; y: number };
     queue: Phaser.GameObjects.Image[] } | null = null;
@@ -379,6 +380,13 @@ export class PlantScene extends Phaser.Scene {
   }
 
   private applyLine(o: LineObjs, l: LineState) {
+    // 이 자리에 다른 종목이 들어왔다(라인 순서가 바뀜) — 앞 종목의 밀린 체결은 버리고, 새 종목은 그 종목이 마지막으로 본 체결부터.
+    //   본 적 없는 종목이면 지금 받은 체결은 지난 것으로 친다 — 안 그러면 자리 바뀔 때마다 지난 1분 체결이 한꺼번에 쏟아진다.
+    if (!o.state) o.seen = this.tickSeen.get(l.key) ?? 0;   // 새로 지은 라인(업종·시장이 바뀌어 다시 지음)도 이미 본 체결은 다시 안 흘린다
+    else if (o.state.key !== l.key) {
+      o.pending.length = 0;
+      o.seen = this.tickSeen.get(l.key) ?? Math.max(0, ...(l.ticks ?? []).map((t) => t.at));
+    }
     o.state = l;
     for (const f of l.fills ?? []) {
       const seen = this.fillSeen.get(l.key) ?? 0;
@@ -411,6 +419,7 @@ export class PlantScene extends Phaser.Scene {
     if (l.watch) o.slots.forEach((sl) => sl.setVisible(false));
     o.principal.setVisible(!l.watch);
     for (const t of l.ticks ?? []) if (t.at > o.seen) { o.pending.push(t); o.seen = t.at; }
+    this.tickSeen.set(l.key, o.seen);
     if (o.pending.length > 60) o.pending.splice(0, o.pending.length - 60);
     const tk = l.ticks ?? [];
     if (tk.length) { const newest = tk[tk.length - 1].at; o.tps = tk.filter((t) => t.at >= newest - 10_000).length / 10; }

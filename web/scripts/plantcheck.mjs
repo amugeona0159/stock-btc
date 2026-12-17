@@ -150,11 +150,11 @@ async function open({ account = accountOf(), floor = floorOf("regular", allLanes
     if (url.includes("/api/search")) return route.fulfill({ json: SEARCH });
     if (url.includes("/api/candles")) { CANDLE_URLS.push(url); return route.fulfill({ json: { candles: CANDLES } }); }
     const body = url.includes("/factory/quotes") ? { quotes: [{ provider: "toss_kr", symbol: "035720", name: "카카오", price: 41000 }] }
-      : url.includes("/factory/account") ? account : url.includes("/factory/pulse") ? pulseOf(isOpen)
+      : url.includes("/factory/account") ? (typeof account === "function" ? account() : account) : url.includes("/factory/pulse") ? pulseOf(isOpen)
       : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
       : url.includes("/factory/breaker") ? breaker : url.includes("/factory/corp-events") ? corp
       : url.includes("/factory/outside") ? outsideView : url.includes("/factory/market") ? (news ?? NEWS0)
-      : url.includes("/factory/stock") ? STOCK : url.includes("/factory/sectors") ? sectors
+      : url.includes("/factory/stock") ? STOCK : url.includes("/factory/sectors") ? (typeof sectors === "function" ? sectors() : sectors)
       : url.includes("/factory/book") ? BOOK : url.includes("/factory/flows") ? FLOWS : url.includes("/factory/standing") ? standing : {};
     return route.fulfill({ json: body });
   });
@@ -811,6 +811,35 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
       && closed && second.join() === "삼성전자,SK하이닉스,NAVER,애플,SPY" && after.urls.some((u) => u.includes("timeframe=1w") && u.includes("limit=61")) && after.cap.includes("주봉")
       && after.days.join() === "투자자별,신용,더 보기" && calm === true,
      JSON.stringify({ first, before, dlg, saved, closed, second, after, calm })]);
+  await ctx.close();
+}
+// P57 — 라인 자리는 종목 구성·배치 설정·업종이 바뀔 때만 다시 정한다(값이 20초마다 바뀌어도 라인이 춤추지 않는다),
+//   자리가 바뀌면 열어 둔 라인 상세가 그 종목을 따라간다(같은 번호의 다른 종목으로 말없이 바뀌지 않는다).
+{
+  let secs = { ready: false, sectors: {} }, acc = accountOf();
+  RAW_VIEW = true;
+  const { ctx, page } = await open({ news: NEWS, sectors: () => secs, account: () => acc });
+  RAW_VIEW = false;
+  const order = () => page.$$eval(".plant-card", (es) => es.map((e) => [Number(e.dataset.line), e.textContent]).sort((a, b) => a[0] - b[0])
+    .map(([, t]) => ["삼성전자", "SK하이닉스", "NAVER", "애플", "SPY"].find((n) => t.includes(n))));
+  const who = () => page.$eval(".talk .talk-who", (e) => e.textContent).catch(() => "");
+  const o0 = await order();
+  const P = await page.evaluate(() => window.__plant.planOf());
+  await tapWorld(page, P.lines[0].mx + 10, P.lines[0].my + 10);
+  await page.waitForTimeout(600);
+  const w0 = await who();
+  secs = { ready: true, sectors: { "000660": { name: "반도체", change: 0.01 } } };
+  await page.clock.runFor(31_000);
+  await page.waitForTimeout(800);
+  const o1 = await order(), w1 = await who();
+  acc = accountOf({ items: ITEMS.map((r) => item(r[1] === "035420" ? [...r.slice(0, 6), 400000, r[7]] : r)) });   // NAVER 평가금액이 삼성전자를 넘는다
+  await page.clock.runFor(21_000);
+  await page.waitForTimeout(800);
+  const o2 = await order(), naver = await page.$$eval(".plant-card", (es) => es.find((e) => e.textContent.includes("NAVER"))?.textContent ?? "");
+  await check("P57", "라인 자리 붙잡기 — 업종이 오면 구역 순으로 한 번 다시 서고(열린 라인 상세는 그 종목을 따라감), 값만 바뀌면 자리 그대로", async () =>
+    [o0.join() === "삼성전자,NAVER,SK하이닉스,애플,SPY" && w0.includes("삼성전자") && o1.join() === "SK하이닉스,삼성전자,NAVER,애플,SPY" && w1.includes("삼성전자")
+      && o2.join() === o1.join() && naver.includes("480"),
+     JSON.stringify({ o0, w0, o1, w1, o2, naver })]);
   await ctx.close();
 }
 // P25·P26 — 장 단계가 바뀌면 동 이름판 종 + 한 줄 알림 / 동 이름판 = 그 시장의 지금 장 단계·지수(2026-12-17 ② 벽시계·창 자리를 넘겨받음)

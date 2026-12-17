@@ -358,6 +358,7 @@ export default function PlantView() {
   //   그 안은 보기 설정의 「라인 배치」(`view.ts`): 기본은 업종 구역(구역 평가금액 합이 큰 구역부터) → 구역 안 평가금액. 업종 모름은 끝, 견학 라인은 맨 끝.
   const tour = useWatch();
   const [pref] = useView();
+  const orderRef = useRef<{ sig: string; keys: string[] }>({ sig: "", keys: [] });
   const [viewOpen, setViewOpen] = useState(false);
   const lineAll = useMemo(() => {
     const held = new Set(all.map((i) => `${i.provider}:${i.symbol}`));
@@ -372,9 +373,18 @@ export default function PlantView() {
     const zv = (i: AccountItem) => (secOf(i) == null ? -Infinity : zone.get(`${i.market}:${secOf(i)}`) ?? 0);
     const inner = (a: AccountItem, b: AccountItem) => o === "sector-rate" ? (b.pnlRate ?? -Infinity) - (a.pnlRate ?? -Infinity)
       : o === "sector-name" ? a.name.localeCompare(b.name, "ko") : val(b) - val(a);
-    return [...all, ...extra].map((it, k) => ({ it, k })).sort((a, b) => rank(a.it) - rank(b.it) || Number(!!a.it.watch) - Number(!!b.it.watch)
-      || (o === "toss" || a.it.watch ? 0 : (o === "value" ? 0 : zv(b.it) - zv(a.it) || (secOf(a.it) ?? "").localeCompare(secOf(b.it) ?? "", "ko")) || inner(a.it, b.it))
-      || a.k - b.k).map((x) => x.it);
+    const list = [...all, ...extra];
+    const keyOf = (i: AccountItem) => `${i.provider}:${i.symbol}`;
+    // 자리는 종목 구성·배치 설정·업종이 바뀔 때만 다시 정한다. 평가금액·수익률은 20초마다 바뀌어서 그때마다 정렬하면
+    //   값이 비슷한 두 라인이 자리를 계속 맞바꾼다(라인이 춤추면 그림이 읽히지 않는다). 값은 늘 새것, 순서만 붙잡아 둔다.
+    const sig = `${o}|${list.map((i) => `${keyOf(i)}/${secOf(i) ?? ""}/${i.watch ? 1 : 0}`).sort().join(",")}`;
+    if (orderRef.current.sig !== sig) {
+      orderRef.current = { sig, keys: list.map((it, k) => ({ it, k })).sort((a, b) => rank(a.it) - rank(b.it) || Number(!!a.it.watch) - Number(!!b.it.watch)
+        || (o === "toss" || a.it.watch ? 0 : (o === "value" ? 0 : zv(b.it) - zv(a.it) || (secOf(a.it) ?? "").localeCompare(secOf(b.it) ?? "", "ko")) || inner(a.it, b.it))
+        || a.k - b.k).map((x) => keyOf(x.it)) };
+    }
+    const by = new Map(list.map((i) => [keyOf(i), i]));
+    return orderRef.current.keys.map((k) => by.get(k)!).filter(Boolean);
   }, [all, tour.list, account?.available, pref.order, sectorView]);
   // 창 넓이 → 배율·장면 넓이·한 창고 라인 수(창 크기를 바꾸면 다시 잰다)
   const room = useRef<HTMLDivElement>(null);
@@ -562,6 +572,19 @@ export default function PlantView() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [cam, setCam] = useState({ x: 0, y: 0, zoom: 2 });
   const [talk, setTalk] = useState<string | null>(null);
+  // 라인 자리가 바뀌면(업종을 받아 구역 순으로 다시 서거나, 종목을 사고팔아 줄이 바뀔 때) 열어 둔 라인 상세가 그 종목을 따라간다 —
+  //   번호만 들고 있으면 같은 자리에 선 다른 종목의 상세로 말없이 바뀐다. 그 종목이 사라졌으면 닫는다.
+  const talkItems = useRef(items);
+  useEffect(() => {
+    const prev = talkItems.current;
+    talkItems.current = items;
+    if (prev === items || !talk?.startsWith("line:")) return;
+    const old = prev[Number(talk.split(":")[1])];
+    if (!old) return;
+    const k = items.findIndex((i) => i.provider === old.provider && i.symbol === old.symbol);
+    if (k < 0) setTalk(null); else if (`line:${k}` !== talk) setTalk(`line:${k}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items]);
   // 주문이 토스에 들어간 결과는 주문 칸 맨 위 한 줄(29단계) — 목록 안에 두면 취소로 목록이 비는 순간 같이 사라진다. 창을 바꾸면 지운다.
   const [deskMsg, setDeskMsg] = useState<string | null>(null);
   useEffect(() => setDeskMsg(null), [talk]);
