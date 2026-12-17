@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { factory, type CondBody, type OrderSheet } from "../api";
+import { shareNum } from "../factory/words";
 import type { Cond } from "../plant/PlantView";
 import { SheetView, moneyOf, tickOf, type OrderTarget, type Skin } from "./OrderPanel";
 import "./order.css";
@@ -148,7 +149,7 @@ export default function CondPanel({ t, edit, skin, onDone, onClose }: {
         <span className="ord-step"><input type="date" value={expire} min={dayPlus(0)} max={dayPlus(365)} onChange={(e) => setExpire(e.target.value)} aria-label="만료일" /></span>
       </label>
       <p className="ord-hint">{cur === "KRW" ? "국내는 KRX 정규장에서만 발동한다." : "미국은 프리·애프터까지 거래되는 모든 시간에 발동한다."}
-        {t.last != null ? ` 지금 값 ${moneyOf(t.last, cur)}.` : ""}{held ? ` 보유 ${t.held}주.` : ""}</p>
+        {t.last != null ? ` 지금 값 ${moneyOf(t.last, cur)}.` : ""}{held ? ` 보유 ${shareNum(t.held ?? 0, 6)}주.` : ""}</p>
       <button type="button" className="ord-ask" disabled={busy || !ready} onClick={ask}>
         {busy ? "토스에 묻는 중…" : edit ? "고치기 확인표 받기" : "조건주문 확인표 받기"}
       </button>
