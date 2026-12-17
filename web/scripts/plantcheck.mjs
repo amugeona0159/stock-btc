@@ -467,6 +467,13 @@ async function tapWorld(page, x, y) {
   const { ctx, page } = await open({ corp });
   const signs = await page.$$eval('.pc-chips a[data-chip="corp"]', (els) => els.map((e) => [e.closest(".plant-card").dataset.line, e.textContent.trim(), e.href, e.target, e.title]));
   await page.screenshot({ path: shot("corp") });
+  const P = await page.evaluate(() => window.__plant.planOf());
+  await tapWorld(page, P.lines[0].mx + 10, P.lines[0].my + 10);
+  await page.click(".talk-body").catch(() => {});
+  const talk = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
+  await page.keyboard.press("Escape");
+  await check("P52b", "라인을 누르면 반장 말 「기업 행사」에 최근 90일 공시 전부(유상증자 12/09 · 감자 10/01)", async () =>
+    [talk.includes("기업 행사") && talk.includes("유상증자 12/09") && talk.includes("감자 10/01"), talk.slice(talk.indexOf("기업 행사"), talk.indexOf("기업 행사") + 120)]);
   await check("P52", "기업 행사 팻말 — 국내 종목 명판 위 「유상증자 12/09」(가장 최근 하나, 누르면 DART 원문 새 창), 철회 공시는 「철회」, 행사 없는 라인·미국 종목엔 없다", async () =>
     [signs.length === 2 && signs[0][0] === "0" && signs[0][1] === "유상증자 12/09" && signs[0][2].includes("rcpNo=20261209") && signs[0][3] === "_blank"
       && signs[0][4].includes("2건") && signs[1][0] === "2" && signs[1][1] === "합병 철회 11/20" && !/사세요|파세요|하세요/.test(signs.map((x) => x[4]).join(" ")),

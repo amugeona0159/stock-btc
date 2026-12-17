@@ -782,6 +782,9 @@ export default function PlantView() {
       if (sc.etfs.length) sector1.push(["관련 ETF", sc.etfs.map((e) => e.name).join(" · ")]);
     }
 
+    // 기업 행사(34단계) — 명판 팻말은 가장 최근 하나, 여기엔 최근 90일 공시 전부(DART). 날짜와 공시 이름만 — 일정은 원문에.
+    const corp1: Row[] = (corpView?.events?.[it.symbol] ?? []).map((e) => [`${e.kind}${e.withdrawn ? " 철회" : ""} ${day(e.date)}`, `${e.title}${e.fix ? " (정정 공시)" : ""} — 일정·조건은 DART 원문`]);
+
     const orders: Row[] = [];
     for (const o of ordersOf(it.symbol)) {
       orders.push([`체결 대기${o.at ? ` ${stampOf(Date.parse(o.at))}` : ""}${o.tif && o.tif !== "DAY" ? ` · ${TIF_WORD[o.tif] ?? o.tif}` : ""}`, orderWords(o), o.side === "buy" ? "up" : "down"]);
@@ -818,7 +821,7 @@ export default function PlantView() {
     ) : undefined;
     return { who: `반장 · ${it.name} 라인`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines, extra,
       sheet: [{ head: "내 몫", rows: mine, bars: mineBars }, { head: "오늘", rows: today, bars: bookBars }, { head: "주문", rows: orders }, { head: flowHead, rows: [], bars: flowBars },
-        { head: "종목", rows: stock1 }, { head: "동향", rows: trend1 }, { head: "업종", rows: sector1 }] };
+        { head: "종목", rows: stock1 }, { head: "기업 행사", rows: corp1 }, { head: "동향", rows: trend1 }, { head: "업종", rows: sector1 }] };
   })();
 
   const [away, dismissAway] = useAway(account, all, pileOfItem);
