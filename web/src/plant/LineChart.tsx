@@ -24,15 +24,17 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
   provider: string; symbol: string; avg: number | null; last: number | null; currency: string;
 }) {
   const [bars, setBars] = useState<Candle[] | null>(null);
+  // 기간 꼬리표(목업 4판) — 토스가 주는 봉 셋(1분·일·주). 고른 것은 이 창 안에서만 기억한다.
+  const [tf, setTf] = useState<"1m" | "1d" | "1w">("1d");
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let live = true;
     setBars(null);
-    factory.candles(provider, symbol, "1d", N + 1)
+    factory.candles(provider, symbol, tf, N + 1)
       .then((r) => { if (live) setBars(Array.isArray(r?.candles) ? r.candles.slice(-N) : []); })
       .catch(() => { if (live) setBars([]); });
     return () => { live = false; };
-  }, [provider, symbol]);
+  }, [provider, symbol, tf]);
 
   const ok = !!bars && bars.length >= 2;
   const lo0 = ok ? Math.min(...bars!.map((b) => b.low)) : 0, hi0 = ok ? Math.max(...bars!.map((b) => b.high)) : 1;
@@ -78,19 +80,26 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
   if (ok && avgIn) tags.push({ k: "avg", v: avg!, cls: "avg" });
   const ticks: number[] = [];
   if (ok) { const st = stepOf(hi - lo); for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) if (tags.every((t) => Math.abs(y(t.v) - y(v)) >= 5)) ticks.push(v); }
-  const day = (t: number) => { const d = new Date(t * 1000); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+  // 일·주봉은 현지 날짜를 UTC 자정으로 찍는 약속(CLAUDE.md) — UTC 로 읽는다. 분봉은 이 PC 시각(한국)으로.
+  const day = (t: number) => { const d = new Date(t * 1000);
+    return tf === "1m" ? d.toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false }) : `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
   const marks = ok ? [0, Math.floor(bars!.length / 2), bars!.length - 1].map((i) => ({ i, t: day(bars![i].time) })) : [];
   const x0 = gw - PAD - step * (bars?.length ?? 0);
 
   return (
-    <figure className="lc" aria-label={`생산 일지 — 일봉 ${bars?.length ?? 0}개`} style={{ width: W * S }}>
-      <figcaption>생산 일지 <small>일봉 {bars?.length ?? N}일</small></figcaption>
+    <figure className="lc" aria-label={`생산 일지 — ${tf === "1m" ? "1분봉" : tf === "1d" ? "일봉" : "주봉"} ${bars?.length ?? 0}개`} style={{ width: W * S }}>
+      <figcaption>생산 일지
+        <span className="lc-tf" role="tablist" aria-label="봉 길이">
+          {([["1m", "분"], ["1d", "일"], ["1w", "주"]] as const).map(([k, w]) => (
+            <button key={k} type="button" role="tab" aria-selected={tf === k} data-on={tf === k ? "1" : undefined} onClick={() => setTf(k)}>{w}</button>))}
+        </span>
+        <small>{tf === "1m" ? "1분봉" : tf === "1d" ? "일봉" : "주봉"} {bars?.length ?? N}개</small></figcaption>
       <div className="lc-plot" style={{ width: W * S, height: H * S }}>
         <canvas ref={cv} width={W} height={H} style={{ width: W * S, height: H * S }} />
         {ticks.map((v) => <span key={v} className="lc-tick" style={{ top: y(v) * S, left: (gw + 2) * S }}>{money(v)}</span>)}
         {tags.map((t) => <span key={t.k} className="lc-tag" data-k={t.cls} style={{ top: Math.min(H * S - 7, Math.max(7, y(t.v) * S)), left: (gw + 1) * S }}>{t.k === "avg" ? "평단 " : ""}{money(t.v)}</span>)}
         {ok && avg != null && !avgIn && <span className="lc-far">평단 {money(avg)} {avg > hi ? "▲ 위쪽" : "▼ 아래쪽"}</span>}
-        {!ok && <span className="lc-wait">{bars ? "일봉을 못 받았다" : "일지 넘기는 중…"}</span>}
+        {!ok && <span className="lc-wait">{bars ? "봉을 못 받았다" : "일지 넘기는 중…"}</span>}
       </div>
       <div className="lc-days" style={{ width: gw * S }}>
         {marks.map((m) => <span key={m.i} style={{ left: (x0 + m.i * step) * S }}>{m.t}</span>)}

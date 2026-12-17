@@ -91,6 +91,23 @@ function breakWords(r: BreakerRow): string {
 /** 라인 명판의 로고 — 서버가 정한 13×13 도트 하나(`factory/logos.py`): 기본은 코드로 찍은 모노그램(동그라미 + 이름 첫 글자),
  *  손그림 회사 로고가 있으면 그것(35단계부터 기본 켬, `.env` `FACTORY_BRAND_LOGOS=0` 이면 끔). 토스 그림은 받지 않는다. 못 받으면 조용히 글자 배지로 내려간다.
  *  `v=2` 는 예전 7일 캐시를 한 번 비우려고 붙였다 — 이제 서버가 ETag 로 매번 확인하니 그림을 바꿔도 이 숫자를 올릴 필요 없다. */
+/** 하루 기록 꼬리표 줄(⑤ 옆 판) — 누른 꼬리표의 한 줄만 보인다. 「더 보기」는 아래 접힌 표(자세히)를 연다. */
+function DayTabs({ tabs }: { tabs: Array<[string, string]> }) {
+  const [on, setOn] = useState(0);
+  const k = Math.min(on, tabs.length - 1);
+  return (
+    <div className="ls-days">
+      <div role="tablist" aria-label="하루 기록">
+        {tabs.map(([w], i) => <button key={w} type="button" role="tab" aria-selected={i === k} data-on={i === k ? "1" : undefined} onClick={() => setOn(i)}>{w}</button>)}
+        <button type="button" onClick={(e) => {
+          const d = e.currentTarget.closest(".talk")?.querySelector<HTMLDetailsElement>("details.talk-more");
+          if (d) { d.open = true; d.scrollIntoView({ block: "start" }); }
+        }}>더 보기</button>
+      </div>
+      <p>{tabs[k][1]}</p>
+    </div>
+  );
+}
 function Badge({ it, z }: { it: { provider: string; symbol: string; name: string }; z: number }) {
   const [failed, setFailed] = useState(false);
   const ch = it.name.replace(/^[^0-9A-Za-z가-힣]+/, "").slice(0, 1);
@@ -902,7 +919,15 @@ export default function PlantView() {
     chips.push([f?.vi ? "VI 발동" : "VI 없음", f?.vi ? "warn" : undefined]);
     if (ev0) chips.push([`공시 · ${ev0.kind}${ev0.withdrawn ? " 철회" : ""} ${day(ev0.date)}`]);
     if (f?.limit?.upper || f?.limit?.lower) chips.push([`상한 ${f.limit.upper ? money(Number(f.limit.upper), it.currency) : "—"} · 하한 ${f.limit.lower ? money(Number(f.limit.lower), it.currency) : "—"}`, f.limit.near ? "warn" : undefined]);
-    const mid = <>{tower}{chips.length > 0 && <p className="ls-chips">{chips.map(([t, k], i) => <i key={i} data-k={k}>{t}</i>)}</p>}</>;
+    // 하루 기록 꼬리표 줄(목업 4판) — 하루 단위 숫자를 한 줄씩. 날짜와 같이 말로만(그림 없음). 자료가 있는 칸만, 「더 보기」는 접힌 표를 연다.
+    const rowOf = (rows: Row[], head: string) => rows.find(([k]) => k.startsWith(head));
+    const dayTabs: Array<[string, string]> = [];
+    if (flowBars.length) dayTabs.push(["투자자별", `${flowHead} · ${flowBars.map((b) => `${b.k} ${b.text}`).join(" · ")}`]);
+    const fh = rowOf(trend1, "외국인 보유"); if (fh) dayTabs.push(["외국인 보유", fh[1]]);
+    const ld = rowOf(trend1, "대차거래") ?? rowOf(today, "대차 잔고"); if (ld) dayTabs.push(["대차", `${ld[0]} · ${ld[1]}`]);
+    const cr = rowOf(trend1, "신용융자") ?? rowOf(today, "신용 잔고율"); if (cr) dayTabs.push(["신용", `${cr[0]} · ${cr[1]}`]);
+    const mid = <>{tower}{chips.length > 0 && <p className="ls-chips">{chips.map(([t, k], i) => <i key={i} data-k={k}>{t}</i>)}</p>}
+      {dayTabs.length > 0 && <DayTabs key={`${it.provider}:${it.symbol}`} tabs={dayTabs} />}</>;
     return { who: `반장 · ${it.name} 라인`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines, extra, chart, lead, mid,
       sheet: [{ head: "내 몫", rows: mine, bars: mineBars }, { head: "오늘", rows: today, bars: bookBars }, { head: "주문", rows: orders }, { head: flowHead, rows: [], bars: flowBars },
         { head: "종목", rows: stock1 }, { head: "기업 행사", rows: corp1 }, { head: "동향", rows: trend1 }, { head: "업종", rows: sector1 }] };

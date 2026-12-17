@@ -57,6 +57,7 @@ const outside = { items: {}, defaults: { kr: "KOSPI", us: "NASDAQ" },
     KOSDAQ: { key: "KOSDAQ", name: "코스닥", symbol: "KOSDAQ", change: -0.4, weather: "cloud", day: "2026-12-14", isToday: true, open: true, source: "toss",
       last: 850.2, closes: [860, 853.6, 850.2] } } };
 const allLanes = (fn = () => ({})) => ITEMS.map((it, i) => lane(it, fn(i)));
+const CANDLE_URLS = [];   // 생산 일지가 부른 봉 길이를 본다(P54)
 // ⑤ 라인 상세의 생산 일지 — 지어낸 일봉 25개(88,000~103,000 사이를 오가며 끝은 101,000). 시각은 초, 하루씩.
 const CANDLES = Array.from({ length: 25 }, (_, i) => {
   const c = 95000 + Math.round(Math.sin(i / 3) * 5000) + i * 200, o = c + (i % 3 === 0 ? 1200 : -900);
@@ -137,7 +138,7 @@ async function open({ account = accountOf(), floor = floorOf("regular", allLanes
       return route.fulfill({ json: url.includes("/confirm") ? ORDER_DONE : url.includes("/conditional/") ? COND_SHEET : ORDER_SHEET });
     }
     if (url.includes("/api/search")) return route.fulfill({ json: SEARCH });
-    if (url.includes("/api/candles")) return route.fulfill({ json: { candles: CANDLES } });
+    if (url.includes("/api/candles")) { CANDLE_URLS.push(url); return route.fulfill({ json: { candles: CANDLES } }); }
     const body = url.includes("/factory/quotes") ? { quotes: [{ provider: "toss_kr", symbol: "035720", name: "카카오", price: 41000 }] }
       : url.includes("/factory/account") ? account : url.includes("/factory/pulse") ? pulseOf(isOpen)
       : url.includes("/factory/floor") ? floor : url.includes("/factory/phase") ? { phases: floor.phases }
@@ -690,15 +691,26 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
       order: (() => { const o = talk?.querySelector(".plant-order"), m = talk?.querySelector(".talk-more"); return !!o && !!m && !!(o.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING); })() };
   });
   await page.screenshot({ path: shot("line-detail") });
+  // 기간 꼬리표 「주」 → 주봉을 부른다 · 하루 기록 꼬리표 → 「신용」을 누르면 그 한 줄 · 「더 보기」는 접힌 표를 연다
+  CANDLE_URLS.length = 0;
+  await page.click('.lc-tf button:has-text("주")').catch(() => {});
+  await page.waitForTimeout(500);
+  const dayTabs = await page.$$eval(".ls-days [role=tablist] button", (es) => es.map((e) => e.textContent)).catch(() => []);
+  await page.click('.ls-days button:has-text("신용")').catch(() => {});
+  const dayLine = await page.$eval(".ls-days p", (e) => e.textContent).catch(() => "");
+  await page.click('.ls-days button:has-text("더 보기")').catch(() => {});
+  const opened = await page.$eval("details.talk-more", (e) => e.open).catch(() => false);
+  const tf = { asked: CANDLE_URLS.some((u) => u.includes("timeframe=1w")), cap: await page.$eval(".lc figcaption", (e) => e.textContent).catch(() => ""), dayTabs, dayLine, opened };
   await page.mouse.click(60, 300);
   await page.waitForTimeout(400);
   const after = await page.evaluate(() => ({ talk: !!document.querySelector(".talk"), zoom: document.querySelector(".plant-stage")?.dataset.zoom ?? null, tf: document.querySelector(".plant-zoom")?.style.transform ?? "" }));
-  await check("P54", "라인 상세 — 넓은 창은 그 라인으로 2배 다가가 금색 귀, 오른쪽 세로 판 = 머리(이름·현재가·숫자 넷) → 생산 일지(일봉 도트·평단·현재가·날짜) → 호가 상자 탑(5+5층) → 표지 칩 → 주문 → 자세히(접힘), 밖을 누르면 물러난다", async () =>
+  await check("P54", "라인 상세 — 넓은 창은 그 라인으로 2배 다가가 금색 귀, 오른쪽 세로 판 = 머리(이름·현재가·숫자 넷) → 생산 일지(일봉 도트·평단·현재가·날짜) → 호가 상자 탑(5+5층) → 표지 칩 → 하루 기록 꼬리표 → 주문 → 자세히(접힘), 일지 기간 꼬리표(분·일·주), 밖을 누르면 물러난다", async () =>
     [d.place === "side" && d.zoom === "1" && d.tf.includes("scale(2)") && d.focus && d.ink > 40 && d.tags.some((t) => t.startsWith("avg:") && t.includes("90,000"))
       && d.tags.some((t) => /^(up|down):/.test(t) && t.includes("101,000")) && d.days === 3
       && d.head.includes("삼성전자") && d.head.includes("평가금액") && d.head.includes("매수 평균가") && d.head.includes("₩101,000")
-      && d.tower.length === 10 && d.tower[0] === "bid:99,500" && d.tower[5] === "ask:100,000" && d.chips.includes("VI 없음") && d.more && d.order && d.right != null && d.right < 20 && d.who?.includes("삼성전자")
-      && !after.talk && after.zoom === null && !after.tf, JSON.stringify({ d, after })]);
+      && d.tower.length === 10 && d.tower[0] === "bid:99,500" && d.tower[5] === "ask:100,000" && d.chips.includes("VI 없음") && d.more && d.order
+      && tf.asked && tf.cap.includes("주봉") && tf.dayTabs[0] === "투자자별" && tf.dayTabs.includes("신용") && tf.dayLine.includes("신용") && tf.opened && d.right != null && d.right < 20 && d.who?.includes("삼성전자")
+      && !after.talk && after.zoom === null && !after.tf, JSON.stringify({ d, tf, after })]);
   await ctx.close();
 }
 // P55 — ⑥ 견학 공장: 관심 목록(이 브라우저 localStorage 만)에 넣은 안 가진 종목은 견학 라인 — 국내동 끝에 서고, 더미·원금선 없음,

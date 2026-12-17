@@ -735,3 +735,11 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
 .ls-chips i[data-k="warn"] { background: #e0b23a; color: #2a1e2a; border-color: #2a1e2a; }
 .talk-more { margin-top: 10px; } .talk-more > summary { cursor: pointer; color: #e0b23a; font-size: 12px; padding: 4px 0; list-style: none; }
 .talk-more > summary::before { content: "▸ "; } .talk-more[open] > summary::before { content: "▾ "; }
+
+/* 생산 일지 기간 꼬리표 · 하루 기록 꼬리표 — 각진 작은 꼬리표, 고른 것만 밝게 */
+.lc-tf { display: inline-flex; gap: 2px; margin: 0 6px; vertical-align: 1px; }
+.lc-tf button, .ls-days button { font: 11px/1 "Galmuri11", system-ui, sans-serif; padding: 2px 6px 1px; background: #2a2433; color: #8b9bb4; border: 1px solid #3a3448; cursor: pointer; }
+.lc-tf button[data-on], .ls-days button[data-on] { background: #e0b23a; color: #2a1e2a; border-color: #2a1e2a; }
+.ls-days { margin: 2px 0 10px; } .ls-days > div { display: flex; flex-wrap: wrap; gap: 3px; }
+.ls-days > div > button:last-child { margin-left: auto; color: #e0b23a; }
+.ls-days p { margin: 5px 0 0; font-size: 11px; color: #c0cbdc; }
