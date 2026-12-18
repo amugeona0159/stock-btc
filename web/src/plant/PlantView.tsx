@@ -1287,6 +1287,12 @@ export default function PlantView() {
                 </div>
               );
             })}
+            {/* 한 열 안에서 시장이 바뀌는 곳(두 동을 열로 못 가를 때 — 폰) — 바뀐 라인 명판 위에 그 동 이름 팻말. 위 벽 이름판은 열 맨 위 라인의 동을 따른다. */}
+            {plan.lines.slice(0, items.length).map((l, k, ls) => {
+              const p = k > 0 ? ls[k - 1] : null, it = items[l.i];
+              if (!p || p.col !== l.col || !it || items[p.i]?.market === it.market) return null;
+              return <div key={`bldg${l.i}`} className="plant-bldg" data-m={it.market} style={at(l.card.x, l.card.y - 9, 34, 8)}>{MARKET_NAME[it.market]}동</div>;
+            })}
             {/* ③ 동 경계 기둥의 환전 판 — 국내동·미국동이 갈렸을 때만. 토스 매수 환율 그대로(통화를 더하지는 않는다). */}
             {plan.split != null && news?.fx && (
               <div className="plant-fx" style={at((plan.corridor ? plan.corridor.x + plan.corridor.w / 2 : plan.split) - 20, plan.hall.y - 12, 41, 11)}

@@ -138,6 +138,60 @@ function band(W: number) {
   return { banner, tv: { x: banner.x + 6, y: banner.y + 3, w: 108, h: 10 }, signs };
 }
 
+/** 동 이름판을 그 동의 열 위로 옮긴다(2026-12-18, 사용자: "국내동 되어있는데 미국동이 같이 있고") — 예전엔 전광판 양옆 고정 자리라
+ *  국내동 판 아래에 미국 라인이 서 있었다. 열의 주인 = 그 열 맨 위 라인의 시장. 판은 그 동 열 폭 안, 전광판과 안 겹치게 —
+ *  둘 다 자리가 나면 한 줄(18), 한 동이라도 자리가 없으면 예전 자리 그대로. 한 열 안에서 시장이 바뀌는 곳은 화면이 작은 팻말을 단다. */
+type Band = ReturnType<typeof band>;
+function hang(b: Band, lines: LineBox[], markets?: string[], W?: number, hi?: number): Band {
+  if (!markets || !lines.length) return b;
+  // 전광판이 동 판 자리를 막으면 전광판을 오른쪽 끝(사무 쪽) → 왼쪽 끝으로 옮겨 다시 본다.
+  const tries = [b.banner.x, ...(W ? [W - FRAME - 6 - b.banner.w, FRAME + 6] : [])];
+  for (const bx of tries) {
+    const banner = { ...b.banner, x: bx }, signs = hangAt(b, banner, lines, markets, hi);
+    if (signs) return { banner, tv: { ...b.tv, x: bx + 6 }, signs };
+  }
+  return b;
+}
+function hangAt(b: Band, banner: Rect, lines: LineBox[], markets: string[], hi?: number): Plan["signs"] | null {
+  const own = new Map<number, string>();
+  for (const l of lines) if (!own.has(l.col)) own.set(l.col, markets[l.i] === "us" ? "us" : "kr");
+  const range = (m: string) => {
+    const xs = lines.filter((l) => own.get(l.col) === m);
+    if (!xs.length) return null;
+    // 양 끝 동은 생산동 벽까지 판을 걸 수 있다(오른쪽 빈 바닥 위 벽도 그 동 벽이다)
+    const a = Math.min(...xs.map((l) => l.hit.x)), z = Math.max(...xs.map((l) => l.hit.x + l.hit.w));
+    const left = !lines.some((l) => own.get(l.col) !== m && l.hit.x < a), right = !lines.some((l) => own.get(l.col) !== m && l.hit.x >= z);
+    return [left ? Math.min(a, FRAME + 2) : a, right && hi != null ? Math.max(z, hi) : z] as const;
+  };
+  const bx0 = banner.x - 6, bx1 = banner.x + banner.w + 6;
+  const fit = (a: number, z: number) => {
+    const w = Math.min(124, z - a - 4);
+    if (w < 56) return null;
+    const cx = Math.round((a + z - w) / 2);
+    if (cx + w <= bx0 || cx >= bx1) return { x: cx, w };
+    // 전광판에 걸리면 넓은 쪽으로 비킨다(동 폭 안에서만). 모자라면 그쪽 폭만큼 줄인다.
+    const left = bx0 - (a + 2), right = z - 2 - bx1;
+    if (left >= right && left >= 56) { const ww = Math.min(w, left); return { x: bx0 - ww, w: ww }; }
+    if (right >= 56) { const ww = Math.min(w, right); return { x: bx1, w: ww }; }
+    return null;
+  };
+  const out: Plan["signs"] = [];
+  for (const m of ["kr", "us"] as const) {
+    const r = range(m);
+    if (!r) { if (markets.slice(0, lines.length).some((x) => (x === "us" ? "us" : "kr") === m)) return null; continue; }
+    const f = fit(r[0], r[1]);
+    if (!f) return null;
+    out.push({ m, x: f.x, y: 13, w: f.w, h: 18 });
+  }
+  // 가진 라인이 한 시장뿐이면 다른 동 판은 예전 자리(장 단계 등은 늘 둘 다 보인다)
+  for (const s of b.signs) if (!out.some((o) => o.m === s.m)) {
+    const free = out.every((o) => s.x + s.w <= o.x || s.x >= o.x + o.w) && (s.x + s.w <= banner.x - 6 || s.x >= banner.x + banner.w + 6);
+    if (!free) return null;
+    out.push(s);
+  }
+  return out;
+}
+
 /** 생산동 라인 자리 — 열마다 위에서 아래로 먼저 채운다(평가액 순 — 큰 것이 왼쪽 위). 열 길이는 고르게.
  *  `markets` 를 주면(③) 국내 라인과 미국 라인이 한 열에 섞이지 않게 열을 가른다 — 줄을 늘려서라도 열 수 안에 들어갈 때만(안 되면 예전처럼 섞는다). */
 function hallLines(n: number, x0: number, top: number, cols: number, rows: number, rowH: number, markets?: string[], gap = 0) {
@@ -252,7 +306,7 @@ function landscape(n: number, Wd: number, Hd: number, view?: number, markets?: s
   // 주문 데스크 하나(46칸 책상 + 큰 모니터 + 사람 + 전화) — 국내·미국 데스크는 2026-12-17 ② 걷음(장 단계는 동 이름판).
   const desks = flat ? [] : [{ x: OX + Math.floor((OW - 46) / 2), y: officeFloor + 24 - lift, who: "b" as const, phone: true }];
   const room = vaultRoom(OX, vault.y, OW, B - 28 - vault.y);
-  const { banner, tv, signs } = band(Wd);
+  const { banner, tv, signs } = hang(band(Wd), lines.slice(0, n), markets, Wd, pillarX);
   const notice = { x: OX + Math.floor((OW - NOTICE.w) / 2), y: BAND + Math.max(3, Math.floor((officeFloor - 4 - BAND - NOTICE.h) / 2)), w: NOTICE.w, h: NOTICE.h };
   const slateY = flat ? officeFloor + 2 : 155 - lift;
   return {
@@ -292,11 +346,12 @@ function strip(n: number, Wd: number, Hd: number, markets?: string[]): Plan | nu
   let hl = linesWithGap(n, FRAME + 8 + Math.floor(slack / 2), cols, beamY - 26 - TOP, beamY - 12 - TOP, markets, 0);
   if (hl.split != null && slack >= FX_GAP) hl = linesWithGap(n, FRAME + 8 + Math.floor((slack - FX_GAP) / 2), cols, beamY - 26 - TOP, beamY - 12 - TOP, markets, FX_GAP);
   const { lines, bays, trunks, split, gapX, rows, x0: hallX } = hl;
-  const OW = STRIP_OFFICE_W, vx = FRAME + OW + 6, dx0 = R - STRIP_DOCK_W, vw = dx0 - 6 - vx;
+  // 금고방은 가구 셋과 이름패가 들어가는 최소 폭만, 남는 폭은 하역장(지게차 길)로 (2026-12-18, 사용자: "배당 손익률 매수 가능 금액을 저렇게 칸을 많이 차지하게 둘 이유가 있나 … 지게차 이동공간 확보가 더 나을 것")
+  const OW = STRIP_OFFICE_W, vx = FRAME + OW + 6, vw = STRIP_VAULT_MIN, dx0 = vx + vw + 6;
   const officeFloor = SY + 44;
   const desk = { x: FRAME + Math.floor((OW - 46) / 2), y: officeFloor + 14, who: "b" as const, phone: true };
   const room = vaultRoom(vx, SY + 26, vw, B - 4 - (SY + 26));
-  const { banner, tv, signs } = band(Wd);
+  const { banner, tv, signs } = hang(band(Wd), lines.slice(0, n), markets, Wd, R - 2);
   return {
     W: Wd, H: Hd, portrait: false, cols, rows, cap: cols * rows,
     hall: { x: FRAME, y: BAND, w: inner, h: beamY - BAND }, split, corridor: corridorOf(gapX, beamY - 14),
@@ -313,7 +368,7 @@ function strip(n: number, Wd: number, Hd: number, markets?: string[]): Plan | nu
     dump: { x: R - 120, y: B },          // 팔레트 셋 = R-110 · R-88 · R-66
     door: { x: dx0 + 4, y: B - 26 },     // 하역장 뒷벽 셔터(왼쪽) — 지게차가 왼쪽에서 들어와 오른쪽을 보고 팔레트를 뜬다
     strip: true, posts: [FRAME + OW, dx0 - 6],
-    dock: { x: dx0, y: SY, w: STRIP_DOCK_W, h: B - SY },
+    dock: { x: dx0, y: SY, w: R - dx0, h: B - SY },
     chute: { x: R - 14, y: B - 6 },
   };
 }
@@ -361,7 +416,7 @@ function portrait(n: number, Wd: number, Hd: number, markets?: string[]): Plan {
   const { lines, bays, trunks, split, gapX } = hl, hallX = centre(gapX != null ? FX_GAP : 0);
   const officeFloor = officeY + 44;
   const vault = { x: FRAME, y: officeFloor + 26, w: inner, h: B - officeFloor - 26 };
-  const { banner, tv, signs } = band(Wd);
+  const { banner, tv, signs } = hang(band(Wd), lines.slice(0, n), markets, Wd, R - 2);
   const notice = inner >= NOTICE.w + 8 ? { x: FRAME + Math.floor((inner - NOTICE.w) / 2), y: officeY + 5, w: NOTICE.w, h: NOTICE.h } : null;
   const room = vaultRoom(FRAME, vault.y, inner, vault.h);
   return {

@@ -701,6 +701,11 @@ export class PlantScene extends Phaser.Scene {
           lg.fillStyle(0xe0b23a, 1).fillRect(x, top, Math.min(4, lx + lw - x), 2);
           lg.fillStyle(0x33302e, 1).fillRect(x + 4, top, Math.max(0, Math.min(4, lx + lw - x - 4)), 2);
         }
+        if (P.dock) {
+          // 지게차 통로(2026-12-18, 사용자: "지게차 이동공간 확보") — 셔터 앞에서 팔레트 앞까지 바닥 노란 점선 두 줄. 통로 안에는 아무것도 두지 않는다.
+          const a = (P.door?.x ?? lx) + 30, z = P.dump.x + 6;
+          for (let x = a; x < z - 3; x += 7) lg.fillStyle(0xe0b23a, 1).fillRect(x, top + 6, 4, 1).fillRect(x, base - 3, 4, 1);
+        }
         const roomBottom = Math.max(P.safe.y + P.safe.h, ...P.cases.map((c) => c.y + c.h));
         if (!P.dock && roomBottom <= top - 9) {                                                               // 난간 — 기둥 20칸마다, 가로대 둘
           const rg = this.add.graphics().setDepth(-1.5);
