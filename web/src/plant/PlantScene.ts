@@ -60,6 +60,8 @@ export interface LineState {
 export interface PlantState {
   lines: LineState[];
   weather: Weather;
+  /** 동마다 창밖 날씨(그 동 대표 지수 — 국내동 = 코스피, 미국동 = 미국 지수). 위 벽 창이 그 동 열 위에서 이걸 그린다. 없으면 `weather`. */
+  weathers?: { kr: Weather; us: Weather };
   night: boolean;
   /** 배당 진열장 금괴 수(올해 받은 배당, 통화별로 따로) — 화면이 단위를 정해 넘긴다. */
   vault: { krw: number; usd: number };
@@ -249,6 +251,10 @@ export class PlantScene extends Phaser.Scene {
 
   /** 보기 설정 「움직임: 줄임」 — 같은 움직임을 느리게만(뜻은 그대로). 벨트 그림·밀려 가는 상자·작업자 걸음·트윈·지연 호출이 같은 비율로. */
   private calm = false;
+  /** 창(2026-12-18, 사용자: "눈에 봐도 변화가 있을 것") — 위 벽돌 벽의 공장 창(아래 열 동의 지수 날씨)과 하역장 높은 창(대표 지수 날씨). */
+  private wins: Array<{ m: "kr" | "us" | "site"; panes: Array<{ x: number; y: number; w: number; h: number }>; sun: { x: number; y: number }; sky: Phaser.GameObjects.Graphics; fx: Phaser.GameObjects.Graphics; key: string; w: Weather; night: boolean }> = [];
+  private winT = 0;
+  private winAcc = 0;
   setCalm(on: boolean) {
     if (on === this.calm || !this.sys?.isActive?.()) return;
     this.calm = on;
@@ -322,6 +328,7 @@ export class PlantScene extends Phaser.Scene {
       split: this.plan.split, markets: this.plant?.lines.map((l) => l.market ?? "kr") ?? [], sectorBays: this.sectorBays, night: { ...this.nightOf }, usTiles: this.hallTiles.us.length,
       ringing: this.ringing(), bells: this.rung, tv: this.plant?.tv?.closes.length ?? 0,
       dark: (this.shade?.alpha ?? 0) > 0.05, W: this.plan.W, H: this.plan.H,
+      windows: this.wins.map((w) => ({ m: w.m, n: w.panes.length, weather: w.w, night: w.night })),
     };
   }
 
@@ -337,6 +344,12 @@ export class PlantScene extends Phaser.Scene {
       this.nightOf[m] = mine.length ? night : null;
     }
     s.lines.forEach((l, i) => this.applyLine(this.lines[i], l));
+    for (const w of this.wins) {
+      const wt = w.m === "site" ? s.weather : (s.weathers?.[w.m] ?? s.weather);
+      if (w.key === `${wt}/${s.night}`) continue;
+      w.key = `${wt}/${s.night}`; w.w = wt; w.night = s.night;
+      this.paintSky(w); this.paintWeather(w);
+    }
     this.shade?.setAlpha(s.dark ? (s.night ? 0.5 : 0.35) : 0);
     // 배당 진열장: 왼쪽 세 줄 = 원화 배당, 오른쪽 세 줄 = 달러 배당(통화를 더하지 않는다).
     this.gold.forEach((g, k) => g.setVisible((k % 18) < Math.min(18, k < 18 ? s.vault.krw : s.vault.usd)));
@@ -478,6 +491,7 @@ export class PlantScene extends Phaser.Scene {
     this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.dock = null; this.gold = []; this.cash = []; this.sites = []; this.staff = []; this.lastVault = null;
     this.plan = planOf(n, this.size ?? undefined, this.plant?.lines.map((l) => l.market ?? "kr"), this.plant?.incoming?.length ?? 0);
     this.hallTiles = { kr: [], us: [] };
+    this.wins = [];
     const P = this.plan;
     const img = (sheet: keyof typeof ATLAS, name: string, x: number, y: number, depth = 0) =>
       this.add.image(x, y, sheet, frame(sheet, name)).setOrigin(0, 0).setDepth(depth);
@@ -575,6 +589,7 @@ export class PlantScene extends Phaser.Scene {
     g.fillStyle(0x8f673f, 1).fillRect(FRAME, BAND - 4, P.W - 2 * FRAME, 4);
     g.fillStyle(0xc8a480, 1).fillRect(FRAME, BAND - 4, P.W - 2 * FRAME, 1);
     g.fillStyle(0x3f2631, 1).fillRect(FRAME, BAND, P.W - 2 * FRAME, 1);
+    this.buildWindows();
     // 생산동과 사무 쪽 사이 나무 기둥(세운 배치는 가로 보)
     const pi = P.pillar;
     g.fillStyle(0x3f2631, 1).fillRect(pi.x, pi.y, pi.w, pi.h);
@@ -1000,6 +1015,126 @@ export class PlantScene extends Phaser.Scene {
     return { box, machine, stripe, belts, motor, screen, beacon, tape, jam, slots, principal, coins, slipBuy, slipSell, sensor, flash, chain, workers, state: null, filled: -1, pending: [], lag: null, speed: BASE_SPEED, tps: 0, seen: 0, gap: 0, idle: 1 + Math.random() * 2 };
   }
 
+  /** 창 자리 — 위 벽돌 벽에서 이름판·전광판·환율판을 비킨 빈 칸마다 22×26 창(4칸 살), 하역장 골함석 벽 위쪽에 30×12 높은 창 한 줄.
+   *  위 벽 창의 동 = 창 가운데 아래 열 맨 위 라인의 시장(라인이 없으면 가까운 라인). 하늘은 `apply` 가 칠한다. */
+  private buildWindows() {
+    const P = this.plan;
+    const mk = (this.plant?.lines ?? []).map((l) => l.market ?? "kr");
+    const groups = new Map<string, { m: "kr" | "us" | "site"; panes: Array<{ x: number; y: number; w: number; h: number }>; frames: Array<{ x: number; y: number; w: number; h: number; k: number }> }>();
+    const add = (m: "kr" | "us" | "site", gk: string, x: number, y: number, w: number, h: number, k: number) => {
+      if (!groups.has(gk)) groups.set(gk, { m, panes: [], frames: [] });
+      groups.get(gk)!.frames.push({ x, y, w, h, k });
+    };
+    // 위 벽 — 비킬 것들
+    const block: Array<[number, number]> = [...P.signs.map((g) => [g.x, g.x + g.w] as [number, number]), [P.banner.x, P.banner.x + P.banner.w]];
+    if (P.split != null) { const c = P.corridor ? P.corridor.x + P.corridor.w / 2 : P.split; block.push([c - 20, c + 21]); }
+    block.sort((a, b) => a[0] - b[0]);
+    const WW = 22, WH = 26, GAP = 8, PAD = 7, y0 = FRAME + 4;
+    let from = FRAME + 6;
+    const spans: Array<[number, number]> = [];
+    for (const [a, b] of [...block, [P.W - FRAME - 6 + PAD, P.W] as [number, number]]) { if (a - PAD > from) spans.push([from, a - PAD]); from = Math.max(from, b + PAD); }
+    const owner = (cx: number): "kr" | "us" => {
+      const ls = P.lines.slice(0, mk.length);
+      if (!ls.length) return "kr";
+      const under = ls.filter((l) => l.hit.x <= cx && cx < l.hit.x + l.hit.w).sort((a, b) => a.card.y - b.card.y)[0];
+      const l = under ?? ls.slice().sort((a, b) => Math.abs(a.hit.x + a.hit.w / 2 - cx) - Math.abs(b.hit.x + b.hit.w / 2 - cx))[0];
+      return mk[l.i] === "us" ? "us" : "kr";
+    };
+    for (const [a, b] of spans) {
+      let k = Math.floor((b - a + GAP) / (WW + GAP)), ww = WW;
+      if (k < 1 && b - a >= 16) { k = 1; ww = 16; }   // 좁은 틈은 좁은 창 하나
+      if (k < 1) continue;
+      const x0 = a + Math.floor((b - a - (k * ww + (k - 1) * GAP)) / 2);
+      for (let i = 0; i < k; i++) { const x = x0 + i * (ww + GAP), m = owner(x + ww / 2); add(m, `top-${m}`, x, y0, ww, WH, 2); }
+    }
+    // 하역장 높은 창 — 골함석 벽 위쪽, 셔터 위
+    if (P.dock && P.chute) {
+      const d = P.dock, DW = 30, DH = 12, a = d.x + 8, b = P.chute.x - 8, k = Math.floor((b - a + 6) / (DW + 6));
+      const x0 = a + Math.floor((b - a - (k * DW + (k - 1) * 6)) / 2);
+      for (let i = 0; i < k; i++) add("site", "dock", x0 + i * (DW + 6), d.y + 6, DW, DH, 3);
+    }
+    const INK = 0x3f2631;
+    for (const [, G] of groups) {
+      const fg = this.add.graphics().setDepth(-0.9), mg = this.add.graphics().setDepth(-0.86);   // 틀(하늘 밑) · 살(하늘 위)
+      for (const f of G.frames) {
+        // 쇠 창틀 — 먹 외곽 · 강철 · 왼쪽 위 빛, 살(위 벽 창은 십자, 높은 창은 세로 살 둘) · 아래 돌 창턱
+        fg.fillStyle(INK, 1).fillRect(f.x - 2, f.y - 2, f.w + 4, f.h + 4);
+        fg.fillStyle(0x5a6988, 1).fillRect(f.x - 1, f.y - 1, f.w + 2, f.h + 2);
+        fg.fillStyle(0x8b9bb4, 1).fillRect(f.x - 1, f.y - 1, f.w + 2, 1).fillRect(f.x - 1, f.y - 1, 1, f.h + 2);
+        fg.fillStyle(0xc9b79c, 1).fillRect(f.x - 3, f.y + f.h + 2, f.w + 6, 1);
+        fg.fillStyle(INK, 1).fillRect(f.x - 3, f.y + f.h + 3, f.w + 6, 1);
+        const cols = f.k === 2 ? [Math.floor(f.w / 2)] : [Math.floor(f.w / 3), Math.floor((2 * f.w) / 3)];
+        const rows = f.k === 2 ? [Math.floor(f.h / 2)] : [];
+        const xs = [0, ...cols.map((c) => c + 1)], xe = [...cols, f.w], ys = [0, ...rows.map((r) => r + 1)], ye = [...rows, f.h];
+        for (let i = 0; i < xs.length; i++) for (let j = 0; j < ys.length; j++) G.panes.push({ x: f.x + xs[i], y: f.y + ys[j], w: xe[i] - xs[i], h: ye[j] - ys[j] });
+        for (const c of cols) mg.fillStyle(0x5a6988, 1).fillRect(f.x + c, f.y, 1, f.h);
+        for (const r of rows) mg.fillStyle(0x5a6988, 1).fillRect(f.x, f.y + r, f.w, 1);
+      }
+      const mid = G.frames[Math.floor((G.frames.length - 1) / 2)];
+      this.wins.push({ m: G.m, panes: G.panes, sun: { x: mid.x + mid.w - 6, y: mid.y + 4 }, sky: this.add.graphics().setDepth(-0.89), fx: this.add.graphics().setDepth(-0.88), key: "", w: null, night: false });
+    }
+  }
+
+  /** 창 칸 안에만 사각형 — 창 묶음 전체가 한 하늘을 보는 것처럼(해·구름이 살을 건너간다). */
+  private clip(g: Phaser.GameObjects.Graphics, panes: Array<{ x: number; y: number; w: number; h: number }>, x: number, y: number, w: number, h: number) {
+    for (const p of panes) {
+      const a = Math.max(x, p.x), b = Math.min(x + w, p.x + p.w), c = Math.max(y, p.y), d = Math.min(y + h, p.y + p.h);
+      if (b > a && d > c) g.fillRect(a, c, b - a, d - c);
+    }
+  }
+
+  /** 하늘 — 낮: 맑음 파랑 · 흐림 회청 · 비 먹구름, 밤(이 PC 시각 18~07시): 남색. 시세가 없으면 흐린 회색(날씨를 지어내지 않는다). */
+  private paintSky(w: (typeof this.wins)[number]) {
+    const g = w.sky.clear(), N = w.night;
+    const bands: number[] = w.w == null ? [0x6b7590, 0x6b7590, 0x737d97]
+      : w.w === "sun" ? (N ? [0x15183a, 0x1b1f45, 0x252b55] : [0x4d9be6, 0x73bed3, 0xa4dddb])
+      : w.w === "cloud" ? (N ? [0x1d2138, 0x262b44, 0x2f3552] : [0x7d8aa6, 0x8b9bb4, 0xa9b6c9])
+      : (N ? [0x15131b, 0x1d1c2a, 0x262636] : [0x3e4a66, 0x4a5470, 0x5d6884]);
+    for (const p of w.panes) {
+      const t = Math.floor(p.h / 3);
+      g.fillStyle(bands[0], 1).fillRect(p.x, p.y, p.w, t);
+      g.fillStyle(bands[1], 1).fillRect(p.x, p.y + t, p.w, t);
+      g.fillStyle(bands[2], 1).fillRect(p.x, p.y + 2 * t, p.w, p.h - 2 * t);
+      g.fillStyle(0xffffff, N ? 0.06 : 0.18).fillRect(p.x, p.y, 1, p.h);   // 유리 빛 — 왼쪽 한 줄
+    }
+    if (w.w === "sun") {
+      const { x, y } = w.sun;
+      if (N) {   // 달(초승) + 별 몇 개 — 자리는 고르지 않게
+        g.fillStyle(0xf0e6c0, 1); this.clip(g, w.panes, x - 2, y - 3, 4, 7); this.clip(g, w.panes, x - 3, y - 2, 6, 5);
+        g.fillStyle(0x1b1f45, 1); this.clip(g, w.panes, x, y - 3, 3, 6);
+        g.fillStyle(0xe8e2c8, 1);
+        w.panes.forEach((p, k) => { const sx = p.x + ((k * 7 + 3) % Math.max(1, p.w - 1)), sy = p.y + ((k * 5 + 2) % Math.max(1, p.h - 4)); g.fillRect(sx, sy, 1, 1); });
+      } else {   // 해 — 반폭 표 원(지름 9) + 밝은 속
+        const sp = [2, 3, 4, 4, 4, 4, 4, 3, 2];
+        g.fillStyle(0xf9e27a, 1); sp.forEach((h, i) => this.clip(g, w.panes, x - h, y - 4 + i, 2 * h + 1, 1));
+        g.fillStyle(0xfff4c9, 1); [1, 2, 2, 1].forEach((h, i) => this.clip(g, w.panes, x - h - 1, y - 2 + i, 2 * h + 1, 1));
+      }
+    }
+  }
+
+  /** 움직이는 날씨 — 구름(흐림·비)은 천천히 흐르고, 비는 빗금이 떨어진다. 0.08초마다 다시 칠한다. */
+  private paintWeather(w: (typeof this.wins)[number]) {
+    const g = w.fx.clear();
+    if (w.w !== "cloud" && w.w !== "rain") return;
+    const xs = w.panes.map((p) => p.x), x0 = Math.min(...xs) - 30, x1 = Math.max(...w.panes.map((p) => p.x + p.w)) + 30, span = x1 - x0;
+    const y0 = Math.min(...w.panes.map((p) => p.y));
+    const N = w.night, rain = w.w === "rain";
+    const light = rain ? (N ? 0x2a2b3c : 0x6b7590) : (N ? 0x3a4060 : 0xdfe6ee), dark = rain ? (N ? 0x1f1f2c : 0x58617c) : (N ? 0x2f3552 : 0xc0cbdc);
+    // 구름 덩이 셋 — 크기·높이·속도 다르게
+    for (const [off, dy, cw, v] of [[0, 2, 18, 3], [0.37, 7, 13, 2], [0.71, 4, 22, 2.5]] as const) {
+      const cx = x0 + ((off * span + this.winT * v) % span), cy = y0 + dy;
+      g.fillStyle(dark, 1); this.clip(g, w.panes, Math.round(cx), cy + 3, cw, 3);
+      g.fillStyle(light, 1); this.clip(g, w.panes, Math.round(cx) + 2, cy, cw - 6, 3); this.clip(g, w.panes, Math.round(cx) + 5, cy - 2, cw - 12, 2);
+    }
+    if (rain) {   // 빗금 — 2칸 비스듬히, 칸마다 자리 다르게
+      g.fillStyle(N ? 0x6f7da0 : 0xc0cbdc, 1);
+      for (const p of w.panes) for (let k = 0; k < Math.ceil(p.w / 4); k++) {
+        const x = p.x + ((k * 4 + Math.floor(p.y / 3)) % p.w), ph = (k * 11 + Math.floor(this.winT * 40)) % (p.h + 4) - 2;
+        this.clip(g, [p], x, p.y + ph, 1, 2); this.clip(g, [p], x - 1, p.y + ph + 2, 1, 1);
+      }
+    }
+  }
+
   update(_: number, dms: number) {
     if (!this.plant || this.built < 0) return;
     const dt = Math.min(0.05, dms / 1000) * (this.calm ? 0.4 : 1);
@@ -1010,6 +1145,8 @@ export class PlantScene extends Phaser.Scene {
       if (any && !t.anims.isPlaying) t.play(key); else if (!any && t.anims.isPlaying) t.anims.stop();
     }
     for (const o of this.lines) this.tickLine(o, dt);
+    this.winT += dt; this.winAcc += dt;
+    if (this.winAcc >= 0.08) { this.winAcc = 0; for (const w of this.wins) if (w.w === "cloud" || w.w === "rain") this.paintWeather(w); }
     for (const t of this.sites) this.tickSite(t, dt);
     // 사무실 — 도는 라인이 있으면 직원이 자판을 두드린다(1px 까딱). 빠르기 = 전체 체결 속도(초당 건수).
     const tps = this.lines.reduce((n, o) => n + (o.state?.open && !o.state.auction ? o.tps : 0), 0);

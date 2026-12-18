@@ -175,6 +175,9 @@
 .lg-notice i { flex: 1; background: #f4e6c8; border: 1px solid #3f2631; }
 .lg-bay { width: 60px; height: 22px; display: block; border: 2px solid #e0b23a; background: #e0a066 radial-gradient(circle, #8b9bb4 0 1.5px, transparent 2px) 4px 4px / 14px 10px; box-shadow: inset 2px 2px 0 #c98f55; }
 .lg-tv { width: 60px; height: 30px; background: #2f3b57; border: 3px solid #8f673f; outline: 1px solid #33302e; position: relative; display: block; }
+.lg-win { width: 26px; height: 30px; background: linear-gradient(#4d9be6 0 33%, #73bed3 33% 66%, #a4dddb 66%); border: 2px solid #5a6988; outline: 2px solid #3f2631; position: relative; display: block; }
+.lg-win i { position: absolute; left: 11px; top: 0; bottom: 0; width: 2px; background: #5a6988; }
+.lg-win::after { content: ""; position: absolute; left: 0; right: 0; top: 13px; height: 2px; background: #5a6988; }
 .lg-tv i { position: absolute; left: 4px; right: 4px; bottom: 6px; height: 12px; border-top: 2px solid #e05c3c;
   background: linear-gradient(rgba(224, 92, 60, 0.25), transparent); transform: skewY(-12deg); }
 

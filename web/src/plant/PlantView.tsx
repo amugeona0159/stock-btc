@@ -558,7 +558,7 @@ export default function PlantView() {
       };
     });
     return {
-      lines, weather: index?.weather ?? null, night: hour < 7 || hour >= 18,
+      lines, weather: index?.weather ?? null, weathers: { kr: (outside?.indexes[outside.defaults.kr]?.weather ?? null), us: (outside?.indexes[outside.defaults.us]?.weather ?? null) }, night: hour < 7 || hour >= 18,
       vault: { krw: Math.min(18, Math.ceil(Math.max(0, divs.KRW ?? 0) / GOLD_UNIT.krw)), usd: Math.min(18, Math.ceil(Math.max(0, divs.USD ?? 0) / GOLD_UNIT.usd)) },
       total: account?.all?.pnlRate != null ? 1 + account.all.pnlRate : null,
       tv: tvMain?.closes?.length ? { closes: tvMain.closes, change: tvMain.change, open: !!tvMain.open } : null,

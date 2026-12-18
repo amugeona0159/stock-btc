@@ -992,6 +992,20 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await ctx.close();
 }
 
+// P60 — 창밖 날씨(2026-12-18, 사용자: "눈에 봐도 변화가 있을 것"): 위 벽 창은 그 아래 동의 지수 날씨, 하역장 높은 창은 지금 도는 시장의 지수 날씨.
+//   국내 지수 비 · 미국 지수 맑음으로 끼우면 두 동 창이 따로 그려진다. 시세가 없는 지수는 날씨를 지어내지 않는다(null).
+{
+  const outsideView = { ...outside, indexes: { ...outside.indexes, KOSPI: { ...outside.indexes.KOSPI, weather: "rain" }, NASDAQ: { ...outside.indexes.NASDAQ, weather: "sun" } } };
+  const { ctx, page, snap } = await open({ viewport: { width: 1366, height: 768 }, outsideView });
+  await page.waitForTimeout(500);
+  const s = await snap(), w = s.windows ?? [], P = await page.evaluate(() => window.__plant.planOf());
+  const top = w.filter((x) => x.m !== "site"), site = w.find((x) => x.m === "site");
+  const ok = top.length > 0 && top.every((x) => x.weather === (x.m === "us" ? "sun" : "rain")) && (!P.dock || (site && site.n > 0 && ["sun", "rain"].includes(site.weather)));
+  await page.screenshot({ path: shot("windows") });
+  await check("P60", "창밖 날씨(1366×768) — 위 벽 창은 아래 동의 지수(국내 비 · 미국 맑음), 하역장이 있으면 높은 창은 지금 도는 시장의 지수", async () => [!!ok, JSON.stringify(w)]);
+  await ctx.close();
+}
+
 await browser.close();
 let pass = 0;
 for (const r of rows) { console.log(`${r.ok ? "✔" : "✘"} ${r.id} ${r.name} — ${r.detail}`); if (r.ok) pass++; }
