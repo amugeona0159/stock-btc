@@ -83,6 +83,32 @@ FRAMES = {
         "AADDDDDAA",
         ".AAAAAAA.",
     ],
+    # 놋쇠 명판(2026-12-18) — 금고방 가구 이름패. 동 이름판·「미국동」 팻말과 같은 재질이라 화면 위 UI 가 아니라 가구에 붙은 판으로 읽힌다.
+    "brass": [
+        ".AAAAAAA.",
+        "AAYYYYYAA",
+        "AYQQQQQQA",
+        "AQyyyyyyA",
+        "AQyyyyyyA",
+        "AQyyyyyyA",
+        "AyyyyyyyA",
+        "AAtttttAA",
+        ".AAAAAAA.",
+    ],
+    # 나무틀 칠판(11×11, 자르는 폭 4) — 금고방 글판(배당·실현수익). 나무 틀 그대로, 면만 칠판 초록.
+    "chalk": [
+        ".AAAAAAAAA.",
+        "AACCCCCCCAA",
+        "ACcccccccbA",
+        "ACcAAAAAcbA",
+        "ACcAvvvAcbA",
+        "ACcAvvvAcbA",
+        "ACcAvvvAcbA",
+        "ACcAAAAAcbA",
+        "ActttttttbA",
+        "AAbbbbbbbAA",
+        ".AAAAAAAAA.",
+    ],
     # 나무 틀(11×11, 자르는 폭 4) — 큰 창(범례·출입증). 바깥 자두 먹, 밝은 나무 테, 나무, 안쪽 먹, 짙은 면. 오른쪽·아래가 그늘.
     "wood": [
         ".AAAAAAAAA.",

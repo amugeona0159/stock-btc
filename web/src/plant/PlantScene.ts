@@ -562,6 +562,25 @@ export class PlantScene extends Phaser.Scene {
       }
       wg.fillStyle(0x8f673f, 1).fillRect(V.x, fl, V.w, 1);                                     // 벽 밑 그늘 한 줄
     }
+    // 통행로(2026-12-18 "더 디벨롭") — 마지막 줄·빈 구획 아래와 아래 벨트 사이에 바닥이 22칸 넘게 남으면(1366 처럼 줄이 덜 찬 생산동),
+    //   벨트 바로 위 바닥에 보행로 칠. 칠일 뿐 뜻은 없다.
+    {
+      const shown = P.bays.slice(0, (this.plant?.incoming?.length ?? 0) + 1);
+      const low = Math.max(P.hall.y, ...P.lines.slice(0, Math.max(n, 1)).map((l) => l.pile.y + 2), ...shown.map((b) => b.y + b.h));
+      const y1 = P.floorBelt - 3, WH = 14, y0 = y1 - WH;
+      if (y0 - low >= 8) {
+        const x0 = P.hall.x + 4, x1 = P.hall.x + P.hall.w - 4;
+        const wg = this.add.graphics().setDepth(-2.9);
+        // 실제 공장 보행로처럼 — 바닥은 그대로, 노란 선 둘(2칸, 닳은 데는 끊김) + 걷는 사람 표지(흰 칠). 회색 띠·화살표는 아래 벨트가 하나 더 있는 것처럼 읽혔다.
+        for (const y of [y0, y0 + WH - 2]) for (let x = x0; x < x1; x += 37) {
+          const w = Math.min(37, x1 - x) - ((x * 13) % 5 === 0 ? 3 : 0);
+          wg.fillStyle(0xe0b23a, 1).fillRect(x, y, w, 2); wg.fillStyle(0xb88a2c, 1).fillRect(x, y + 1, w, 1);
+        }
+        const man = ["..##...", "..##...", ".####..", "#.##.#.", "..##...", ".#..#..", ".#...#.", "#.....#"];
+        wg.fillStyle(0xf1efe2, 0.9);
+        for (let x = x0 + 30; x < x1 - 10; x += 96) man.forEach((r, j) => [...r].forEach((c, i) => { if (c === "#") wg.fillRect(x + i, y0 + 3 + j, 1, 1); }));
+      }
+    }
     // 벽·틀(그래픽 한 장)
     const g = this.add.graphics().setDepth(-1);
     // 위 벽돌 벽(2026-12-17 ②, 목업 4판) — 벽돌 12×6(줄마다 반 장 엇갈림, 1칸 줄눈), 몇 장은 한 톤 다르게(자리는 고르지 않게 — 한 장 통째로).

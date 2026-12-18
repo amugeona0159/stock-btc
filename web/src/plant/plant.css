@@ -771,3 +771,17 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
 .plant-bldg { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
   background: #d9a441; border: var(--u) solid #2a1e2a; box-shadow: inset 0 var(--u) 0 #f0cf74, 0 var(--u) 0 #3f2631;
   font: var(--fs-s) / 1 var(--ff-s); color: #2a1e2a; white-space: nowrap; pointer-events: none; }
+/* 금고방 글판·이름패를 그림 속 물건으로(2026-12-18, 사용자: "배당 손익률 매수 가능 금액을 저렇게 칸을 많이 차지하게" · "더 디벨롭") —
+   남색 UI 판 다섯 장이 화면 위에 떠 있는 것처럼 보였다. 글판 둘은 나무틀 칠판 한 장(분필 글씨, 칸 사이 분필 점선),
+   가구 이름패 셋은 놋쇠 명판(동 이름판과 같은 재질). 둘 다 픽셀 9칸 틀(`gen_frames.py` chalk · brass). */
+.plant-labels .plant-slate { border-style: solid; border-color: transparent; border-width: calc(3 * var(--u));
+  border-image: url(/sprites/ui/chalk.png) 4 fill / calc(3 * var(--u)) stretch; image-rendering: pixelated; gap: 0; }
+.plant-labels .plant-slate > div { border: 0; border-image: none; background: none; box-shadow: none; padding: 0 0.7em; min-width: 0; max-width: none; }
+.plant-labels .plant-slate > div + div { border-left: var(--u) dashed rgba(241, 239, 226, 0.4); }
+.plant-labels .plant-slate span { color: #a9c7b4; }
+.plant-labels .plant-slate b { color: #f1efe2; }
+.plant-labels .plant-slate b[data-wait] { color: #7f9d8b; }
+.plant-labels .plant-plaque { border-image-source: url(/sprites/ui/brass.png); }
+.plant-labels .plant-plaque > span { color: #5b3a1c; }
+.plant-labels .plant-plaque > b { color: #2a1e2a; }
+.plant-labels .plant-plaque > b.up { color: #a3301f; } .plant-labels .plant-plaque > b.down { color: #24479a; }
