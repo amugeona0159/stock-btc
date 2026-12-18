@@ -254,6 +254,8 @@ export class PlantScene extends Phaser.Scene {
   /** 창(2026-12-18, 사용자: "눈에 봐도 변화가 있을 것") — 위 벽돌 벽의 공장 창(아래 열 동의 지수 날씨)과 하역장 높은 창(대표 지수 날씨). */
   private wins: Array<{ m: "kr" | "us" | "site"; panes: Array<{ x: number; y: number; w: number; h: number }>; sun: { x: number; y: number }; sky: Phaser.GameObjects.Graphics; fx: Phaser.GameObjects.Graphics; key: string; w: Weather; night: boolean }> = [];
   private winT = 0;
+  /** 처마 펜던트 등(2026-12-18) — 세로 벨트 꼭대기 위, 열마다 하나. 그 열 동의 라인이 일하면 켜진다(바닥 밤 줄기와 같은 근거). */
+  private lamps: Array<{ m: "kr" | "us"; on: Phaser.GameObjects.Graphics; off: Phaser.GameObjects.Graphics }> = [];
   private winAcc = 0;
   setCalm(on: boolean) {
     if (on === this.calm || !this.sys?.isActive?.()) return;
@@ -328,6 +330,7 @@ export class PlantScene extends Phaser.Scene {
       split: this.plan.split, markets: this.plant?.lines.map((l) => l.market ?? "kr") ?? [], sectorBays: this.sectorBays, night: { ...this.nightOf }, usTiles: this.hallTiles.us.length,
       ringing: this.ringing(), bells: this.rung, tv: this.plant?.tv?.closes.length ?? 0,
       dark: (this.shade?.alpha ?? 0) > 0.05, W: this.plan.W, H: this.plan.H,
+      lamps: this.lamps.map((l) => ({ m: l.m, on: l.on.visible })),
       windows: this.wins.map((w) => ({ m: w.m, n: w.panes.length, weather: w.w, night: w.night })),
     };
   }
@@ -343,6 +346,7 @@ export class PlantScene extends Phaser.Scene {
       for (const t of this.hallTiles[m]) t.setTint(night ? 0x7f90d8 : m === "us" ? 0xd9dcf0 : 0xffffff);
       this.nightOf[m] = mine.length ? night : null;
     }
+    for (const L of this.lamps) { const lit = this.nightOf[L.m] === false; L.on.setVisible(lit); L.off.setVisible(!lit); }
     s.lines.forEach((l, i) => this.applyLine(this.lines[i], l));
     for (const w of this.wins) {
       const wt = w.m === "site" ? s.weather : (s.weathers?.[w.m] ?? s.weather);
@@ -491,7 +495,7 @@ export class PlantScene extends Phaser.Scene {
     this.lines = []; this.parcels = []; this.moving = []; this.beltCol = new Map(); this.dock = null; this.gold = []; this.cash = []; this.sites = []; this.staff = []; this.lastVault = null;
     this.plan = planOf(n, this.size ?? undefined, this.plant?.lines.map((l) => l.market ?? "kr"), this.plant?.incoming?.length ?? 0);
     this.hallTiles = { kr: [], us: [] };
-    this.wins = [];
+    this.wins = []; this.lamps = [];
     const P = this.plan;
     const img = (sheet: keyof typeof ATLAS, name: string, x: number, y: number, depth = 0) =>
       this.add.image(x, y, sheet, frame(sheet, name)).setOrigin(0, 0).setDepth(depth);
@@ -797,6 +801,21 @@ export class PlantScene extends Phaser.Scene {
     const keep = (this.plant?.incoming?.length ?? 0) + 1;
     const usedT = new Set([...P.lines.slice(0, Math.max(n, 1)).map((l) => l.trunk), ...P.bays.slice(0, keep).map((b) => b.x + 2 + COL_W - 10)]);
     const trunks = P.trunks.filter((t) => usedT.has(t));
+    {
+      const mk = this.plant?.lines.map((l) => l.market ?? "kr") ?? [];
+      for (const tx of trunks) {
+        const l = P.lines.slice(0, n).filter((q) => q.trunk === tx).sort((a, b) => a.card.y - b.card.y)[0];
+        const m: "kr" | "us" = l && mk[l.i] === "us" ? "us" : "kr", cx = tx + 3, y = P.hall.y;   // 갓 오른끝(tx+9)이 다음 열 명판(tx+10) 앞
+        const base = this.add.graphics().setDepth(2.4), off = this.add.graphics().setDepth(2.45), on = this.add.graphics().setDepth(2.45);
+        base.fillStyle(0x3f2631, 1).fillRect(cx, y + 1, 1, 4);                                                   // 줄
+        base.fillStyle(0x3f2631, 1).fillRect(cx - 5, y + 5, 11, 1).fillRect(cx - 6, y + 6, 13, 3);              // 갓 외곽
+        base.fillStyle(0x3e4e6e, 1).fillRect(cx - 4, y + 6, 9, 2); base.fillStyle(0x677794, 1).fillRect(cx - 4, y + 6, 4, 1);   // 갓(철판, 왼쪽 빛)
+        off.fillStyle(0x5a5560, 1).fillRect(cx - 2, y + 9, 5, 2);                                               // 꺼진 전구
+        on.fillStyle(0xfff4c9, 1).fillRect(cx - 2, y + 9, 5, 2);
+        on.fillStyle(0xfdbe53, 0.22).fillRect(cx - 9, y + 11, 19, 2).fillRect(cx - 12, y + 13, 25, 3).fillRect(cx - 15, y + 16, 31, 4);   // 빛 번짐 — 계단 셋(흐린 원 대신)
+        this.lamps.push({ m, on, off });
+      }
+    }
     for (const tx of trunks) {
       for (let y = P.trunkTop; y < P.floorBelt; y += 16) {
         const t = this.add.sprite(tx, y, "p_trunk", 0).setOrigin(0, 0).setDepth(2);
