@@ -90,7 +90,8 @@
   "frameWidth": 26,
   "frameHeight": 26,
   "frames": [
-   "door"
+   "door",
+   "shut"
   ]
  },
  "p_envelope": {

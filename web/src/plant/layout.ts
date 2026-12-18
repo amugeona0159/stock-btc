@@ -251,7 +251,24 @@ function linesWithGap(n: number, x0: number, cols: number, availLoose: number, a
   const { rows, rowH } = tight.rows > loose.rows ? tight : loose;
   let hl = hallLines(n, x0, TOP, cols, rows, rowH, markets);
   if (hl.split != null && room >= FX_GAP) hl = hallLines(n, x0, TOP, cols, rows, rowH, markets, FX_GAP);
-  return { ...hl, rows, rowH, x0 };
+  return { ...hl, rows, rowH, x0, cols0: cols };
+}
+
+/** 아래 줄 배치에서 쓰지 않는 줄이 남으면 줄 간격을 넓혀(72까지) 생산동 아래까지 편다 — 1366×768 에서 라인이 위 40% 에 몰리고 아래가 빈 바닥이었다(2026-12-18).
+ *  쓰는 줄 + 빈 구획 한 줄은 남기고, 라인 + 매수 대기(`extra`)가 다 들어가는 칸 수를 지키며, 라인이 서는 열은 바꾸지 않는다. 라인이 없으면(cap 재기) 그대로. */
+function stretch<T extends ReturnType<typeof linesWithGap>>(hl: T, n: number, extra: number, avail: number, markets?: string[]): T {
+  if (n <= 0) return hl;
+  const used = Math.max(...hl.lines.slice(0, n).map((l) => Math.round((l.card.y - TOP) / hl.rowH))) + 1;
+  if (used >= hl.rows) return hl;
+  for (let p = 72; p > hl.rowH; p--) {
+    const r = Math.floor(avail / p);
+    if (r < used + 1 || hl.cols0 * r < n + extra) continue;
+    const g = hl.gapX != null ? FX_GAP : 0;
+    const h2 = hallLines(n, hl.x0, TOP, hl.cols0, r, p, markets, g);
+    if (h2.lines.some((l, i) => l.col !== hl.lines[i].col)) continue;
+    return { ...hl, ...h2, rows: r, rowH: p };
+  }
+  return hl;
 }
 
 /** 환전 통로 칸 — 생산동 위끝부터 아래 벨트(벨트는 통로 밑 덮개 아래로 지나간다)까지. `walk` = 두 동을 잇는 건널 길(높이 22)의 위끝, 칸 가운데. */
@@ -275,7 +292,7 @@ export function planOf(n: number, size?: { w: number; h: number; view?: number }
   // 아래 줄 배치(목업 4판)는 한 화면 넓이일 때만 — 같은 배율에서 라인이 더 들어가거나, 가진 라인이 다 들어갈 때. 배율(그림 크기)은 줄이지 않는다:
   //   배율은 `fitOf` 가 `planOf(0)` 의 cap(둘 중 큰 쪽)으로 고르고, 그 배율에서 아래 줄이 다 담으면 아래 줄로 그린다.
   if (base.portrait || size.view) return base;
-  const s = strip(n, Wd, Hd, markets);
+  const s = strip(n, Wd, Hd, markets, extra);
   return s && (s.cap >= base.cap || (n > 0 && s.cap >= n + extra)) ? s : base;
 }
 
@@ -335,7 +352,7 @@ const STRIP_VAULT_MIN = 150;
 
 /** 아래 줄 배치(목업 4판, 사용자 2026-12-17 "너가 해") — 위 벽 → 생산동(전체 폭) → 가로 보 → [사무실 | 금고방 | 하역장].
  *  벨트는 오른쪽으로 흐르므로 하역장은 오른쪽 끝: 아래 벨트 끝에서 세로 벨트로 내려와, 팔레트는 그 왼쪽, 셔터는 하역장 뒷벽. 들어가지 않으면 null. */
-function strip(n: number, Wd: number, Hd: number, markets?: string[]): Plan | null {
+function strip(n: number, Wd: number, Hd: number, markets?: string[], extra = 0): Plan | null {
   const R = Wd - FRAME, B = Hd - FRAME, inner = Wd - 2 * FRAME;
   if (inner < STRIP_OFFICE_W + 6 + STRIP_VAULT_MIN + 6 + STRIP_DOCK_W) return null;
   const SY = B - STRIP_H, beamY = SY - 8;
@@ -345,7 +362,7 @@ function strip(n: number, Wd: number, Hd: number, markets?: string[]): Plan | nu
   const slack = inner - 22 - cols * COL_W;
   let hl = linesWithGap(n, FRAME + 8 + Math.floor(slack / 2), cols, beamY - 26 - TOP, beamY - 12 - TOP, markets, 0);
   if (hl.split != null && slack >= FX_GAP) hl = linesWithGap(n, FRAME + 8 + Math.floor((slack - FX_GAP) / 2), cols, beamY - 26 - TOP, beamY - 12 - TOP, markets, FX_GAP);
-  const { lines, bays, trunks, split, gapX, rows, x0: hallX } = hl;
+  const { lines, bays, trunks, split, gapX, rows, x0: hallX } = stretch(hl, n, extra, beamY - 26 - TOP, markets);
   // 금고방은 가구 셋과 이름패가 들어가는 최소 폭만, 남는 폭은 하역장(지게차 길)로 (2026-12-18, 사용자: "배당 손익률 매수 가능 금액을 저렇게 칸을 많이 차지하게 둘 이유가 있나 … 지게차 이동공간 확보가 더 나을 것")
   const OW = STRIP_OFFICE_W, vx = FRAME + OW + 6, vw = STRIP_VAULT_MIN, dx0 = vx + vw + 6;
   const officeFloor = SY + 44;

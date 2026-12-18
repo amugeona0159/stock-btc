@@ -749,6 +749,15 @@ export class PlantScene extends Phaser.Scene {
       // 팔레트는 미끄럼판(세로 벨트)에 가까운 것부터 채운다 — 아래 줄 배치는 팔레트가 벨트 왼쪽이라 순서를 뒤집는다(먼 팔레트부터 채우면 일손이 오가느라 줄이 넘쳤다).
       for (let k = 0; k < DOCK.pallets; k++) this.dock.pallets.push(this.newPallet(dx + 10 + (P.chute ? DOCK.pallets - 1 - k : k) * DOCK.step, base));
       if (P.door) img("p_dock", "door", P.door.x, P.door.y, 3);
+      if (P.dock && P.door && P.chute) {
+        // 하역장이 넓어진 뒤(금고방 최소 폭) 뒷벽이 골함석만 길게 남았다 — 지게차 문 오른쪽 벽에 닫힌 셔터를 96칸 안팎 간격으로 단다(문턱이 안전 띠에 닿게).
+        //   닫힌 문은 그림일 뿐 뜻이 없다(드나드는 건 지게차 문 하나).
+        const a = P.door.x + 26 + 24, z = P.chute.x - 30, k = Math.floor((z - a + 26) / 96);
+        if (k > 0) {
+          const g = Math.floor((z - a - k * 26) / (k + 1));
+          for (let i = 0; i < k; i++) img("p_dock", "shut", a + g + i * (26 + g), base - 28 - 24, -2.4);
+        }
+      }
     }
     // 세로 벨트(열마다) → 아래 벨트 → 창고. 라인도 칠한 빈 구획(다음 자리·공사 현장)도 없는 열은 세로 벨트를 세우지 않는다 — 빈 열에 벨트만 홀로 서 있었다.
     const keep = (this.plant?.incoming?.length ?? 0) + 1;
@@ -1082,14 +1091,17 @@ export class PlantScene extends Phaser.Scene {
     }
   }
 
-  /** 환전 통로(목업 4판) — 두 동 사이 벽돌 칸막이 둘, 그 사이 어두운 틈, 가운데 두 동을 잇는 건널 길(놋쇠 점선), 아래 벨트는 쇠 덮개 밑으로 지나간다.
+  /** 환전 통로(목업 4판) — 두 동 사이 벽돌 칸막이 둘, 그 사이 골목 바닥, 가운데 두 동을 잇는 건널 길(놋쇠 점선), 아래 벨트는 쇠 덮개 밑으로 지나간다.
    *  요금판(환율)은 DOM(.plant-fx)이 통로 입구 위 벽에 건다. */
   private buildCorridor(c: { x: number; y: number; w: number; h: number; walk: number }) {
     const P = this.plan, INK = 0x3f2631, bot = P.hall.y + P.hall.h, wy = c.walk, WH = 22;
     const g = this.add.graphics().setDepth(-2.85);
-    g.fillStyle(0x241e30, 1).fillRect(c.x + 4, c.y, c.w - 8, bot - c.y);               // 틈 — 바닥이 없는 칸
-    g.fillStyle(0x15131b, 1).fillRect(c.x + 4, c.y, c.w - 8, 3);                         // 위 벽 밑 그늘
-    g.fillStyle(0x2f2840, 1).fillRect(c.x + 5, c.y + 3, 1, bot - c.y - 3);               // 안쪽 벽 반사
+    // 골목 바닥 — 짙은 콘크리트(줄눈 16칸·얼룩 고르지 않게), 양쪽 벽 그늘. 예전엔 바닥 없는 검은 틈이라 구덩이로 읽혔다(2026-12-18).
+    g.fillStyle(0x6f6a66, 1).fillRect(c.x + 4, c.y, c.w - 8, bot - c.y);
+    g.fillStyle(0x5e5955, 1);
+    for (let y = c.y + 12; y < bot; y += 16) g.fillRect(c.x + 4, y, c.w - 8, 1);
+    for (const [dx, dy] of [[6, 31], [12, 70], [8, 118], [14, 161], [7, 205]]) if (c.y + dy < bot - 2) g.fillRect(c.x + dx, c.y + dy, 2, 1);
+    g.fillStyle(0x4a4548, 1).fillRect(c.x + 4, c.y, c.w - 8, 3).fillRect(c.x + 4, c.y + 3, 2, bot - c.y - 3);   // 위 벽 밑·왼벽 그늘(빛은 왼쪽 위)
     // 칸막이 벽 둘(5칸: 먹 · 벽돌 3 · 먹) — 건널 길 높이에서 끊겨 문이 된다.
     const wall = (wx: number, y0: number, y1: number) => {
       if (y1 - y0 < 3) return;

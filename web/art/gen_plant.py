@@ -505,7 +505,7 @@ def box(g, x, y, w=14, h=14, label=None, cross=False, tape="Z"):
         g.rect(x + 2, y + h - 5, w - 4, 1, "V")
 
 
-def dock():
+def dock(shut=False):
     """하역 문 26×26(오른쪽 벽 아래) — 자두 먹 문틀, 반쯤 올린 철 셔터(살 B/D, 아래 손잡이), 그 아래 어두운 입구, 노랑·먹 빗금 문턱.
     지게차가 여기서 드나든다(26단계 4차 — 예전엔 문 없이 휴지통 옆 빈 바닥에서 나타났다)."""
     g = Grid(26, 26)
@@ -517,6 +517,12 @@ def dock():
     g.rect(2, 2, 22, 1, "L")
     g.rect(2, 13, 22, 1, "A"); g.rect(11, 12, 4, 1, "N")         # 셔터 아래 끝 + 손잡이
     g.rect(2, 14, 22, 2, "N")                                   # 입구 속 그늘
+    if shut:                                                    # 닫힌 셔터(아래 줄 하역장 뒷벽의 다른 칸 — 2026-12-18 빈 골함석 벽): 문턱까지 내린 살 + 아래 손잡이
+        g.rect(2, 2, 22, 22, "B")
+        for y in range(3, 23, 2):
+            g.rect(2, y, 22, 1, "D")
+        g.rect(2, 2, 22, 1, "L"); g.rect(2, 23, 22, 1, "A"); g.rect(11, 22, 4, 1, "N")
+        g.rect(3, 9, 1, 1, "L"); g.rect(19, 15, 2, 1, "z")      # 살 긁힘 — 고르지 않게
     g.rect(1, 1, 1, 23, "z"); g.rect(24, 1, 1, 23, "z")          # 문틀 빛
     for x in range(0, 26):                                      # 문턱 빗금
         g.rect(x, 24, 1, 2, "Q" if (x // 3) % 2 == 0 else "A")
@@ -1045,7 +1051,7 @@ if __name__ == "__main__":
     write("p_vault", (44, 42), [("case", vault())], H)
     write("p_strongbox", (30, 34), [("box", strongbox())], H)
     write("p_coin", (6, 5), [("coin", kc(coin()))], H)
-    write("p_dock", (26, 26), [("door", dock())], H)
+    write("p_dock", (26, 26), [("door", dock()), ("shut", dock(True))], H)
     write("p_banner", (120, 36), [("sign", kc(banner()))], H)
     write("p_phone", (10, 7), [("phone", kc(phone()))], H)
     write("p_slip", (7, 9), [(k, slip(k)) for k in ("buy", "sell")], H)
