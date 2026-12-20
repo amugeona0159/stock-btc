@@ -229,8 +229,9 @@ async function tapWorld(page, x, y) {
   await page.clock.runFor(21_000);
   await page.waitForTimeout(9000);
   const s1 = await snap();
-  await check("P45", "내 체결 = 금 테 상자 — 매수 체결은 더미로 들어가고 매도 체결은 더미에서 하역장으로(처음 읽은 체결은 안 움직임)", async () =>
-    [s0.moved.mineIn === 0 && s0.moved.mineOut === 0 && s1.moved.mineIn >= 1 && s1.moved.mineOut >= 1,
+  // 열린 장인데 시장 체결 자료가 비어 있다 — 시장 상자는 하나도 흐르지 않는다(체결을 지어내지 않는다).
+  await check("P45", "내 체결 = 금 테 상자 — 매수 체결은 더미로 들어가고 매도 체결은 더미에서 하역장으로(처음 읽은 체결은 안 움직임) · 체결 자료가 비면 시장 상자 0", async () =>
+    [s0.moved.mineIn === 0 && s0.moved.mineOut === 0 && s1.moved.mineIn >= 1 && s1.moved.mineOut >= 1 && s1.moved.up + s1.moved.down + s1.moved.flat === 0,
      JSON.stringify({ before: s0.moved, after: s1.moved })]);
   await ctx.close();
 }
@@ -1009,7 +1010,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
 // P61 — 하역장 트럭(39단계): 찬 팔레트를 지게차가 싣고 나갈 때만 하역 문 너머에 트럭이 와 서고(셔터 다 올림), 지게차가 나간 만큼 트럭에 실리며,
 //   하역이 잦아들면 문을 닫고 떠난다(셔터 반쯤). 실어 낼 것이 없으면 트럭은 없다 — 빈 트럭을 세워 두지 않는다.
 {
-  // 장을 닫아 끼운다 — 열린 장은 체결 자료가 비면 방향 없는 상자를 짐작해 흘려(tickLine) 하역이 끊기지 않는다. 트럭은 내려오는 상자가 6초 끊겨야 떠난다.
+  // 장을 닫아 끼운다 — 하역장에 떨군 상자만 남게. 트럭은 내려오는 상자가 6초 끊겨야 떠난다.
   const { ctx, page, snap } = await open({ viewport: { width: 1366, height: 768 }, open: false, floor: floorOf("closed", allLanes(() => ({ phase: "closed", active: false, ticks: [] }))) });
   await page.waitForTimeout(500);
   const t0 = (await snap()).lift.truck;

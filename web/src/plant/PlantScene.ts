@@ -156,7 +156,6 @@ interface LineObjs {
   tps: number;
   seen: number;
   gap: number;
-  idle: number;
 }
 
 export class PlantScene extends Phaser.Scene {
@@ -1105,7 +1104,7 @@ export class PlantScene extends Phaser.Scene {
       const s = img("p_worker", `${hat}_idle`, home, box.wy - 13, 2).setVisible(false);
       return { s, hat, home, blink: 1 + Math.random() * 3, dx: 0, act: "stand" as const, t: 1 + Math.random() * 3, to: 0 };
     });
-    return { box, machine, stripe, belts, motor, screen, beacon, tape, jam, slots, principal, coins, slipBuy, slipSell, sensor, flash, chain, workers, state: null, filled: -1, pending: [], lag: null, speed: BASE_SPEED, tps: 0, seen: 0, gap: 0, idle: 1 + Math.random() * 2 };
+    return { box, machine, stripe, belts, motor, screen, beacon, tape, jam, slots, principal, coins, slipBuy, slipSell, sensor, flash, chain, workers, state: null, filled: -1, pending: [], lag: null, speed: BASE_SPEED, tps: 0, seen: 0, gap: 0 };
   }
 
   /** 창 자리 — 위 벽돌 벽에서 이름판·전광판·환율판을 비킨 빈 칸마다 22×26 창(4칸 살), 하역장 골함석 벽 위쪽에 30×12 높은 창 한 줄.
@@ -1753,10 +1752,6 @@ export class PlantScene extends Phaser.Scene {
         o.pending.shift();
         this.spawn(o, head);
         o.gap = 9 / o.speed;            // 상자(8px)가 벨트 위에서 겹치지 않을 만큼
-      } else if (!head && s.open && !(s.ticks?.length)) {
-        // 체결 자료가 없으면(묵힘·실패) 거래량으로 짐작해 띄엄띄엄 흘린다 — 방향 없는 상자.
-        o.idle -= dt;
-        if (o.idle <= 0) { this.spawn(o, { at: 0, size: 0, side: "flat" }); o.idle = 2.5 + Math.random() * 3 / Math.max(1, s.workers); }
       }
     }
     for (const w of o.workers) {
