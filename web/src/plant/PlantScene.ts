@@ -1565,12 +1565,15 @@ export class PlantScene extends Phaser.Scene {
     };
     // 트럭이 있는 문이면 싣는 자리는 문 옆이다 — 차는 문틀 옆에 서고 포크 위 팔레트만 문 속(트럭 짐칸)에 놓인다.
     // 예전엔 차째 문 앞에서 사라졌다 나타나, 싣는 동안 트럭이 차에 가려졌다. 좁은 하역장은 물러난 자리(back)보다 문 쪽으로 가지 않는다.
-    const hand = D.truck && P.door ? (A ? Math.max(P.door.x - 13, back) : Math.min(P.door.x + 13, back)) : null;
+    // 오른쪽을 보는 차(넓은 배치)는 몸이 문 쪽에 있어 여섯 칸 더 물러선다 — 포크와 돛대만 문틀에 닿는다.
+    const hand = D.truck && P.door ? (A ? Math.max(P.door.x - 19, back) : Math.min(P.door.x + 13, back)) : null;
     const fade = (on: boolean, done: () => void) => this.tweens.add({ targets: p.c, alpha: on ? 1 : 0, duration: 200, onComplete: done });
+    // 차가 드나드는 자리 — 트럭이 서는 문이면 문틀 바깥 옆이다(차 30칸이 문에 안 걸리게). 문 앞에서 나타나고 사라지면 서 있는 트럭을 차가 통째로 가린다(넓은 배치에서 봄).
+    const gate = hand == null || !P.door ? door : A ? Math.max(P.door.x - 30, back) : Math.min(P.door.x + 26, back);
     // ⑤ 제자리에 내려놓고(두 칸 내림) 포크를 빼 물러나 돌아 문으로 나간다
     const putBack = () => this.tweens.add({ targets: p.c, y: D.base, duration: 220, onComplete: () => {
       p.c.setDepth(4); p.claimed = false; this.work();
-      drive(stop, back, A, false, () => turn(back, !A, false, () => drive(back, door, !A, false, () => show(false, false, () => {
+      drive(stop, back, A, false, () => turn(back, !A, false, () => drive(back, gate, !A, false, () => show(false, false, () => {
         lift.img.setVisible(false).setAlpha(1); lift.shadow.setVisible(false).setAlpha(0.3); lift.busy = false;
         this.restTruck();
       }), "Sine.easeIn")));
@@ -1582,7 +1585,7 @@ export class PlantScene extends Phaser.Scene {
       p.c.setY(D.base - 2).setDepth(top());
     };
     // ① 들어와 포크를 넣고 두 칸 들어 올린다 → ② 물러나 돌아 → ③ 문으로
-    const go = () => { sit(door, A, false); show(true, false, () => drive(door, stop, A, false, () => {
+    const go = () => { sit(gate, A, false); show(true, false, () => drive(gate, stop, A, false, () => {
       this.tweens.add({ targets: p.c, y: D.base - 2, duration: 240, onComplete: () => {
         p.c.setDepth(top());
         drive(stop, back, A, true, () => turn(back, !A, true, () => {
