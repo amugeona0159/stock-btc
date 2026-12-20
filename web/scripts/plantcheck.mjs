@@ -1025,6 +1025,29 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await ctx.close();
 }
 
+// P62 — 사무실 서류함(40단계): 주문 데스크 왼쪽 두 칸 서류꽂이. 위 칸 = 체결 대기 주문(매수 빨강 먼저 · 매도 파랑), 아래 칸 = 조건주문(노랑) — 건수만큼만 꽂힌다.
+//   주문이 없으면 빈 서류함, 데스크가 없는 배치(낮은 창)는 서류함도 없다.
+{
+  const a = await open({ viewport: { width: 1920, height: 1080 }, account: accountOf({ ...PAPERS, items: ITEMS.map(item) }) });
+  await a.page.waitForTimeout(500);
+  const s1 = await a.snap(), P1 = await a.page.evaluate(() => window.__plant.planOf());
+  await a.page.screenshot({ path: shot("tray") });
+  await a.ctx.close();
+  const b = await open({ viewport: { width: 1920, height: 1080 } });
+  await b.page.waitForTimeout(500);
+  const s2 = await b.snap();
+  await b.ctx.close();
+  const c = await open({ viewport: { width: 1366, height: 768 }, account: accountOf({ ...PAPERS, items: ITEMS.map(item) }) });
+  await c.page.waitForTimeout(500);
+  const s3 = await c.snap(), P3 = await c.page.evaluate(() => window.__plant.planOf());
+  await c.ctx.close();
+  const d = P1.desks[0], t = P1.tray, o = P1.office;
+  const fits = t && d && t.x >= o.x + 2 && t.x + 24 <= d.x && t.y >= P1.officeFloor && t.y + 26 <= o.y + o.h;
+  await check("P62", "사무실 서류함 — 체결 대기 매수 2 · 매도 1 → 위 칸 빨강 둘·파랑 하나, 조건주문 1 → 아래 칸 노랑 하나. 주문이 없으면 빈 칸, 데스크 없는 배치엔 서류함 없음", async () =>
+    [!!fits && JSON.stringify(s1.papers) === JSON.stringify({ top: ["buy", "buy", "sell"], low: 1 }) && s2.papers.top.length === 0 && s2.papers.low === 0 && (P3.desks.length > 0 || (P3.tray === null && s3.papers === null)),
+     JSON.stringify({ tray: t, desk: d, s1: s1.papers, s2: s2.papers, s3: s3.papers, desks3: P3.desks.length })]);
+}
+
 await browser.close();
 let pass = 0;
 for (const r of rows) { console.log(`${r.ok ? "✔" : "✘"} ${r.id} ${r.name} — ${r.detail}`); if (r.ok) pass++; }

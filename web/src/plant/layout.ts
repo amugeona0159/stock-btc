@@ -99,6 +99,8 @@ export interface Plan {
   cases: Rect[];
   /** 현금 금고(주문 가능 현금, 22단계) — 진열장 오른쪽. */
   safe: Rect;
+  /** 주문 데스크 왼쪽 서류함(40단계, 24×26) — 위 칸 체결 대기 주문 · 아래 칸 조건주문. 데스크가 없거나 옆 자리가 모자라면 null. */
+  tray: { x: number; y: number } | null;
   /** 아래 벨트 끝 — 나간 상자 더미와 손수레(세운 배치에는 없다). */
   /** 하역 더미 왼끝 x 와 바닥 선 y(26단계 4차 — 낱개 상자 3열×2단) */
   dump: { x: number; y: number } | null;
@@ -117,6 +119,9 @@ export interface Plan {
   /** 아래 벨트 끝에서 상자가 세로 벨트로 내려와 닿는 곳(아래 줄 배치). 없으면 미끄럼판. */
   chute: { x: number; y: number } | null;
 }
+
+/** 서류함 자리 — 데스크 왼쪽 4칸 띄우고, 몸통 바닥을 데스크 몸통 바닥에 맞춘다. 방 왼쪽 벽까지 2칸이 안 남으면 놓지 않는다. */
+const trayOf = (desk: { x: number; y: number } | undefined, roomX: number) => (desk && desk.x - 28 >= roomX + 2 ? { x: desk.x - 28, y: desk.y - 13 } : null);
 
 /** 환전 통로가 먹는 폭 — 통로 24 + 미국동 첫 열 앞 여백 4. */
 export const FX_GAP = 28;
@@ -334,7 +339,7 @@ function landscape(n: number, Wd: number, Hd: number, view?: number, markets?: s
     signs, banner, tv, notice,
     phone: flat ? room.phone : { x: desks[0].x + 34, y: desks[0].y - 6 },   // 주문 데스크 사람 앞 · 낮으면(책상 줄 없음) 현금 금고 위
     office: { x: OX, y: BAND, w: OW, h: flat ? slateY - 3 - BAND : 106 },
-    officeFloor, desks,
+    officeFloor, desks, tray: trayOf(desks[0], OX),
     slate: { x: OX + 4, y: slateY, w: OW - 8, h: 22 },
     vault,
     cases: room.cases, safe: room.safe, roomFloor: room.floor, ledger: room.ledger,
@@ -378,7 +383,7 @@ function strip(n: number, Wd: number, Hd: number, markets?: string[], extra = 0)
     notice: { x: FRAME + Math.floor((OW - NOTICE.w) / 2), y: SY + 5, w: NOTICE.w, h: NOTICE.h },
     phone: { x: desk.x + 34, y: desk.y - 6 },
     office: { x: FRAME, y: SY, w: OW, h: B - SY },
-    officeFloor, desks: [desk],
+    officeFloor, desks: [desk], tray: trayOf(desk, FRAME),
     slate: { x: vx + 4, y: SY + 2, w: vw - 8, h: 22 },
     vault: { x: vx, y: SY, w: vw, h: B - SY },
     cases: room.cases, safe: room.safe, roomFloor: room.floor, ledger: room.ledger,
@@ -444,7 +449,7 @@ function portrait(n: number, Wd: number, Hd: number, markets?: string[]): Plan {
     signs, banner, tv, notice,
     phone: room.phone,
     office: { x: FRAME, y: officeY, w: inner, h: 44 },
-    officeFloor, desks: [],
+    officeFloor, desks: [], tray: null,
     slate: { x: FRAME + 4, y: officeFloor + 2, w: inner - 8, h: 22 },
     vault,
     cases: room.cases, safe: room.safe, roomFloor: room.floor, ledger: room.ledger,

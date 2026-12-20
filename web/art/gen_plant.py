@@ -359,6 +359,22 @@ def odesk():
     return g
 
 
+def tray():
+    """사무실 서류함 24×26(40단계) — 책상과 같은 나무 짜임의 두 칸 서류꽂이. 위 칸 = 체결 대기 주문, 아래 칸 = 조건주문.
+    칸 안쪽(x 2..21, 높이 9)에 장면이 클립보드(`slip`)를 건수만큼 세워 꽂는다. 칸 아래 짙은 띠는 이름 자리(글은 DOM 이 아니라 색 점 — 위 빨강·파랑, 아래 노랑)."""
+    g = Grid(24, 26)
+    g.rect(2, 24, 22, 2, "q")                                   # 바닥 그림자
+    g.rect(0, 0, 24, 25, "k")
+    g.rect(1, 1, 22, 1, "C"); g.rect(1, 2, 22, 1, "t"); g.rect(3, 1, 5, 1, "Z")   # 윗판(빛 왼쪽)
+    for y0 in (4, 15):
+        g.rect(2, y0, 20, 9, "b"); g.rect(2, y0, 20, 1, "k"); g.rect(2, y0 + 1, 1, 8, "k")   # 칸 속(위·왼쪽 그늘)
+    g.rect(1, 13, 22, 2, "c"); g.rect(1, 13, 22, 1, "C")        # 칸 사이 선반
+    g.rect(1, 3, 1, 21, "c"); g.rect(22, 3, 1, 21, "t")         # 옆판
+    g.rect(1, 24, 22, 1, "t")
+    g.dot(5, 13, "R"); g.dot(7, 13, "U"); g.dot(5, 24, "Q")     # 칸 이름 점 — 위 = 매수·매도, 아래 = 감시
+    return g
+
+
 def bigmon(state):
     """데스크 큰 모니터 28×18 — 짙은 테 1칸, 화면 안쪽 x 2..25 · y 2..12(글은 DOM), 아래 전원 불(켜짐 초록), 받침대."""
     g = Grid(28, 18)
@@ -627,7 +643,7 @@ def phone():
 
 def slip(side):
     """작업 지시서(대기 주문) 7×9 — 클립보드: 자두 먹 테, 위 집게(사는 주문 빨강·파는 주문 파랑 — 토스와 같은 한국식), 흰 종이에 줄 셋."""
-    clip = "R" if side == "buy" else "U"
+    clip = {"buy": "R", "sell": "U", "watch": "Q"}[side]   # watch = 조건주문(감시 센서와 같은 노랑, 40단계 사무실 서류함)
     return art([
         "..AAA..",
         ".A" + clip * 3 + "A.",
@@ -1094,6 +1110,7 @@ if __name__ == "__main__":
           + [(f"orange_{p}", worker("orange", p)) for p in ("beam", "bwalk0", "bwalk1", "visor", "hup")], H)
     write("p_seated", (16, 12), [(k, seated(k)) for k in ("a", "b", "c")], H)
     write("p_odesk", (46, 14), [("desk", kc(odesk()))], H)
+    write("p_tray", (24, 26), [("tray", kc(tray()))], H)
     write("p_bigmon", (28, 18), [(k, kc(bigmon(k))) for k in ("on", "off")], H)
     write("p_cash", (6, 3), [(k, cash(k)) for k in ("stack", "gain", "ghost")], H)
     write("p_gold", (7, 3), [("bar", gold())], H)
@@ -1106,7 +1123,7 @@ if __name__ == "__main__":
     write("p_truck", (22, 22), [(k, truck(k)) for k in ("far", "mid", "near", "t0", "t1", "t2", "t3", "slat")], H)
     write("p_banner", (120, 36), [("sign", kc(banner()))], H)
     write("p_phone", (10, 7), [("phone", kc(phone()))], H)
-    write("p_slip", (7, 9), [(k, slip(k)) for k in ("buy", "sell")], H)
+    write("p_slip", (7, 9), [(k, slip(k)) for k in ("buy", "sell", "watch")], H)
     write("p_capsule", (5, 8), [(k, capsule(k)) for k in ("krw", "usd")], H)
     write("p_envelope", (9, 7), [("env", envelope())], H)
     write("p_sensor", (9, 7), [(k, sensor(k)) for k in ("on", "off")], H)

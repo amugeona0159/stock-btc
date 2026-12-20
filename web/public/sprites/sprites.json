@@ -308,7 +308,8 @@
   "frameHeight": 9,
   "frames": [
    "buy",
-   "sell"
+   "sell",
+   "watch"
   ]
  },
  "p_strongbox": {
@@ -336,6 +337,13 @@
    "spark0",
    "spark1",
    "spark2"
+  ]
+ },
+ "p_tray": {
+  "frameWidth": 24,
+  "frameHeight": 26,
+  "frames": [
+   "tray"
   ]
  },
  "p_trophy": {

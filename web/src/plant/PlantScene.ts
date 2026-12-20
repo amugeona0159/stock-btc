@@ -76,6 +76,8 @@ export interface PlantState {
   incoming?: boolean[];
   /** 장 단계가 바뀐 횟수(개장·마감 등) — 바뀔 때마다 시계 종이 울린다. 화면이 센다. */
   bell?: number;
+  /** 사무실 서류함(40단계) — 체결 대기 주문(매수·매도 건수)과 조건주문 건수. 칸마다 다섯 장까지 꽂힌다. */
+  papers?: { buy: number; sell: number; watch: number };
   /** 아직 결제 안 된 매매 수(토스 settled=false) — 현금 금고에 결제 대기 봉투. */
   pending?: number;
   /** 보는 사이 새로 계좌를 드나든 돈(입금·출금·환전·이자·수수료·배당) — 번호가 새로우면 기송관 캡슐 하나. dir +1 내려옴(들어옴) · −1 올라감(나감). */
@@ -200,6 +202,8 @@ export class PlantScene extends Phaser.Scene {
   /** 기송관(24단계) — 은행 ↔ 현금 금고. 관이 없으면(자리 모자람) 캡슐도 없다. */
   private tube: { x: number; top: number; bend: number; end: number; cap: Phaser.GameObjects.Image; pipe: Phaser.GameObjects.Graphics[]; busy: boolean; jobs: Array<{ dir: 1 | -1; cur: "krw" | "usd" }> } | null = null;
   private envelope: Phaser.GameObjects.Image | null = null;
+  /** 서류함에 꽂힌 클립보드 — 위 칸(체결 대기) 다섯 · 아래 칸(조건주문) 다섯. */
+  private papers: { top: Phaser.GameObjects.Image[]; low: Phaser.GameObjects.Image[] } | null = null;
   private posted = 0;
   private postTrips = { in: 0, out: 0 };
   /** 환전 통로(목업 4판) — 건널 길 위를 금 상자가 건너간다. 환전 받음 한 건에 한 번(맞짝인 환전 냄은 같은 환전이라 세지 않는다). */
@@ -317,6 +321,7 @@ export class PlantScene extends Phaser.Scene {
     return {
       tube: !!this.tube, calm: this.calm, post: { ...this.postTrips }, fxTrips: this.fxTrips, envelope: !!this.envelope?.visible,
       phone: { ...this.plan.phone },
+      papers: this.papers ? { top: this.papers.top.filter((i) => i.visible).map((i) => (ATLAS.p_slip.frames as readonly string[])[Number(i.frame.name)]), low: this.papers.low.filter((i) => i.visible).length } : null,
       lift: { hauled: this.dock?.hauled ?? 0, out: this.dock?.lifts.filter((l) => l.busy).length ?? 0, fleet: this.dock?.lifts.length ?? 0,
         boxes: this.dock?.pallets.map((p) => p.n) ?? [],
         truck: this.dock?.truck ? { at: this.dock.truck.at, load: this.dock.truck.load, sent: this.dock.truck.sent, slat: this.dock.truck.slat.y - this.dock.truck.y } : null, speeds: this.lines.map((o) => Math.round(o.speed)) },
@@ -366,6 +371,15 @@ export class PlantScene extends Phaser.Scene {
     if (this.lastVault && (s.vault.krw > this.lastVault.krw || s.vault.usd > this.lastVault.usd)) this.dropCoin();
     this.lastVault = { ...s.vault };
     this.envelope?.setVisible((s.pending ?? 0) > 0);
+    if (this.papers) {
+      // 위 칸: 매수(빨간 집게) 먼저, 그다음 매도(파란 집게) — 다섯 장까지. 아래 칸: 조건주문(노란 집게).
+      const pp = s.papers ?? { buy: 0, sell: 0, watch: 0 };
+      //   다섯을 넘으면 비율대로 나누되 있는 쪽은 한 장은 남긴다(매도 한 건이 매수 여섯 건에 밀려 안 보이지 않게).
+      const all = pp.buy + pp.sell;
+      const b = all <= 5 ? pp.buy : Math.max(pp.buy ? 1 : 0, Math.min(pp.sell ? 4 : 5, Math.round((5 * pp.buy) / all)));
+      this.papers.top.forEach((im, k) => im.setVisible(k < all).setFrame(frame("p_slip", k < b ? "buy" : "sell")));
+      this.papers.low.forEach((im, k) => im.setVisible(k < pp.watch));
+    }
     for (const p of s.post ?? []) {
       if (p.id <= this.posted) continue;
       this.posted = p.id;
@@ -665,6 +679,14 @@ export class PlantScene extends Phaser.Scene {
       const screen = img("p_bigmon", "on", d.x + 1, d.y - 18, 3);
       img("p_odesk", "desk", d.x, d.y, 4);
       this.staff.push({ who, screen, y: who.y, beat: Math.random() });
+    }
+    // 서류함(40단계) — 주문 데스크 왼쪽. 위 칸 = 체결 대기 주문, 아래 칸 = 조건주문. 건수만큼 클립보드가 꽂힌다(라인의 지시서와 같은 그림).
+    this.papers = null;
+    if (P.tray) {
+      const T = P.tray;
+      img("p_tray", "tray", T.x, T.y, 4);
+      const row = (y: number, f: string) => [0, 1, 2, 3, 4].map((k) => img("p_slip", f, T.x + 3 + k * 3, y, 4.1 + k * 0.01).setVisible(false));
+      this.papers = { top: row(T.y + 4, "buy"), low: row(T.y + 15, "watch") };
     }
     // 금고방 가구: 배당 진열장(호두나무, 왼쪽 ₩ · 오른쪽 $ — 통화를 더하지 않는다) · 내 금고(쇠 유리장) · 현금 금고
     const [gc, cc] = P.cases;

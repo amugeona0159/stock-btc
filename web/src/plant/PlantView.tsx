@@ -564,6 +564,7 @@ export default function PlantView() {
       tv: tvMain?.closes?.length ? { closes: tvMain.closes, change: tvMain.change, open: !!tvMain.open } : null,
       bell, incoming: pg === 0 ? incoming.map((os) => busy(os[0].currency === "KRW" ? "kr" : "us")) : [],
       pending: flows?.unsettled.length ?? 0, post,
+      papers: { buy: account?.orders?.filter((o) => o.side === "buy").length ?? 0, sell: account?.orders?.filter((o) => o.side === "sell").length ?? 0, watch: account?.conditional?.length ?? 0 },
       dark: lines.length > 0 && lines.every((l) => !l.open && !l.auction),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
