@@ -84,6 +84,11 @@ export interface PlantState {
   post?: Array<{ id: number; dir: 1 | -1; cur: "krw" | "usd"; fx?: boolean }>;
 }
 
+/** 창밖 하늘 세 띠(위 → 아래) — 날씨·밤낮마다. 시세가 없으면 흐린 회색(날씨를 지어내지 않는다). 위 벽 창·하역장 높은 창·하역 문 너머 안마당이 같이 쓴다. */
+const skyBands = (w: Weather, night: boolean): number[] => w == null ? [0x6b7590, 0x6b7590, 0x737d97]
+  : w === "sun" ? (night ? [0x15183a, 0x1b1f45, 0x252b55] : [0x4d9be6, 0x73bed3, 0xa4dddb])
+  : w === "cloud" ? (night ? [0x1d2138, 0x262b44, 0x2f3552] : [0x7d8aa6, 0x8b9bb4, 0xa9b6c9])
+  : (night ? [0x15131b, 0x1d1c2a, 0x262636] : [0x3e4a66, 0x4a5470, 0x5d6884]);
 const frame = (sheet: keyof typeof ATLAS, name: string) => (ATLAS[sheet].frames as readonly string[]).indexOf(name);
 const GIFT_SIZE = ["s", "m", "l"] as const;
 const UP = 0xe05c3c, DOWN = 0x5b8bd0, GOLD = 0xe0b23a;
@@ -108,7 +113,7 @@ interface Pallet { c: Phaser.GameObjects.Container; boxes: Phaser.GameObjects.Im
 interface Hand { s: Phaser.GameObjects.Sprite; busy: boolean }
 /** 하역 문 너머 트럭(39단계) — 찬 팔레트를 지게차가 싣고 나갈 때 와서, 셋을 싣거나 하역이 잦아들면 떠난다. `at` = 지금 선 자리. */
 const TRUCK = { per: 3, half: -10, up: -19, idle: 2500 };
-interface Truck { img: Phaser.GameObjects.Image; slat: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Rectangle; y: number;
+interface Truck { yard: Phaser.GameObjects.Graphics; yardKey: string; img: Phaser.GameObjects.Image; slat: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Rectangle; y: number;
   at: "none" | "coming" | "docked" | "leaving"; load: number; sent: number; wait: Array<() => void> }
 interface Lift { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Rectangle; busy: boolean }
 /** 벨트 위 상자. `mine` = 내 체결(금 테) — 매수만 더미로 들어가고, 시장 체결은 색과 상관없이 선반을 지나 세로 벨트 → 하역장으로 간다. */
@@ -365,6 +370,18 @@ export class PlantScene extends Phaser.Scene {
       this.paintSky(w); this.paintWeather(w);
     }
     this.shade?.setAlpha(s.dark ? (s.night ? 0.5 : 0.35) : 0);
+    // 하역 문 너머 안마당 — 하역장 높은 창과 같은 하늘(지금 도는 시장 지수의 날씨·밤낮) 아래 담장과 아스팔트. 예전엔 창밖이 낮이어도 문 너머는 늘 캄캄했다.
+    const T = this.dock?.truck;
+    if (T && T.yardKey !== `${s.weather}/${s.night}`) {
+      T.yardKey = `${s.weather}/${s.night}`;
+      const x = T.img.x, y = T.y, N = s.night, b = skyBands(s.weather, N), g = T.yard.clear();
+      g.fillStyle(b[0], 1).fillRect(x, y, 22, 5).fillStyle(b[1], 1).fillRect(x, y + 5, 22, 4).fillStyle(b[2], 1).fillRect(x, y + 9, 22, 4);
+      g.fillStyle(N ? 0x262b44 : 0x5a6988, 1).fillRect(x, y + 13, 22, 2);                         // 안마당 담장
+      g.fillStyle(N ? 0x1b1d2e : 0x3e4e6e, 1).fillRect(x, y + 14, 22, 1);
+      g.fillStyle(N ? 0x2a2a30 : 0x4f4f4f, 1).fillRect(x, y + 15, 22, 7);                         // 아스팔트
+      g.fillStyle(N ? 0x33333a : 0x5c5c5c, 1).fillRect(x + 2, y + 16, 3, 1).fillRect(x + 13, y + 20, 2, 1).fillRect(x + 18, y + 17, 1, 1);   // 얼룩 — 고르지 않게
+      g.fillStyle(N ? 0x6a6040 : 0xe0b23a, 1).fillRect(x + 1, y + 18, 3, 1).fillRect(x + 18, y + 18, 3, 1);                                 // 주차 칸 노란 선 끝
+    }
     // 배당 진열장: 왼쪽 세 줄 = 원화 배당, 오른쪽 세 줄 = 달러 배당(통화를 더하지 않는다).
     this.gold.forEach((g, k) => g.setVisible((k % 18) < Math.min(18, k < 18 ? s.vault.krw : s.vault.usd)));
     // 보는 사이 배당이 들어왔다 — 동전이 배당 진열장으로 떨어진다(받은 돈이 들어오는 그림일 뿐, 축하·보상은 없다).
@@ -819,10 +836,11 @@ export class PlantScene extends Phaser.Scene {
         img("p_dock", "bay", P.door.x, P.door.y, 3);
         const ox = P.door.x + 2, oy = P.door.y + 2;
         const mask = this.make.graphics({}, false).fillStyle(0xffffff, 1).fillRect(ox, oy, 22, 22).createGeometryMask();
+        const yard = this.add.graphics().setDepth(3.005);   // 문 너머 안마당 — 하역장 높은 창과 같은 하늘(apply 가 칠한다)
         const tr = this.add.image(ox, oy, "p_truck", frame("p_truck", "far")).setOrigin(0, 0).setDepth(3.01).setVisible(false).setMask(mask);
         const slat = this.add.image(ox, oy + TRUCK.half, "p_truck", frame("p_truck", "slat")).setOrigin(0, 0).setDepth(3.02).setMask(mask);
         const shade = this.add.rectangle(ox, oy + TRUCK.half + 22, 22, 2, 0x3e4e6e).setOrigin(0, 0).setDepth(3.02).setMask(mask);
-        this.dock.truck = { img: tr, slat, shade, y: oy, at: "none", load: 0, sent: 0, wait: [] };
+        this.dock.truck = { yard, yardKey: "", img: tr, slat, shade, y: oy, at: "none", load: 0, sent: 0, wait: [] };
       }
       if (P.dock && P.door && P.chute) {
         // 하역장이 넓어진 뒤(금고방 최소 폭) 뒷벽이 골함석만 길게 남았다 — 지게차 문 오른쪽 벽에 닫힌 셔터를 96칸 안팎 간격으로 단다(문턱이 안전 띠에 닿게).
@@ -1161,10 +1179,7 @@ export class PlantScene extends Phaser.Scene {
   /** 하늘 — 낮: 맑음 파랑 · 흐림 회청 · 비 먹구름, 밤(이 PC 시각 18~07시): 남색. 시세가 없으면 흐린 회색(날씨를 지어내지 않는다). */
   private paintSky(w: (typeof this.wins)[number]) {
     const g = w.sky.clear(), N = w.night;
-    const bands: number[] = w.w == null ? [0x6b7590, 0x6b7590, 0x737d97]
-      : w.w === "sun" ? (N ? [0x15183a, 0x1b1f45, 0x252b55] : [0x4d9be6, 0x73bed3, 0xa4dddb])
-      : w.w === "cloud" ? (N ? [0x1d2138, 0x262b44, 0x2f3552] : [0x7d8aa6, 0x8b9bb4, 0xa9b6c9])
-      : (N ? [0x15131b, 0x1d1c2a, 0x262636] : [0x3e4a66, 0x4a5470, 0x5d6884]);
+    const bands = skyBands(w.w, N);
     for (const p of w.panes) {
       const t = Math.floor(p.h / 3);
       g.fillStyle(bands[0], 1).fillRect(p.x, p.y, p.w, t);
