@@ -114,7 +114,7 @@ interface Hand { s: Phaser.GameObjects.Sprite; busy: boolean }
 /** 하역 문 너머 트럭(39단계) — 찬 팔레트를 지게차가 싣고 나갈 때 와서, 셋을 싣거나 하역이 잦아들면 떠난다. `at` = 지금 선 자리. */
 const TRUCK = { per: 3, half: -10, up: -19, idle: 2500 };
 interface Truck { yard: Phaser.GameObjects.Graphics; yardKey: string; img: Phaser.GameObjects.Image; slat: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Rectangle; y: number;
-  at: "none" | "coming" | "docked" | "leaving"; load: number; sent: number; wait: Array<() => void> }
+  at: "none" | "coming" | "docked" | "leaving"; load: number; sent: number; wait: Array<() => void>; ready: Array<() => void> }
 interface Lift { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Rectangle; busy: boolean }
 /** 벨트 위 상자. `mine` = 내 체결(금 테) — 매수만 더미로 들어가고, 시장 체결은 색과 상관없이 선반을 지나 세로 벨트 → 하역장으로 간다. */
 interface Parcel { img: Phaser.GameObjects.Image; line: number; leg: "belt" | "cross" | "trunk" | "floor"; x: number; y: number; mine?: "buy" | "sell"; side?: string }
@@ -840,7 +840,7 @@ export class PlantScene extends Phaser.Scene {
         const tr = this.add.image(ox, oy, "p_truck", frame("p_truck", "far")).setOrigin(0, 0).setDepth(3.01).setVisible(false).setMask(mask);
         const slat = this.add.image(ox, oy + TRUCK.half, "p_truck", frame("p_truck", "slat")).setOrigin(0, 0).setDepth(3.02).setMask(mask);
         const shade = this.add.rectangle(ox, oy + TRUCK.half + 22, 22, 2, 0x3e4e6e).setOrigin(0, 0).setDepth(3.02).setMask(mask);
-        this.dock.truck = { yard, yardKey: "", img: tr, slat, shade, y: oy, at: "none", load: 0, sent: 0, wait: [] };
+        this.dock.truck = { yard, yardKey: "", img: tr, slat, shade, y: oy, at: "none", load: 0, sent: 0, wait: [], ready: [] };
       }
       if (P.dock && P.door && P.chute) {
         // 하역장이 넓어진 뒤(금고방 최소 폭) 뒷벽이 골함석만 길게 남았다 — 지게차 문 오른쪽 벽에 닫힌 셔터를 96칸 안팎 간격으로 단다(문턱이 안전 띠에 닿게).
@@ -1535,7 +1535,6 @@ export class PlantScene extends Phaser.Scene {
     }
     if (!L) { this.time.delayedCall(800, () => this.haul(p)); return; }   // 다 나가 있다 — 돌아오면 싣는다
     L.busy = true;
-    this.callTruck();
     // 셔터가 팔레트 오른쪽(넓은 배치)이면 왼쪽을 보고 들어오고, 왼쪽(아래 줄 배치의 뒷벽 셔터)이면 오른쪽을 보고 들어온다.
     const lift = L, door = (P.door?.x ?? P.W - FRAME - 30) - 2, A = door > p.home;
     const stop = A ? p.home + 9 : p.home - 17, back = A ? stop + 14 : stop - 14;
@@ -1563,31 +1562,45 @@ export class PlantScene extends Phaser.Scene {
       this.tweens.add({ targets: ts, alpha: on ? 1 : 0, duration: 200 });
       this.tweens.add({ targets: lift.shadow, alpha: on ? 0.3 : 0, duration: 200, onComplete: done });
     };
-    // ① 들어와 포크를 넣고 두 칸 들어 올린다 → ② 물러나 돌아 → ③ 앞을 보고 셔터 밖으로
-    sit(door, A, false);
-    show(true, false, () => drive(door, stop, A, false, () => {
+    // 트럭이 있는 문이면 싣는 자리는 문 옆이다 — 차는 문틀 옆에 서고 포크 위 팔레트만 문 속(트럭 짐칸)에 놓인다.
+    // 예전엔 차째 문 앞에서 사라졌다 나타나, 싣는 동안 트럭이 차에 가려졌다. 좁은 하역장은 물러난 자리(back)보다 문 쪽으로 가지 않는다.
+    const hand = D.truck && P.door ? (A ? Math.max(P.door.x - 13, back) : Math.min(P.door.x + 13, back)) : null;
+    const fade = (on: boolean, done: () => void) => this.tweens.add({ targets: p.c, alpha: on ? 1 : 0, duration: 200, onComplete: done });
+    // ⑤ 제자리에 내려놓고(두 칸 내림) 포크를 빼 물러나 돌아 문으로 나간다
+    const putBack = () => this.tweens.add({ targets: p.c, y: D.base, duration: 220, onComplete: () => {
+      p.c.setDepth(4); p.claimed = false; this.work();
+      drive(stop, back, A, false, () => turn(back, !A, false, () => drive(back, door, !A, false, () => show(false, false, () => {
+        lift.img.setVisible(false).setAlpha(1); lift.shadow.setVisible(false).setAlpha(0.3); lift.busy = false;
+        this.restTruck();
+      }), "Sine.easeIn")));
+    } });
+    // ④ 실은 짐을 넘기고 빈 팔레트를 포크에 얹는다 — 실어 낸 것으로 센다(빈 판 가져오기 전)
+    const empty = () => {
+      p.away = false; D.hauled++;
+      p.boxes.forEach((q) => q.setVisible(false)); p.wrap.setVisible(false); p.n = 0; p.res = 0;
+      p.c.setY(D.base - 2).setDepth(top());
+    };
+    // ① 들어와 포크를 넣고 두 칸 들어 올린다 → ② 물러나 돌아 → ③ 문으로
+    const go = () => { sit(door, A, false); show(true, false, () => drive(door, stop, A, false, () => {
       this.tweens.add({ targets: p.c, y: D.base - 2, duration: 240, onComplete: () => {
         p.c.setDepth(top());
-        drive(stop, back, A, true, () => turn(back, !A, true, () => drive(back, door, !A, true, () => show(false, true, () => {
-          // ④ 셔터 밖 — 실은 짐을 내리고 빈 팔레트를 포크에 얹어 돌아온다
-          p.away = false; D.hauled++;   // 실어 낸 것으로 센다(빈 판 가져오기 전)
-          p.boxes.forEach((b) => b.setVisible(false)); p.wrap.setVisible(false); p.n = 0; p.res = 0;
-          p.c.setY(D.base - 2).setDepth(top());
-          sit(door, A, true);
-          // 문 밖에서 트럭에 싣는다 — 트럭이 바뀌는 중이면 다음 트럭이 설 때까지 밖에서 기다린다
-          this.loadTruck(() => show(true, true, () => drive(door, stop, A, true, () => {
-            // ⑤ 제자리에 내려놓고(두 칸 내림) 포크를 빼 물러나 돌아 나간다
-            this.tweens.add({ targets: p.c, y: D.base, duration: 220, onComplete: () => {
-              p.c.setDepth(4); p.claimed = false; this.work();
-              drive(stop, back, A, false, () => turn(back, !A, false, () => drive(back, door, !A, false, () => show(false, false, () => {
-                lift.img.setVisible(false).setAlpha(1); lift.shadow.setVisible(false).setAlpha(0.3); lift.busy = false;
-                this.restTruck();
-              }), "Sine.easeIn")));
-            } });
-          })));
-        }), "Sine.easeIn")));
+        drive(stop, back, A, true, () => turn(back, !A, true, () => {
+          if (hand == null) {
+            // 트럭 없는 문(옛 길) — 차째 셔터 밖으로 나갔다가 빈 팔레트를 얹어 돌아온다
+            drive(back, door, !A, true, () => show(false, true, () => { empty(); sit(door, A, true); show(true, true, () => drive(door, stop, A, true, putBack)); }), "Sine.easeIn");
+            return;
+          }
+          // 문 옆에 서서 팔레트를 짐칸으로 넘긴다(팔레트만 사라진다) → 트럭에 실린 것이 보인다 → 빈 팔레트가 포크에 돌아온다 → 돌아서 제자리로.
+          // 트럭이 바뀌는 중이면 다음 트럭이 설 때까지 문 옆에서 기다린다.
+          drive(back, hand, !A, true, () => fade(false, () => {
+            empty(); sit(hand, !A, true);
+            this.loadTruck(() => fade(true, () => turn(hand, A, true, () => drive(hand, stop, A, true, putBack))));
+          }));
+        }));
       } });
-    }));
+    })); };
+    // 트럭이 들어와 선 뒤에 차가 문으로 들어온다 — 같이 나타나면 트럭이 뒤로 들어오는 모습이 차에 가린다
+    this.truckReady(go);
     p.away = true;
   }
 
@@ -1610,11 +1623,20 @@ export class PlantScene extends Phaser.Scene {
     this.time.delayedCall(1100, () => {
       if (this.dock !== D) return;
       T.img.setFrame(frame("p_truck", "t0")); T.at = "docked";
+      T.ready.splice(0).forEach((f) => f());
       T.wait.splice(0).forEach((f) => this.loadTruck(f));
     });
   }
 
-  /** 지게차가 문 밖에서 팔레트 하나를 트럭에 싣는다. 트럭이 서 있지 않으면(바뀌는 중) 설 때까지 기다렸다 싣는다. 다 차면(셋) 떠난다. */
+  /** 트럭이 문 앞에 서 있으면 바로, 아니면 불러서 선 뒤에 `go` — 트럭 없는 문(세운 배치 등)은 바로. */
+  private truckReady(go: () => void) {
+    const T = this.dock?.truck;
+    if (!T || T.at === "docked") { go(); return; }
+    T.ready.push(go);
+    this.callTruck();
+  }
+
+  /** 지게차가 문 옆에서 팔레트 하나를 트럭에 싣는다. 트럭이 서 있지 않으면(바뀌는 중) 설 때까지 기다렸다 싣는다. 다 차면(셋) 떠난다. */
   private loadTruck(done: () => void) {
     const T = this.dock?.truck;
     if (!T) { done(); return; }
@@ -1636,7 +1658,7 @@ export class PlantScene extends Phaser.Scene {
     this.time.delayedCall(1100, () => {
       if (this.dock !== D) return;
       T.img.setVisible(false); T.at = "none"; T.sent++;
-      if (T.wait.length) this.callTruck(); else this.roll(T, TRUCK.half);
+      if (T.wait.length || T.ready.length) this.callTruck(); else this.roll(T, TRUCK.half);
     });
   }
 
