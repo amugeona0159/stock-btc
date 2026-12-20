@@ -239,3 +239,18 @@ def test_clock_closed_puts_both_markets_in_a_gap(virtual, monkeypatch):
     assert (opened["phase"], opened["source"]) == ("regular", "toss")
     assert (kr["phase"], kr["source"]) == ("closed", "toss")
     assert (us["phase"], us["source"]) == ("closed", "toss")
+
+
+def test_warnings_handle_clears_vi_for_one_symbol_only(virtual):
+    """유의사항 손잡이(39단계 뒤) — 명세 예시는 늘 「단기과열 + VI」라 라인이 선다. 끈 종목만 빈 목록이고, 기본·다른 종목·다시 켠 뒤는 예시 그대로."""
+    async def go():
+        before = await toss.warnings("005930")
+        await vtoss.set_warnings(_req({"symbol": "005930", "on": False}))
+        off, other = await toss.warnings("005930"), await toss.warnings("AAPL")
+        await vtoss.set_warnings(_req({"symbol": "005930", "on": True}))
+        return before, off, other, await toss.warnings("005930")
+    before, off, other, back = run(go())
+    assert any(w["warningType"].startswith("VI") for w in before) and off == [] and other == before and back == before
+    run(vtoss.set_warnings(_req({"symbol": "005930", "on": False})))
+    run(vtoss.reset())
+    assert not vtoss.CALM

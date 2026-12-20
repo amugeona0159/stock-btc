@@ -732,6 +732,16 @@ async def stocks(symbols: str = "") -> Any:
     return ok([copy.deepcopy(META[s]) for s in symbols.split(",") if s in META])
 
 
+# 유의사항을 끈 종목(손잡이 `/__virtual/warnings`). 명세 예시는 늘 「단기과열 + VI」라 그대로 두면 공장 라인이 서서(VI = 비상 정지)
+# 체결이 벨트·하역장으로 흐르는 것을 가상으로는 볼 수 없다. 기본은 예시 그대로 — 끈 종목만 빈 목록.
+CALM: set[str] = set()
+
+
+@app.get("/api/v1/stocks/{symbol}/warnings")
+async def warnings(symbol: str) -> Any:
+    return ok([]) if symbol in CALM else ex("GET /api/v1/stocks/{symbol}/warnings")
+
+
 # 나머지 조회(순위·업종·수급·환율·…)는 명세 예시 그대로 — 장부와 무관하다.
 _TEMPLATES = sorted(((k.split(" ", 1)[1], k) for k in EXAMPLES if k.startswith("GET ")), key=lambda x: -x[0].count("/"))
 
@@ -768,6 +778,17 @@ async def set_price(request: Request) -> Any:
     return await state()
 
 
+@app.post("/__virtual/warnings")
+async def set_warnings(request: Request) -> Any:
+    """그 종목의 유의사항(단기과열·VI)을 끄거나(`on: false`) 명세 예시로 되돌린다."""
+    body = await request.json()
+    sym = body.get("symbol")
+    if sym not in book.price or not isinstance(body.get("on"), bool):
+        return fail("invalid-request", 400, {"field": "symbol,on"})
+    (CALM.discard if body["on"] else CALM.add)(sym)
+    return {"calm": sorted(CALM)}
+
+
 @app.post("/__virtual/clock")
 async def set_clock(request: Request) -> Any:
     mode = (await request.json()).get("mode")
@@ -781,4 +802,5 @@ async def set_clock(request: Request) -> Any:
 async def reset() -> Any:
     global book
     book = Book()
+    CALM.clear()
     return await state()
