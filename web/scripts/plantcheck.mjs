@@ -251,11 +251,11 @@ async function tapWorld(page, x, y) {
   // 하역장 — 아래 벨트 끝 상자가 팔레트에 쌓이고(2열×3단), 찬 팔레트를 지게차가 싣고 나간다. 몰리면 지게차가 둘 이상.
   await page.evaluate(() => window.__plant.dropToDock(14));
   await page.waitForTimeout(1500);
-  const dk1 = (await snap()).lift;
+  const dk1 = (await snap()).lift;   // 열린 장이라 하역 일손 둘이 나와 있다(닫힌 장은 P7 이 0 을 잰다)
   await page.waitForTimeout(7000);
   const dk2 = (await snap()).lift;
   await check("P35", "시장처럼 바쁘게 — 체결 있는 라인은 벨트가 빨라지고(없는 라인은 그대로), 내려온 상자는 팔레트에 쌓여 차면 지게차가 실어 가며 몰리면 여러 대가 온다", async () =>
-    [s2.lift.speeds[0] > 20 && s2.lift.speeds[1] === 20 && dk1.boxes.reduce((a, b) => a + b, 0) >= 6 && dk2.hauled >= 2 && dk2.fleet >= 2,
+    [s2.lift.speeds[0] > 20 && s2.lift.speeds[1] === 20 && dk1.boxes.reduce((a, b) => a + b, 0) >= 6 && dk1.hands >= 2 && dk2.hauled >= 2 && dk2.fleet >= 2,
      JSON.stringify({ speeds: s2.lift.speeds, dk1, dk2 })]);
   // 24단계 — 주식의 나머지 과정: 호가(잔량 막대), 결제(D+2 봉투), 계좌를 드나드는 돈(기송관 캡슐)
   const bars = await page.$$eval(".plant-card .pc-book", (els) => els.map((e) => {
@@ -1009,7 +1009,8 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
 // P61 — 하역장 트럭(39단계): 찬 팔레트를 지게차가 싣고 나갈 때만 하역 문 너머에 트럭이 와 서고(셔터 다 올림), 지게차가 나간 만큼 트럭에 실리며,
 //   하역이 잦아들면 문을 닫고 떠난다(셔터 반쯤). 실어 낼 것이 없으면 트럭은 없다 — 빈 트럭을 세워 두지 않는다.
 {
-  const { ctx, page, snap } = await open({ viewport: { width: 1366, height: 768 }, floor: floorOf("regular", allLanes(() => ({ ticks: [] }))) });
+  // 장을 닫아 끼운다 — 열린 장은 체결 자료가 비면 방향 없는 상자를 짐작해 흘려(tickLine) 하역이 끊기지 않는다. 트럭은 내려오는 상자가 6초 끊겨야 떠난다.
+  const { ctx, page, snap } = await open({ viewport: { width: 1366, height: 768 }, open: false, floor: floorOf("closed", allLanes(() => ({ phase: "closed", active: false, ticks: [] }))) });
   await page.waitForTimeout(500);
   const t0 = (await snap()).lift.truck;
   await page.evaluate(() => window.__plant.dropToDock(12));
@@ -1019,8 +1020,8 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await page.screenshot({ path: shot("truck") });
   await page.waitForFunction(() => { const l = window.__plant.snapshot().lift; return l.truck?.at === "none" && l.truck.sent >= 1 && l.truck.slat === -10 && l.out === 0; }, null, { timeout: 25000 }).catch(() => {});
   const s2 = (await snap()).lift;
-  await check("P61", "하역장 트럭 — 실어 낼 팔레트가 없으면 트럭 없음(셔터 반쯤), 지게차가 싣고 나가면 문 너머에 와 서서 실린 만큼 차고, 하역이 끝나면 떠난다", async () =>
-    [s1.hands >= 2 && t0 && t0.at === "none" && t0.sent === 0 && t0.slat === -10 && s1.truck.at === "docked" && s1.truck.slat === -19 && s1.truck.load >= 1 && s1.truck.load <= s1.hauled
+  await check("P61", "하역장 트럭 — 실어 낼 팔레트가 없으면 트럭 없음(셔터 반쯤), 지게차가 싣고 나가면 문 너머에 와 서서 실린 만큼 차고, 내려오는 상자가 끊기면 떠난다", async () =>
+    [t0 && t0.at === "none" && t0.sent === 0 && t0.slat === -10 && s1.truck.at === "docked" && s1.truck.slat === -19 && s1.truck.load >= 1 && s1.truck.load <= s1.hauled
       && s2.truck.at === "none" && s2.truck.sent >= 1 && s2.hauled === 2 && s2.truck.slat === -10, JSON.stringify({ t0, s1: { truck: s1.truck, hauled: s1.hauled }, s2: { truck: s2.truck, hauled: s2.hauled } })]);
   await ctx.close();
 }
