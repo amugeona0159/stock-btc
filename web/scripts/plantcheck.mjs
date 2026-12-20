@@ -1006,6 +1006,25 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await ctx.close();
 }
 
+// P61 — 하역장 트럭(39단계): 찬 팔레트를 지게차가 싣고 나갈 때만 하역 문 너머에 트럭이 와 서고(셔터 다 올림), 지게차가 나간 만큼 트럭에 실리며,
+//   하역이 잦아들면 문을 닫고 떠난다(셔터 반쯤). 실어 낼 것이 없으면 트럭은 없다 — 빈 트럭을 세워 두지 않는다.
+{
+  const { ctx, page, snap } = await open({ viewport: { width: 1366, height: 768 }, floor: floorOf("regular", allLanes(() => ({ ticks: [] }))) });
+  await page.waitForTimeout(500);
+  const t0 = (await snap()).lift.truck;
+  await page.evaluate(() => window.__plant.dropToDock(12));
+  await page.waitForFunction(() => window.__plant.snapshot().lift.truck?.load >= 1, null, { timeout: 15000 }).catch(() => {});
+  const s1 = (await snap()).lift;
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: shot("truck") });
+  await page.waitForFunction(() => { const l = window.__plant.snapshot().lift; return l.truck?.at === "none" && l.truck.sent >= 1 && l.truck.slat === -10 && l.out === 0; }, null, { timeout: 25000 }).catch(() => {});
+  const s2 = (await snap()).lift;
+  await check("P61", "하역장 트럭 — 실어 낼 팔레트가 없으면 트럭 없음(셔터 반쯤), 지게차가 싣고 나가면 문 너머에 와 서서 실린 만큼 차고, 하역이 끝나면 떠난다", async () =>
+    [t0 && t0.at === "none" && t0.sent === 0 && t0.slat === -10 && s1.truck.at === "docked" && s1.truck.slat === -19 && s1.truck.load >= 1 && s1.truck.load <= s1.hauled
+      && s2.truck.at === "none" && s2.truck.sent >= 1 && s2.hauled === 2 && s2.truck.slat === -10, JSON.stringify({ t0, s1: { truck: s1.truck, hauled: s1.hauled }, s2: { truck: s2.truck, hauled: s2.hauled } })]);
+  await ctx.close();
+}
+
 await browser.close();
 let pass = 0;
 for (const r of rows) { console.log(`${r.ok ? "✔" : "✘"} ${r.id} ${r.name} — ${r.detail}`); if (r.ok) pass++; }

@@ -505,7 +505,7 @@ def box(g, x, y, w=14, h=14, label=None, cross=False, tape="Z"):
         g.rect(x + 2, y + h - 5, w - 4, 1, "V")
 
 
-def dock(shut=False):
+def dock(shut=False, bay=False):
     """하역 문 26×26(오른쪽 벽 아래) — 자두 먹 문틀, 반쯤 올린 철 셔터(살 B/D, 아래 손잡이), 그 아래 어두운 입구, 노랑·먹 빗금 문턱.
     지게차가 여기서 드나든다(26단계 4차 — 예전엔 문 없이 휴지통 옆 빈 바닥에서 나타났다)."""
     g = Grid(26, 26)
@@ -517,6 +517,8 @@ def dock(shut=False):
     g.rect(2, 2, 22, 1, "L")
     g.rect(2, 13, 22, 1, "A"); g.rect(11, 12, 4, 1, "N")         # 셔터 아래 끝 + 손잡이
     g.rect(2, 14, 22, 2, "N")                                   # 입구 속 그늘
+    if bay:                                                     # 셔터 없는 문틀(39단계) — 셔터(`truck("slat")`)와 문 너머 트럭은 장면이 따로 얹는다
+        g.rect(2, 2, 22, 22, "J")
     if shut:                                                    # 닫힌 셔터(아래 줄 하역장 뒷벽의 다른 칸 — 2026-12-18 빈 골함석 벽): 문턱까지 내린 살 + 아래 손잡이
         g.rect(2, 2, 22, 22, "B")
         for y in range(3, 23, 2):
@@ -526,6 +528,55 @@ def dock(shut=False):
     g.rect(1, 1, 1, 23, "z"); g.rect(24, 1, 1, 23, "z")          # 문틀 빛
     for x in range(0, 26):                                      # 문턱 빗금
         g.rect(x, 24, 1, 2, "Q" if (x // 3) % 2 == 0 else "A")
+    return g
+
+
+def truck(kind):
+    """하역 문 너머 안마당의 트럭 뒤꽁무니(39단계) — 문 속 22×22 칸에 얹는다. 크기를 늘리지 않고 거리마다 따로 찍는다.
+    far = 멀리(10칸 폭) · mid = 중간(16칸) · near = 문 앞(22칸, 뒷문 닫힘) · t0~t3 = 문 앞, 뒷문 열림 + 실은 팔레트 0~3 · slat = 말아 올리는 셔터(22×22)."""
+    g = Grid(22, 22)
+    if kind == "slat":
+        g.rect(0, 0, 22, 22, "B")
+        for y in range(1, 21, 2):
+            g.rect(0, y, 22, 1, "D")
+        g.rect(0, 0, 22, 1, "L"); g.rect(0, 21, 22, 1, "A"); g.rect(9, 20, 4, 1, "N")
+        g.rect(1, 13, 1, 1, "L"); g.rect(17, 17, 2, 1, "z")     # 살 긁힘 — 고르지 않게
+        return g
+    if kind == "far":
+        g.rect(6, 12, 10, 7, "A"); g.rect(7, 13, 8, 5, "w"); g.rect(7, 13, 8, 1, "W")
+        g.rect(10, 13, 2, 5, "A"); g.rect(11, 13, 1, 5, "g")
+        g.rect(6, 19, 10, 1, "A"); g.dot(6, 19, "R"); g.dot(15, 19, "R")
+        g.rect(7, 20, 2, 1, "K"); g.rect(13, 20, 2, 1, "K")
+        return g
+    if kind == "mid":
+        g.rect(3, 5, 16, 14, "A")
+        g.rect(4, 6, 14, 12, "w"); g.rect(4, 6, 14, 1, "W"); g.rect(4, 7, 1, 11, "W")
+        g.rect(10, 6, 2, 12, "A"); g.rect(11, 7, 1, 10, "g")     # 가운데 틈
+        for x in (7, 14):                                        # 잠금 봉 + 손잡이
+            g.rect(x, 7, 1, 10, "G"); g.rect(x, 12, 1, 2, "A")
+        g.rect(3, 19, 16, 1, "A"); g.rect(4, 19, 2, 1, "R"); g.rect(16, 19, 2, 1, "R"); g.rect(10, 19, 2, 1, "l")
+        g.rect(7, 20, 8, 1, "N"); g.rect(4, 20, 3, 2, "K"); g.rect(15, 20, 3, 2, "K")
+        return g
+    g.rect(0, 4, 22, 15, "A")                                    # 문 앞 — 문 폭을 다 채운다(지게차 30칸과 견줘 트럭답게)
+    if kind == "near":
+        g.rect(1, 5, 20, 13, "w"); g.rect(1, 5, 20, 1, "W"); g.rect(1, 6, 1, 12, "W")
+        g.rect(10, 5, 2, 13, "A"); g.rect(11, 6, 1, 11, "g")     # 가운데 틈
+        for x in (5, 16):                                        # 잠금 봉 + 손잡이
+            g.rect(x, 6, 1, 12, "G"); g.rect(x, 11, 1, 2, "A")
+        for x, y in ((1, 8), (1, 14), (20, 8), (20, 14)):        # 경첩
+            g.dot(x, y, "g")
+        g.dot(3, 15, "l"); g.rect(13, 8, 2, 1, "l"); g.dot(18, 16, "l")   # 판 얼룩 — 고르지 않게
+    else:
+        n = int(kind[1])
+        g.rect(1, 5, 20, 1, "N"); g.rect(1, 6, 1, 10, "D"); g.rect(20, 6, 1, 10, "D")   # 천장·옆벽
+        g.rect(2, 6, 18, 10, "J")                                # 안쪽
+        g.rect(1, 16, 20, 1, "t"); g.rect(1, 17, 20, 1, "c"); g.dot(6, 17, "t"); g.dot(14, 17, "C"); g.dot(17, 17, "t")   # 나무 바닥
+        for i in range(n):                                       # 랩 감은 팔레트 — 테 한 칸 겹쳐 안쪽부터
+            x = 5 + i * 4
+            g.rect(x, 9, 5, 7, "A"); g.rect(x + 1, 10, 3, 2, "C"); g.rect(x + 1, 12, 3, 1, "t"); g.rect(x + 1, 13, 3, 2, "c"); g.dot(x + 1, 10, "2"); g.dot(x + 3, 13, "Z")
+    g.rect(0, 19, 22, 1, "A"); g.rect(1, 19, 2, 1, "R"); g.rect(19, 19, 2, 1, "R"); g.rect(10, 19, 2, 1, "l")   # 범퍼·꼬리등·번호판 자리
+    g.rect(5, 20, 12, 1, "N")
+    g.rect(1, 20, 4, 2, "K"); g.rect(17, 20, 4, 2, "K"); g.dot(1, 20, "A"); g.dot(20, 20, "A")
     return g
 
 
@@ -1051,7 +1102,8 @@ if __name__ == "__main__":
     write("p_vault", (44, 42), [("case", vault())], H)
     write("p_strongbox", (30, 34), [("box", strongbox())], H)
     write("p_coin", (6, 5), [("coin", kc(coin()))], H)
-    write("p_dock", (26, 26), [("door", dock()), ("shut", dock(True))], H)
+    write("p_dock", (26, 26), [("door", dock()), ("shut", dock(True)), ("bay", dock(bay=True))], H)
+    write("p_truck", (22, 22), [(k, truck(k)) for k in ("far", "mid", "near", "t0", "t1", "t2", "t3", "slat")], H)
     write("p_banner", (120, 36), [("sign", kc(banner()))], H)
     write("p_phone", (10, 7), [("phone", kc(phone()))], H)
     write("p_slip", (7, 9), [(k, slip(k)) for k in ("buy", "sell")], H)

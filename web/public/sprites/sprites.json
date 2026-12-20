@@ -91,7 +91,8 @@
   "frameHeight": 26,
   "frames": [
    "door",
-   "shut"
+   "shut",
+   "bay"
   ]
  },
  "p_envelope": {
@@ -342,6 +343,20 @@
   "frameHeight": 42,
   "frames": [
    "case"
+  ]
+ },
+ "p_truck": {
+  "frameWidth": 22,
+  "frameHeight": 22,
+  "frames": [
+   "far",
+   "mid",
+   "near",
+   "t0",
+   "t1",
+   "t2",
+   "t3",
+   "slat"
   ]
  },
  "p_trunk": {
