@@ -327,7 +327,7 @@ export class PlantScene extends Phaser.Scene {
       tube: !!this.tube, calm: this.calm, post: { ...this.postTrips }, fxTrips: this.fxTrips, envelope: !!this.envelope?.visible,
       phone: { ...this.plan.phone },
       papers: this.papers ? { top: this.papers.top.filter((i) => i.visible).map((i) => (ATLAS.p_slip.frames as readonly string[])[Number(i.frame.name)]), low: this.papers.low.filter((i) => i.visible).length } : null,
-      lift: { hauled: this.dock?.hauled ?? 0, out: this.dock?.lifts.filter((l) => l.busy).length ?? 0, fleet: this.dock?.lifts.length ?? 0,
+      lift: { hands: this.dock?.hands.filter((h) => h.s.visible).length ?? 0, hauled: this.dock?.hauled ?? 0, out: this.dock?.lifts.filter((l) => l.busy).length ?? 0, fleet: this.dock?.lifts.length ?? 0,
         boxes: this.dock?.pallets.map((p) => p.n) ?? [],
         truck: this.dock?.truck ? { at: this.dock.truck.at, load: this.dock.truck.load, sent: this.dock.truck.sent, slat: this.dock.truck.slat.y - this.dock.truck.y } : null, speeds: this.lines.map((o) => Math.round(o.speed)) },
       lines: this.lines.map((o) => ({
@@ -1235,6 +1235,8 @@ export class PlantScene extends Phaser.Scene {
       if (any && !t.anims.isPlaying) t.play(key); else if (!any && t.anims.isPlaying) t.anims.stop();
     }
     for (const o of this.lines) this.tickLine(o, dt);
+    // 하역 일손 — 도는 라인이 하나도 없고(장 닫힘) 내려온 상자도 없으면 들어가 있다. 라인 작업자·사무실 직원과 같은 때(불 꺼진 공장에 둘만 서 있었다).
+    if (this.dock) { const on = any || this.dock.queue.length > 0; for (const h of this.dock.hands) h.s.setVisible(on || h.busy); }
     this.winT += dt; this.winAcc += dt;
     if (this.winAcc >= 0.08) { this.winAcc = 0; for (const w of this.wins) if (w.w === "cloud" || w.w === "rain") this.paintWeather(w); }
     for (const t of this.sites) this.tickSite(t, dt);

@@ -351,8 +351,8 @@ async function tapWorld(page, x, y) {
   const { ctx, page, snap } = await open({ floor: floorOf("closed", allLanes(() => ({ phase: "closed", active: false, ticks: [] }))), open: false, hour: 21 });
   await page.screenshot({ path: shot("closed") });
   const s = await snap();
-  await check("P7", "장 닫힘: 소등·기계 꺼짐·벨트 멈춤·작업자 없음", async () =>
-    [s.dark && s.lines.every((l) => l.machine === "off" && !l.moving && l.workers === 0), JSON.stringify(s.lines[0])]);
+  await check("P7", "장 닫힘: 소등·기계 꺼짐·벨트 멈춤·작업자 없음(하역 일손도)", async () =>
+    [s.dark && s.lines.every((l) => l.machine === "off" && !l.moving && l.workers === 0) && s.lift.hands === 0, `하역 일손 ${s.lift.hands} · ${JSON.stringify(s.lines[0])}`]);
   await ctx.close();
 }
 // P8 — 애프터마켓: 체결이 난 라인만
@@ -1020,7 +1020,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await page.waitForFunction(() => { const l = window.__plant.snapshot().lift; return l.truck?.at === "none" && l.truck.sent >= 1 && l.truck.slat === -10 && l.out === 0; }, null, { timeout: 25000 }).catch(() => {});
   const s2 = (await snap()).lift;
   await check("P61", "하역장 트럭 — 실어 낼 팔레트가 없으면 트럭 없음(셔터 반쯤), 지게차가 싣고 나가면 문 너머에 와 서서 실린 만큼 차고, 하역이 끝나면 떠난다", async () =>
-    [t0 && t0.at === "none" && t0.sent === 0 && t0.slat === -10 && s1.truck.at === "docked" && s1.truck.slat === -19 && s1.truck.load >= 1 && s1.truck.load <= s1.hauled
+    [s1.hands >= 2 && t0 && t0.at === "none" && t0.sent === 0 && t0.slat === -10 && s1.truck.at === "docked" && s1.truck.slat === -19 && s1.truck.load >= 1 && s1.truck.load <= s1.hauled
       && s2.truck.at === "none" && s2.truck.sent >= 1 && s2.hauled === 2 && s2.truck.slat === -10, JSON.stringify({ t0, s1: { truck: s1.truck, hauled: s1.hauled }, s2: { truck: s2.truck, hauled: s2.hauled } })]);
   await ctx.close();
 }
