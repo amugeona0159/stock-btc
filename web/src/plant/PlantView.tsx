@@ -212,6 +212,9 @@ export function fitOf(aw: number, ah: number, n: number): { zoom: number; w: num
     if (cap >= n) return best;
     if (cap >= want) break;
   }
+  // 2배 세운 배치(368px)보다 좁은 폰(360·320) — 예전엔 맞는 배율이 없어 1배 가로 배치로 떨어져 글이 뭉개지고 금고방 글판이 겹쳤다(실계좌 2026-12-21).
+  //   높이만 되면 2배로 두고 아래의 「옆으로 늘리기」 길을 탄다(아이폰 12 가 라인이 많을 때와 같은 길).
+  if (!best && Math.floor(ah / 2) >= LAND_MIN.h) best = { zoom: 2, w: Math.floor(aw / 2), h: Math.floor(ah / 2), ww: Math.floor(aw / 2) };
   if (!best) return { zoom: 1, w: Math.floor(aw), h: Math.floor(ah), ww: Math.floor(aw) };
   // 2배로도 한 화면에 다 안 들어가면 — 창고를 탭으로 나누지 않고 생산동을 옆으로 늘린다(26단계 5차, 사용자: "15개 다 차면 … 손가락으로 넘기면
   //   그냥 넘어갈 수 있게, 화면이 큰거지. 2개가 아니라"). 높이는 창 그대로, 넓이 `ww` 만 라인 열(COL_W)씩 늘려 다 들어가는 첫 넓이. 왼쪽 끝(첫 라인)에서 시작해 밀어 본다.
@@ -1288,11 +1291,11 @@ export default function PlantView() {
                 </div>
               );
             })}
-            {/* 한 열 안에서 시장이 바뀌는 곳(두 동을 열로 못 가를 때 — 폰) — 바뀐 라인 명판 위에 그 동 이름 팻말. 위 벽 이름판은 열 맨 위 라인의 동을 따른다. */}
+            {/* 한 열 안에서 시장이 바뀌는 곳(두 동을 열로 못 가를 때 — 폰) — 바뀐 라인 명판 옆 빈 바닥(선반 열)에 그 동 이름 팻말(명판 위에 두면 윗줄 벨트 다리를 덮었다 — 실계좌 폰 2026-12-21). 위 벽 이름판은 열 맨 위 라인의 동을 따른다. */}
             {plan.lines.slice(0, items.length).map((l, k, ls) => {
               const p = k > 0 ? ls[k - 1] : null, it = items[l.i];
               if (!p || p.col !== l.col || !it || items[p.i]?.market === it.market) return null;
-              return <div key={`bldg${l.i}`} className="plant-bldg" data-m={it.market} style={at(l.card.x, l.card.y - 9, 34, 8)}>{MARKET_NAME[it.market]}동</div>;
+              return <div key={`bldg${l.i}`} className="plant-bldg" data-m={it.market} style={at(l.pile.x, l.card.y - 5, 26, 8)}>{MARKET_NAME[it.market]}동</div>;
             })}
             {/* ③ 동 경계 기둥의 환전 판 — 국내동·미국동이 갈렸을 때만. 토스 매수 환율 그대로(통화를 더하지는 않는다). */}
             {plan.split != null && news?.fx && (

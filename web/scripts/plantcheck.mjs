@@ -655,16 +655,16 @@ async function tapWorld(page, x, y) {
   await ctx.close();
 }
 // P32 — 스크롤 없이 한 화면: 여러 창 크기에서 페이지가 창보다 크지 않고, 공장 그림 전체가 창 안
-for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390, 664]]) {
+for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390, 664], [360, 740], [320, 568]]) {   // 360·320 — 2배 세운 배치(368)보다 좁은 폰도 1배로 떨어지지 않는다(2026-12-21)
   const { ctx, page } = await open({ viewport: { width: w, height: h } });
   const m = await page.evaluate(() => {
     const r = document.querySelector(".plant-canvas canvas").getBoundingClientRect();
     return { sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth, bottom: Math.round(r.bottom), right: Math.round(r.right),
-      lines: window.__plant.snapshot().lines.length, tabs: document.querySelectorAll(".plant-pages button").length };
+      lines: window.__plant.snapshot().lines.length, tabs: document.querySelectorAll(".plant-pages button").length, zoom: window.__plant.cameras.main.zoom };
   });
   await page.screenshot({ path: shot(`fit-${w}`) });
-  await check(`P32·${w}`, `${w}×${h}: 스크롤 없음·그림이 창 안${w >= 1000 ? "·5종목 한 화면" : "·5종목 다(넓은 공장은 끌어서 넘김)"}`, async () =>
-    [m.sh <= h && m.sw <= w && m.bottom <= h && m.right <= w && m.lines === 5 && m.tabs === 0, JSON.stringify(m)]);
+  await check(`P32·${w}`, `${w}×${h}: 스크롤 없음·그림이 창 안·2배 이상${w >= 1000 ? "·5종목 한 화면" : "·5종목 다(넓은 공장은 끌어서 넘김)"}`, async () =>
+    [m.sh <= h && m.sw <= w && m.bottom <= h && m.right <= w && m.lines === 5 && m.tabs === 0 && m.zoom >= 2, JSON.stringify(m)]);
   await ctx.close();
 }
 // P53 — ③ 국내동 | 미국동(2026-12-17, 목업 4판): 두 시장이 한 열에 섞이지 않게 열을 가르고, 경계 기둥에 환전 판,
