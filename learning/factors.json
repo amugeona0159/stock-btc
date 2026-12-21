@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-19T23:28:57+00:00",
+  "updated": "2026-12-20T23:45:57+00:00",
   "timeframe": "1d",
   "minIc": 0.01,
   "providers": {
@@ -1463,7 +1463,7 @@
     },
     "yahoo": {
       "timeframe": "1d",
-      "updated": "2026-12-19T23:28:57+00:00",
+      "updated": "2026-12-20T23:45:57+00:00",
       "horizons": {
         "1": {
           "move": [
@@ -1524,6 +1524,36 @@
               ],
               "t_stat": 50.538,
               "coverage": 2909,
+              "usable": true,
+              "reason": "폴드 4개 모두 같은 방향"
+            },
+            {
+              "factor": "event_macro",
+              "kind": "move",
+              "ic": -0.2324377456403305,
+              "fold_ic": [
+                -0.26403,
+                -0.17753,
+                -0.25203,
+                -0.23616
+              ],
+              "t_stat": -43.67,
+              "coverage": 2280,
+              "usable": true,
+              "reason": "폴드 4개 모두 같은 방향"
+            },
+            {
+              "factor": "event_macro__rel",
+              "kind": "move",
+              "ic": 0.1207947661388541,
+              "fold_ic": [
+                0.07774,
+                0.08688,
+                0.18073,
+                0.13784
+              ],
+              "t_stat": 19.97,
+              "coverage": 2906,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
             },
@@ -1633,47 +1663,17 @@
               "reason": "폴드 4개 모두 같은 방향"
             },
             {
-              "factor": "analog_mean",
+              "factor": "event_recency__rel",
               "kind": "move",
-              "ic": 0.04699472107171068,
+              "ic": 0.05085194146620037,
               "fold_ic": [
-                0.04826,
-                0.05525,
-                0.03193,
-                0.05254
+                0.04143,
+                0.02994,
+                0.03739,
+                0.09465
               ],
-              "t_stat": 8.144,
-              "coverage": 2909,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "percent_b",
-              "kind": "move",
-              "ic": -0.046374146220621505,
-              "fold_ic": [
-                -0.08397,
-                -0.03751,
-                -0.0378,
-                -0.02622
-              ],
-              "t_stat": -7.713,
-              "coverage": 2980,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "cloud_position",
-              "kind": "move",
-              "ic": -0.040655081009854876,
-              "fold_ic": [
-                -0.08083,
-                -0.01553,
-                -0.02239,
-                -0.04387
-              ],
-              "t_stat": -6.873,
-              "coverage": 2922,
+              "t_stat": 8.706,
+              "coverage": 2935,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
             }
@@ -1682,31 +1682,31 @@
             "all": {
               "available": true,
               "buckets": [
-                1.1566,
-                1.3683,
-                1.6518
+                1.1217,
+                1.3712,
+                1.6705
               ],
-              "topMinusBottomPct": 0.4951,
+              "topMinusBottomPct": 0.5488,
               "rows": 35988
             },
             "raw": {
               "available": true,
               "buckets": [
-                1.1345,
-                1.3763,
-                1.6587
+                1.1129,
+                1.3772,
+                1.6709
               ],
-              "topMinusBottomPct": 0.5241,
+              "topMinusBottomPct": 0.558,
               "rows": 35988
             },
             "relative": {
               "available": true,
               "buckets": [
-                1.4022,
-                1.349,
-                1.5358
+                1.3072,
+                1.3897,
+                1.5603
               ],
-              "topMinusBottomPct": 0.1336,
+              "topMinusBottomPct": 0.2531,
               "rows": 35232
             }
           },
@@ -2012,6 +2012,36 @@
               "reason": "폴드 4개 모두 같은 방향"
             },
             {
+              "factor": "event_macro",
+              "kind": "move",
+              "ic": -0.23845644131414678,
+              "fold_ic": [
+                -0.29949,
+                -0.16768,
+                -0.23831,
+                -0.24835
+              ],
+              "t_stat": -45.321,
+              "coverage": 2279,
+              "usable": true,
+              "reason": "폴드 4개 모두 같은 방향"
+            },
+            {
+              "factor": "event_macro__rel",
+              "kind": "move",
+              "ic": 0.11486465022974574,
+              "fold_ic": [
+                0.08227,
+                0.08516,
+                0.16449,
+                0.12753
+              ],
+              "t_stat": 18.893,
+              "coverage": 2905,
+              "usable": true,
+              "reason": "폴드 4개 모두 같은 방향"
+            },
+            {
               "factor": "range_position",
               "kind": "move",
               "ic": -0.08791948647048933,
@@ -2102,6 +2132,21 @@
               "reason": "폴드 4개 모두 같은 방향"
             },
             {
+              "factor": "event_recency__rel",
+              "kind": "move",
+              "ic": 0.06177807006008089,
+              "fold_ic": [
+                0.05556,
+                0.04264,
+                0.05079,
+                0.09812
+              ],
+              "t_stat": 10.695,
+              "coverage": 2934,
+              "usable": true,
+              "reason": "폴드 4개 모두 같은 방향"
+            },
+            {
               "factor": "rsi",
               "kind": "move",
               "ic": -0.05921580194361303,
@@ -2115,82 +2160,37 @@
               "coverage": 2984,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "vol_percentile",
-              "kind": "move",
-              "ic": 0.05669282580237376,
-              "fold_ic": [
-                0.0434,
-                0.08169,
-                0.07729,
-                0.02439
-              ],
-              "t_stat": 9.438,
-              "coverage": 2953,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "percent_b",
-              "kind": "move",
-              "ic": -0.05363140996906203,
-              "fold_ic": [
-                -0.08167,
-                -0.05334,
-                -0.04139,
-                -0.03813
-              ],
-              "t_stat": -9.098,
-              "coverage": 2979,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "analog_median",
-              "kind": "move",
-              "ic": 0.053350468398278006,
-              "fold_ic": [
-                0.0688,
-                0.04985,
-                0.04672,
-                0.04803
-              ],
-              "t_stat": 9.284,
-              "coverage": 2908,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
             }
           ],
           "moveSpread": {
             "all": {
               "available": true,
               "buckets": [
-                1.6997,
-                1.951,
-                2.351
+                1.6372,
+                1.9687,
+                2.3744
               ],
-              "topMinusBottomPct": 0.6513,
+              "topMinusBottomPct": 0.7372,
               "rows": 35976
             },
             "raw": {
               "available": true,
               "buckets": [
-                1.6273,
-                1.9651,
-                2.3832
+                1.6026,
+                1.963,
+                2.3997
               ],
-              "topMinusBottomPct": 0.756,
+              "topMinusBottomPct": 0.7971,
               "rows": 35976
             },
             "relative": {
               "available": true,
               "buckets": [
-                2.0046,
-                2.0032,
-                2.147
+                1.9249,
+                2.0151,
+                2.1853
               ],
-              "topMinusBottomPct": 0.1424,
+              "topMinusBottomPct": 0.2604,
               "rows": 35268
             }
           },
@@ -2331,6 +2331,21 @@
               "reason": "폴드마다 부호가 뒤집힌다 ([-0.06263872646125207, -0.0009682625067240441, 0.00610538689440919, -0.021517865695947887])"
             },
             {
+              "factor": "event_macro",
+              "kind": "direction",
+              "ic": -0.01940102285432398,
+              "fold_ic": [
+                -0.06266,
+                -0.01396,
+                -0.02614,
+                0.02516
+              ],
+              "t_stat": -3.008,
+              "coverage": 2279,
+              "usable": false,
+              "reason": "폴드마다 부호가 뒤집힌다 ([-0.06266240128319801, -0.013961355416641622, -0.026135582172954138, 0.025155247455497853])"
+            },
+            {
               "factor": "atr_pct__rel",
               "kind": "direction",
               "ic": -0.018085516828756126,
@@ -2389,21 +2404,6 @@
               "coverage": 2849,
               "usable": false,
               "reason": "폴드마다 부호가 뒤집힌다 ([0.03702470369137035, 0.008376912054670373, 0.03008475623316613, -0.007005318625036933])"
-            },
-            {
-              "factor": "wick_bias",
-              "kind": "direction",
-              "ic": -0.017092979312835176,
-              "fold_ic": [
-                -0.01126,
-                -0.02576,
-                -0.00513,
-                -0.02622
-              ],
-              "t_stat": -2.945,
-              "coverage": 2998,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
             }
           ],
           "directionSpread": {
@@ -2502,6 +2502,36 @@
               "reason": "폴드 4개 모두 같은 방향"
             },
             {
+              "factor": "event_macro",
+              "kind": "move",
+              "ic": -0.2476359044781995,
+              "fold_ic": [
+                -0.28811,
+                -0.17801,
+                -0.26044,
+                -0.26398
+              ],
+              "t_stat": -47.765,
+              "coverage": 2278,
+              "usable": true,
+              "reason": "폴드 4개 모두 같은 방향"
+            },
+            {
+              "factor": "event_macro__rel",
+              "kind": "move",
+              "ic": 0.12721333503196333,
+              "fold_ic": [
+                0.09443,
+                0.08805,
+                0.18933,
+                0.13705
+              ],
+              "t_stat": 20.935,
+              "coverage": 2904,
+              "usable": true,
+              "reason": "폴드 4개 모두 같은 방향"
+            },
+            {
               "factor": "range_position",
               "kind": "move",
               "ic": -0.0868714916369176,
@@ -2592,6 +2622,21 @@
               "reason": "폴드 4개 모두 같은 방향"
             },
             {
+              "factor": "event_recency__rel",
+              "kind": "move",
+              "ic": 0.06325337608830733,
+              "fold_ic": [
+                0.06247,
+                0.05317,
+                0.03962,
+                0.09775
+              ],
+              "t_stat": 10.923,
+              "coverage": 2933,
+              "usable": true,
+              "reason": "폴드 4개 모두 같은 방향"
+            },
+            {
               "factor": "analog_median",
               "kind": "move",
               "ic": 0.06024906551859732,
@@ -2605,82 +2650,37 @@
               "coverage": 2907,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "rsi",
-              "kind": "move",
-              "ic": -0.05730866677776866,
-              "fold_ic": [
-                -0.10363,
-                -0.02925,
-                -0.03801,
-                -0.05835
-              ],
-              "t_stat": -9.437,
-              "coverage": 2983,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "percent_b",
-              "kind": "move",
-              "ic": -0.05312984361470017,
-              "fold_ic": [
-                -0.09448,
-                -0.03045,
-                -0.05843,
-                -0.02916
-              ],
-              "t_stat": -8.852,
-              "coverage": 2978,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "vol_percentile",
-              "kind": "move",
-              "ic": 0.050191825382402834,
-              "fold_ic": [
-                0.02486,
-                0.06441,
-                0.08304,
-                0.02845
-              ],
-              "t_stat": 8.044,
-              "coverage": 2952,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
             }
           ],
           "moveSpread": {
             "all": {
               "available": true,
               "buckets": [
-                2.018,
-                2.4159,
-                2.9317
+                1.94,
+                2.4261,
+                2.9703
               ],
-              "topMinusBottomPct": 0.9137,
+              "topMinusBottomPct": 1.0303,
               "rows": 35964
             },
             "raw": {
               "available": true,
               "buckets": [
-                2.0032,
-                2.4093,
-                2.9459
+                1.9674,
+                2.4128,
+                2.9645
               ],
-              "topMinusBottomPct": 0.9427,
+              "topMinusBottomPct": 0.997,
               "rows": 35964
             },
             "relative": {
               "available": true,
               "buckets": [
-                2.4883,
-                2.4451,
-                2.6552
+                2.3162,
+                2.4642,
+                2.7432
               ],
-              "topMinusBottomPct": 0.1669,
+              "topMinusBottomPct": 0.4271,
               "rows": 35208
             }
           },
@@ -2699,6 +2699,21 @@
               "coverage": 2937,
               "usable": false,
               "reason": "폴드마다 부호가 뒤집힌다 ([0.06568175851452306, 0.027960094512995547, 0.03382941844480307, -0.007711466615576207])"
+            },
+            {
+              "factor": "event_macro",
+              "kind": "direction",
+              "ic": -0.02849397485246645,
+              "fold_ic": [
+                -0.0921,
+                -0.0249,
+                -0.03464,
+                0.03766
+              ],
+              "t_stat": -4.465,
+              "coverage": 2278,
+              "usable": false,
+              "reason": "폴드마다 부호가 뒤집힌다 ([-0.0920981200354476, -0.024895020757682355, -0.03463810058781538, 0.037655341971079524])"
             },
             {
               "factor": "beta__rel",
@@ -2879,42 +2894,27 @@
               "coverage": 2907,
               "usable": false,
               "reason": "폴드마다 부호가 뒤집힌다 ([0.04840755099822458, 0.01557478665912401, 0.02411256563505699, -0.015558835628039787])"
-            },
-            {
-              "factor": "clv__rel",
-              "kind": "direction",
-              "ic": -0.017815672982649165,
-              "fold_ic": [
-                -0.02864,
-                -0.0455,
-                0.00066,
-                0.00222
-              ],
-              "t_stat": -2.835,
-              "coverage": 2938,
-              "usable": false,
-              "reason": "폴드마다 부호가 뒤집힌다 ([-0.028639163221786734, -0.04549624140765539, 0.0006574621959237381, 0.0022152505029217387])"
             }
           ],
           "directionSpread": {
             "all": {
               "available": true,
               "buckets": [
-                0.135,
-                0.1988,
-                0.3599
+                0.1466,
+                0.1997,
+                0.3522
               ],
-              "topMinusBottomPct": 0.2249,
+              "topMinusBottomPct": 0.2056,
               "rows": 35964
             },
             "raw": {
               "available": true,
               "buckets": [
-                0.1461,
-                0.2266,
-                0.331
+                0.1567,
+                0.1936,
+                0.351
               ],
-              "topMinusBottomPct": 0.1849,
+              "topMinusBottomPct": 0.1944,
               "rows": 35964
             },
             "relative": {
