@@ -1449,11 +1449,12 @@ export class PlantScene extends Phaser.Scene {
     this.tweens.add({ targets: img, y: D.base - 14, duration: Math.max(200, (D.base - 14 - img.y) * 9), ease: "Linear", onComplete: enter });
   }
 
-  /** 미끄럼판 끝 — 기다리는 상자를 두 줄로 틈 없이 쌓는다(테 한 칸 겹침). */
+  /** 미끄럼판 끝 — 기다리는 상자를 두 줄로 틈 없이 쌓는다(테 한 칸 겹침).
+   *  아래 줄 배치는 세 줄 — 두 줄이면 열 상자가 다섯 단이라 일손 키의 두 배로 솟아 벽 띠까지 올라갔다(실계좌 정규장 시작, 2026-12-21). */
   private lineUp() {
-    const D = this.dock!;
+    const D = this.dock!, cols = this.plan.chute ? 3 : 2;
     D.queue.forEach((b, i) => {
-      const x = D.chute.x - 6 - (i % 2) * 5, y = D.base - 6 - Math.floor(i / 2) * 5;   // 미끄럼판 끝 바닥에 — 벨트 위에 뜨지 않게
+      const x = D.chute.x - 6 - (i % cols) * 5, y = D.base - 6 - Math.floor(i / cols) * 5;   // 미끄럼판 끝 바닥에 — 벨트 위에 뜨지 않게
       if (b.getData("q") === i) return;
       b.setData("q", i).setDepth(4.2 + i * 0.001);
       this.tweens.add({ targets: b, x, y, duration: b.getData("q") === 0 && i === 0 ? 320 : 200, ease: "Linear" });
