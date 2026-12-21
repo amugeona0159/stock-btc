@@ -1449,10 +1449,11 @@ export class PlantScene extends Phaser.Scene {
     this.tweens.add({ targets: img, y: D.base - 14, duration: Math.max(200, (D.base - 14 - img.y) * 9), ease: "Linear", onComplete: enter });
   }
 
-  /** 미끄럼판 끝 — 기다리는 상자를 두 줄로 틈 없이 쌓는다(테 한 칸 겹침).
-   *  아래 줄 배치는 세 줄 — 두 줄이면 열 상자가 다섯 단이라 일손 키의 두 배로 솟아 벽 띠까지 올라갔다(실계좌 정규장 시작, 2026-12-21). */
+  /** 미끄럼판 끝 — 기다리는 상자를 세 줄로 틈 없이 쌓는다(테 한 칸 겹침).
+   *  두 줄이면 열 상자가 다섯 단이라 일손 키의 두 배로 솟아 벽 띠까지 올라갔다 — 아래 줄 배치(실계좌 정규장 시작, 2026-12-21)도,
+   *  옆 사무동의 얕은 하역장(1280, 안전 띠에 닿음)도. 옆 배치는 팔레트를 벨트 끝에서 띄워(layout dump) 셋째 줄 자리가 있다. */
   private lineUp() {
-    const D = this.dock!, cols = this.plan.chute ? 3 : 2;
+    const D = this.dock!, cols = 3;
     D.queue.forEach((b, i) => {
       const x = D.chute.x - 6 - (i % cols) * 5, y = D.base - 6 - Math.floor(i / cols) * 5;   // 미끄럼판 끝 바닥에 — 벨트 위에 뜨지 않게
       if (b.getData("q") === i) return;

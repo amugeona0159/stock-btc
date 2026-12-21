@@ -343,7 +343,9 @@ function landscape(n: number, Wd: number, Hd: number, view?: number, markets?: s
     slate: { x: OX + 4, y: slateY, w: OW - 8, h: 22 },
     vault,
     cases: room.cases, safe: room.safe, roomFloor: room.floor, ledger: room.ledger,
-    dump: { x: OX + 26, y: B },
+    // 팔레트를 벨트 끝(OX+24)에서 띄운다 — OX+26 이면 미끄럼판이 8칸뿐이라 기다리는 상자 둘째 줄이 벨트 끝 위에 겹쳐
+    //   벨트에 놓인 상자처럼 보였고 일손이 벨트 밑에 섰다(가상 토스 1024, 2026-12-21). 문까지는 넉넉하다(지게차 끝 자리 OX+111 < 문 OX+148).
+    dump: { x: OX + 34, y: B },
     door: { x: R - 26, y: B - 26 },
     strip: false, posts: [], dock: null, chute: null,
   };
