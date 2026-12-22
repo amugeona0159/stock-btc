@@ -32,11 +32,11 @@
 .mapp-indexes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .mapp-index { background: var(--panel-2); border-radius: 10px; padding: 10px; display: grid;
   grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; column-gap: 6px; min-height: 76px; }
-.mapp-index .name { font-size: 13px; color: var(--text-dim); }
+.mapp-index .name { grid-column: 1; font-size: 13px; color: var(--text-dim); }
 .mapp-index .icon { grid-row: 1 / 3; grid-column: 2; font-size: 24px; align-self: center; }
 .mapp-index[data-weather="sun"] .icon { color: var(--warn); }
 .mapp-index[data-weather="rain"] .icon { color: var(--accent); }
-.mapp-index b { font-size: 17px; }
+.mapp-index b { grid-column: 1; font-size: 17px; }
 .mapp-index > .small { grid-column: 1 / 3; }
 
 .mapp-row { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-top: 1px solid var(--line); }
