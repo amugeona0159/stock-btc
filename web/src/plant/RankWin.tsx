@@ -25,7 +25,7 @@ export function RankWin({ market, markets, boards, kind, at, onKind, onMarket, o
     <div className="plant-modal" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <section className="plant-key rk" role="dialog" aria-modal="true" aria-labelledby="rk-title">
         <header>
-          <h2 id="rk-title">오늘 시장 게시판</h2>
+          <h2 id="rk-title">오늘 시장 순위</h2>
           <p>토스 실시간 순위 위 10 · {at}</p>
           <button ref={closeRef} className="plant-key-close" onClick={onClose} aria-label="닫기"></button>
         </header>
@@ -43,7 +43,7 @@ export function RankWin({ market, markets, boards, kind, at, onKind, onMarket, o
               <li key={i} data-mine={r.mine || undefined}><span className="rk-n">{i + 1}</span><b>{r.name}{r.mine ? <small> 보유</small> : null}{r.sub ? <small className="rk-sub">{r.sub}</small> : null}</b><em className={r.tone}>{r.value}</em></li>
             ))}
           </ol>
-        ) : <p className="rk-none">아직 순위가 안 왔다 — 장이 열리면 붙는다.</p>}
+        ) : <p className="rk-none">오늘 순위 없음 — 장이 열리면 표시.</p>}
       </section>
     </div>
   );

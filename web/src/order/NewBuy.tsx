@@ -58,9 +58,9 @@ export default function NewBuy({ skin, cash, held, onDone, watch }: {
         <p className="ord-new-head">
           <b>{pick.name}</b> <span className="dim">{pick.symbol} · {pick.provider === "toss_kr" ? "국내" : "미국"}</span>
           {watch && !held?.[`${pick.provider}:${pick.symbol}`] && (watch.has(pick.provider, pick.symbol)
-            ? <span className="ord-new-watch" data-on="1">견학 중</span>
+            ? <span className="ord-new-watch" data-on="1">관심 종목</span>
             : <button type="button" className="ord-new-watch" onClick={() => watch.add({ provider: pick.provider as "toss_kr" | "toss_us", symbol: pick.symbol, name: pick.name })}
-                title="사지 않고 생산동에 견학 라인으로 세워 둔다 — 이 브라우저에만 적힌다">견학 공장으로</button>)}
+                title="사지 않고 관심 종목으로 공장에 세워 둔다 — 이 브라우저에만 저장">관심 종목에 넣기</button>)}
           <button type="button" className="ord-new-back" onClick={() => setPick(null)}>다른 종목</button>
         </p>
         <OrderPanel key={`${pick.provider}:${pick.symbol}:${pick.last ?? "?"}`} t={pick} skin={skin} onDone={onDone} />

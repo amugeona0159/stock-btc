@@ -99,7 +99,7 @@ def _not_virtual() -> None:
     """가상 토스로 띄운 동안에는 실제 `.env` 의 키를 바꾸지 않는다(29단계) — 가상 화면에서 누른 것이 실제 설정을 덮으면 안 된다."""
     from ..providers import toss
     if toss.virtual():
-        raise HTTPException(409, "가상 토스로 띄운 동안에는 출입증을 바꾸지 않는다")
+        raise HTTPException(409, "가상 토스로 띄운 동안에는 토스 API 키를 바꾸지 않는다")
 
 
 class Keys(BaseModel):

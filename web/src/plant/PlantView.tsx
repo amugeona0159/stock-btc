@@ -184,13 +184,13 @@ interface FloorLine {
 interface FloorView { lanes: FloorLine[]; phases: Record<string, { phase: Phase; next: { phase: Phase; at: number } | null }> }
 
 export const PHASE_WORDS: Record<Phase, string> = {
-  pre: "프리마켓 — 거래가 난 라인만 돈다",
-  open_auction: "시가 단일가 — 주문만 모이고 벨트는 멈췄다",
-  regular: "정규장 — 전 라인 가동",
-  close_auction: "종가 단일가 — 벨트가 멈췄다",
-  after: "애프터마켓 — 거래가 난 라인만 돈다",
-  day: "데이마켓(토스 주간거래) — 거래가 난 라인만 돈다",
-  closed: "장이 닫혔다 — 소등",
+  pre: "프리마켓 — 체결이 난 종목만 움직임",
+  open_auction: "시가 단일가 — 주문 접수 중, 체결 없음",
+  regular: "정규장",
+  close_auction: "종가 단일가 — 주문 접수 중, 체결 없음",
+  after: "애프터마켓 — 체결이 난 종목만 움직임",
+  day: "데이마켓(토스 주간거래) — 체결이 난 종목만 움직임",
+  closed: "장 닫힘",
   holiday: "휴장일",
 };
 const MARKET_NAME: Record<Market, string> = { kr: "국내", us: "미국" };   // 토스 말 그대로(「국장·미장」은 줄임말이라 화면에 안 쓴다)
@@ -731,22 +731,22 @@ export default function PlantView() {
           </>}
         </div>
       ) : undefined;
-      return { who: "관제 요원 · 사무실", face: { sheet: "p_seated", frame: "b" }, lines, extra, sheet: [{ head: "시장", rows: mk1, bars: mkBars }, { head: "현금·주문", rows: cash1 }] };
+      return { who: "주문 · 계좌", face: { sheet: "p_seated", frame: "b" }, lines, extra, sheet: [{ head: "시장", rows: mk1, bars: mkBars }, { head: "현금·주문", rows: cash1 }] };
     }
     if (talk === "vault") {
       const lines: string[] = [];
       if (!inc) {
-        lines.push(account?.incomeLoading ? "장부 넘기는 중… 토스 거래내역을 받는 대로 채운다." : "장부(토스 거래내역)를 아직 못 받았다.");
-        return { who: "장부 · 금고방", face: { sheet: "p_seated", frame: "c" }, lines };
+        lines.push(account?.incomeLoading ? "토스 거래내역 받는 중…" : "토스 거래내역을 받지 못함.");
+        return { who: "수익 · 입출금", face: { sheet: "p_seated", frame: "c" }, lines };
       }
       const earn: Row[] = [], money1: Row[] = [];
       for (const c of curs) earn.push([`${inc.year}년 배당 ${c === "KRW" ? "원화" : "달러"}`, `${money(divs[c] ?? 0, c)} (세후)`]);
       for (const c of curs) earn.push([`${inc.month}월 배당 ${c === "KRW" ? "원화" : "달러"}`, money(inc.monthDividends[c] ?? 0, c)]);
       for (const c of curs) earn.push([`${inc.year}년 실현손익 ${c === "KRW" ? "원화" : "달러"}`, realWord(c, false), tone(inc.realized[c] ?? 0)]);
-      earn.push(["금괴 하나", `배당 ${money(GOLD_UNIT.krw, "KRW")} · ${money(GOLD_UNIT.usd, "USD")}`]);
+      earn.push(["그림 금괴 1개", `배당 ${money(GOLD_UNIT.krw, "KRW")} · ${money(GOLD_UNIT.usd, "USD")}`]);
       if (inc.partial.length) lines.push("매수가를 알 수 없는 주식(타사 입고·조회 기간 이전 매수)은 매매차익에서 제외.");
-      if (inc.skipped?.length) lines.push(`${inc.skipped.map((k) => (k === "option" ? "옵션" : k === "bond" ? "채권" : k)).join("·")} 매매는 실현손익에서 뺐다(단위가 달라 이 셈이 안 맞는다).`);
-      if (inc.truncated) lines.push("거래내역이 길어 앞쪽 일부는 못 읽었다.");
+      if (inc.skipped?.length) lines.push(`${inc.skipped.map((k) => (k === "option" ? "옵션" : k === "bond" ? "채권" : k)).join("·")} 매매는 실현손익에서 제외(계산 단위가 다름).`);
+      if (inc.truncated) lines.push("거래내역이 길어 앞부분 일부 제외.");
       if (account?.cash) for (const c of ["KRW", "USD"] as const) if (account.cash[c] != null) money1.push([`매수 가능 금액 ${c === "KRW" ? "원화" : "달러"}`, money(account.cash[c], c)]);
       if (flows) {
         const names: Record<string, string> = { deposit: "입금", withdrawal: "출금", exchange_in: "환전 받음", exchange_out: "환전 냄", interest: "이자",
@@ -764,7 +764,7 @@ export default function PlantView() {
         const e = flows.last[0];
         if (e) money1.push([`마지막 ${e.at.slice(5, 10).replace("-", "/")}`, `${names[e.kind] ?? e.kind} ${e.kind.startsWith("securities") ? qty(e.quantity ?? 0, true) : money(e.amount, e.currency as "KRW" | "USD")}${e.fx ? ` (거래 환율 ${e.fx.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원)` : ""}`]);
       }
-      return { who: "장부 · 금고방", face: { sheet: "p_seated", frame: "c" }, lines, sheet: [{ head: "번 돈", rows: earn }, { head: "드나든 돈", rows: money1 }] };
+      return { who: "수익 · 입출금", face: { sheet: "p_seated", frame: "c" }, lines, sheet: [{ head: "수익", rows: earn }, { head: "입출금", rows: money1 }] };
     }
     const it = items[Number(talk.split(":")[1])];
     if (!it) return null;
@@ -773,15 +773,15 @@ export default function PlantView() {
     if (it.watch) {
       // ⑥ 견학 라인 — 내 몫이 없으니 표는 「오늘」만. 사기는 사무실 「새 종목 사기」와 같은 주문판, 견학 끝내기는 목록에서만 뺀다.
       const v = lastOf(it), ticks = f?.ticks ?? [];
-      const lines = [`견학 라인이다 — 이 브라우저 관심 목록에 넣어 둔 종목이고, 내 몫이 없어 더미·원금선이 없다.`];
+      const lines = [`관심 종목 — 이 브라우저 관심 목록에 넣은 종목. 보유하지 않아 손익 없음.`];
       if (ph) lines.push(`${MARKET_NAME[it.market]} ${PHASE_WORDS[ph.phase].split(" — ")[0]}.`);
       const today: Row[] = [["현재가", v != null ? money(v, it.currency) : "아직 모름"], ["방금 체결", ticks.length ? `${ticks.length}건` : "없음"]];
-      return { who: `안내원 · ${it.name} 견학`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines,
+      return { who: `${it.name} · 관심 종목`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines,
         chart: <LineChart provider={it.provider} symbol={it.symbol} avg={null} last={v} currency={it.currency} />,
         sheet: [{ head: "오늘", rows: today }],
         extra: <div className="talk-tour">
           <TradeBox t={{ provider: it.provider as "toss_kr" | "toss_us", symbol: it.symbol, name: it.name, currency: it.currency, last: v, held: null, cash: account?.cash?.[it.currency] ?? null }} skin="plant" onDone={ordered} />
-          <button type="button" className="tour-end" onClick={() => { tour.drop(it.provider, it.symbol); setTalk(null); }}>견학 끝내기</button></div> };
+          <button type="button" className="tour-end" onClick={() => { tour.drop(it.provider, it.symbol); setTalk(null); }}>관심 종목에서 빼기</button></div> };
     }
     const day = (d?: string | null) => (d ? d.slice(5, 10).replace("-", "/") : "");
     // 글 한두 줄 = 지금 이 종목의 상태. 나머지는 표(내 몫 · 오늘 · 주문) — 그림 뜻풀이는 「?」 범례에만 둔다.
@@ -949,7 +949,7 @@ export default function PlantView() {
       const pxWord = (v: number) => it.currency === "USD" ? v.toFixed(2) : v.toLocaleString("ko-KR");
       return (
         <section className="ls-book" aria-label="호가 — 가격 층마다 잔량">
-          <h4>호가 선반 <small>높이 = 잔량 · 금색 = 내 주문</small></h4>
+          <h4>호가 <small>높이 = 잔량 · 금색 = 내 주문</small></h4>
           <div className="ls-tower">
             {lv.map((l, k) => (
               <div key={k} data-side={l.side} data-mine={mine.has(l.px) ? "1" : undefined} title={`${l.side === "bid" ? "사려는" : "팔려는"} ${money(l.px, it.currency)} · ${qty(l.v, true)}`}>
@@ -979,7 +979,7 @@ export default function PlantView() {
     dayTabs.splice(0, dayTabs.length, ...pref.days.flatMap((d) => dayTabs.filter(([w]) => w === d)));
     const mid = <>{tower}{chips.length > 0 && <p className="ls-chips">{chips.map(([t, k], i) => <i key={i} data-k={k}>{t}</i>)}</p>}
       {dayTabs.length > 0 && <DayTabs key={`${it.provider}:${it.symbol}`} tabs={dayTabs} />}</>;
-    return { who: `반장 · ${it.name} 라인`, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines, extra, chart, lead, mid,
+    return { who: it.name, face: { sheet: "p_worker", frame: `${hatOf(items.indexOf(it))}_idle` }, lines, extra, chart, lead, mid,
       sheet: [{ head: "내 몫", rows: mine, bars: mineBars }, { head: "오늘", rows: today, bars: bookBars }, { head: "주문", rows: orders }, { head: flowHead, rows: [], bars: flowBars },
         { head: "종목", rows: stock1 }, { head: "기업 행사", rows: corp1 }, { head: "동향", rows: trend1 }, { head: "업종", rows: sector1 }] };
   })();
@@ -1085,21 +1085,21 @@ export default function PlantView() {
               <b>{(["KRW", "USD"] as const).filter((c) => account.cash?.[c] != null).map((c) => short(account.cash?.[c], c)).join(" · ")}</b></span>)}
         </p>
         {pages > 1 && (
-          <div className="plant-pages" role="tablist" aria-label="창고">
+          <div className="plant-pages" role="tablist" aria-label="쪽">
             {Array.from({ length: pages }, (_, k) => (
               <button key={k} role="tab" aria-selected={k === pg} data-on={k === pg} onClick={() => { setPage(k); setTalk(null); }}>
-                <span className="pp-n">{k + 1}</span><span className="pp-w">창고</span> <small>{Math.min(MAX_LINES, lineAll.length - k * MAX_LINES)}</small></button>
+                <span className="pp-n">{k + 1}</span><span className="pp-w">쪽</span> <small>{Math.min(MAX_LINES, lineAll.length - k * MAX_LINES)}</small></button>
             ))}
           </div>
         )}
         {account?.virtual ? (
           <span className="plant-pass" data-on="virtual" role="status"
-            title="가상 토스 — 이 PC 안의 가상 장부다. 보유·현금·주문이 실제 계좌가 아니고, 주문도 실제로 나가지 않는다.">
+            title="가상 토스 — 이 PC 안의 가상 계좌. 보유·현금·주문이 실제 계좌가 아니고, 주문도 실제로 나가지 않는다.">
             <i aria-hidden="true" /><span>가상 토스</span></span>
         ) : (
         <button className="plant-pass" data-on={account?.available ?? false} onClick={() => setPass("open")} aria-haspopup="dialog"
-          title={account?.available ? "출입 허가 — 토스 계좌가 이어져 있다(키 바꾸기·출입증 반납)" : "출입증 받기 — 토스 키로 내 계좌를 잇는다"}>
-          <i aria-hidden="true" /><span>{account?.available ? "출입 허가" : "출입증 받기"}</span></button>
+          title={account?.available ? "토스 연결됨 — 키 바꾸기·연결 끊기" : "토스 연결 — 토스 API 키로 내 계좌 연결"}>
+          <i aria-hidden="true" /><span>{account?.available ? "토스 연결됨" : "토스 연결"}</span></button>
         )}
         <button className="plant-cur" data-cur={showCur} onClick={nextCur} disabled={!news?.fx}
           title={!news?.fx ? "환율을 아직 못 받아 각자 통화로만 적는다"
@@ -1108,17 +1108,17 @@ export default function PlantView() {
           <b data-on={showCur !== "USD"}>₩</b><b data-on={showCur !== "KRW"}>$</b></button>
         <button className="plant-help" onClick={() => setHelp(true)} aria-haspopup="dialog" title="그림 읽는 법">
           <i aria-hidden="true">?</i><span>그림 읽는 법</span></button>
-        <button className="plant-help plant-viewset" onClick={() => setViewOpen(true)} aria-haspopup="dialog" title="보기 설정 — 일지 봉·라인 배치·하루 기록·움직임">
+        <button className="plant-help plant-viewset" onClick={() => setViewOpen(true)} aria-haspopup="dialog" title="보기 설정 — 차트 봉·종목 배치·하루 기록·움직임">
           <i aria-hidden="true">≡</i><span>보기 설정</span></button>
       </header>
       <div className="plant-room" ref={room}>
       <div className="plant-float">
         {away && <Away view={away} onClose={dismissAway} />}
-        {accDown && <p className="offline plant-offline" role="status">입고가 끊겼다 — 통신실 다시 잇는 중… 라인은 마지막으로 받은 물건 그대로 서 있다.</p>}
+        {accDown && <p className="offline plant-offline" role="status">서버 연결 끊김 — 다시 연결 중… 화면은 마지막으로 받은 값 그대로.</p>}
         {account && !account.available && <p className="plant-empty" role="status">{account.reason ?? "계좌를 읽지 못했다."}
-          {" "}<button className="pe-pass" onClick={() => setPass("open")}>{account.setup === "keys" ? "출입증 받기" : "출입증 확인"}</button></p>}
-        {account?.unknownCount ? <p className="plant-notice" role="status">토스가 이 게임이 모르는 시장({account.unknownMarkets?.join("·")})의 종목 {account.unknownCount}개를 줬다 — 아직 그리지 못한다.</p> : null}
-        {account?.available && items.length === 0 && <p className="plant-empty">가동 중인 라인이 없다 — 토스에서 주식을 사면 이 자리에 라인이 선다.</p>}
+          {" "}<button className="pe-pass" onClick={() => setPass("open")}>{account.setup === "keys" ? "토스 연결" : "연결 확인"}</button></p>}
+        {account?.unknownCount ? <p className="plant-notice" role="status">토스가 지원하지 않는 시장({account.unknownMarkets?.join("·")})의 종목 {account.unknownCount}개 — 아직 표시하지 못함.</p> : null}
+        {account?.available && items.length === 0 && <p className="plant-empty">보유 종목 없음 — 토스에서 주식을 사면 여기에 표시된다.</p>}
         {notice && <p className="plant-notice" role="status">{notice}</p>}
         {(() => {
           const mine = new Set(items.map((it) => breakOf(it)?.key).filter(Boolean));
@@ -1130,14 +1130,14 @@ export default function PlantView() {
       <div className="plant-stage" ref={stageRef} data-zoom={zoomed ? "1" : undefined}
         onPointerDown={zoomed ? (e) => { if (!(e.target as HTMLElement).closest(".talk")) setTalk(null); } : undefined}>
         <div className="plant-zoom" style={zoomed?.style}>
-        <div ref={host} className="plant-canvas" aria-label="내 주식 공장 — 라인·사무실·금고를 누르면 그 자리 사람이 말을 건다. 끌면 화면이 옮겨진다." />
+        <div ref={host} className="plant-canvas" aria-label="내 주식 공장 — 종목·주문·계좌 자리를 누르면 자세히. 끌면 화면이 옮겨진다." />
         {plan && fit.ww > fit.w && (() => {
           // 넓은 공장 — 양 끝에 더 있음을 알리는 화살 단추(누르면 한 화면씩). 손가락·마우스로 끌어도, 휠로도 옮겨진다.
           const view = fit.w, left = cam.x > 0.5, right = cam.x + view < plan.W - 0.5;
           const go = (d: number) => sceneRef.current?.panTo(cam.x + d * (view - 40));
           return <>
             {left && <button className="plant-more" data-side="left" onClick={() => go(-1)} aria-label="공장 왼쪽 보기"><i aria-hidden="true">◀</i></button>}
-            {right && <button className="plant-more" data-side="right" onClick={() => go(1)} aria-label="공장 오른쪽 보기(라인 더·사무실)"><i aria-hidden="true">▶</i></button>}
+            {right && <button className="plant-more" data-side="right" onClick={() => go(1)} aria-label="공장 오른쪽 보기(종목 더·주문)"><i aria-hidden="true">▶</i></button>}
           </>;
         })()}
         {plan && (
@@ -1167,8 +1167,8 @@ export default function PlantView() {
               return (
                 <div className="plant-banner" data-market={site} title={tvMain?.proxy ? `미국 지수는 토스에 없어 지수 ETF(${tvRows.map((r) => r.proxy).join("·")})로 본다` : undefined}
                   style={{ ...at(plan.tv.x - 3, plan.tv.y + plan.tv.h + 1, plan.tv.w + 6, 13), alignContent: "start", paddingTop: Math.floor((13 * z - 2 * Math.ceil(1.15 * parseInt(typeOf(z)["--fs-m"]))) / 2) }}>
-                  {tvMain?.closes?.length ? <span className="pb-tf" title="전광판 선 = 하루에 한 점(그날 종가) — 봉 단위는 일봉으로 고정">일봉 {tvMain.closes.length}일</span> : null}
-                  <span data-main="true">{tvMain ? <>{tvMain.name} <b>{tvMain.last != null ? tvMain.last.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : "—"}</b> <i className={tone(tvMain.change)}>{pct(tvMain.change)}</i></> : "전광판 신호 받는 중…"}</span>
+                  {tvMain?.closes?.length ? <span className="pb-tf" title="선 = 하루에 한 점(그날 종가) — 일봉 고정">일봉 {tvMain.closes.length}일</span> : null}
+                  <span data-main="true">{tvMain ? <>{tvMain.name} <b>{tvMain.last != null ? tvMain.last.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : "—"}</b> <i className={tone(tvMain.change)}>{pct(tvMain.change)}</i></> : "지수 받는 중…"}</span>
                   {tag}
                   <span className="pb-tape" aria-label="시세 띠">{items.length > 0 && <span className="pb-run" ref={(el) => { const c = el?.children[items.length] as HTMLElement | undefined; if (el && c) el.style.setProperty("--n", String(Math.max(1, Math.round((c.offsetLeft - el.offsetLeft) / z)))); }} style={{ animationDuration: `${Math.max(12, len * 0.45)}s` }}>{run}{run.map((x) => <span key={`2-${x.key}`} className="pb-item" aria-hidden="true">{x.props.children}</span>)}</span>}</span>
                 </div>
@@ -1204,7 +1204,7 @@ export default function PlantView() {
                       <b key={k}><Marquee text={r.name} /></b>
                       <em>{r.val}</em>
                     </div>
-                  ); }) : <span className="pn-none">오늘 게시물이 아직 안 붙었다 — 장이 열리면 붙는다</span>}
+                  ); }) : <span className="pn-none">오늘 순위 없음 — 장이 열리면 표시</span>}
                 </div>
               );
             })()}
@@ -1217,8 +1217,8 @@ export default function PlantView() {
                   style={at(l.card.x, l.card.y, l.card.w, CARD.h)}>
                   <Badge it={it} z={z} />
                   {it.watch ? <>
-                    <div className="pc-l"><b>{it.name}</b><span className="pc-tour">견학</span></div>
-                    <div className="pc-r" title="견학 라인 — 이 브라우저 관심 목록에서 왔다. 내 몫이 없어 손익이 없다"><strong>{(() => { const v = lastOf(it); return v != null ? money(v, it.currency) : "—"; })()}</strong><em className="flat">관심 목록</em></div>
+                    <div className="pc-l"><b>{it.name}</b><span className="pc-tour">관심</span></div>
+                    <div className="pc-r" title="관심 종목 — 이 브라우저 관심 목록. 보유하지 않아 손익 없음"><strong>{(() => { const v = lastOf(it); return v != null ? money(v, it.currency) : "—"; })()}</strong><em className="flat">관심 목록</em></div>
                   </> : <><div className="pc-l"><b>{it.name}</b><span>{qty(it.quantity, true)}</span></div>
                   {blind(it)
                     ? <div className="pc-r" title="토스가 이 종목 현재가를 0 으로 준다 — 시세를 모르는 것이지 값이 0 이라는 뜻이 아니다(장외·상장 전·오래 멈춘 종목)."><strong>시세 없음</strong><em className="flat">{haltWord(it.symbol) ?? "값 모름"}</em></div>
@@ -1260,7 +1260,7 @@ export default function PlantView() {
                       <span className="pc-under">
                         {sec && <span className="pc-sector" title={`토스 업종 '${sec.name}' — 오늘 업종 전체 등락${sec.change == null ? "은 아직 없다" : ` ${rate1(sec.change)}`}. 이 종목이 업종과 같이 움직이는지 견줘 본다`}>
                           {sec.change != null && <b className={tone(sec.change)}>{sec.change > 0 ? "▲" : sec.change < 0 ? "▼" : "·"}</b>}<Marquee text={sec.name} /></span>}
-                        {rk && <i className="pc-rank" title={`${MARKET_NAME[it.market]} 전체 거래대금 ${rk}위(실시간) — 사람이 많이 사고파는 라인`}>거래대금 {rk}위</i>}
+                        {rk && <i className="pc-rank" title={`${MARKET_NAME[it.market]} 전체 거래대금 ${rk}위(실시간) `}>거래대금 {rk}위</i>}
                       </span>);
                   })()}
                   {(() => {
@@ -1304,11 +1304,11 @@ export default function PlantView() {
                 $ <b>{Math.round(news.fx.rate).toLocaleString("ko-KR")}</b>원</div>)}
             <div className="plant-slate" style={at(plan.slate.x, plan.slate.y, plan.slate.w, plan.slate.h)}>
               <div><span><i data-dot="gold" />{inc ? `${inc.month}월 배당` : "이달 배당"}</span>
-                <b data-wait={inc ? undefined : ""}>{inc ? curs.map((c) => money(inc.monthDividends[c] ?? 0, c)).join(" · ") : account?.incomeLoading ? "장부 넘기는 중…" : "—"}</b></div>
+                <b data-wait={inc ? undefined : ""}>{inc ? curs.map((c) => money(inc.monthDividends[c] ?? 0, c)).join(" · ") : account?.incomeLoading ? "거래내역 받는 중…" : "—"}</b></div>
               <div data-wide title={inc ? curs.map((c) => realWord(c, true)).join(" · ") : undefined}>
                 <span><i data-dot="red" />{inc?.year ?? ""} 실현수익 (배당+매매차익{allPartial() ? ", 일부 제외" : ""})</span>
                 <b data-wait={inc ? undefined : ""}>{inc ? curs.map((c) => realWord(c, true)).join(" · ")
-                  : account?.incomeLoading ? "장부 넘기는 중…" : account?.available ? "장부를 못 받았다" : "—"}</b></div>
+                  : account?.incomeLoading ? "거래내역 받는 중…" : account?.available ? "거래내역 못 받음" : "—"}</b></div>
             </div>
             {/* 라인 공사 — 안 가진 종목에 건 매수 주문(빈 자리 앞에서부터, 첫 창고에만). 장이 닫혔으면 공사 쉼 */}
             {pg === 0 && incoming.slice(0, plan.bays.length).map((os, k) => {
@@ -1318,7 +1318,7 @@ export default function PlantView() {
                 <div key={o.symbol} className="plant-card plant-incoming" style={at(b.x + 2, b.y - 12, CARD.w, CARD.h)}
                   title={os.map(orderWords).join(" · ")}>
                   <i className="pc-badge" aria-hidden="true"><span className="pc-ch">+</span></i>
-                  <div className="pc-l"><b>{o.name ?? o.symbol}</b><span>{busy(o.currency === "KRW" ? "kr" : "us") ? "라인 공사 중" : "공사 쉼 · 장 닫힘"}</span></div>
+                  <div className="pc-l"><b>{o.name ?? o.symbol}</b><span>{busy(o.currency === "KRW" ? "kr" : "us") ? "매수 대기" : "매수 대기 · 장 닫힘"}</span></div>
                   <div className="pc-r"><strong>{n ? qty(n, true) : money(o.amount, o.currency)}</strong><em>{o.price != null ? money(o.price, o.currency) : KIND_WORD[o.kind]}</em></div>
                 </div>
               );
@@ -1360,8 +1360,8 @@ export default function PlantView() {
               ];
               return (
                 <div className="plant-ledger" style={at(L.x + 4, L.y + 4, L.w - 8, L.h - 8)}
-                  title="토스 계좌에서 읽은 값 — 계좌번호는 적지 않는다. 원화·달러는 더하지 않고 칸을 나눈다. 금고방을 누르면 자세히">
-                  {L.h < 23 ? <div className="pl-head" data-one="1"><b>내 계좌</b><span>평가 {cs.map((c) => (account ? short(sum(c, (x) => x.value), c) : "—")).join(" · ")}</span></div> : <><div className="pl-head">{L.w >= 110 ? <><b>금고방 · 내 계좌{account?.accountType ? ` (${account.accountType})` : ""}</b><span>{items.length}종목 · 체결 대기 {account?.orders?.length ?? 0}</span></> : <b>내 계좌 · {items.length}종목</b>}</div>
+                  title="토스 계좌에서 읽은 값 — 계좌번호는 적지 않는다. 원화·달러는 더하지 않고 칸을 나눈다. 누르면 자세히">
+                  {L.h < 23 ? <div className="pl-head" data-one="1"><b>내 계좌</b><span>평가 {cs.map((c) => (account ? short(sum(c, (x) => x.value), c) : "—")).join(" · ")}</span></div> : <><div className="pl-head">{L.w >= 110 ? <><b>내 계좌{account?.accountType ? ` (${account.accountType})` : ""}</b><span>{items.length}종목 · 체결 대기 {account?.orders?.length ?? 0}</span></> : <b>내 계좌 · {items.length}종목</b>}</div>
                   <table><tbody>{rows.slice(0, rowsFit).map(([k, f]) => <tr key={k}><th title={k}>{L.w < 110 && cs.length > 1 ? (NARROW[k] ?? k) : k}</th>{cs.map((c) => <td key={c}>{account ? f(c) : "—"}</td>)}</tr>)}</tbody></table></>}
                 </div>
               );
@@ -1375,7 +1375,7 @@ export default function PlantView() {
                 <div key={k} className="plant-plaque" style={at(x + Math.floor(w / 2) - Math.ceil(Math.max(w + 4, 46) / 2), top, Math.max(w + 4, 46), 12)} title={title}>
                   <span>{name}</span><b className={vc}>{value}</b></div>);
               return [
-                plaque("div", c0.x, c0.w, `${inc?.year ?? ""} 배당(세후)`, inc ? curs.map((c) => short(divs[c] ?? 0, c)).join(" · ") : account?.incomeLoading ? "장부 넘기는 중" : "—",
+                plaque("div", c0.x, c0.w, `${inc?.year ?? ""} 배당(세후)`, inc ? curs.map((c) => short(divs[c] ?? 0, c)).join(" · ") : account?.incomeLoading ? "거래내역 받는 중" : "—",
                   "올해 받은 배당(세후) — 금괴 하나 = ₩1,000 · $1"),
                 plaque("all", c1.x, c1.w, "전체 손익률", rate(account?.all?.pnlRate),
                   `토스가 원화로 환산해 낸 전체 수익률 — 노란 선까지가 산 값, 위 빨간 띠 묶음 = 번 몫, 아래 파란 점선 빈 묶음 = 잃은 몫 · 오늘 ${rate1(account?.all?.dailyRate)}`, tone(account?.all?.pnlRate)),
@@ -1386,7 +1386,7 @@ export default function PlantView() {
             })()}
             {zoomed && <div className="plant-focus" style={at(zoomed.box.x - 2, zoomed.box.y - 2, zoomed.box.w + 4, zoomed.box.h + 4)} aria-hidden="true"><i /><i /><i /><i /></div>}
             {(flows?.unsettled.length ?? 0) > 0 && <div className="pc-settle" style={at(plan.safe.x + 1, plan.safe.y + plan.safe.h - 1)}
-              title="산·판 돈이 아직 결제되지 않았다(국내 D+2) — 금고방을 누르면 날짜와 금액">결제 대기 {flows!.unsettled.length}</div>}
+              title="산·판 돈이 아직 결제되지 않았다(국내 D+2) — 누르면 날짜와 금액">결제 대기 {flows!.unsettled.length}</div>}
 
           </div>
         )}

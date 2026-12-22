@@ -425,7 +425,7 @@ async def _order_call(request, fn):
     from ..providers import toss
     _local_only(request)
     if not toss.client.configured:
-        raise HTTPException(400, "토스 출입증(키)이 아직 없다")
+        raise HTTPException(400, "토스 API 키가 아직 없다")
     try:
         out = await fn(order)
         return _virtual_words(out) if toss.virtual() else out

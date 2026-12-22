@@ -29,16 +29,16 @@ export function ViewSettings({ onClose }: { onClose: () => void }) {
           <button ref={closeRef} className="plant-key-close" onClick={onClose} aria-label="닫기"></button>
         </header>
         <div className="vs-groups">
-          <div className="plant-key-group"><h3>생산 일지(라인 상세의 차트)</h3>
+          <div className="plant-key-group"><h3>차트(종목 상세)</h3>
             {seg("봉", v.tf, CHOICES.tf, (tf) => set({ tf }))}
             {seg("길이", v.bars, CHOICES.bars, (bars) => set({ bars }))}
           </div>
-          <div className="plant-key-group"><h3>라인 배치</h3>
+          <div className="plant-key-group"><h3>종목 배치</h3>
             {seg("순서", v.order, CHOICES.order, (order) => set({ order }))}
             <p className="vs-note">국내 주식과 미국 주식은 늘 먼저 나눈다. 업종 구역은 구역 안 평가금액 합이 큰 구역부터, 업종을 모르는 종목은 끝에.</p>
           </div>
-          <div className="plant-key-group"><h3>하루 기록 꼬리표(라인 상세)</h3>
-            <div className="vs-row" role="group" aria-label="하루 기록 꼬리표"><span>켤 것</span>
+          <div className="plant-key-group"><h3>하루 기록(종목 상세)</h3>
+            <div className="vs-row" role="group" aria-label="하루 기록"><span>켤 것</span>
               <div>{DAY_KEYS.map((k) => {
                 const on = v.days.includes(k);
                 return <button key={k} type="button" role="checkbox" aria-checked={on} data-on={on ? "1" : undefined}
@@ -47,7 +47,7 @@ export function ViewSettings({ onClose }: { onClose: () => void }) {
             </div>
           </div>
           <div className="plant-key-group"><h3>움직임</h3>
-            {seg("벨트·작업자", v.motion, CHOICES.motion, (motion) => set({ motion }))}
+            {seg("그림 움직임", v.motion, CHOICES.motion, (motion) => set({ motion }))}
             <p className="vs-note">줄임 = 같은 움직임을 느리게(뜻은 그대로). 운영체제에서 움직임 줄이기를 켜 두면 처음부터 줄임.</p>
           </div>
         </div>

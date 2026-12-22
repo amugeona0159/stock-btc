@@ -324,13 +324,13 @@ def _on_change(what: str, seq: int, sig: tuple) -> None:
 async def view(now: dt.datetime | None = None) -> dict:
     """공장 한 장 — {available, reason?, markets, all, items, income, orders, conditional, cash, fees}. 실패는 사람 말 한 줄로."""
     if not toss.client.configured:
-        return {"available": False, "setup": "keys", "reason": "출입증(토스 키)이 없어 공장 문이 잠겨 있다."}
+        return {"available": False, "setup": "keys", "reason": "토스 API 키가 없어 계좌를 연결하지 못했다."}
     now = now or dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
     try:
         seq = await _seq()
         h = await _cached("account-hold", str(seq), HOLD_TTL, lambda: toss.holdings(seq))
     except Exception:  # noqa: BLE001 — 원문(계좌·토큰 정보가 섞일 수 있다)은 내보내지 않는다
-        return {"available": False, "reason": "토스 창고와 연락이 안 닿는다 — 잠시 뒤 다시 물건을 받으러 간다."}
+        return {"available": False, "reason": "토스에 연결되지 않음 — 잠시 뒤 다시 시도한다."}
     _on_change("hold", seq, tuple(sorted((str(i.get("symbol")), str(i.get("quantity"))) for i in (h.get("items") or []) if isinstance(i, dict))))
     out = {"available": True, "accountType": ACCOUNT_WORD.get(_type, _type), **overview_of(h)}
     from . import desk                       # 대기 주문·조건주문·현금·수수료(22단계) — 보유와 같이 읽되 실패해도 보유는 낸다

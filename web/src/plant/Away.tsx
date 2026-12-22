@@ -36,14 +36,14 @@ export function diff(prev: Seen, now: Seen): string[] {
   for (const [k, l] of Object.entries(now.lines)) {
     const p = prev.lines[k];
     if (!p) added.push(l.name);
-    else if (l.pile > p.pile) ups.push(`${l.name} +${l.pile - p.pile}상자`);
-    else if (l.pile < p.pile) downs.push(`${l.name} −${p.pile - l.pile}상자`);
+    else if (l.pile > p.pile) ups.push(l.name);
+    else if (l.pile < p.pile) downs.push(l.name);
   }
   for (const [k, p] of Object.entries(prev.lines)) if (!now.lines[k]) gone.push(p.name);
-  if (added.length) bits.push(`새 라인: ${added.join(", ")}`);
-  if (gone.length) bits.push(`라인을 걷어냄: ${gone.join(", ")}`);
-  if (ups.length) bits.push(`더미가 높아진 라인: ${ups.join(", ")}`);
-  if (downs.length) bits.push(`더미가 낮아진 라인: ${downs.join(", ")}`);
+  if (added.length) bits.push(`새 종목: ${added.join(", ")}`);
+  if (gone.length) bits.push(`다 판 종목: ${gone.join(", ")}`);
+  if (ups.length) bits.push(`평가금액 늘어남: ${ups.join(", ")}`);
+  if (downs.length) bits.push(`평가금액 줄어듦: ${downs.join(", ")}`);
   const div = Object.entries(now.div).map(([cur, v]) => [cur, v - (prev.div[cur] ?? 0)] as const).filter(([, d]) => d > 0);
   if (div.length) bits.push(`새 배당 ${div.map(([cur, d]) => moneyOf(d, cur)).join(" · ")}`);
   return bits;

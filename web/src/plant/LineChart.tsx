@@ -105,8 +105,8 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
   const x0 = gw - PAD - step * (bars?.length ?? 0);
 
   return (
-    <figure ref={fig} className="lc" aria-label={`생산 일지 — ${tf === "1m" ? "1분봉" : tf === "1d" ? "일봉" : "주봉"} ${bars?.length ?? 0}개`} style={{ width: W * S }}>
-      <figcaption>생산 일지
+    <figure ref={fig} className="lc" aria-label={`차트 — ${tf === "1m" ? "1분봉" : tf === "1d" ? "일봉" : "주봉"} ${bars?.length ?? 0}개`} style={{ width: W * S }}>
+      <figcaption>차트
         <span className="lc-tf" role="tablist" aria-label="봉 길이">
           {([["1m", "분"], ["1d", "일"], ["1w", "주"]] as const).map(([k, w]) => (
             <button key={k} type="button" role="tab" aria-selected={tf === k} data-on={tf === k ? "1" : undefined} onClick={() => setTf(k)}>{w}</button>))}
@@ -117,7 +117,7 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
         {ticks.map((v) => <span key={v} className="lc-tick" style={{ top: y(v) * S, left: (gw + 2) * S }}>{money(v)}</span>)}
         {tags.map((t) => <span key={t.k} className="lc-tag" data-k={t.cls} style={{ top: Math.min(H * S - 7, Math.max(7, y(t.v) * S)), left: (gw + 1) * S }}>{t.k === "avg" ? "평단 " : ""}{money(t.v)}</span>)}
         {ok && avg != null && !avgIn && <span className="lc-far">평단 {money(avg)} {avg > hi ? "▲ 위쪽" : "▼ 아래쪽"}</span>}
-        {!ok && <span className="lc-wait">{bars ? "봉을 못 받았다" : "일지 넘기는 중…"}</span>}
+        {!ok && <span className="lc-wait">{bars ? "봉을 받지 못함" : "봉 받는 중…"}</span>}
       </div>
       <div className="lc-days" style={{ width: gw * S }}>
         {/* 날짜 셋 — 첫 것은 봉 왼쪽에, 가운데는 봉 가운데에, 마지막은 봉 오른쪽 끝에 맞춘다(왼쪽 맞춤이면 좁은 창에서 마지막 날짜가 판 밖으로 잘렸다 — 폰 실계좌). */}

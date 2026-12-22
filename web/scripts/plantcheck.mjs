@@ -212,7 +212,7 @@ async function tapWorld(page, x, y) {
     await page.keyboard.press("Escape");
     await tapWorld(page, P.safe.x + 15, P.safe.y + 18);   // 현금 금고 몸통(글판·이름패 DOM 을 피해서)
     const vault = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
-    return [talk.includes("삼성전자") && full.includes("30주") && !full.includes("주문은 아직") && vault.includes("금고방") && vault.includes("매매차익에서 제외") && !vault.includes("사장")
+    return [talk.includes("삼성전자") && full.includes("30주") && !full.includes("주문은 아직") && vault.includes("수익 · 입출금") && vault.includes("매매차익에서 제외") && !vault.includes("사장")
       && !/사세요|파세요|하세요/.test(full + vault), `${full.slice(0, 90)} | ${vault.slice(0, 60)}`];
   });
   await check("P6", "날것 오류·계좌번호 글이 화면에 없다", async () => [!RAW.test(t), RAW.exec(t)?.[0] ?? "깨끗"]);
@@ -342,7 +342,7 @@ async function tapWorld(page, x, y) {
   const away = await page.$eval(".plant-away", (e) => e.textContent).catch(() => "");
   await page.screenshot({ path: shot("away") });
   await check("P22", "지난번 본 뒤로 — 시장별 평가 변화·더미 변화·새/걷어낸 라인·새 배당(보상 없이 보고만)", async () =>
-    [away.includes("국내 평가 +₩70,000") && away.includes("삼성전자 +1상자") && away.includes("새 라인: NAVER") && away.includes("걷어냄: 테슬라")
+    [away.includes("국내 평가 +₩70,000") && away.includes("평가금액 늘어남: 삼성전자") && away.includes("새 종목: NAVER") && away.includes("다 판 종목: 테슬라")
       && away.includes("새 배당 ₩361 · $1.20") && !/축하|보상|하세요/.test(away), away.slice(0, 160)]);
   await ctx.close();
 }
@@ -386,11 +386,11 @@ async function tapWorld(page, x, y) {
 }
 // P13 — 계좌를 못 읽었다: 사람 말 한 줄, 라인 없음
 {
-  const { ctx, page, snap } = await open({ account: { available: false, reason: "토스 창고와 연락이 안 닿는다 — 잠시 뒤 다시 물건을 받으러 간다." } });
+  const { ctx, page, snap } = await open({ account: { available: false, reason: "토스에 연결되지 않음 — 잠시 뒤 다시 시도한다." } });
   const s = await snap();
   const t = await text(page);
   await check("P13", "계좌를 못 읽으면 사유 한 줄, 라인 0, 날것 오류 없음", async () =>
-    [s.lines.length === 0 && t.includes("토스 창고와 연락이 안 닿는다") && !RAW.test(t), `${s.lines.length}줄`]);
+    [s.lines.length === 0 && t.includes("토스에 연결되지 않음") && !RAW.test(t), `${s.lines.length}줄`]);
   await ctx.close();
 }
 // P14 — 끊김·숨김
@@ -544,7 +544,7 @@ async function tapWorld(page, x, y) {
   await check("P28", "대기 주문 = 지시서(삼성 매수 빨강·애플 매도 파랑), 조건주문 = 선반 위 센서(하이닉스), 명판 위 딱지, 안 가진 카카오 = 빈 자리 라인 공사(장이 체결될 수 있으면 작업자, 닫혔으면 현장만)", async () =>
     [s.lines[0].slips.buy && !s.lines[0].slips.sell && s.lines[3].slips.sell && s.lines[1].sensor === "on" && !s.lines[2].sensor
       && chips.includes("매수 대기 3주") && chips.includes("거래대금 3위") && chips.includes("감시 1") && s.sites === 1 && incoming.includes("카카오")
-      && (incoming.includes("라인 공사 중") ? s.siteCrew === 1 : incoming.includes("공사 쉼") && s.siteCrew === 0),
+      && (incoming.includes("장 닫힘") ? s.siteCrew === 0 : incoming.includes("매수 대기") && s.siteCrew === 1),
       `${JSON.stringify(s.lines.map((l) => [l.slips, l.sensor]))} · ${chips} · 공사 ${s.sites}(작업 ${s.siteCrew}) · ${incoming}`]);
   const cash = await page.$eval(".plant-cash", (e) => e.textContent);
   const P = await page.evaluate(() => window.__plant.planOf());
@@ -782,9 +782,9 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await page.waitForTimeout(400);
   const added = { mark: await page.$eval(".plant-order .ord-new-watch", (e) => e.textContent).catch(() => ""), store: await page.evaluate(() => localStorage.getItem("plant.watch")) };
   await check("P55", "견학 공장 — 관심 목록 종목은 견학 라인(국내동 끝·더미 없음·명판 「견학」·지금 값 = 실제 체결), 누르면 안내원·주문판·「견학 끝내기」, 새 종목 사기에서 「견학 공장으로」", async () =>
-    [s.lines.length === ITEMS.length + 1 && idx === 3 && s.lines[3].pile === 0 && card.includes("가나전자") && card.includes("견학") && card.includes("52,300")
-      && talk.includes("견학") && talk.includes("내 몫이 없어") && hasOrder && !/사세요|파세요|하세요/.test(talk)
-      && afterEnd.cards === 0 && afterEnd.store === "[]" && added.mark.includes("견학 중") && (added.store ?? "").includes("035720"),
+    [s.lines.length === ITEMS.length + 1 && idx === 3 && s.lines[3].pile === 0 && card.includes("가나전자") && card.includes("관심") && card.includes("52,300")
+      && talk.includes("관심 종목") && talk.includes("보유하지 않아") && hasOrder && !/사세요|파세요|하세요/.test(talk)
+      && afterEnd.cards === 0 && afterEnd.store === "[]" && added.mark.includes("관심 종목") && (added.store ?? "").includes("035720"),
      JSON.stringify({ n: s.lines.length, idx, pile: s.lines[3]?.pile, card, talk: talk.slice(0, 80), hasOrder, afterEnd, added })]);
   await ctx.close();
 }
@@ -895,7 +895,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   const sent = [];
   let state = { ok: false, problem: "keys", accounts: 0, chosen: null };
   const { ctx, page } = await open({
-    account: { available: false, setup: "keys", reason: "출입증(토스 키)이 없어 공장 문이 잠겨 있다." },
+    account: { available: false, setup: "keys", reason: "토스 API 키가 없어 계좌를 연결하지 못했다." },
     setup: (url, req) => {
       if (url.endsWith("/api/setup/ip")) return { ip: "203.0.113.7" };
       if (url.endsWith("/api/setup/keys") && req.method() === "POST") {
@@ -929,8 +929,8 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   const headBtn = await page.$eval(".plant-pass", (e) => e.textContent).catch(() => "");
   await check("P40", "출입증 — 키 없으면 저절로 열림, 이 PC IP·발급 길 안내, IP 막힘을 IP 와 함께 말함, 통과하면 계좌를 '첫째·둘째' 로 고름(계좌번호 없음), 비밀값 칸 비움, 머리줄 단추", async () =>
     [first.includes("203.0.113.7") && first.includes("Open API Key 설정") && first.includes("허용 IP 관리") && ipSay.includes("203.0.113.7")
-      && okSay.includes("출입 허가") && accts.join() === "첫째 계좌,둘째 계좌" && picked === "둘째 계좌" && cleared === "" && closed
-      && headBtn.includes("출입증 받기") && sent.length === 2 && sent[0].clientId === "my-client-id-1",
+      && okSay.includes("토스 연결됨") && accts.join() === "첫째 계좌,둘째 계좌" && picked === "둘째 계좌" && cleared === "" && closed
+      && headBtn.includes("토스 연결") && sent.length === 2 && sent[0].clientId === "my-client-id-1",
      `${ipSay.slice(0, 60)} · ${okSay.slice(0, 30)} · ${accts} · ${picked} · 닫힘 ${closed} · ${headBtn}`]);
   await ctx.close();
 }

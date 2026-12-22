@@ -131,8 +131,8 @@ ERROR_WORDS = {
     "maintenance": "토스가 점검 중이다",
     "internal-error": "토스가 처리 중 문제가 생겼다고 했다 — 주문이 들어갔는지는 주문 목록에서 보인다",
     "unreachable": "토스에 닿지 못했다 — 주문이 들어갔는지는 주문 목록에서 보인다",
-    "invalid-token": "토스 출입증(인증)이 풀렸다", "expired-token": "토스 출입증(인증)이 풀렸다",
-    "token-revoked": "토스 출입증(인증)이 다른 곳에서 새로 받아져 풀렸다", "login-user-not-found": "토스 로그인 정보를 찾지 못했다",
+    "invalid-token": "토스 인증이 만료됐다", "expired-token": "토스 인증이 만료됐다",
+    "token-revoked": "다른 곳에서 토스 인증을 새로 받아 이 인증이 풀렸다", "login-user-not-found": "토스 로그인 정보를 찾지 못했다",
     "account-header-required": "계좌를 고르지 못했다",
     "conditional-order-not-found": "그 조건주문을 토스에서 찾지 못했다(이미 발동·만료됐을 수 있다)",
 }
