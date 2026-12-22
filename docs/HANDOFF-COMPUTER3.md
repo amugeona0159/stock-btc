@@ -8,7 +8,8 @@
 - CLAUDE.md 를 본문 90줄 + `.claude/rules/` 다섯 파일로 나눔(지운 것 없음, 줄 단위 대조) · 이 인계 파일을 지금 상태·다음 할 일만으로(지난 것은 `docs/HANDOFF-지난.md`).
 - **쓰기 길 막기**: 전에는 접속 IP 만 봐서 이 PC 브라우저에서 열린 남의 사이트(CSRF)·DNS 리바인딩이 주문·키·학습 길을 부를 수 있었다 → `api/hostguard.py`(Host·Origin 검사), 시험 `test_hostguard.py`, 가상 토스로 흉내 요청 403 · virtualcheck 통과.
 - **공개 전 점검 시험** `test_public_repo.py`: .env 값·alerts/·토스 캡처·주인 보유 종목(목록 `alerts/owner-private.txt` ← `scripts/owner_private.py`). 잡은 것 둘(인계 기록의 실계좌 주문 종목, 시험 예시의 보유 ETF) 고침. pytest 708.
-- 물어볼것 6건(차트 말투·좁은 창 아이콘·매매 정지 띠·push 규칙·/ws 검사·지난 커밋 기록).
+- 지시함 2(사장님 답): push 는 일 끝에 한 번·공개 전 점검 통과 때만·묻지 않음(CLAUDE.md 「git 규칙」) · /ws 에도 Host·Origin 검사(실제 서버에서 남의 출처 403, 이 PC·vite 는 연결, viewcheck 13/13). pytest 710.
+- 물어볼것 남은 답 4건(1 차트 말투·2 좁은 창 아이콘·3 매매 정지 띠·6 지난 커밋 기록).
 
 ## (이전) 지금 상태 (2026-12-22 밤 — 마지막 점검: 머리줄 잘림 · 낱말 줄바꿈 · 조사 띄어쓰기 · 일하는 방식 규칙)
 

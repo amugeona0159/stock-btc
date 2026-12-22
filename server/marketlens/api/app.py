@@ -30,7 +30,7 @@ from .positions import router as positions_router  # noqa: E402
 from .factory import router as factory_router  # noqa: E402
 from .setup import router as setup_router
 from .auth import guard  # noqa: E402
-from .hostguard import host_guard  # noqa: E402
+from .hostguard import host_guard, socket_refused  # noqa: E402
 from .routes import load_candles, router  # noqa: E402
 from .ws import hub  # noqa: E402
 
@@ -97,6 +97,8 @@ async def live(socket: WebSocket) -> None:
     클라이언트가 보내는 것: {action:"subscribe", provider, symbol, timeframe, indicators:[...]}
     서버가 보내는 것: snapshot(전체) → candle(갱신) → analysis(지표·시그널 재계산)
     """
+    if await socket_refused(socket):      # 이 PC 주소·출처가 아니면 받지 않는다(`hostguard.py`)
+        return
     await socket.accept()
     room = queue = None
     reader: asyncio.Task | None = None

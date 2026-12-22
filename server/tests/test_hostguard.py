@@ -82,3 +82,28 @@ def test_extra_origin_from_env_is_allowed(monkeypatch):
     assert c.get("/api/health").status_code == 200
     r = c.post("/api/factory/order/confirm", json={}, headers={"origin": "http://192.168.0.7:5173"})
     assert r.status_code != 403
+
+
+def test_websocket_from_other_sites_is_refused():
+    """웹소켓은 CORS 가 안 걸려 브라우저가 남의 사이트 연결을 막지 않는다 — 손잡기에서 거절해야 한다."""
+    import pytest
+    from starlette.websockets import WebSocketDisconnect
+    c = _near()
+    for headers in ({"origin": EVIL}, {"origin": "null"}):
+        with pytest.raises(WebSocketDisconnect) as e:
+            with c.websocket_connect("/ws", headers=headers):
+                pass
+        assert e.value.code == 1008, headers
+    # 시험 도구는 웹소켓에 base_url 주소를 안 싣는다(늘 testserver) — Host 를 직접 넣는다.
+    with pytest.raises(WebSocketDisconnect) as e:
+        with c.websocket_connect("/ws", headers={"host": "evil.example:8000"}):
+            pass
+    assert e.value.code == 1008
+
+
+def test_websocket_from_this_pc_is_accepted():
+    """이 PC 화면(vite 5173)에서 온 연결은 받는다 — 첫 메시지가 틀리면 오류 한 줄로 답하는 데까지 간다."""
+    for headers in ({}, {"origin": "http://localhost:5173"}):
+        with _near().websocket_connect("/ws", headers=headers) as ws:
+            ws.send_json({"action": "nope"})
+            assert ws.receive_json()["type"] == "error"

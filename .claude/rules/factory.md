@@ -20,7 +20,7 @@ paths:
   - **실제 주문은 확인표 두 걸음으로만 나간다**(27단계, 사용자 2026-12-15: "게임지갑은 실제 지갑으로 대체, 실제 주문 기능도 넣어야" — 그 전의 「읽기부터, 주문은 나중에」를 사용자가 바꿨다).
     ① `POST /api/factory/order/preview|modify|cancel` 이 **확인표**를 만든다 — 토스에 아무것도 안 보내고, 호가 단위·상하한가·판매 가능 수량·반대쪽 대기 주문·30억을 막고, 수수료·매수 가능 금액·장 단계를 적는다.
     ② `POST /api/factory/order/confirm` 은 **확인표 번호만** 받아 그 몸통 그대로 보낸다(2분·한 번). 화면이 주문 내용을 두 번 보내는 칸을 만들지 말 것 — 보인 것과 나가는 것이 갈라진다.
-    1억 원 이상은 확인표의 확인 칸을 눌러야 나간다. 주문 길은 **로컬에서만** 받는다(`_local_only`). 그리고 `/api/*` 는 Host 가, 쓰기는 Origin 도 이 PC 주소여야 받는다(`api/hostguard.py`, 2026-12-22 — IP 만 보면 이 PC 브라우저에서 열린 남의 사이트·DNS 리바인딩이 통과한다, `test_hostguard.py`). 결과는 `alerts/orders.jsonl`(커밋 안 함).
+    1억 원 이상은 확인표의 확인 칸을 눌러야 나간다. 주문 길은 **로컬에서만** 받는다(`_local_only`). 그리고 `/api/*` 는 Host 가, 쓰기는 Origin 도 이 PC 주소여야 받는다(`api/hostguard.py`, 2026-12-22 — IP 만 보면 이 PC 브라우저에서 열린 남의 사이트·DNS 리바인딩이 통과한다, `test_hostguard.py`). 웹소켓(/ws)도 같은 검사(`socket_refused`) — CORS 가 안 걸려 남의 사이트가 바로 붙는다. 결과는 `alerts/orders.jsonl`(커밋 안 함).
     토스 쓰기 호출은 `toss.py` 의 `client.send` 세 곳, 그걸 부르는 곳은 `order.confirm` 하나뿐 — `test_desk_news.py` 가 문 하나를 지킨다. 다시 보내기는 `clientOrderId` 가 있는 새 주문만(정정·취소는 안 한다 — 두 번 들어간다).
     주문 번호는 화면에 안 준다 — 서버가 HMAC 으로 만든 `ref` 로 고른다. **검사는 `/api/factory/order/*` 를 늘 끼운다**(plantcheck P46·appcheck A6) — 실제 토스로 나가는 검사를 만들지 말 것.
     **조건주문**(28단계, `factory/conditional.py`)도 같은 문이다 — 확인표만 거기서 만들고 보내는 건 `order.confirm`. 한 조건·익절·손절(OCO)·산 뒤 팔기(OTO).
