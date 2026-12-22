@@ -35,7 +35,7 @@ export function ViewSettings({ onClose }: { onClose: () => void }) {
           </div>
           <div className="plant-key-group"><h3>라인 배치</h3>
             {seg("순서", v.order, CHOICES.order, (order) => set({ order }))}
-            <p className="vs-note">국내동·미국동은 늘 먼저 가른다. 업종 구역은 구역 안 평가금액 합이 큰 구역부터, 업종을 모르는 종목은 끝에.</p>
+            <p className="vs-note">국내 주식과 미국 주식은 늘 먼저 나눈다. 업종 구역은 구역 안 평가금액 합이 큰 구역부터, 업종을 모르는 종목은 끝에.</p>
           </div>
           <div className="plant-key-group"><h3>하루 기록 꼬리표(라인 상세)</h3>
             <div className="vs-row" role="group" aria-label="하루 기록 꼬리표"><span>켤 것</span>

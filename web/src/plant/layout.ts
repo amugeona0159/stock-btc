@@ -337,7 +337,7 @@ function landscape(n: number, Wd: number, Hd: number, view?: number, markets?: s
     pillar: { x: pillarX, y: BAND, w: 8, h: B - BAND },
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: Hd - 20, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: OX + 24,
     signs, banner, tv, notice,
-    phone: flat ? room.phone : { x: desks[0].x + 34, y: desks[0].y - 6 },   // 주문 데스크 사람 앞 · 낮으면(책상 줄 없음) 현금 금고 위
+    phone: flat ? room.phone : { x: desks[0].x + 3, y: desks[0].y - 4 },   // 주문 데스크 윗면 왼쪽 앞(모니터 밑동 옆) — 사람 앞이면 얼굴·옷을 다 덮었다(2026-12-22 사용자) · 낮으면(책상 줄 없음) 현금 금고 위
     office: { x: OX, y: BAND, w: OW, h: flat ? slateY - 3 - BAND : 106 },
     officeFloor, desks, tray: trayOf(desks[0], OX),
     slate: { x: OX + 4, y: slateY, w: OW - 8, h: 22 },
@@ -383,7 +383,7 @@ function strip(n: number, Wd: number, Hd: number, markets?: string[], extra = 0)
     lines, bays, trunks, trunkTop: TOP + 18, floorBelt: beamY - 14, beltX0: trunks.length ? Math.min(...trunks) - 6 : hallX, beltX1: R - 4,
     signs, banner, tv,
     notice: { x: FRAME + Math.floor((OW - NOTICE.w) / 2), y: SY + 5, w: NOTICE.w, h: NOTICE.h },
-    phone: { x: desk.x + 34, y: desk.y - 6 },
+    phone: { x: desk.x + 3, y: desk.y - 4 },   // 데스크 윗면 왼쪽 앞 — 사람을 가리지 않게
     office: { x: FRAME, y: SY, w: OW, h: B - SY },
     officeFloor, desks: [desk], tray: trayOf(desk, FRAME),
     slate: { x: vx + 4, y: SY + 2, w: vw - 8, h: 22 },

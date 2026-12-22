@@ -79,7 +79,7 @@ export interface Cond { symbol: string; name?: string | null; market: Market | n
 interface Flow { date: string | null; foreigner: number | null; institution: number | null; individual?: number | null }
 /** 서킷브레이커 추정(31단계) 말 — 일어난 일과 근거만, 명령형 없이. 토스가 알려 준 게 아니라는 것은 팻말 끝에 한 번. */
 const NARROW: Record<string, string> = { "평가금액": "평가", "투자원금": "원금", "공제 후 평가": "공제 후", "30일 입·출금": "입·출금" };
-const BREAK_NAME: Record<BreakerRow["key"], string> = { KOSPI: "코스피", KOSDAQ: "코스닥", SP500: "S&P 500(SPY 로 어림)" };
+const BREAK_NAME: Record<BreakerRow["key"], string> = { KOSPI: "코스피", KOSDAQ: "코스닥", SP500: "S&P 500(SPY 기준)" };
 const BREAK_LINE: Record<BreakerRow["key"], number[]> = { KOSPI: [8, 15, 20], KOSDAQ: [8, 15, 20], SP500: [7, 13, 20] };
 function breakWords(r: BreakerRow): string {
   const pct = `${(r.change ?? 0) < 0 ? "−" : "+"}${Math.abs(r.change ?? 0).toFixed(1)}%`;
@@ -523,7 +523,7 @@ export default function PlantView() {
     }
     if (!changed.length) return;
     setBell((b) => b + 1);
-    setNotice(`${changed.join(" · ")} — 동 이름판 종이 울렸다`);
+    setNotice(`${changed.join(" · ")}`);
     const id = window.setTimeout(() => setNotice(null), 6000);
     return () => window.clearTimeout(id);
   }, [phaseSig]);
@@ -657,7 +657,7 @@ export default function PlantView() {
   const inc = account?.income;
   // 보이는 통화가 다 어림이면 머리줄에 한 번만 적는다(값마다 되풀이하면 숫자가 안 읽힌다).
   const allPartial = () => curs.length > 0 && curs.every((c) => inc?.partial.includes(c));
-  const partial = (cur: string) => (inc?.partial.includes(cur) && !allPartial() ? " (어림)" : "");
+  const partial = (cur: string) => (inc?.partial.includes(cur) && !allPartial() ? " (일부 제외)" : "");
   const curs = (["KRW", "USD"] as const).filter((c) => items.some((i) => i.currency === c) || (divs[c] ?? 0) !== 0 || (inc?.realized[c] ?? 0) !== 0
     || !!inc?.partial.includes(c));
   // 판 차익을 하나도 모르는 통화(산 값 모르는 주식만 팔았다)는 0 이 아니라 「모름」 — 0 으로 적으면 없는 숫자를 지어낸다(29단계).
@@ -744,7 +744,7 @@ export default function PlantView() {
       for (const c of curs) earn.push([`${inc.month}월 배당 ${c === "KRW" ? "원화" : "달러"}`, money(inc.monthDividends[c] ?? 0, c)]);
       for (const c of curs) earn.push([`${inc.year}년 실현손익 ${c === "KRW" ? "원화" : "달러"}`, realWord(c, false), tone(inc.realized[c] ?? 0)]);
       earn.push(["금괴 하나", `배당 ${money(GOLD_UNIT.krw, "KRW")} · ${money(GOLD_UNIT.usd, "USD")}`]);
-      if (inc.partial.length) lines.push("어림: 산 값을 모르는 주식(다른 곳에서 옮겨 온 것·거래내역보다 먼저 산 것)을 판 몫은 차익을 몰라 빼고 셌다.");
+      if (inc.partial.length) lines.push("매수가를 알 수 없는 주식(타사 입고·조회 기간 이전 매수)은 매매차익에서 제외.");
       if (inc.skipped?.length) lines.push(`${inc.skipped.map((k) => (k === "option" ? "옵션" : k === "bond" ? "채권" : k)).join("·")} 매매는 실현손익에서 뺐다(단위가 달라 이 셈이 안 맞는다).`);
       if (inc.truncated) lines.push("거래내역이 길어 앞쪽 일부는 못 읽었다.");
       if (account?.cash) for (const c of ["KRW", "USD"] as const) if (account.cash[c] != null) money1.push([`매수 가능 금액 ${c === "KRW" ? "원화" : "달러"}`, money(account.cash[c], c)]);
@@ -1124,7 +1124,7 @@ export default function PlantView() {
           const mine = new Set(items.map((it) => breakOf(it)?.key).filter(Boolean));
           const rows = Object.values(breakView?.breaker ?? {}).filter((r) => r.state !== "none" && mine.has(r.key));
           return rows.length ? <p className="plant-notice plant-breaker" role="status">{rows.map((r) => <span key={r.key}>{breakWords(r)} </span>)}
-            <small>토스가 알려 준 것이 아니라 지수·체결로 어림한 것이다.</small></p> : null;
+            <small>토스 제공 정보 아님 — 지수 하락폭과 체결 공백으로 추정.</small></p> : null;
         })()}
       </div>
       <div className="plant-stage" ref={stageRef} data-zoom={zoomed ? "1" : undefined}
@@ -1284,9 +1284,9 @@ export default function PlantView() {
               const word = ph ? PHASE_SHORT[ph.phase] ?? "—" : "근무표 받는 중";
               return (
                 <div key={`sign-${sg.m}-${bell}`} className="plant-sign" data-m={sg.m} data-one={sg.h < 20 ? "1" : undefined} data-ring={bell > 0 ? "1" : undefined}
-                  style={at(sg.x, sg.y, sg.w, sg.h)} title={`${MARKET_NAME[sg.m]}동 — ${ph ? PHASE_WORDS[ph.phase] : "장 운영 시간을 받는 중"}${ph?.next ? ` · 다음 ${PHASE_SHORT[ph.next.phase] ?? ""} ${hm(ph.next.at)}` : ""}${ix && !ix.error ? ` · ${ix.name} ${pct(ix.change)}` : ""}`}>
+                  style={at(sg.x, sg.y, sg.w, sg.h)} title={`${MARKET_NAME[sg.m]} 주식 — ${ph ? PHASE_WORDS[ph.phase] : "장 운영 시간을 받는 중"}${ph?.next ? ` · 다음 ${PHASE_SHORT[ph.next.phase] ?? ""} ${hm(ph.next.at)}` : ""}${ix && !ix.error ? ` · ${ix.name} ${pct(ix.change)}` : ""}`}>
                   <i data-lamp={lamp} aria-hidden="true" />
-                  <b>{MARKET_NAME[sg.m]}동 · {word}</b>
+                  <b>{MARKET_NAME[sg.m]} 주식 · {word}</b>
                   {ix && !ix.error && <span>{ix.name} <em className={tone(ix.change)}>{pct(ix.change)}</em></span>}
                 </div>
               );
@@ -1295,18 +1295,18 @@ export default function PlantView() {
             {plan.lines.slice(0, items.length).map((l, k, ls) => {
               const p = k > 0 ? ls[k - 1] : null, it = items[l.i];
               if (!p || p.col !== l.col || !it || items[p.i]?.market === it.market) return null;
-              return <div key={`bldg${l.i}`} className="plant-bldg" data-m={it.market} style={at(l.pile.x, l.card.y - 5, 26, 8)}>{MARKET_NAME[it.market]}동</div>;
+              return <div key={`bldg${l.i}`} className="plant-bldg" data-m={it.market} style={at(l.pile.x, l.card.y - 5, 26, 8)}>{MARKET_NAME[it.market]}</div>;
             })}
-            {/* ③ 동 경계 기둥의 환전 판 — 국내동·미국동이 갈렸을 때만. 토스 매수 환율 그대로(통화를 더하지는 않는다). */}
+            {/* ③ 동 경계 기둥의 환전 판 — 국내·미국 열이 갈렸을 때만. 토스 매수 환율 그대로(통화를 더하지는 않는다). */}
             {plan.split != null && news?.fx && (
               <div className="plant-fx" style={at((plan.corridor ? plan.corridor.x + plan.corridor.w / 2 : plan.split) - 20, plan.hall.y - 12, 41, 11)}
-                title={`환전 — 토스 매수 환율 1달러 ${news.fx.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원${news.fx.at ? ` (${news.fx.at})` : ""}. 국내동은 원화, 미국동은 달러로 따로 센다`}>
+                title={`환전 — 토스 매수 환율 1달러 ${news.fx.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원${news.fx.at ? ` (${news.fx.at})` : ""}. 국내 주식은 원화, 미국 주식은 달러로 따로 계산`}>
                 $ <b>{Math.round(news.fx.rate).toLocaleString("ko-KR")}</b>원</div>)}
             <div className="plant-slate" style={at(plan.slate.x, plan.slate.y, plan.slate.w, plan.slate.h)}>
               <div><span><i data-dot="gold" />{inc ? `${inc.month}월 배당` : "이달 배당"}</span>
                 <b data-wait={inc ? undefined : ""}>{inc ? curs.map((c) => money(inc.monthDividends[c] ?? 0, c)).join(" · ") : account?.incomeLoading ? "장부 넘기는 중…" : "—"}</b></div>
               <div data-wide title={inc ? curs.map((c) => realWord(c, true)).join(" · ") : undefined}>
-                <span><i data-dot="red" />{inc?.year ?? ""} 실현수익 (배당+매매차익{allPartial() ? ", 어림" : ""})</span>
+                <span><i data-dot="red" />{inc?.year ?? ""} 실현수익 (배당+매매차익{allPartial() ? ", 일부 제외" : ""})</span>
                 <b data-wait={inc ? undefined : ""}>{inc ? curs.map((c) => realWord(c, true)).join(" · ")
                   : account?.incomeLoading ? "장부 넘기는 중…" : account?.available ? "장부를 못 받았다" : "—"}</b></div>
             </div>
@@ -1330,8 +1330,8 @@ export default function PlantView() {
               const hm = (ms: number) => stampOf(ms).split(" ")[1];
               const lines: [string, string?][] = m
                 ? (ph ? [[PHASE_SHORT[ph.phase] ?? "—", ph.phase === "regular" ? "on" : undefined], [ph.next ? `${PHASE_SHORT[ph.next.phase] ?? ""} ${hm(ph.next.at)}` : ""]] : [["근무표", "dim"], ["받는 중", "dim"]])
-                : [[account?.orders ? (account.orders.length ? `체결대기 ${account.orders.length}` : "대기 없음") : "—", account?.orders?.length ? "on" : undefined],
-                   [account?.conditional?.length ? `감시 ${account.conditional.length}건` : "감시 없음", "dim"]];
+                : [[account?.orders ? (account.orders.length ? `체결 대기 ${account.orders.length}` : "체결 대기 0") : "—", account?.orders?.length ? "on" : undefined],
+                   [`조건주문 ${account?.conditional?.length ?? 0}`, "dim"]];
               return (
                 <Fragment key={`desk${k}`}>
                   <div className="plant-screen" style={at(d.x + 3, d.y - 16, 24, 11)} data-dark={state.dark ? "1" : undefined}>

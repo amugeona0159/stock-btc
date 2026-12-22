@@ -195,7 +195,7 @@ async function tapWorld(page, x, y) {
     const us = await page.$eval('.psum[data-market="us"]', (e) => e.textContent);
     const slate = await page.$eval(".plant-slate", (e) => e.textContent);
     return [kr.includes("−6.46%") && kr.includes("₩") && us.includes("+17.74%") && us.includes("$") && t.includes("−1.23%")
-      && slate.includes("₩361") && slate.includes("+₩122,500") && slate.includes("어림"), `${kr} | ${us} | ${slate}`];
+      && slate.includes("₩361") && slate.includes("+₩122,500") && slate.includes("일부 제외"), `${kr} | ${us} | ${slate}`];
   });
   await page.waitForTimeout(2500);
   const s2 = await snap();
@@ -212,7 +212,7 @@ async function tapWorld(page, x, y) {
     await page.keyboard.press("Escape");
     await tapWorld(page, P.safe.x + 15, P.safe.y + 18);   // 현금 금고 몸통(글판·이름패 DOM 을 피해서)
     const vault = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
-    return [talk.includes("삼성전자") && full.includes("30주") && !full.includes("주문은 아직") && vault.includes("금고방") && vault.includes("어림") && !vault.includes("사장")
+    return [talk.includes("삼성전자") && full.includes("30주") && !full.includes("주문은 아직") && vault.includes("금고방") && vault.includes("매매차익에서 제외") && !vault.includes("사장")
       && !/사세요|파세요|하세요/.test(full + vault), `${full.slice(0, 90)} | ${vault.slice(0, 60)}`];
   });
   await check("P6", "날것 오류·계좌번호 글이 화면에 없다", async () => [!RAW.test(t), RAW.exec(t)?.[0] ?? "깨끗"]);
@@ -885,7 +885,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   const kr = signs.find((g) => g.m === "kr"), us = signs.find((g) => g.m === "us");
   const old = await page.evaluate(() => !!document.querySelector(".plant-board") || "clock" in window.__plant.planOf());
   await check("P26", "동 이름판 둘(국내동·미국동) — 지금 장 단계와 불, 종이 울린 이름판은 흔들린다, 칠판·벽시계 없음", async () =>
-    [signs.length === 2 && kr?.t.includes("국내동") && kr?.t.includes("종가") && kr.lamp === "half" && kr.ring === "1" && us?.t.includes("미국동") && !old,
+    [signs.length === 2 && kr?.t.includes("국내 주식") && kr?.t.includes("종가") && kr.lamp === "half" && kr.ring === "1" && us?.t.includes("미국 주식") && !old,
      JSON.stringify(signs)]);
   await ctx.close();
 }
@@ -951,7 +951,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await check("P49", "서킷브레이커 추정 — 코스피 정지 추정이면 코스피 라인만 전원 차단(벨트 멈춤·작업자 0)·「매매 정지(추정)」, 코스닥 라인은 그대로, 팻말이 「추정」과 어림인 것을 밝힌다", async () =>
     [!s.lines[0].moving && !s.lines[1].moving && s.lines[0].workers === 0 && s.lines[1].workers === 0 && s.lines[2].moving && s.lines[2].workers > 0
       && JSON.stringify(tags) === '[["0","매매 정지(추정)"],["1","매매 정지(추정)"]]' && sign.includes("매매 일시 정지 추정") && sign.includes("−8.4%")
-      && sign.includes("1단계 기준선 −8%") && sign.includes("어림") && !/사세요|파세요|하세요/.test(sign),
+      && sign.includes("1단계 기준선 −8%") && sign.includes("추정") && !/사세요|파세요|하세요/.test(sign),
      `벨트 ${s.lines.map((l) => l.moving).join(",")} · 작업자 ${s.lines.map((l) => l.workers).join(",")} · ${JSON.stringify(tags)} · ${sign.slice(0, 90)}`]);
   await ctx.close();
 }

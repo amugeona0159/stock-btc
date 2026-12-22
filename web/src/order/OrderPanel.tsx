@@ -68,13 +68,13 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
     if (s.quantity != null) rows.push(["수량", qtyText(s.quantity)]);
     if (s.expire) rows.push(["만료일", s.expire]);
     if (s.last != null) rows.push(["지금 값", moneyOf(s.last, cur)]);
-    if (e?.won != null) rows.push(["원화로 어림", moneyOf(e.won, "KRW")]);
+    if (e?.won != null) rows.push(["원화 환산(예상)", moneyOf(e.won, "KRW")]);
   } else if (e) {
     if (s?.kind === "market" && s.amount == null) rows.push(["예상 단가", `${moneyOf(e.price, cur)} (지금 값 — 체결가는 시장이 정한다)`]);
-    rows.push([s?.side === "buy" ? "주문 금액" : "판 금액(어림)", moneyOf(e.gross, cur)]);
+    rows.push([s?.side === "buy" ? "주문 금액" : "예상 판매 금액", moneyOf(e.gross, cur)]);
     rows.push(["매매 수수료", e.fee == null ? "—" : `${moneyOf(e.fee, cur)}${e.feeRate != null ? ` (${(e.feeRate * 100).toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}%)` : ""}`]);
-    rows.push([s?.side === "buy" ? "필요한 돈(어림)" : "받을 돈(세금 전 어림)", moneyOf(e.total, cur)]);
-    if (e.won != null) rows.push(["원화로 어림", moneyOf(e.won, "KRW")]);
+    rows.push([s?.side === "buy" ? "예상 필요 금액" : "예상 받을 금액(세전)", moneyOf(e.total, cur)]);
+    if (e.won != null) rows.push(["원화 환산(예상)", moneyOf(e.won, "KRW")]);
   }
   if (s?.before) rows.push(["지금", s.before], ["바꿀 것", s.after ?? "—"]);
   if (s?.side === "buy" && s.cash != null) rows.push(["매수 가능 금액", moneyOf(s.cash, cur)]);

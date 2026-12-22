@@ -133,7 +133,7 @@ try {
     await page.click(".mapp-tabs a[href='#app']");
     await page.waitForSelector(".mapp-card[data-account] .mapp-row[data-symbol='005930']", { timeout: 15000 });
     const home = await page.textContent(".mapp-card[data-account]");
-    return [previewOnly && onlyTicket && cancelSheet && sheet.includes("필요한 돈") && home.includes("5주") && home.includes("체결 대기 주문 1건"),
+    return [previewOnly && onlyTicket && cancelSheet && sheet.includes("예상 필요 금액") && home.includes("5주") && home.includes("체결 대기 주문 1건"),
       `확인표만 ${previewOnly} · 확인 때 번호만 ${onlyTicket} · 취소 확인표 ${cancelSheet} · 홈 ${home.slice(0, 60)}`];
   });
   await check("A7", "폰 가로 넘침 0 (홈·찾기·종목)", async () => [homeOver <= 0 && searchOver <= 0 && stockOver <= 0, `${homeOver}/${searchOver}/${stockOver}px`]);
