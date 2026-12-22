@@ -102,39 +102,39 @@ def qty_word(q: Decimal) -> str:
 
 # ── 토스 오류 → 사람 말 ─────────────────────────────────────────
 ERROR_WORDS = {
-    "insufficient-buying-power": "매수 가능 금액이 모자라 토스가 받지 않았다",
-    "order-hours-closed": "지금은 토스가 이 주문을 받는 시간이 아니다",
-    "stock-restricted": "이 종목은 지금 주문이 막혀 있다(거래정지·정리매매 등)",
-    "price-out-of-range": "가격이 오늘 주문할 수 있는 범위(상·하한가) 밖이다",
-    "order-type-not-allowed": "지금은 이 주문 방식을 쓸 수 없다",
-    "prerequisite-required": "토스가 요구하는 주문 전 자격(동의·확인 등)이 아직 안 됐다 — 토스 앱에서 확인된다",
-    "market-not-supported-for-stock": "이 종목은 이 시장에서 거래할 수 없다",
-    "investor-exchange-not-integrated": "토스 설정의 투자자지시 거래소가 '통합(SOR)'이 아니라 주문이 안 된다",
-    "account-restricted": "계좌 상태가 주문을 허용하지 않는다",
-    "max-order-amount-exceeded": "한 번에 넣을 수 있는 최대 금액(30억 원)을 넘었다",
-    "idempotency-key-conflict": "같은 확인표로 다른 내용이 나가려 해서 토스가 막았다 — 주문은 나가지 않았다",
-    "amount-order-outside-regular-hours": "금액 주문은 미국 정규장 시작부터 끝나기 1시간 전까지만 받는다",
-    "fractional-quantity-outside-regular-hours": "소수점 수량 주문은 미국 정규장 시작부터 끝나기 1시간 전까지만 받는다",
-    "confirm-high-value-required": "1억 원 이상 주문은 금액 확인 표시가 있어야 토스가 받는다",
-    "opposite-pending-order-exists": "같은 종목에 반대쪽(매수↔매도) 체결 대기 주문이 있어 토스가 받지 않았다",
-    "request-in-progress": "같은 주문을 토스가 처리하는 중이다 — 잠시 뒤 주문 목록에 나타난다",
-    "already-processing": "토스가 이 주문을 처리하는 중이다 — 잠시 뒤 다시 할 수 있다",
-    "order-not-found": "그 주문을 토스에서 찾지 못했다(이미 끝났을 수 있다)",
-    "account-not-found": "토스가 계좌를 찾지 못했다",
-    "already-filled": "이미 체결된 주문이다",
-    "already-canceled": "이미 취소된 주문이다",
-    "already-modified": "이미 정정된 주문이다 — 정정된 새 주문으로 다시 고른다",
-    "already-rejected": "거부된 주문은 정정·취소할 수 없다",
-    "modify-restricted": "이 주문은 정정할 수 없다",
-    "cancel-restricted": "이 주문은 취소할 수 없다",
-    "us-modify-quantity-not-supported": "미국 주식 주문은 가격만 정정할 수 있다",
-    "maintenance": "토스가 점검 중이다",
-    "internal-error": "토스가 처리 중 문제가 생겼다고 했다 — 주문이 들어갔는지는 주문 목록에서 보인다",
-    "unreachable": "토스에 닿지 못했다 — 주문이 들어갔는지는 주문 목록에서 보인다",
-    "invalid-token": "토스 인증이 만료됐다", "expired-token": "토스 인증이 만료됐다",
-    "token-revoked": "다른 곳에서 토스 인증을 새로 받아 이 인증이 풀렸다", "login-user-not-found": "토스 로그인 정보를 찾지 못했다",
-    "account-header-required": "계좌를 고르지 못했다",
-    "conditional-order-not-found": "그 조건주문을 토스에서 찾지 못했다(이미 발동·만료됐을 수 있다)",
+    "insufficient-buying-power": "매수 가능 금액이 모자라 토스가 받지 않았어요",
+    "order-hours-closed": "지금은 토스가 이 주문을 받는 시간이 아니에요",
+    "stock-restricted": "이 종목은 지금 주문이 막혀 있어요(거래정지·정리매매 등)",
+    "price-out-of-range": "가격이 오늘 주문할 수 있는 범위(상·하한가) 밖이에요",
+    "order-type-not-allowed": "지금은 이 주문 방식을 쓸 수 없어요",
+    "prerequisite-required": "토스가 요구하는 주문 전 자격(동의·확인 등)이 아직 안 됐어요 — 토스 앱에서 확인할 수 있어요",
+    "market-not-supported-for-stock": "이 종목은 이 시장에서 거래할 수 없어요",
+    "investor-exchange-not-integrated": "토스 설정의 투자자지시 거래소가 '통합(SOR)'이 아니라 주문이 안 돼요",
+    "account-restricted": "계좌 상태가 주문을 허용하지 않아요",
+    "max-order-amount-exceeded": "한 번에 넣을 수 있는 최대 금액(30억 원)을 넘었어요",
+    "idempotency-key-conflict": "같은 확인표로 다른 내용이 나가려 해서 토스가 막았어요 — 주문은 나가지 않았어요",
+    "amount-order-outside-regular-hours": "금액 주문은 미국 정규장 시작부터 끝나기 1시간 전까지만 받아요",
+    "fractional-quantity-outside-regular-hours": "소수점 수량 주문은 미국 정규장 시작부터 끝나기 1시간 전까지만 받아요",
+    "confirm-high-value-required": "1억 원 이상 주문은 금액 확인 표시가 있어야 토스가 받아요",
+    "opposite-pending-order-exists": "같은 종목에 반대쪽(매수↔매도) 체결 대기 주문이 있어 토스가 받지 않았어요",
+    "request-in-progress": "같은 주문을 토스가 처리하는 중이에요 — 잠시 뒤 주문 목록에 나타나요",
+    "already-processing": "토스가 이 주문을 처리하는 중이에요 — 잠시 뒤 다시 할 수 있어요",
+    "order-not-found": "그 주문을 토스에서 찾지 못했어요(이미 끝났을 수 있어요)",
+    "account-not-found": "토스가 계좌를 찾지 못했어요",
+    "already-filled": "이미 체결된 주문이에요",
+    "already-canceled": "이미 취소된 주문이에요",
+    "already-modified": "이미 정정된 주문이에요 — 정정된 새 주문으로 다시 골라 주세요",
+    "already-rejected": "거부된 주문은 정정·취소할 수 없어요",
+    "modify-restricted": "이 주문은 정정할 수 없어요",
+    "cancel-restricted": "이 주문은 취소할 수 없어요",
+    "us-modify-quantity-not-supported": "미국 주식 주문은 가격만 정정할 수 있어요",
+    "maintenance": "토스가 점검 중이에요",
+    "internal-error": "토스가 처리 중 문제가 생겼다고 했어요 — 주문이 들어갔는지는 주문 목록에서 확인할 수 있어요",
+    "unreachable": "토스에 닿지 못했어요 — 주문이 들어갔는지는 주문 목록에서 확인할 수 있어요",
+    "invalid-token": "토스 인증이 만료됐어요", "expired-token": "토스 인증이 만료됐어요",
+    "token-revoked": "다른 곳에서 토스 인증을 새로 받아 이 인증이 풀렸어요", "login-user-not-found": "토스 로그인 정보를 찾지 못했어요",
+    "account-header-required": "계좌를 고르지 못했어요",
+    "conditional-order-not-found": "그 조건주문을 토스에서 찾지 못했어요(이미 발동·만료됐을 수 있어요)",
 }
 
 
@@ -154,13 +154,13 @@ def words_of(err: toss.TossOrderError) -> str:
     data = err.data if isinstance(err.data, dict) else {}
     if err.code == "invalid-request" and data.get("tickSize"):
         near = " · ".join(str(x) for x in (data.get("nearestPrices") or []))
-        head = f"가격이 호가 단위({data['tickSize']})에 안 맞는다" + (f" — 가까운 값 {near}" if near else "")
+        head = f"가격이 호가 단위({data['tickSize']})에 안 맞아요" + (f" — 가까운 값 {near}" if near else "")
     elif err.status == 429:
-        head = "토스 주문 호출 한도에 걸렸다 — 잠시 뒤 다시 된다"
+        head = "토스 주문 호출 한도에 걸렸어요 — 잠시 뒤 다시 시도해 주세요"
     elif err.status >= 500 and err.code not in ERROR_WORDS:
         head = ERROR_WORDS["internal-error"]     # 5xx 는 '안 받았다' 가 아니라 '모른다' — 들어갔을 수 있다
     else:
-        head = ERROR_WORDS.get(err.code) or err.message or "토스가 주문을 받지 않았다"
+        head = ERROR_WORDS.get(err.code) or err.message or "토스가 주문을 받지 않았어요"
     extra = []
     if data.get("retryAfterAt"):
         extra.append(f"다시 되는 때 {_when(data['retryAfterAt'])}")
@@ -233,7 +233,7 @@ async def _phase_note(market: str) -> tuple[dict | None, str | None]:
             import pandas as pd
             t = pd.Timestamp(nxt["at"], unit="ms", tz="UTC").tz_convert("Asia/Seoul")
             when = f" — 다음 {sessions_word(nxt.get('phase'))} {t.month}/{t.day} {t:%H:%M}"
-        return ph, f"지금은 {'휴장일' if ph.get('phase') == 'holiday' else '장이 닫힌 때'}다 — 토스가 받지 않거나 다음 장까지 기다리게 할 수 있다{when}"
+        return ph, f"지금은 {'휴장일이에요' if ph.get('phase') == 'holiday' else '장이 닫힌 때예요'} — 토스가 받지 않거나 다음 장까지 기다리게 할 수 있어요{when}"
     return ph, None
 
 
@@ -247,42 +247,42 @@ async def preview(provider: str, symbol: str, side: str, kind: str, quantity: An
     """새 주문 확인표. kind = limit·market·loc(미국 장마감 지정가). quantity 와 amount(미국 시장가 금액 주문, 달러) 중 하나."""
     market = PROVIDER_MARKET.get(provider)
     if not market:
-        raise OrderProblem("토스 종목만 주문할 수 있다")
+        raise OrderProblem("토스 종목만 주문할 수 있어요")
     symbol = (symbol or "").strip()
     if not symbol or stockinfo.is_kr_symbol(symbol) != (market == "kr"):
-        raise OrderProblem("종목과 시장이 맞지 않는다")
+        raise OrderProblem("종목과 시장이 맞지 않아요")
     if side not in SIDE_WORD:
-        raise OrderProblem("매수·매도 중 하나여야 한다")
+        raise OrderProblem("매수·매도 중 하나여야 해요")
     if kind not in KIND_WORD:
-        raise OrderProblem("지정가·시장가·장마감 지정가 중 하나여야 한다")
+        raise OrderProblem("지정가·시장가·장마감 지정가 중 하나여야 해요")
     if kind == "loc" and market != "us":
-        raise OrderProblem("장마감 지정가는 미국 주식에만 있다")
+        raise OrderProblem("장마감 지정가는 미국 주식에만 있어요")
     cur = "KRW" if market == "kr" else "USD"
     q, p, amt = _dec(quantity), _dec(price), _dec(amount)
     problems: list[str] = []
     notes: list[str] = []
     if (q is None) == (amt is None):
-        raise OrderProblem("수량과 금액 중 하나만 넣는다")
+        raise OrderProblem("수량과 금액 중 하나만 입력해 주세요")
     if amt is not None:
         if market != "us" or kind != "market":
-            raise OrderProblem("금액으로 하는 주문은 미국 주식 시장가만 된다")
+            raise OrderProblem("금액으로 하는 주문은 미국 주식 시장가만 돼요")
         if amt <= 0:
-            raise OrderProblem("금액은 0보다 커야 한다")
+            raise OrderProblem("금액은 0보다 커야 해요")
         if amt.as_tuple().exponent < -2:
-            problems.append("금액은 센트(소수 둘째 자리)까지만 된다")
+            problems.append("금액은 센트(소수 둘째 자리)까지만 돼요")
     else:
         if q <= 0:
-            raise OrderProblem("수량은 0보다 커야 한다")
+            raise OrderProblem("수량은 0보다 커야 해요")
         frac = q != q.to_integral_value()
         if frac and not (market == "us" and kind == "market" and side == "sell"):
-            problems.append("소수점 수량은 미국 주식 시장가 매도에서만 된다" + (" — 소수점으로 사려면 금액으로 넣는다" if market == "us" and side == "buy" else ""))
+            problems.append("소수점 수량은 미국 주식 시장가 매도에서만 돼요" + (" — 소수점으로 사려면 금액으로 입력해 주세요" if market == "us" and side == "buy" else ""))
         if frac and q.as_tuple().exponent < -6:
-            problems.append("소수점 수량은 여섯째 자리까지만 된다")
+            problems.append("소수점 수량은 여섯째 자리까지만 돼요")
     if kind in ("limit", "loc"):
         if p is None or p <= 0:
-            raise OrderProblem("지정가는 가격을 넣어야 한다")
+            raise OrderProblem("지정가는 가격을 넣어야 해요")
         if market == "kr" and p != p.to_integral_value():
-            problems.append("국내 주식 가격은 원 단위 정수다")
+            problems.append("국내 주식 가격은 원 단위 정수예요")
     elif p is not None:
         p = None   # 시장가에는 가격을 싣지 않는다(토스가 400)
 
@@ -302,8 +302,8 @@ async def preview(provider: str, symbol: str, side: str, kind: str, quantity: An
         notes.append(closed_note)
     standing = stockinfo.standing_of(info) if info else None
     if standing and standing.get("kind") in ("suspended", "delisted", "otc", "liquidation"):
-        notes.append({"suspended": "거래정지 중인 종목이다 — 토스가 받지 않을 수 있다", "delisted": "상장폐지된 종목이다",
-                      "otc": "장외로 옮긴 종목이라 시세가 없다", "liquidation": "정리매매 중인 종목이다"}[standing["kind"]])
+        notes.append({"suspended": "거래정지 중인 종목이에요 — 토스가 받지 않을 수 있어요", "delisted": "상장폐지된 종목이에요",
+                      "otc": "장외로 옮긴 종목이라 시세가 없어요", "liquidation": "정리매매 중인 종목이에요"}[standing["kind"]])
     for w in warns or []:
         word = WARN_WORDS.get(str(w.get("warningType")))
         if word and word not in notes:
@@ -314,14 +314,14 @@ async def preview(provider: str, symbol: str, side: str, kind: str, quantity: An
         tick = tick_of(market, p, stype)
         if tick is not None and p % tick != 0:
             lo, hi = nearest(p, tick)
-            problems.append(f"가격이 호가 단위({money(tick, cur)})에 안 맞는다 — 가까운 값 {money(lo, cur)} · {money(hi, cur)}")
+            problems.append(f"가격이 호가 단위({money(tick, cur)})에 안 맞아요 — 가까운 값 {money(lo, cur)} · {money(hi, cur)}")
         if upper is not None and p > upper:
-            problems.append(f"상한가 {money(upper, cur)} 보다 높다")
+            problems.append(f"상한가 {money(upper, cur)} 보다 높아요")
         if lower is not None and p < lower:
-            problems.append(f"하한가 {money(lower, cur)} 보다 낮다")
+            problems.append(f"하한가 {money(lower, cur)} 보다 낮아요")
     est = p if p is not None else last
     if kind == "market" and side == "buy" and market == "kr" and upper is not None:
-        notes.append(f"시장가 매수는 토스가 상한가({money(upper, cur)}) 기준으로 금액을 잡아 둘 수 있다")
+        notes.append(f"시장가 매수는 토스가 상한가({money(upper, cur)}) 기준으로 금액을 잡아 둘 수 있어요")
 
     # 금액·수수료
     fee_rate = (desk.fees_of(fees) if fees else {}).get(market)
@@ -337,24 +337,24 @@ async def preview(provider: str, symbol: str, side: str, kind: str, quantity: An
             # 국내 지정가는 원화 현금이 곧 한도라 토스가 반드시 거절한다 — 확인표에서 막는다(실계좌 확인표에서 눌리던 것).
             # 시장가(토스가 상한가로 잡는다)·달러(원화 자동 환전이 있을 수 있다)는 토스가 다시 재므로 알리기만.
             if market == "kr" and kind == "limit":
-                problems.append(f"매수 가능 금액 {money(cash, cur)} 으로는 모자란다 — 필요한 돈 {money(total, cur)}")
+                problems.append(f"매수 가능 금액 {money(cash, cur)} 으로는 모자라요 — 필요한 돈 {money(total, cur)}")
             else:
-                notes.append(f"매수 가능 금액 {money(cash, cur)} 보다 크다 — 토스가 받지 않을 수 있다")
+                notes.append(f"매수 가능 금액 {money(cash, cur)} 보다 커요 — 토스가 받지 않을 수 있어요")
     else:
         sellable = await desk.sellable(seq, symbol)
         if sellable is None:
-            notes.append("판매 가능 수량을 못 읽었다 — 토스가 정한다")
+            notes.append("판매 가능 수량을 못 읽었어요 — 토스가 정해요")
         elif q is not None and q > Decimal(str(sellable)):
-            problems.append(f"판매 가능 수량 {qty_word(Decimal(str(sellable)))} 보다 많다")
+            problems.append(f"판매 가능 수량 {qty_word(Decimal(str(sellable)))} 보다 많아요")
     other = "sell" if side == "buy" else "buy"
     if any(o["symbol"] == symbol and o["side"] == other for o in ((opened or {}).get("orders") or [])):
-        problems.append(f"같은 종목에 {SIDE_WORD[other]} 체결 대기 주문이 있다 — 토스는 반대쪽 대기 주문이 있으면 받지 않는다(그 주문을 먼저 취소)")
+        problems.append(f"같은 종목에 {SIDE_WORD[other]} 체결 대기 주문이 있어요 — 토스는 반대쪽 대기 주문이 있으면 받지 않아요(그 주문을 먼저 취소)")
 
     # 1억·30억
     won = _kr_won(total, cur, fx) if total is not None else None
     high = won is not None and won >= HIGH_VALUE_KRW
     if won is not None and won >= MAX_KRW:
-        problems.append("한 번에 넣을 수 있는 최대 금액(30억 원)을 넘는다")
+        problems.append("한 번에 넣을 수 있는 최대 금액(30억 원)을 넘어요")
     if won is None and cur == "USD" and total is not None and total >= 60_000:
         high = True   # 환율을 못 읽었을 때는 넉넉히 — 확인 표시를 한 번 더 받는 쪽이 안전하다
 
@@ -375,7 +375,7 @@ async def preview(provider: str, symbol: str, side: str, kind: str, quantity: An
                "estimate": {"price": float(est) if est is not None else None, "gross": _fl(gross), "fee": _fl(fee),
                             "feeRate": fee_rate, "total": _fl(total), "won": _fl(won) if cur == "USD" else None},
                "cash": cash, "sellable": sellable, "limits": {"upper": _fl(upper), "lower": _fl(lower)},
-               "phase": (phase or {}).get("phase"), "tax": "매도하면 세금(증권거래세 등)이 체결 때 따로 빠진다" if side == "sell" and market == "kr" else None}
+               "phase": (phase or {}).get("phase"), "tax": "매도하면 세금(증권거래세 등)이 체결 때 따로 빠져요" if side == "sell" and market == "kr" else None}
     out = {"ok": not problems, "summary": summary, "problems": problems, "notes": notes, "highValue": high}
     if not problems:
         out["ticket"], out["ttl"] = _new_ticket("create", body, summary, high)
@@ -391,10 +391,10 @@ def _fl(v: Decimal | None) -> float | None:
 
 
 WARN_WORDS = {
-    "LIQUIDATION_TRADING": "정리매매 중인 종목이다", "OVERHEATED": "단기과열 종목으로 지정돼 있다",
-    "INVESTMENT_WARNING": "투자경고 종목이다", "INVESTMENT_RISK": "투자위험 종목이다",
-    "VI_STATIC_AND_DYNAMIC": "지금 변동성 완화장치(VI)가 걸려 있다", "VI_STATIC": "지금 정적 VI 가 걸려 있다",
-    "VI_DYNAMIC": "지금 동적 VI 가 걸려 있다", "STOCK_WARRANTS": "신주인수권 종목이다",
+    "LIQUIDATION_TRADING": "정리매매 중인 종목이에요", "OVERHEATED": "단기과열 종목으로 지정돼 있어요",
+    "INVESTMENT_WARNING": "투자경고 종목이에요", "INVESTMENT_RISK": "투자위험 종목이에요",
+    "VI_STATIC_AND_DYNAMIC": "지금 변동성 완화장치(VI)가 걸려 있어요", "VI_STATIC": "지금 정적 VI 가 걸려 있어요",
+    "VI_DYNAMIC": "지금 동적 VI 가 걸려 있어요", "STOCK_WARRANTS": "신주인수권 종목이에요",
 }
 
 
@@ -404,9 +404,9 @@ async def _open_order(ref: str) -> tuple[int, str, dict]:
     view = await desk.view(seq)
     row = next((o for o in (view.get("orders") or []) if o.get("ref") == ref), None)
     if not oid or not row:
-        raise OrderProblem("그 대기 주문을 찾지 못했다 — 이미 체결·취소됐거나 화면이 오래됐다(목록이 곧 새로 읽힌다)")
+        raise OrderProblem("그 대기 주문을 찾지 못했어요 — 이미 체결·취소됐거나 화면이 오래됐어요(목록이 곧 새로 읽혀요)")
     if row.get("status") in ("PENDING_CANCEL", "PENDING_REPLACE"):
-        raise OrderProblem("토스가 이 주문의 " + ("취소" if row["status"] == "PENDING_CANCEL" else "정정") + "를 처리하는 중이다 — 끝나면 목록이 바뀐다")
+        raise OrderProblem("토스가 이 주문의 " + ("취소" if row["status"] == "PENDING_CANCEL" else "정정") + "를 처리하는 중이에요 — 끝나면 목록이 바뀌어요")
     return seq, oid, row
 
 
@@ -417,7 +417,7 @@ async def preview_cancel(ref: str) -> dict:
     left = Decimal(str(row.get("quantity") or 0)) - Decimal(str(row.get("filled") or 0))
     what = f"{name} {SIDE_WORD[row['side']]} 대기 주문 취소 — 남은 {qty_word(left)}{' · ' + money(row.get('price'), cur) if row.get('price') else ''}"
     summary = {"what": what, "symbol": row["symbol"], "name": name, "side": row["side"], "currency": cur, "left": float(left)}
-    notes = [f"이미 체결된 {qty_word(Decimal(str(row['filled'])))} 은 그대로다"] if row.get("filled") else []
+    notes = [f"이미 체결된 {qty_word(Decimal(str(row['filled'])))} 은 그대로예요"] if row.get("filled") else []
     tid, exp = _new_ticket("cancel", {}, summary, False, oid)
     return {"ok": True, "summary": summary, "problems": [], "notes": notes, "highValue": False, "ticket": tid, "ttl": exp}
 
@@ -427,7 +427,7 @@ async def preview_modify(ref: str, kind: str, price: Any = None, quantity: Any =
     market = "kr" if stockinfo.is_kr_symbol(row["symbol"]) else "us"
     cur = row.get("currency") or ("KRW" if market == "kr" else "USD")
     if kind not in ("limit", "market"):
-        raise OrderProblem("정정은 지정가·시장가로만 된다")
+        raise OrderProblem("정정은 지정가·시장가로만 돼요")
     p, q = _dec(price), _dec(quantity)
     problems: list[str] = []
     left = Decimal(str(row.get("quantity") or 0)) - Decimal(str(row.get("filled") or 0))
@@ -435,29 +435,29 @@ async def preview_modify(ref: str, kind: str, price: Any = None, quantity: Any =
     if market == "kr":
         q = q if q is not None else left
         if q <= 0 or q != q.to_integral_value():
-            problems.append("국내 주식 정정 수량은 1주 이상 정수다")
+            problems.append("국내 주식 정정 수량은 1주 이상 정수예요")
         elif q > left:
-            problems.append(f"남은 수량 {qty_word(left)} 보다 늘릴 수 없다 — 더 사려면 새 주문")
+            problems.append(f"남은 수량 {qty_word(left)} 보다 늘릴 수 없어요 — 더 사려면 새 주문")
         body["quantity"] = _plain(q)
     else:
         if q is not None:
-            problems.append("미국 주식 주문은 가격만 정정할 수 있다")
+            problems.append("미국 주식 주문은 가격만 정정할 수 있어요")
         if kind != "limit":
-            problems.append("미국 주식 주문은 가격만 정정할 수 있다 — 시장가로는 바꿀 수 없다")
+            problems.append("미국 주식 주문은 가격만 정정할 수 있어요 — 시장가로는 바꿀 수 없어요")
     if kind == "limit":
         if p is None or p <= 0:
-            raise OrderProblem("지정가로 정정하려면 가격을 넣는다")
+            raise OrderProblem("지정가로 정정하려면 가격을 입력해 주세요")
         rows = await _try(_cached("stock-row", row["symbol"], 600.0, lambda: toss.stock_info([row["symbol"]])))
         tick = tick_of(market, p, _stock(rows, row["symbol"]).get("securityType"))
         if tick is not None and p % tick != 0:
             lo, hi = nearest(p, tick)
-            problems.append(f"가격이 호가 단위({money(tick, cur)})에 안 맞는다 — 가까운 값 {money(lo, cur)} · {money(hi, cur)}")
+            problems.append(f"가격이 호가 단위({money(tick, cur)})에 안 맞아요 — 가까운 값 {money(lo, cur)} · {money(hi, cur)}")
         if market == "kr":
             upper, lower = await _limits(row["symbol"])
             if upper is not None and p > upper:
-                problems.append(f"상한가 {money(upper, cur)} 보다 높다")
+                problems.append(f"상한가 {money(upper, cur)} 보다 높아요")
             if lower is not None and p < lower:
-                problems.append(f"하한가 {money(lower, cur)} 보다 낮다")
+                problems.append(f"하한가 {money(lower, cur)} 보다 낮아요")
         body["price"] = _plain(p)
     name = row.get("name") or stockinfo.name(row["symbol"]) or row["symbol"]
     before = f"{KIND_WORD.get(row.get('kind') or 'limit', '지정가')}{' ' + money(row.get('price'), cur) if row.get('price') else ''} · 남은 {qty_word(left)}"
@@ -468,10 +468,10 @@ async def preview_modify(ref: str, kind: str, price: Any = None, quantity: Any =
     won = _kr_won(gross, cur, fx)
     high = won is not None and won >= HIGH_VALUE_KRW
     if won is not None and won >= MAX_KRW:
-        problems.append("한 번에 넣을 수 있는 최대 금액(30억 원)을 넘는다")
+        problems.append("한 번에 넣을 수 있는 최대 금액(30억 원)을 넘어요")
     summary = {"what": what, "symbol": row["symbol"], "name": name, "side": row["side"], "currency": cur, "before": before, "after": after}
     out = {"ok": not problems, "summary": summary, "problems": problems,
-           "notes": ["정정하면 토스가 새 주문 번호로 바꾼다 — 목록에서 새 줄로 보인다"], "highValue": high}
+           "notes": ["정정하면 토스가 새 주문 번호로 바꿔요 — 목록에서 새 줄로 보여요"], "highValue": high}
     if not problems:
         out["ticket"], out["ttl"] = _new_ticket("modify", body, summary, high, oid)
     return out
@@ -499,10 +499,10 @@ async def confirm(ticket: str, high_ok: bool = False) -> dict:
     """확인표 그대로 토스에 보낸다. 확인표는 한 번만 쓴다."""
     t = _tickets.pop(ticket or "", None)
     if not t or t["expires"] < time.time():
-        raise OrderProblem("확인표가 지났다(2분) — 새 확인표로 다시 확인한다")
+        raise OrderProblem("확인표 시간(2분)이 지났어요 — 새 확인표를 받아 주세요")
     if t["high"] and not high_ok:
         _tickets[ticket] = t      # 표시만 빠졌으니 그대로 돌려 둔다
-        raise OrderProblem("1억 원 이상 주문은 금액 확인 표시가 있어야 한다")
+        raise OrderProblem("1억 원 이상 주문은 금액 확인 표시가 있어야 해요")
     seq = await account._seq()
     body = dict(t["body"])
     if t["high"] and t["kind"] not in ("cancel", "ccancel"):
@@ -530,13 +530,13 @@ async def confirm(ticket: str, high_ok: bool = False) -> dict:
         _forget_account()
         _log({"at": stamp, "kind": t["kind"], "what": t["summary"]["what"], "ok": None, "code": "unknown"})
         return {"ok": False, "code": "unknown",
-                "message": "토스의 답을 확인하지 못했다 — 들어갔을 수 있으니 다시 넣기 전에 체결 대기·조건주문 목록을 먼저 본다"}
+                "message": "토스의 답을 확인하지 못했어요 — 들어갔을 수 있으니 다시 넣기 전에 체결 대기·조건주문 목록을 먼저 봐요"}
     _forget_account()
     if t["kind"] in ("ccreate", "cmodify", "ccancel"):
         new_ref = desk.cref_of(str(res["conditionalOrderId"])) if res.get("conditionalOrderId") and t["kind"] != "ccancel" else None
     else:
         new_ref = desk.ref_of(str(res.get("orderId"))) if res.get("orderId") else None
-    done = {"create": "토스에 주문을 넣었다", "modify": "토스에 정정을 넣었다", "cancel": "토스에 취소를 넣었다",
-            "ccreate": "토스에 조건주문을 걸었다", "cmodify": "토스에 조건주문 고치기를 넣었다", "ccancel": "토스에 조건주문 취소를 넣었다"}[t["kind"]]
+    done = {"create": "토스에 주문을 넣었어요", "modify": "토스에 정정을 넣었어요", "cancel": "토스에 취소를 넣었어요",
+            "ccreate": "토스에 조건주문을 걸었어요", "cmodify": "토스에 조건주문 고치기를 넣었어요", "ccancel": "토스에 조건주문 취소를 넣었어요"}[t["kind"]]
     _log({"at": stamp, "kind": t["kind"], "what": t["summary"]["what"], "ok": True, "ref": new_ref})
     return {"ok": True, "message": f"{done} — {t['summary']['what']}", "ref": new_ref}

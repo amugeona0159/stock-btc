@@ -32,7 +32,7 @@ KEY_RE = re.compile(r"^[A-Za-z0-9._\-]{8,200}$")
 def _local_only(request: Request) -> None:
     host = request.client.host if request.client else ""
     if host not in LOCAL:
-        raise HTTPException(403, "키는 이 PC 에서만 바꿀 수 있다")
+        raise HTTPException(403, "키는 이 PC 에서만 바꿀 수 있어요")
 
 
 def write_env(path: Path, values: dict[str, str | None]) -> None:
@@ -99,7 +99,7 @@ def _not_virtual() -> None:
     """가상 토스로 띄운 동안에는 실제 `.env` 의 키를 바꾸지 않는다(29단계) — 가상 화면에서 누른 것이 실제 설정을 덮으면 안 된다."""
     from ..providers import toss
     if toss.virtual():
-        raise HTTPException(409, "가상 토스로 띄운 동안에는 토스 API 키를 바꾸지 않는다")
+        raise HTTPException(409, "가상 토스로 띄운 동안에는 토스 API 키를 바꾸지 않아요")
 
 
 class Keys(BaseModel):
@@ -140,7 +140,7 @@ async def pick(body: Pick, request: Request) -> dict:
     accs = await toss.accounts()
     usable = [a for a in accs if str(a.get("accountType") or "BROKERAGE") == "BROKERAGE"]
     if not 0 <= body.index < len(usable):
-        raise HTTPException(400, "그런 계좌가 없다")
+        raise HTTPException(400, "그런 계좌가 없어요")
     seq = str(usable[body.index]["accountSeq"])
     _apply({"TOSS_ACCOUNT_SEQ": seq})
     write_env(ENV, {"TOSS_ACCOUNT_SEQ": seq})

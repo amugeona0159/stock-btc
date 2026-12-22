@@ -142,7 +142,7 @@ def test_confirm_sends_ticket_once_and_gives_ref(fake_toss):
     r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="3", price="99000"))
     body = dict(order._tickets[r["ticket"]]["body"])
     done = run(order.confirm(r["ticket"]))
-    assert done["ok"] and "토스에 주문을 넣었다" in done["message"] and done["ref"] and done["ref"] != "TOSS-ORDER-1"
+    assert done["ok"] and "토스에 주문을 넣었어요" in done["message"] and done["ref"] and done["ref"] != "TOSS-ORDER-1"
     assert sent == [("create", 7, body)]                         # 확인표 그대로
     assert desk.order_id_of(done["ref"]) == "TOSS-ORDER-1"
     with pytest.raises(order.OrderProblem):                      # 두 번 눌러도 주문은 하나
@@ -154,7 +154,7 @@ def test_expired_ticket_is_refused(fake_toss, monkeypatch):
     state, sent = fake_toss
     r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1", price="99000"))
     order._tickets[r["ticket"]]["expires"] = 0
-    with pytest.raises(order.OrderProblem, match="지났다"):
+    with pytest.raises(order.OrderProblem, match="지났어요"):
         run(order.confirm(r["ticket"]))
     assert sent == []
 
@@ -230,7 +230,7 @@ def test_notes_do_not_block(fake_toss):
     state["cash"]["KRW"] = 1000.0
     r = run(order.preview("toss_kr", "111110", "buy", "market", quantity="1"))
     assert r["ok"] and r["ticket"]
-    assert any("장이 닫힌" in n for n in r["notes"]) and "투자경고 종목이다" in r["notes"] and any("매수 가능 금액" in n for n in r["notes"])
+    assert any("장이 닫힌" in n for n in r["notes"]) and "투자경고 종목이에요" in r["notes"] and any("매수 가능 금액" in n for n in r["notes"])
     # 국내 지정가는 원화가 곧 한도 — 모자라면 확인표를 안 준다
     r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1", price="100000"))
     assert not r["ok"] and "ticket" not in r and any("매수 가능 금액" in p for p in r["problems"])
@@ -243,9 +243,9 @@ def test_toss_refusal_becomes_plain_words_with_request_id(fake_toss):
                                         {"field": "price", "tickSize": "100", "nearestPrices": ["50100", "50200"]}, "req-123")
     r = run(order.preview("toss_kr", "111110", "buy", "limit", quantity="1", price="99000"))
     out = run(order.confirm(r["ticket"]))
-    assert not out["ok"] and out["message"] == "가격이 호가 단위(100)에 안 맞는다 — 가까운 값 50100 · 50200 (토스 문의 번호 req-123)"
+    assert not out["ok"] and out["message"] == "가격이 호가 단위(100)에 안 맞아요 — 가까운 값 50100 · 50200 (토스 문의 번호 req-123)"
     e = toss.TossOrderError(422, "order-hours-closed", "", {"retryAfterAt": "2026-01-02T09:00:00+09:00"}, "")
-    assert order.words_of(e) == "지금은 토스가 이 주문을 받는 시간이 아니다 (다시 되는 때 1/2 09:00)"
+    assert order.words_of(e) == "지금은 토스가 이 주문을 받는 시간이 아니에요 (다시 되는 때 1/2 09:00)"
     assert order.words_of(toss.TossOrderError(422, "some-new-code", "토스가 쓴 말", None)) == "토스가 쓴 말"   # 모르는 코드
     assert order.words_of(toss.TossOrderError(429, "429", "", None)).startswith("토스 주문 호출 한도")
 
@@ -293,7 +293,7 @@ def test_unknown_outcome_never_says_try_again(fake_toss, monkeypatch):
         raise RuntimeError("본문이 깨졌다")
     monkeypatch.setattr(toss, "create_order", boom)
     done = run(order.confirm(r["ticket"]))
-    assert not done["ok"] and "목록을 먼저 본다" in done["message"] and "다시 된다" not in done["message"]
+    assert not done["ok"] and "목록을 먼저 봐요" in done["message"] and "다시 돼요" not in done["message"]
     assert "들어갔는지" in order.words_of(toss.TossOrderError(502, "502", "", None))
     assert run(_client_with(lambda req: httpx.Response(200, content=b"<html>")).send("/api/v1/orders", {}, {}, retry_safe=False)) == {}
 
@@ -349,7 +349,7 @@ def test_order_routes_are_local_and_two_step(fake_toss, monkeypatch):
     done = c.post("/api/factory/order/confirm", json={"ticket": r["ticket"]}).json()
     assert done["ok"] and len(sent) == 1 and "TOSS" not in str(done)
     again = c.post("/api/factory/order/confirm", json={"ticket": r["ticket"]}).json()
-    assert not again["ok"] and "지났다" in again["message"] and len(sent) == 1
+    assert not again["ok"] and "지났어요" in again["message"] and len(sent) == 1
     # 조건주문도 같은 두 걸음 — 확인표는 안 보내고, 확인(같은 /confirm)만 보낸다
     import datetime as _dt
     exp = (_dt.date.today() + _dt.timedelta(days=30)).isoformat()
@@ -381,7 +381,7 @@ def test_conditional_single_preview_and_confirm(fake_toss, monkeypatch):
         "first": {"orderSide": "SELL", "triggerPrice": "120000", "orderPrice": "119900"}}
     assert "₩120,000 에 닿으면 ₩119,900 지정가 매도" in r["summary"]["legs"][0]
     done = run(order.confirm(r["ticket"]))
-    assert done["ok"] and "조건주문을 걸었다" in done["message"] and done["ref"] and done["ref"] != "TOSS-COND-1"
+    assert done["ok"] and "조건주문을 걸었어요" in done["message"] and done["ref"] and done["ref"] != "TOSS-COND-1"
     assert [x[0] for x in sent] == ["ccreate"] and desk.cond_id_of(done["ref"]) == "TOSS-COND-1"
     # 시장가면 주문 가격을 싣지 않는다
     r = run(cond.preview("toss_kr", "111110", "SINGLE", "market", "1", FAR, {"side": "buy", "trigger": "90000", "price": "89900"}))
@@ -401,8 +401,8 @@ def test_conditional_rules_block(fake_toss, monkeypatch):
         (("SINGLE", "limit", "1", FAR, sell("120000", "119950"), None), "호가 단위"),
         (("SINGLE", "limit", "1.5", FAR, sell("120000", "119900"), None), "1주 단위"),
         (("SINGLE", "limit", "1", "2028-01-01", sell("120000", "119900"), None), "1년 안"),
-        (("SINGLE", "limit", "1", "2026-12-01", sell("120000", "119900"), None), "지났다"),
-        (("SINGLE", "limit", "1", FAR, sell("120000", None), None), "주문 가격을 넣는다"),
+        (("SINGLE", "limit", "1", "2026-12-01", sell("120000", "119900"), None), "지났어요"),
+        (("SINGLE", "limit", "1", FAR, sell("120000", None), None), "주문 가격을 입력해 주세요"),
     ]
     for args, word in bad:
         r = run(cond.preview("toss_kr", "111110", *args))

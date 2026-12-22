@@ -25,7 +25,7 @@ export function ViewSettings({ onClose }: { onClose: () => void }) {
       <section className="plant-key plant-view" role="dialog" aria-modal="true" aria-labelledby="plant-view-title">
         <header>
           <h2 id="plant-view-title">보기 설정</h2>
-          <p>사람마다·상황마다 다른 것만 모았다. 이 브라우저에만 적힌다 — 계좌와 주문에는 아무 영향이 없다.</p>
+          <p>사람마다·상황마다 다른 것만 모았어요. 이 브라우저에만 적혀요 — 계좌와 주문에는 아무 영향이 없어요.</p>
           <button ref={closeRef} className="plant-key-close" onClick={onClose} aria-label="닫기"></button>
         </header>
         <div className="vs-groups">
@@ -35,7 +35,7 @@ export function ViewSettings({ onClose }: { onClose: () => void }) {
           </div>
           <div className="plant-key-group"><h3>종목 배치</h3>
             {seg("순서", v.order, CHOICES.order, (order) => set({ order }))}
-            <p className="vs-note">국내 주식과 미국 주식은 늘 먼저 나눈다. 업종 구역은 구역 안 평가금액 합이 큰 구역부터, 업종을 모르는 종목은 끝에.</p>
+            <p className="vs-note">국내 주식과 미국 주식은 늘 먼저 나눠요. 업종 구역은 구역 안 평가금액 합이 큰 구역부터, 업종을 모르는 종목은 끝에.</p>
           </div>
           <div className="plant-key-group"><h3>하루 기록(종목 상세)</h3>
             <div className="vs-row" role="group" aria-label="하루 기록"><span>켤 것</span>

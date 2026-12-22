@@ -41,7 +41,7 @@ export function weekWords(w: JournalWeek): string {
     `매수 우세 ${w.inMinutes}분 · 매도 우세 ${w.outMinutes}분 · 비슷 ${w.evenMinutes}분(추정).`,
   ];
   if (w.alarms) parts.push(`급변동 ${w.alarms}번.`);
-  if (w.change !== null) parts.push(`장 안 변화를 이어 붙이면 ${w.change >= 0 ? "+" : ""}${w.change.toFixed(2)}%(밤사이 움직임은 빠져 있다).`);
+  if (w.change !== null) parts.push(`장 안 변화를 이어 붙이면 ${w.change >= 0 ? "+" : ""}${w.change.toFixed(2)}%(밤사이 움직임은 빠져 있어요).`);
   return parts.join(" ");
 }
 
@@ -130,7 +130,7 @@ export function Journal({ provider, symbol }: { provider: string; symbol: string
             ))}
           </div>
           <p>{journalWords(cur.page)}</p>
-          {cur.page.session === "session" && <p className="dim">장이 끝난 날의 기록은 지우지 않고 남는다.</p>}
+          {cur.page.session === "session" && <p className="dim">장이 끝난 날의 기록은 지우지 않고 남아요.</p>}
         </>
       )}
     </div>

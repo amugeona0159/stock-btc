@@ -60,7 +60,7 @@ export default function NewBuy({ skin, cash, held, onDone, watch }: {
           {watch && !held?.[`${pick.provider}:${pick.symbol}`] && (watch.has(pick.provider, pick.symbol)
             ? <span className="ord-new-watch" data-on="1">관심 종목</span>
             : <button type="button" className="ord-new-watch" onClick={() => watch.add({ provider: pick.provider as "toss_kr" | "toss_us", symbol: pick.symbol, name: pick.name })}
-                title="사지 않고 관심 종목으로 공장에 세워 둔다 — 이 브라우저에만 저장">관심 종목에 넣기</button>)}
+                title="사지 않고 관심 종목으로 공장에 세워 둬요 — 이 브라우저에만 저장">관심 종목에 넣기</button>)}
           <button type="button" className="ord-new-back" onClick={() => setPick(null)}>다른 종목</button>
         </p>
         <OrderPanel key={`${pick.provider}:${pick.symbol}:${pick.last ?? "?"}`} t={pick} skin={skin} onDone={onDone} />
@@ -73,8 +73,8 @@ export default function NewBuy({ skin, cash, held, onDone, watch }: {
         <span className="ord-step"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름·번호·티커 (삼성전자 · 005930 · AAPL)"
           aria-label="새로 살 종목 찾기" /></span>
       </label>
-      {hits === null && <p className="ord-hint dim">토스증권 국내·미국 종목만 나온다. 고르면 주문판이 열린다 — 확인표를 거쳐야 나간다.</p>}
-      {hits?.length === 0 && <p className="ord-hint dim">토스 종목 중에 맞는 게 없다.</p>}
+      {hits === null && <p className="ord-hint dim">토스증권 국내·미국 종목만 나와요. 고르면 주문판이 열려요 — 확인표를 거쳐야 나가요.</p>}
+      {hits?.length === 0 && <p className="ord-hint dim">토스 종목 중에 맞는 게 없어요.</p>}
       {hits && hits.length > 0 && (
         <ul className="ord-hits" aria-label="찾은 종목">
           {hits.map((h) => (

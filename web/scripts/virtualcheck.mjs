@@ -13,7 +13,7 @@ const shot = (n) => new URL(`virtual-${n}.png`, OUT).pathname.replace(/^\/([A-Za
 
 const acc0 = await (await fetch(`${API}/api/factory/account`)).json().catch(() => ({}));
 if (acc0.virtual !== true) {
-  console.log("✗ 우리 서버가 가상 토스로 떠 있지 않다(TOSS_VIRTUAL) — 실제 계좌에 누를 수 있으니 여기서 멈춘다");
+  console.log("✗ 우리 서버가 가상 토스로 떠 있지 않다(TOSS_VIRTUAL) — 실제 계좌에 누를 수 있으니 여기서 멈춰요");
   process.exit(2);
 }
 await fetch(`${VT}/__virtual/reset`, { method: "POST" });
@@ -93,8 +93,8 @@ const buy = await sheetGo();
 await page.screenshot({ path: shot("buy-result") });
 const sawBuy = await waitFor(async () => (await pending()).some((t) => t.includes("₩71,000")));
 await check("V1", "지정가 매수 → 확인표(가상 표시) → 「가상 토스에 주문 넣기」 → 결과 한 줄 → 그 라인의 체결 대기에 뜬다", async () =>
-  [talk.includes("삼성전자") && buy.sheet.includes("가상 토스 — 실제 계좌로는 아무것도 안 나간다") && buy.go === "가상 토스에 주문 넣기"
-    && buy.result.includes("가상 토스에 주문을 넣었다") && sawBuy && (await vstate()).orders.filter((o) => o.status === "PENDING").length === 1,
+  [talk.includes("삼성전자") && buy.sheet.includes("가상 토스 — 실제 계좌로는 아무것도 안 나가요") && buy.go === "가상 토스에 주문 넣기"
+    && buy.result.includes("가상 토스에 주문을 넣었어요") && sawBuy && (await vstate()).orders.filter((o) => o.status === "PENDING").length === 1,
     JSON.stringify({ go: buy.go, result: buy.result, pending: await pending() })]);
 
 // V2 — 정정(₩71,500) → 새 번호, 목록에 새 가격만
@@ -110,8 +110,8 @@ const modSeen = await page.$eval(".plant-order > .ord-result", (e) => {
 await page.screenshot({ path: shot("modify-result") });
 const sawMod = await waitFor(async () => { const p = await pending(); return p.some((t) => t.includes("₩71,500")) && !p.some((t) => t.includes("₩71,000")); });
 const st2 = await vstate();
-await check("V2", "정정 → 확인표 → 가상 토스가 새 주문 번호로 바꾼다 → 목록엔 새 가격 하나, 결과 줄이 창 안에 보인다", async () =>
-  [mod.go === "가상 토스에 정정 넣기" && mod.result.includes("가상 토스에 정정을 넣었다") && sawMod && modSeen
+await check("V2", "정정 → 확인표 → 가상 토스가 새 주문 번호로 바꿔요 → 목록엔 새 가격 하나, 결과 줄이 창 안에 보여요", async () =>
+  [mod.go === "가상 토스에 정정 넣기" && mod.result.includes("가상 토스에 정정을 넣었어요") && sawMod && modSeen
     && st2.orders.filter((o) => o.status === "REPLACED").length === 1 && st2.orders.filter((o) => o.status === "PENDING").length === 1,
     JSON.stringify({ result: mod.result, pending: await pending() })]);
 
@@ -120,7 +120,7 @@ await page.click('.plant-order .ord-pending .ord-po-act button:has-text("취소"
 const can = await sheetGo();
 const sawCancel = await waitFor(async () => !(await pending()).some((t) => t.startsWith("매수")));
 await check("V3", "취소 → 확인표 → 체결 대기에서 사라진다(보유 그대로 100주)", async () =>
-  [can.result.includes("가상 토스에 취소를 넣었다") && sawCancel && (await vstate()).holdings["005930"].qty === "100", can.result]);
+  [can.result.includes("가상 토스에 취소를 넣었어요") && sawCancel && (await vstate()).holdings["005930"].qty === "100", can.result]);
 
 // V4 — 시장가 매수 3주 → 바로 체결 → 라인 수량이 103주로
 await page.click('.plant-order .ord-kinds button:has-text("시장가")');
@@ -131,8 +131,8 @@ const st4 = await vstate();
 await page.keyboard.press("Escape");
 const grew = await waitFor(async () => (await openLine("삼성전자")).includes("103주"), 30000);
 await page.screenshot({ path: shot("market-filled") });
-await check("V4", "시장가 매수 3주 → 가상 토스에서 바로 체결 → 현금이 줄고 공장 라인이 103주를 말한다", async () =>
-  [mkt.result.includes("가상 토스에 주문을 넣었다") && st4.holdings["005930"].qty === "103" && Number(st4.cash.KRW) < 5000000 - 216000 && grew,
+await check("V4", "시장가 매수 3주 → 가상 토스에서 바로 체결 → 현금이 줄고 공장 라인이 103주를 말해요", async () =>
+  [mkt.result.includes("가상 토스에 주문을 넣었어요") && st4.holdings["005930"].qty === "103" && Number(st4.cash.KRW) < 5000000 - 216000 && grew,
     JSON.stringify({ result: mkt.result, qty: st4.holdings["005930"], cash: st4.cash })]);
 
 // V5 — 익절·손절(OCO) 4주를 걸고, 시세를 익절가로 옮기면 한쪽이 주문이 되어 체결되고 다른 쪽은 저절로 취소된다
@@ -149,12 +149,12 @@ await vprice("005930", legs[0]);
 const st5 = await vstate();
 const c = st5.conds[0] || {};
 await check("V5", "익절·손절 → 「가상 토스에 조건주문 걸기」 → 감시 중 → 시세가 익절가에 닿으면 매도 체결, 손절 쪽은 저절로 취소", async () =>
-  [oco.go === "가상 토스에 조건주문 걸기" && oco.result.includes("가상 토스에 조건주문을 걸었다") && st5a.conds.length === 1 && st5a.conds[0].status === "WATCHING"
+  [oco.go === "가상 토스에 조건주문 걸기" && oco.result.includes("가상 토스에 조건주문을 걸었어요") && st5a.conds.length === 1 && st5a.conds[0].status === "WATCHING"
     && c.status === "COMPLETED" && c.second?.status === "CANCELED" && st5.holdings["005930"].qty === "99",
     JSON.stringify({ legs, result: oco.result, cond: c.status, second: c.second?.status, qty: st5.holdings["005930"] })]);
 
 // V6 — 화면으로 나간 주문 응답 어디에도 토스 번호·계좌 번호가 없다, 전부 가상 표시
-await check("V6", "주문 응답 전부 virtual 표시 · orderId·conditionalOrderId·accountNo·accountSeq 가 화면으로 안 나간다", async () =>
+await check("V6", "주문 응답 전부 virtual 표시 · orderId·conditionalOrderId·accountNo·accountSeq 가 화면으로 안 나가요", async () =>
   [orderReplies.length >= 10 && orderReplies.every((r) => r.virtual === true) && !/orderId|conditionalOrderId|accountNo|accountSeq/.test(JSON.stringify(orderReplies)),
     `${orderReplies.length}건`]);
 

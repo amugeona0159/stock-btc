@@ -102,8 +102,8 @@ export function closedWords(nextOpen: number | null | undefined, holiday?: boole
   const when = (at: number) => { const d = new Date(at);
     return `${d.getMonth() + 1}/${d.getDate()} (${WEEKDAYS[d.getDay()]}) ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   if (live) return nextOpen ? `${live} · 다음 정규장 ${when(nextOpen)}` : live;
-  if (!nextOpen) return `${head}장이 닫혀 있다`;
-  return `${head}장이 닫혀 있다 · 다음 개장 ${when(nextOpen)}`;
+  if (!nextOpen) return `${head}장이 닫혀 있어요`;
+  return `${head}장이 닫혀 있어요 · 다음 개장 ${when(nextOpen)}`;
 }
 const OUTSIDE: Record<string, string> = { pre: "프리마켓", after: "애프터마켓", day: "데이마켓", open_auction: "시가 단일가", close_auction: "종가 단일가" };
 

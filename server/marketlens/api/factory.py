@@ -30,7 +30,7 @@ async def _quote(provider_key: str, symbol: str) -> dict:
     provider = get_provider(provider_key)
     frame = await asyncio.wait_for(provider.history(symbol, "1d", SPARK + 1), TIMEOUT)
     if frame is None or len(frame) < 2:
-        raise ValueError("일봉이 모자란다")
+        raise ValueError("일봉이 모자라요")
     closes = [float(v) for v in frame["close"].tolist()]
     return {"price": closes[-1], "prevClose": closes[-2], "spark": closes[-SPARK:]}
 
@@ -114,7 +114,7 @@ async def factory_replay(provider: str, symbol: str) -> dict:
     try:
         frame = await asyncio.wait_for(get_provider(provider).history(symbol, "1m", REPLAY_BARS), TIMEOUT * 2)
     except Exception as exc:                                       # noqa: BLE001
-        raise HTTPException(502, "1분봉을 못 받았다 — 잠시 뒤 다시") from exc
+        raise HTTPException(502, "1분봉을 못 받았어요 — 잠시 뒤 다시") from exc
     body = {"provider": provider, "symbol": symbol, **pulse_mod.replay(frame, _market(provider))}
     _replay[(provider, symbol)] = (time.monotonic(), body)
     return body
@@ -245,7 +245,7 @@ async def factory_breaker() -> dict:
 
 @router.get("/floor")
 async def factory_floor(items: str = Query("", description="provider:symbol,… (토스 종목만)"),
-                        book: bool = Query(True, description="호가 잔량도 받나 — 단면 공장은 안 그려서 끈다(토스 요청 절반)")) -> dict:
+                        book: bool = Query(True, description="호가 잔량도 받나 — 단면 공장은 안 그려서 꺼요(토스 요청 절반)")) -> dict:
     """물류센터 바닥 — 레인마다 체결·호가 줄·상하한가·유의사항·가동(`factory/floor.py`). 토스 종목이 아니면 `error`."""
     from ..factory import floor, sessions
 
@@ -258,7 +258,7 @@ async def factory_floor(items: str = Query("", description="provider:symbol,… 
         row = {"provider": provider, "symbol": symbol}
         market = _market(provider)
         if provider not in ("toss_kr", "toss_us"):
-            return {**row, "error": "토스 종목만 바닥 시세를 받는다"}
+            return {**row, "error": "토스 종목만 바닥 시세를 받아요"}
         ph = phases[market]["phase"]
         try:
             return {**row, "phase": ph, **await floor.lane(symbol, ph, now_ms, book=book)}
@@ -270,7 +270,7 @@ async def factory_floor(items: str = Query("", description="provider:symbol,… 
 
 
 @router.get("/board")
-async def factory_board(items: str = Query("", description="provider:symbol,… (국내 토스 종목만 투자자 줄이 붙는다)"),
+async def factory_board(items: str = Query("", description="provider:symbol,… (국내 토스 종목만 투자자 줄이 붙어요)"),
                         fx: bool = Query(False, description="달러/원 환율도")) -> dict:
     """사무동 게시판 — 레인마다 외국인·기관·개인 순매수(확정일 + 오늘 잠정) · 달러/원(`factory/board.py`)."""
     from ..factory import board
@@ -281,7 +281,7 @@ async def factory_board(items: str = Query("", description="provider:symbol,… 
     async def one(provider: str, symbol: str) -> dict:
         row = {"provider": provider, "symbol": symbol}
         if provider != "toss_kr":
-            return {**row, "error": "투자자별 매매는 국내 종목만 있다"}
+            return {**row, "error": "투자자별 매매는 국내 종목만 있어요"}
         try:
             return {**row, **await board.flows(symbol)}
         except Exception as exc:                                       # noqa: BLE001
@@ -318,7 +318,7 @@ async def factory_sectors(items: str = Query("", description="provider:symbol,�
 
 
 @router.get("/corp-events")
-async def factory_corp_events(items: str = Query("", description="provider:symbol,… (국내 종목만 본다)")) -> dict:
+async def factory_corp_events(items: str = Query("", description="provider:symbol,… (국내 종목만 봐요)")) -> dict:
     """기업 행사(34단계) — DART 공시에서 증자·감자·액면분할·병합·회사분할·합병만 골라 하루 묵힌다(`factory/corp_events.py`). 키가 없으면 빈 답."""
     from ..factory import corp_events
     return await corp_events.of([x.split(":", 1)[1] for x in items.split(",") if x.startswith("toss_kr:")][:200])
@@ -426,17 +426,17 @@ async def _order_call(request, fn):
     from ..providers import toss
     _local_only(request)
     if not toss.client.configured:
-        raise HTTPException(400, "토스 API 키가 아직 없다")
+        raise HTTPException(400, "토스 API 키가 아직 없어요")
     try:
         out = await fn(order)
         return _virtual_words(out) if toss.virtual() else out
     except order.OrderProblem as exc:
         return {"ok": False, "problems": [str(exc)], "notes": [], "message": str(exc)}
     except LookupError:
-        return {"ok": False, "problems": ["토스 종합매매 계좌를 찾지 못했다"], "notes": [], "message": "토스 종합매매 계좌를 찾지 못했다"}
+        return {"ok": False, "problems": ["토스 종합매매 계좌를 찾지 못했어요"], "notes": [], "message": "토스 종합매매 계좌를 찾지 못했어요"}
     except Exception:  # noqa: BLE001 — 원문(계좌 정보가 섞일 수 있다)은 내보내지 않는다
         log.exception("주문 처리 실패")
-        return {"ok": False, "problems": ["토스에 묻다가 막혔다 — 잠시 뒤 다시 된다"], "notes": [], "message": "토스에 묻다가 막혔다 — 잠시 뒤 다시 된다"}
+        return {"ok": False, "problems": ["토스에 묻다가 막혔어요 — 잠시 뒤 다시 시도해 주세요"], "notes": [], "message": "토스에 묻다가 막혔어요 — 잠시 뒤 다시 시도해 주세요"}
 
 
 
@@ -444,7 +444,7 @@ def _virtual_words(out: dict) -> dict:
     """가상 토스(29단계)로 띄웠으면 확인표·결과 말에 그 사실을 적는다 — 「토스에 주문을 넣었다」 만 보면 실제로 들어간 줄 안다."""
     out = {**out, "virtual": True}
     if out.get("ticket"):
-        out["notes"] = ["가상 토스 — 실제 계좌로는 아무것도 안 나간다", *(out.get("notes") or [])]
+        out["notes"] = ["가상 토스 — 실제 계좌로는 아무것도 안 나가요", *(out.get("notes") or [])]
     if isinstance(out.get("message"), str) and out["message"].startswith("토스"):
         out["message"] = "가상 " + out["message"]
     return out

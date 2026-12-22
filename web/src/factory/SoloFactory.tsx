@@ -139,7 +139,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
       // 보고서의 "제일 붐빈 때" 에서 왔으면 그 10분 앞부터. 받은 구간 밖이면 처음부터 틀고 그렇다고 말한다.
       const k = at === undefined ? 0 : f.findIndex((x) => x.at >= at);
       const inside = at === undefined || (k >= 0 && at >= f[0].at);
-      setReplayNote(inside ? null : `${clock(at!)} 은 다시 볼 수 있는 구간(${clock(f[0].at)}~${clock(f[f.length - 1].at)}) 밖이라 처음부터 튼다.`);
+      setReplayNote(inside ? null : `${clock(at!)} 은 다시 볼 수 있는 구간(${clock(f[0].at)}~${clock(f[f.length - 1].at)}) 밖이라 처음부터 틀어요.`);
       setReplay({ data, i: inside ? Math.max(0, k - 10) : 0, speed: 4, playing: true });
     } catch { setReplayNote("1분봉을 받지 못함 — 잠시 뒤 다시."); }
   };
@@ -322,7 +322,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
         </div>
         {pulse && !pulse.open && !frame && !lineOpen && !f?.auction && (
           <span className="lab shut" data-zoom={2} style={pos(4, 34, 92)}>
-            휴무 · {closedWords(pulse.nextOpen, pulse.holiday).replace("장이 닫혀 있다 · ", "")}
+            휴무 · {closedWords(pulse.nextOpen, pulse.holiday).replace("장이 닫혀 있어요 · ", "")}
           </span>
         )}
         {pops.map((p) => (

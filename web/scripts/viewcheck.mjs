@@ -190,7 +190,7 @@ try {
       try {
         const res = await r.fetch(); const body = await res.json();
         body.pulse = body.pulse.map((x) => ({ ...x, events: [...(x.events ?? []),
-          { at, kind: "alert", source: "내 알림", title: "설정한 값에 닿았다", note: "검사용" }] }));
+          { at, kind: "alert", source: "내 알림", title: "설정한 값에 닿았어요", note: "검사용" }] }));
         await r.fulfill({ response: res, json: body });
       } catch {}
     });

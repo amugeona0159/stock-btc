@@ -113,17 +113,17 @@ def pulse(df: pd.DataFrame | None, is_open: bool) -> dict:
         if typical > 0 and last5 / typical >= SPIKE_RVOL:
             events.append({"at": at, "kind": "volume", "source": "1분봉",
                            "title": f"거래량이 평소의 {last5 / typical:.1f}배",
-                           "note": "최근 5분 동안 사람들이 몰렸다. 무슨 일이 있는지는 이 숫자만으로는 모른다."})
+                           "note": "최근 5분 동안 사람들이 몰렸어요. 무슨 일이 있는지는 이 숫자만으로는 몰라요."})
     alarm = False
     if change15 is not None and len(base) >= MIN_BASE:
         ret = (base["close"].astype("float64").pipe(lambda s: s / s.shift(1)).apply(math.log)).dropna()
         usual = float(ret.std()) * math.sqrt(WINDOW) * 100.0 if len(ret) > 5 else 0.0
         if usual > 0 and abs(change15) >= max(MIN_MOVE_PCT, MOVE_SIGMA * usual):
             alarm = True
-            word = "올랐다" if change15 > 0 else "내렸다"
+            word = "올랐어요" if change15 > 0 else "내렸어요"
             events.append({"at": at, "kind": "move", "source": "1분봉",
                            "title": f"15분 사이 {change15:+.1f}% {word}",
-                           "note": f"이 종목이 보통 15분에 움직이는 폭(±{usual:.1f}%)의 {abs(change15) / usual:.1f}배다."})
+                           "note": f"이 종목이 보통 15분에 움직이는 폭(±{usual:.1f}%)의 {abs(change15) / usual:.1f}배예요."})
 
     out.update(workers=workers, level=workers, rvol=rvol, buyShare=share, flow=flow_of(share),
                change15=change15, change60=change60, alarm=alarm,
@@ -152,7 +152,7 @@ def alert_events(rows: list[dict], provider: str, symbol: str, since_iso: str) -
         except (ValueError, TypeError, KeyError):
             continue
         out.append({"at": at, "kind": "alert", "source": "내 알림",
-                    "title": r.get("title") or "걸어 둔 가격에 닿았다", "note": r.get("body") or ""})
+                    "title": r.get("title") or "걸어 둔 가격에 닿았어요", "note": r.get("body") or ""})
     return out
 
 

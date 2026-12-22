@@ -101,8 +101,8 @@ export default function MarketApp() {
   const tab = route.page === "stock" ? "home" : route.page;
   return (
     <div className="mapp" data-page={route.page}>
-      {offline && <div className="mapp-offline" role="status">서버에 닿지 않는다 — 다시 잇는 중</div>}
-      {acct?.virtual && <div className="mapp-virtual" role="status">가상 토스 — 보유·현금·주문이 실제 계좌가 아니다</div>}
+      {offline && <div className="mapp-offline" role="status">서버에 닿지 않아요 — 다시 잇는 중</div>}
+      {acct?.virtual && <div className="mapp-virtual" role="status">가상 토스 — 보유·현금·주문이 실제 계좌가 아니에요</div>}
       <main className="mapp-body">
         {route.page === "home" && <Home watch={watch} acct={acct} />}
         {route.page === "search" && <Search />}
@@ -169,24 +169,24 @@ function Home({ watch, acct }: { watch: string[]; acct: AccountView | null }) {
         <div className="mapp-indexes">
           {INDEXES.map((k) => <IndexTile key={k} o={outside?.indexes[k]} />)}
         </div>
-        <p className="dim small">지수가 ±0.5% 넘게 오르면 맑음, 내리면 비. 미국은 토스에 지수가 없어 ETF(QQQ·SPY)로 본다.</p>
+        <p className="dim small">지수가 ±0.5% 넘게 오르면 맑음, 내리면 비. 미국은 토스에 지수가 없어 ETF(QQQ·SPY)로 봐요.</p>
       </section>
       <section className="mapp-card" data-account>
         <h2>내 계좌 <span className="dim small">토스증권{acct?.accountType ? ` ${acct.accountType}` : ""} — 공장과 같은 보유</span></h2>
         {acct === null ? <p className="dim">계좌를 읽는 중…</p>
-          : !acct.available ? <p className="dim">{acct.reason ?? "토스 계좌를 못 읽었다"}</p>
-          : held.length === 0 ? <p className="dim">가진 종목이 없다. 종목 화면에서 토스로 사면 여기와 공장에 표시된다.</p>
+          : !acct.available ? <p className="dim">{acct.reason ?? "토스 계좌를 못 읽었어요"}</p>
+          : held.length === 0 ? <p className="dim">가진 종목이 없어요. 종목 화면에서 토스로 사면 여기와 공장에 표시돼요.</p>
           : held.map((h) => (
             <Row key={key(h)} pair={h} q={quotes[key(h)]} sub={`${qtyWords({ shares: h.quantity, market: h.market })} 보유`} />
           ))}
-        {acct?.available && (acct.orders?.length ?? 0) > 0 && <p className="dim small">체결 대기 주문 {acct.orders!.length}건 — 종목 화면에서 정정·취소된다.</p>}
+        {acct?.available && (acct.orders?.length ?? 0) > 0 && <p className="dim small">체결 대기 주문 {acct.orders!.length}건 — 종목 화면에서 정정·취소돼요.</p>}
       </section>
       <section className="mapp-card">
         <h2>관심 종목</h2>
         {watch.length === 0
-          ? <p className="dim">비어 있다. 종목 화면의 ☆ 로 담는다.</p>
+          ? <p className="dim">비어 있어요. 종목 화면에서 ☆ 를 누르면 담겨요.</p>
           : watch.map(unkey).map((p) => <Row key={key(p)} pair={p} q={quotes[key(p)]} />)}
-        {watch.join() === WATCH_SEED.join() && <p className="dim small">처음 넣어 둔 예시 둘이다 — 추천이 아니다.</p>}
+        {watch.join() === WATCH_SEED.join() && <p className="dim small">처음 넣어 둔 예시 둘이에요 — 추천이 아니에요.</p>}
       </section>
     </>
   );
@@ -255,8 +255,8 @@ function Search() {
       <input className="mapp-search" autoFocus value={q} onChange={(e) => setQ(e.target.value)}
              placeholder="종목 이름이나 번호 (삼성전자 · 005930 · AAPL)" aria-label="종목 찾기" />
       <section className="mapp-card">
-        {rows === null && <p className="dim">이름·번호·티커로 찾는다. 일본 주식과 코인은 아직 찾을 수 없다.</p>}
-        {rows?.length === 0 && <p className="dim">토스 종목 중에 맞는 게 없다.</p>}
+        {rows === null && <p className="dim">이름·번호·티커로 찾아요. 일본 주식과 코인은 아직 찾을 수 없어요.</p>}
+        {rows?.length === 0 && <p className="dim">토스 종목 중에 맞는 게 없어요.</p>}
         {rows?.map((r) => (
           <a key={key(r)} className="mapp-row" href={stockHref(r)} data-symbol={r.symbol}>
             <span className="who"><b>{r.label}</b><span className="dim small">{r.where}</span></span>
@@ -305,9 +305,9 @@ function Stock({ pair, acct, onOrder, watched, onWatch }: {
       </section>
       {toss
         ? <Trade pair={pair} q={q} acct={acct} onOrder={onOrder} />
-        : <section className="mapp-card"><p className="dim">토스 종목이 아니라 주문할 수 없다 — 주문은 토스 국내·미국 종목만 된다.</p></section>}
+        : <section className="mapp-card"><p className="dim">토스 종목이 아니라 주문할 수 없어요 — 주문은 토스 국내·미국 종목만 돼요.</p></section>}
       <section className="mapp-card mapp-factory">
-        <h2>이 종목의 공장 <span className="dim small">1분봉으로 움직인다</span></h2>
+        <h2>이 종목의 공장 <span className="dim small">1분봉으로 움직여요</span></h2>
         <SoloFactory provider={pair.provider} symbol={pair.symbol} price={q?.price ?? null} variant="full"
                      onPick={(p, s) => { window.location.hash = stockHref({ provider: p, symbol: s }); }} />
       </section>
@@ -318,7 +318,7 @@ function Stock({ pair, acct, onOrder, watched, onWatch }: {
 function LineChart({ candles, cur }: { candles: Candle[] | null; cur: string }) {
   if (candles === null) return <div className="mapp-chart" data-wait="true" />;
   const closes = candles.map((k) => k.close);
-  if (closes.length < 2) return <div className="mapp-chart"><span className="dim">일봉을 못 받았다</span></div>;
+  if (closes.length < 2) return <div className="mapp-chart"><span className="dim">일봉을 못 받았어요</span></div>;
   const W = 320, H = 140, lo = Math.min(...closes), hi = Math.max(...closes), span = hi - lo || 1;
   const pts = closes.map((v, i) => [(i / (closes.length - 1)) * W, 8 + (1 - (v - lo) / span) * (H - 16)]);
   const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
@@ -363,13 +363,13 @@ function Trade({ pair, q, acct, onOrder }: { pair: Pair; q: FactoryQuote | undef
   const done = (msg: string) => { setDoneMsg(msg); onOrder(); setN((x) => x + 1); };
   const conds = (acct?.conditional ?? []).filter((c) => c.symbol === pair.symbol && c.ref);
   if (acct && !acct.available) {
-    return <section className="mapp-card mapp-trade"><h2>주문</h2><p className="dim">{acct.reason ?? "토스 계좌를 못 읽어 주문할 수 없다"}</p></section>;
+    return <section className="mapp-card mapp-trade"><h2>주문</h2><p className="dim">{acct.reason ?? "토스 계좌를 못 읽어 주문할 수 없어요"}</p></section>;
   }
   const target: OrderTarget = { provider: pair.provider as "toss_kr" | "toss_us", symbol: pair.symbol, name: q?.name ?? pair.symbol, currency: cur,
     last: q?.price ?? null, held: held?.quantity ?? null, avg: held?.avg ?? null, cash: acct?.cash?.[cur] ?? null, sellable };
   return (
     <section className="mapp-card mapp-trade" data-skin="app">
-      <h2>주문 <span className="dim small">{acct?.virtual ? "가상 토스" : "토스증권 실제 계좌"} · 확인표를 거쳐야 나간다</span></h2>
+      <h2>주문 <span className="dim small">{acct?.virtual ? "가상 토스" : "토스증권 실제 계좌"} · 확인표를 거쳐야 나가요</span></h2>
       {doneMsg && <p key={doneMsg} ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="ord-result" data-ok="true" role="status">{doneMsg}</p>}
       <TradeBox key={key(pair)} skin="app" onDone={done} t={target} />
       {mine.length > 0 && <>

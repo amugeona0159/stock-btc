@@ -15,9 +15,9 @@ type CType = CondBody["type"];
 type Side = "buy" | "sell";
 const TYPE_WORD: Record<CType, string> = { SINGLE: "한 조건", OCO: "익절·손절", OTO: "산 뒤 팔기" };
 const TYPE_HINT: Record<CType, string> = {
-  SINGLE: "감시 가격에 닿으면 주문 하나를 낸다.",
-  OCO: "매도 둘을 같이 걸고, 하나가 발동하면 나머지는 취소된다. 익절 감시가 > 지금 값 > 손절 감시가.",
-  OTO: "매수가 체결되면 그때부터 매도 조건을 감시한다.",
+  SINGLE: "감시 가격에 닿으면 주문 하나를 내요.",
+  OCO: "매도 둘을 같이 걸고, 하나가 발동하면 나머지는 취소돼요. 익절 감시가 > 현재가 > 손절 감시가.",
+  OTO: "매수가 체결되면 그때부터 매도 조건을 감시해요.",
 };
 const SIDE_WORD: Record<Side, string> = { buy: "매수", sell: "매도" };
 const num = (s: string) => s.replace(/[^\d.]/g, "");
@@ -84,7 +84,7 @@ export default function CondPanel({ t, edit, skin, onDone, onClose }: {
     setBusy(true); setResult(null);
     const p = edit ? factory.order.conditional.modify({ ...body(), ref: edit.ref })
       : factory.order.conditional.preview({ ...body(), provider: t.provider, symbol: t.symbol });
-    p.then(setSheet).catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았다 — 서버에 닿지 않는다"], notes: [] })).finally(() => setBusy(false));
+    p.then(setSheet).catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았어요 — 서버에 닿지 않아요"], notes: [] })).finally(() => setBusy(false));
   };
   if (sheet) {
     return <SheetView sheet={sheet} skin={skin} onBack={() => setSheet(null)} onDone={(ok, msg) => {
@@ -116,8 +116,8 @@ export default function CondPanel({ t, edit, skin, onDone, onClose }: {
           </label>
         )}
         <p className="ord-hint dim">
-          {l.trigger ? `${moneyOf(Number(l.trigger), cur)} 에 닿으면 ${kind === "limit" ? `${moneyOf(Number(l.price || 0), cur)} 지정가` : "시장가"} ${SIDE_WORD[l.side]}` : "감시 가격을 넣는다"}
-          {t.last && l.trigger ? ` · 지금 값에서 ${((Number(l.trigger) / t.last - 1) * 100).toFixed(1).replace(/^(?!-)/, "+")}%` : ""}
+          {l.trigger ? `${moneyOf(Number(l.trigger), cur)} 에 닿으면 ${kind === "limit" ? `${moneyOf(Number(l.price || 0), cur)} 지정가` : "시장가"} ${SIDE_WORD[l.side]}` : "감시 가격을 입력해 주세요"}
+          {t.last && l.trigger ? ` · 현재가에서 ${((Number(l.trigger) / t.last - 1) * 100).toFixed(1).replace(/^(?!-)/, "+")}%` : ""}
         </p>
       </fieldset>
     );
@@ -148,12 +148,12 @@ export default function CondPanel({ t, edit, skin, onDone, onClose }: {
       <label className="ord-field"><span>만료일</span>
         <span className="ord-step"><input type="date" value={expire} min={dayPlus(0)} max={dayPlus(365)} onChange={(e) => setExpire(e.target.value)} aria-label="만료일" /></span>
       </label>
-      <p className="ord-hint">{cur === "KRW" ? "국내는 KRX 정규장에서만 발동한다." : "미국은 프리·애프터까지 거래되는 모든 시간에 발동한다."}
-        {t.last != null ? ` 지금 값 ${moneyOf(t.last, cur)}.` : ""}{held ? ` 보유 ${shareNum(t.held ?? 0, 6)}주.` : ""}</p>
+      <p className="ord-hint">{cur === "KRW" ? "국내는 KRX 정규장에서만 발동해요." : "미국은 프리·애프터까지 거래되는 모든 시간에 발동해요."}
+        {t.last != null ? ` 현재가 ${moneyOf(t.last, cur)}.` : ""}{held ? ` 보유 ${shareNum(t.held ?? 0, 6)}주.` : ""}</p>
       <button type="button" className="ord-ask" disabled={busy || !ready} onClick={ask}>
         {busy ? "토스에 묻는 중…" : edit ? "고치기 확인표 받기" : "조건주문 확인표 받기"}
       </button>
-      <p className="ord-hint dim">확인표를 받아도 아무것도 안 걸린다 — 확인표에서 한 번 더 누를 때만 토스에 걸린다.</p>
+      <p className="ord-hint dim">확인표를 받아도 아무것도 안 걸려요 — 확인표에서 한 번 더 누를 때만 토스에 걸려요.</p>
     </div>
   );
 }
@@ -181,12 +181,12 @@ export function CondList({ conds, t, skin, onDone }: { conds: Array<Cond & { ref
             {c.status === "PAUSED" ? " · 쉬는 중" : c.status === "ORDERED" || c.status === "ORDERING" ? " · 발동함" : ""}
           </span>
           <span className="ord-po-act">
-            <button type="button" disabled={busy || c.legs.some((l) => l.kind === "rate")} title={c.legs.some((l) => l.kind === "rate") ? "수익률 조건은 토스 앱에서 고친다" : undefined}
+            <button type="button" disabled={busy || c.legs.some((l) => l.kind === "rate")} title={c.legs.some((l) => l.kind === "rate") ? "수익률 조건은 토스 앱에서 고칠 수 있어요" : undefined}
               onClick={() => setOpen(open === c.ref ? null : c.ref)}>고치기</button>
             <button type="button" disabled={busy} onClick={() => {
               setBusy(true); setResult(null);
               factory.order.conditional.cancel(c.ref).then(setSheet)
-                .catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았다 — 서버에 닿지 않는다"], notes: [] })).finally(() => setBusy(false));
+                .catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았어요 — 서버에 닿지 않아요"], notes: [] })).finally(() => setBusy(false));
             }}>취소</button>
           </span>
           {open === c.ref && (

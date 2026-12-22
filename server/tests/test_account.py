@@ -120,7 +120,7 @@ def test_view_without_keys(monkeypatch):
     monkeypatch.delenv("TOSS_CLIENT_ID", raising=False)
     monkeypatch.delenv("TOSS_CLIENT_SECRET", raising=False)
     out = asyncio.run(account.view())
-    assert out == {"available": False, "reason": "토스 API 키가 없어 계좌를 연결하지 못했다.", "setup": "keys"}   # 화면이 첫 연결 안내를 띄우는 신호
+    assert out == {"available": False, "reason": "토스 API 키가 없어 계좌를 연결하지 못했어요.", "setup": "keys"}   # 화면이 첫 연결 안내를 띄우는 신호
 
 
 def test_activity_counts_recent_trades_and_this_years_dividends_per_symbol():

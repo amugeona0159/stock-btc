@@ -273,7 +273,7 @@ async def _seq() -> int:
     accs = await _cached("account", "list", SEQ_TTL, toss.accounts)
     acc = pick_account(accs or [], os.environ.get("TOSS_ACCOUNT_SEQ", "").strip() or None)
     if not acc:
-        raise LookupError("토스 종합매매 계좌가 없다")
+        raise LookupError("토스 종합매매 계좌가 없어요")
     global _type
     _type = str(acc.get("accountType") or "BROKERAGE")
     return int(acc["accountSeq"])
@@ -324,13 +324,13 @@ def _on_change(what: str, seq: int, sig: tuple) -> None:
 async def view(now: dt.datetime | None = None) -> dict:
     """공장 한 장 — {available, reason?, markets, all, items, income, orders, conditional, cash, fees}. 실패는 사람 말 한 줄로."""
     if not toss.client.configured:
-        return {"available": False, "setup": "keys", "reason": "토스 API 키가 없어 계좌를 연결하지 못했다."}
+        return {"available": False, "setup": "keys", "reason": "토스 API 키가 없어 계좌를 연결하지 못했어요."}
     now = now or dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
     try:
         seq = await _seq()
         h = await _cached("account-hold", str(seq), HOLD_TTL, lambda: toss.holdings(seq))
     except Exception:  # noqa: BLE001 — 원문(계좌·토큰 정보가 섞일 수 있다)은 내보내지 않는다
-        return {"available": False, "reason": "토스에 연결되지 않음 — 잠시 뒤 다시 시도한다."}
+        return {"available": False, "reason": "토스에 연결되지 않음 — 잠시 뒤 다시 시도해요."}
     _on_change("hold", seq, tuple(sorted((str(i.get("symbol")), str(i.get("quantity"))) for i in (h.get("items") or []) if isinstance(i, dict))))
     out = {"available": True, "accountType": ACCOUNT_WORD.get(_type, _type), **overview_of(h)}
     from . import desk                       # 대기 주문·조건주문·현금·수수료(22단계) — 보유와 같이 읽되 실패해도 보유는 낸다

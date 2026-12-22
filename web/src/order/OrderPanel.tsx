@@ -67,10 +67,10 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
     s.legs.forEach((l, i) => rows.push([s.legs!.length > 1 ? (i === 0 ? "첫째 조건" : "둘째 조건") : "조건", l]));
     if (s.quantity != null) rows.push(["수량", qtyText(s.quantity)]);
     if (s.expire) rows.push(["만료일", s.expire]);
-    if (s.last != null) rows.push(["지금 값", moneyOf(s.last, cur)]);
+    if (s.last != null) rows.push(["현재가", moneyOf(s.last, cur)]);
     if (e?.won != null) rows.push(["원화 환산(예상)", moneyOf(e.won, "KRW")]);
   } else if (e) {
-    if (s?.kind === "market" && s.amount == null) rows.push(["예상 단가", `${moneyOf(e.price, cur)} (지금 값 — 체결가는 시장이 정한다)`]);
+    if (s?.kind === "market" && s.amount == null) rows.push(["예상 단가", `${moneyOf(e.price, cur)} (현재가 — 체결가는 시장이 정해요)`]);
     rows.push([s?.side === "buy" ? "주문 금액" : "예상 판매 금액", moneyOf(e.gross, cur)]);
     rows.push(["매매 수수료", e.fee == null ? "—" : `${moneyOf(e.fee, cur)}${e.feeRate != null ? ` (${(e.feeRate * 100).toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}%)` : ""}`]);
     rows.push([s?.side === "buy" ? "예상 필요 금액" : "예상 받을 금액(세전)", moneyOf(e.total, cur)]);
@@ -85,7 +85,7 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
     if (!sheet.ticket) return;
     setBusy(true);
     factory.order.confirm(sheet.ticket, high).then((r) => onDone(r.ok, r.message))
-      .catch(() => onDone(false, "토스에 묻다가 막혔다 — 주문이 들어갔는지는 대기 주문 목록에서 보인다")).finally(() => setBusy(false));
+      .catch(() => onDone(false, "토스에 묻다가 막혔어요 — 주문이 들어갔는지는 대기 주문 목록에서 확인할 수 있어요")).finally(() => setBusy(false));
   };
   return (
     <div ref={box} className="ord-sheet" data-skin={skin} data-side={s?.side} role="dialog" aria-label="주문 확인표">
@@ -99,17 +99,17 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
       )}
       {sheet.ok && sheet.highValue && (
         <label className="ord-high"><input type="checkbox" checked={high} onChange={(ev) => setHigh(ev.target.checked)} />
-          1억 원 이상 주문인 것을 알고 넣는다(토스 착오주문 확인)</label>
+          1억 원 이상 주문임을 확인했어요(토스 착오주문 확인)</label>
       )}
       <div className="ord-actions">
         <button type="button" className="ord-back" onClick={onBack} disabled={busy}>고치기</button>
         {sheet.ok && sheet.ticket && (
           <button type="button" className="ord-go" data-side={s?.side} disabled={!can} onClick={go}>
-            {busy ? "보내는 중…" : left > 0 ? `${sheet.virtual ? "가상 " : ""}${goWord(sheet)}` : "확인표가 지났다"}
+            {busy ? "보내는 중…" : left > 0 ? `${sheet.virtual ? "가상 " : ""}${goWord(sheet)}` : "확인표 시간이 지났어요"}
           </button>
         )}
       </div>
-      {sheet.ok && sheet.ticket && <p className="ord-clock">{left > 0 ? `확인표 ${left}초 남음 — 지나면 다시 받는다` : "2분이 지나 확인표가 닫혔다 — 고치기에서 다시 받는다"}</p>}
+      {sheet.ok && sheet.ticket && <p className="ord-clock">{left > 0 ? `확인표 ${left}초 남음 — 지나면 다시 받아요` : "2분이 지나 확인표가 닫혔어요 — 고치기에서 다시 받아요"}</p>}
     </div>
   );
 }
@@ -149,7 +149,7 @@ export default function OrderPanel({ t, skin, side0 = "buy", onDone }: { t: Orde
     const body = { provider: t.provider, symbol: t.symbol, side, kind: kind === "amount" ? "market" : kind,
       ...(kind === "amount" ? { amount } : { quantity: qty }), ...(kind === "limit" || kind === "loc" ? { price } : {}) };
     factory.order.preview(body).then(setSheet)
-      .catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았다 — 서버에 닿지 않는다"], notes: [] })).finally(() => setBusy(false));
+      .catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았어요 — 서버에 닿지 않아요"], notes: [] })).finally(() => setBusy(false));
   };
   if (sheet) {
     return <SheetView sheet={sheet} skin={skin} onBack={() => setSheet(null)}
@@ -182,7 +182,7 @@ export default function OrderPanel({ t, skin, side0 = "buy", onDone }: { t: Orde
       {kind === "amount" ? (
         <label className="ord-field"><span>금액($)</span>
           <span className="ord-step"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(num(e.target.value))} aria-label="주문 금액(달러)" /></span>
-          <em>정규장에만 · 수량은 체결가로 정해진다</em>
+          <em>정규장에만 · 수량은 체결가로 정해져요</em>
         </label>
       ) : (
         <label className="ord-field"><span>수량</span>
@@ -212,7 +212,7 @@ export default function OrderPanel({ t, skin, side0 = "buy", onDone }: { t: Orde
       <button type="button" className="ord-ask" data-side={side} disabled={busy || !qOk || !pOk} onClick={ask}>
         {busy ? "토스에 묻는 중…" : `${SIDE_WORD[side]} 확인표 받기`}
       </button>
-      <p className="ord-hint dim">확인표를 받아도 주문은 안 나간다 — 확인표에서 한 번 더 누를 때만 토스로 간다.</p>
+      <p className="ord-hint dim">확인표를 받아도 주문은 안 나가요 — 확인표에서 한 번 더 누를 때만 토스로 가요.</p>
     </div>
   );
 }
@@ -238,7 +238,7 @@ export function PendingOrders({ orders, skin, onDone }: { orders: PendingOrder[]
   }
   const ask = (p: Promise<OrderSheet>) => {
     setBusy(true); setResult(null);
-    p.then(setSheet).catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았다 — 서버에 닿지 않는다"], notes: [] })).finally(() => setBusy(false));
+    p.then(setSheet).catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았어요 — 서버에 닿지 않아요"], notes: [] })).finally(() => setBusy(false));
   };
   return (
     <div className="ord-pending" data-skin={skin}>
@@ -273,7 +273,7 @@ export function PendingOrders({ orders, skin, onDone }: { orders: PendingOrder[]
                     <span className="ord-step"><input inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} aria-label="정정 수량" /></span>
                     <em>남은 {qtyText(left)}까지</em>
                   </label>
-                ) : <p className="ord-hint">미국 주식은 가격만 정정된다.</p>}
+                ) : <p className="ord-hint">미국 주식은 가격만 정정돼요.</p>}
                 <button type="button" className="ord-ask" disabled={busy || (kind === "limit" && !(Number(price) > 0))}
                         onClick={() => ask(factory.order.modify({ ref: o.ref!, kind, ...(kind === "limit" ? { price } : {}), ...(kr ? { quantity: qty } : {}) }))}>
                   정정 확인표 받기

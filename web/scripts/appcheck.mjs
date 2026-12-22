@@ -52,7 +52,7 @@ const guard = async (ctx) => {
   await ctx.route("**/api/factory/order/**", (r) => {
     const url = r.request().url();
     sent.push({ url, body: r.request().postDataJSON?.() ?? null });
-    if (url.includes("/confirm")) return r.fulfill({ json: { ok: true, message: "토스에 주문을 넣었다 — 삼성전자 1주 지정가 70,000원 매수(끼운 응답)", ref: "r-new" } });
+    if (url.includes("/confirm")) return r.fulfill({ json: { ok: true, message: "토스에 주문을 넣었어요 — 삼성전자 1주 지정가 70,000원 매수(끼운 응답)", ref: "r-new" } });
     if (url.includes("/cancel")) return r.fulfill({ json: { ...SHEET, summary: { what: "삼성전자 매수 대기 주문 취소 — 남은 2주", symbol: "005930", name: "삼성전자", side: "buy", currency: "KRW", left: 2 } } });
     return r.fulfill({ json: SHEET });
   });
@@ -88,7 +88,7 @@ try {
   await page.screenshot({ path: new URL("app-home.png", SHOTS).pathname.slice(1), fullPage: true });
 
   await page.click(".mapp-tabs a[href='#app/search']");
-  await check("A3", "찾기 — 토스 종목으로 나온다", async () => {
+  await check("A3", "찾기 — 토스 종목으로 나와요", async () => {
     await page.fill(".mapp-search", "삼성전자");
     await page.waitForSelector(".mapp-row[data-symbol='005930']", { timeout: 30000 });   // 첫 검색은 토스 목록 적재를 기다린다
     return [true, await page.textContent(".mapp-row[data-symbol='005930']")];
@@ -109,14 +109,14 @@ try {
     const now = await page.textContent(".mapp-price .now");
     return [a >= 40 && b > a && /\d/.test(now), `3달 ${a}점 → 1년 ${b}점 · ${now}`];
   });
-  await check("A5", "종목 — 이 종목의 공장이 붙는다", async () => {
+  await check("A5", "종목 — 이 종목의 공장이 붙어요", async () => {
     await page.waitForSelector(".mapp-factory canvas", { timeout: 15000 });
     return [true, "캔버스 있음"];
   });
   const stockOver = await overflow(page);
   await page.screenshot({ path: new URL("app-stock.png", SHOTS).pathname.slice(1), fullPage: true });
 
-  await check("A6", "실제 주문 — 확인표를 받고 한 번 더 눌러야 나간다(확인 때는 확인표 번호만 간다), 대기 주문 취소도 확인표, 홈은 토스 계좌", async () => {
+  await check("A6", "실제 주문 — 확인표를 받고 한 번 더 눌러야 나가요(확인 때는 확인표 번호만 가요), 대기 주문 취소도 확인표, 홈은 토스 계좌", async () => {
     await page.waitForSelector(".mapp-trade .ord-ask", { timeout: 15000 });
     const before = sent.length;
     await page.click(".mapp-trade .ord-ask");
@@ -137,7 +137,7 @@ try {
       `확인표만 ${previewOnly} · 확인 때 번호만 ${onlyTicket} · 취소 확인표 ${cancelSheet} · 홈 ${home.slice(0, 60)}`];
   });
   await check("A7", "폰 가로 넘침 0 (홈·찾기·종목)", async () => [homeOver <= 0 && searchOver <= 0 && stockOver <= 0, `${homeOver}/${searchOver}/${stockOver}px`]);
-  await check("A8", "날것의 오류 글이 없다", async () => {
+  await check("A8", "날것의 오류 글이 없어요", async () => {
     const text = await page.textContent("body");
     const hit = text.match(RAW);
     return [!hit, hit ? hit[0] : "없음"];
@@ -169,7 +169,7 @@ try {
     return [busy === 0 && idle >= 1, `장 밖 체결 있음 → 휴무 글 ${busy}개 · 체결 없음 → ${idle}개`];
   });
   // A10 — 정규장 밖이어도 프리마켓이면 「장이 닫혀 있다」가 아니라 「프리마켓 · 다음 정규장 …」(실계좌 미국 종목으로 봄), 정말 닫혔으면 그대로.
-  await check("A10", "종목 — 정규장 밖 프리마켓이면 「프리마켓 · 다음 정규장」, 닫혔으면 「장이 닫혀 있다」", async () => {
+  await check("A10", "종목 — 정규장 밖 프리마켓이면 「프리마켓 · 다음 정규장」, 닫혔으면 「장이 닫혀 있어요」", async () => {
     const wordsWith = async (phase) => {
       const c2 = await browser.newContext({ ...devices["iPhone 12"], viewport: { width: 390, height: 664 } });
       await guard(c2);
@@ -187,7 +187,7 @@ try {
       return t;
     };
     const pre = await wordsWith("pre"), shut = await wordsWith("closed");
-    return [pre.startsWith("프리마켓 · 다음 정규장") && !pre.includes("닫혀") && shut.includes("장이 닫혀 있다"), `${pre} | ${shut}`];
+    return [pre.startsWith("프리마켓 · 다음 정규장") && !pre.includes("닫혀") && shut.includes("장이 닫혀 있어요"), `${pre} | ${shut}`];
   });
 } catch (e) {
   rows.push({ id: "—", name: "검사 흐름이 멈춤", ok: false, detail: String(e.message ?? e).split("\n")[0] });

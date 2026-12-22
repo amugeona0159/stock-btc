@@ -101,9 +101,9 @@ const PAPERS = {
 const ORDER_SHEET = { ok: true, ticket: "T-plant", ttl: 120, highValue: false, problems: [], notes: ["끼운 확인표"],
   summary: { what: "삼성전자 1주 지정가 101,000원 매수", symbol: "005930", name: "삼성전자", currency: "KRW", side: "buy", kind: "limit",
     estimate: { price: 101000, gross: 101000, fee: 15, feeRate: 0.00015, total: 101015, won: null }, cash: 1234567 } };
-const ORDER_DONE = { ok: true, message: "토스에 주문을 넣었다 — 삼성전자 1주 지정가 101,000원 매수(끼운 응답)", ref: "r-new" };
+const ORDER_DONE = { ok: true, message: "토스에 주문을 넣었어요 — 삼성전자 1주 지정가 101,000원 매수(끼운 응답)", ref: "r-new" };
 const ORDERS_SENT = [];
-const COND_SHEET = { ok: true, ticket: "T-cond", ttl: 120, highValue: false, problems: [], notes: ["국내 조건주문은 KRX 정규장에서만 발동한다"],
+const COND_SHEET = { ok: true, ticket: "T-cond", ttl: 120, highValue: false, problems: [], notes: ["국내 조건주문은 KRX 정규장에서만 발동해요"],
   summary: { what: "삼성전자 30주 조건주문 — 익절·손절(둘 중 하나) · 만료 2027-01-14", symbol: "005930", name: "삼성전자", currency: "KRW",
     type: "OCO", typeWord: "익절·손절(둘 중 하나)", quantity: 30, expire: "2027-01-14", last: 101000,
     legs: ["₩111,100 에 닿으면 ₩111,100 지정가 매도", "또는 ₩96,000 에 닿으면 ₩96,000 지정가 매도"], estimate: { gross: 3333000, won: null } } };
@@ -203,7 +203,7 @@ async function tapWorld(page, x, y) {
     [s2.lines.every((l) => l.machine !== "off" && l.moving && l.workers >= 1) && (s2.parcels + s2.moved.up + s2.moved.down + s2.moved.flat) > 0 && !s2.dark,
      JSON.stringify({ l: s2.lines[0], parcels: s2.parcels, moved: s2.moved })]);
   await check("P4", "금고 = 올해 배당(₩1,000·$1 에 금괴 하나, 통화 따로) — 2500원→3, $1.2→2", async () => [s.gold === 5, `금괴 ${s.gold}`]);
-  await check("P5", "라인을 누르면 반장이 수량·평단·손익을 말한다(군말 없이)", async () => {
+  await check("P5", "라인을 누르면 반장이 수량·평단·손익을 말해요(군말 없이)", async () => {
     const P = await page.evaluate(() => window.__plant.planOf());
     await tapWorld(page, P.lines[0].mx + 10, P.lines[0].my + 10);
     const talk = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
@@ -215,7 +215,7 @@ async function tapWorld(page, x, y) {
     return [talk.includes("삼성전자") && full.includes("30주") && !full.includes("주문은 아직") && vault.includes("수익 · 입출금") && vault.includes("매매차익에서 제외") && !vault.includes("사장")
       && !/사세요|파세요|하세요/.test(full + vault), `${full.slice(0, 90)} | ${vault.slice(0, 60)}`];
   });
-  await check("P6", "날것 오류·계좌번호 글이 화면에 없다", async () => [!RAW.test(t), RAW.exec(t)?.[0] ?? "깨끗"]);
+  await check("P6", "날것 오류·계좌번호 글이 화면에 없어요", async () => [!RAW.test(t), RAW.exec(t)?.[0] ?? "깨끗"]);
   await ctx.close();
 }
 
@@ -247,7 +247,7 @@ async function tapWorld(page, x, y) {
   // 시장 체결은 하역장까지 가야 센다(기계 → 벨트 → 선반 뒤 → 세로 벨트 → 바닥 → 하역장) — 더미에서 세던 옛날보다 길이 길다.
   await page.waitForFunction(() => { const m = window.__plant.snapshot().moved; return m.up >= 2 && m.down >= 2; }, null, { timeout: 25000 }).catch(() => {});
   const s2 = await snap();
-  await check("P17", "시장 체결은 색과 상관없이(오름 빨강·내림 파랑) 기계 → 벨트 → 하역장으로 내려가고, 내 더미에는 안 들어간다(내 체결이 아니다)", async () =>
+  await check("P17", "시장 체결은 색과 상관없이(오름 빨강·내림 파랑) 기계 → 벨트 → 하역장으로 내려가고, 내 더미에는 안 들어가요(내 체결이 아니에요)", async () =>
     [s2.moved.up >= 2 && s2.moved.down >= 2 && s2.moved.mineIn === 0 && s2.moved.mineOut === 0, JSON.stringify(s2.moved)]);
   // 하역장 — 아래 벨트 끝 상자가 팔레트에 쌓이고(2열×3단), 찬 팔레트를 지게차가 싣고 나간다. 몰리면 지게차가 둘 이상.
   await page.evaluate(() => window.__plant.dropToDock(14));
@@ -255,7 +255,7 @@ async function tapWorld(page, x, y) {
   const dk1 = (await snap()).lift;   // 열린 장이라 하역 일손 둘이 나와 있다(닫힌 장은 P7 이 0 을 잰다)
   await page.waitForTimeout(7000);
   const dk2 = (await snap()).lift;
-  await check("P35", "시장처럼 바쁘게 — 체결 있는 라인은 벨트가 빨라지고(없는 라인은 그대로), 내려온 상자는 팔레트에 쌓여 차면 지게차가 실어 가며 몰리면 여러 대가 온다", async () =>
+  await check("P35", "시장처럼 바쁘게 — 체결 있는 라인은 벨트가 빨라지고(없는 라인은 그대로), 내려온 상자는 팔레트에 쌓여 차면 지게차가 실어 가며 몰리면 여러 대가 와요", async () =>
     [s2.lift.speeds[0] > 20 && s2.lift.speeds[1] === 20 && dk1.boxes.reduce((a, b) => a + b, 0) >= 6 && dk1.hands >= 2 && dk2.hauled >= 2 && dk2.fleet >= 2,
      JSON.stringify({ speeds: s2.lift.speeds, dk1, dk2 })]);
   // 24단계 — 주식의 나머지 과정: 호가(잔량 막대), 결제(D+2 봉투), 계좌를 드나드는 돈(기송관 캡슐)
@@ -263,7 +263,7 @@ async function tapWorld(page, x, y) {
     const u = parseFloat(getComputedStyle(e).getPropertyValue("--u")), cells = e.getBoundingClientRect().width / u;
     return [e.closest(".plant-card").dataset.line, +(Number(e.style.getPropertyValue("--bidu")) / cells).toFixed(3), cells];
   }));
-  await check("P36", "호가 잔량 막대 — 명판 아래 빨강(사려는)·파랑(팔려는) 비율을 그림 칸으로: 삼성 75%, 하이닉스 20%(1칸 안), 호가 없는 종목엔 없다", async () =>
+  await check("P36", "호가 잔량 막대 — 명판 아래 빨강(사려는)·파랑(팔려는) 비율을 그림 칸으로: 삼성 75%, 하이닉스 20%(1칸 안), 호가 없는 종목엔 없어요", async () =>
     [bars.length === 2 && bars.every(([, , c]) => Number.isInteger(Math.round(c * 1000) / 1000))
       && bars.some(([l, v, c]) => l === "0" && Math.abs(v - 0.75) <= 1 / c) && bars.some(([l, v, c]) => l === "1" && Math.abs(v - 0.2) <= 1 / c), JSON.stringify(bars)]);
   const settle = await page.$eval(".pc-settle", (e) => e.textContent).catch(() => "");
@@ -300,7 +300,7 @@ async function tapWorld(page, x, y) {
   const sc0 = await page.$eval(".plant-modal", (e) => { e.scrollTop = 300; return e.scrollTop; });
   await page.waitForTimeout(6000);
   const sc1 = await page.$eval(".plant-modal", (e) => e.scrollTop);
-  await check("P43", "「그림 읽는 법」을 내려 두면 다시 그려져도(5초 넘김) 그 자리에 있다", async () => [sc0 > 0 && sc1 === sc0, `${sc0} → ${sc1}`]);
+  await check("P43", "「그림 읽는 법」을 내려 두면 다시 그려져도(5초 넘김) 그 자리에 있어요", async () => [sc0 > 0 && sc1 === sc0, `${sc0} → ${sc1}`]);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(200);
   const closed = !(await page.$(".plant-key"));
@@ -368,7 +368,7 @@ async function tapWorld(page, x, y) {
 {
   const { ctx, snap } = await open({ floor: floorOf("open_auction", allLanes(() => ({ phase: "open_auction", active: false, auction: true }))), open: false });
   const s = await snap();
-  await check("P9", "단일가: 기계는 켜지고 벨트는 멈춘다", async () => [s.lines.every((l) => l.machine !== "off" && !l.moving), JSON.stringify(s.lines[0])]);
+  await check("P9", "단일가: 기계는 켜지고 벨트는 멈춰요", async () => [s.lines.every((l) => l.machine !== "off" && !l.moving), JSON.stringify(s.lines[0])]);
   await ctx.close();
 }
 // P10·P11·P12 — VI·상한가 근처·유의사항
@@ -377,7 +377,7 @@ async function tapWorld(page, x, y) {
     : i === 2 ? { warnings: [{ code: "OVERHEATED", name: "단기과열" }] } : {}))) });
   await page.screenshot({ path: shot("alarms") });
   const s = await snap();
-  await check("P10", "VI: 경보등·경광등, 벨트 멈춤, 명판에 ! 표시, 비상 전화가 울린다", async () =>
+  await check("P10", "VI: 경보등·경광등, 벨트 멈춤, 명판에 ! 표시, 비상 전화가 울려요", async () =>
     [s.lines[0].machine === "alarm" && s.lines[0].beacon && !s.lines[0].moving && s.ringing && !!(await page.$('.plant-card[data-line="0"] .plant-flag')), `${JSON.stringify(s.lines[0])} 전화 ${s.ringing}`]);
   const full = await page.$$eval(".plant-full", (els) => els.map((e) => e.textContent));
   await check("P11", "상한가 근처: 벨트 끝 정체, 벨트가 서고 더미 위에 '만차'", async () => [s.lines[1].jam && !s.lines[1].moving && full.includes("만차"), `${JSON.stringify(s.lines[1])} ${full}`]);
@@ -386,7 +386,7 @@ async function tapWorld(page, x, y) {
 }
 // P13 — 계좌를 못 읽었다: 사람 말 한 줄, 라인 없음
 {
-  const { ctx, page, snap } = await open({ account: { available: false, reason: "토스에 연결되지 않음 — 잠시 뒤 다시 시도한다." } });
+  const { ctx, page, snap } = await open({ account: { available: false, reason: "토스에 연결되지 않음 — 잠시 뒤 다시 시도해요." } });
   const s = await snap();
   const t = await text(page);
   await check("P13", "계좌를 못 읽으면 사유 한 줄, 라인 0, 날것 오류 없음", async () =>
@@ -410,7 +410,7 @@ async function tapWorld(page, x, y) {
   const before = counter.n;
   await o.page.clock.runFor(30_000);
   await o.page.waitForTimeout(800);
-  await check("P15a", "탭이 숨으면 묻지 않는다(30초 동안 요청 0)", async () => [counter.n === before, `${counter.n - before}건`]);
+  await check("P15a", "탭이 숨으면 묻지 않아요(30초 동안 요청 0)", async () => [counter.n === before, `${counter.n - before}건`]);
   await o.ctx.close();
 }
 // P15 — 폰(아이폰 12): 가로 넘침 0, 라인을 누르면 대화
@@ -464,7 +464,7 @@ async function tapWorld(page, x, y) {
   const { ctx, page, snap } = await open({ account: accountOf({ items: eight, orders: [{ ...order("035720", "buy", 1, 41000, "KRW", "카카오"), ref: "r-kakao" }] }), floor: floorOf("regular", lanes8) });
   const s = await snap();
   const card = await page.$eval(".plant-incoming", (e) => e.textContent).catch(() => "");
-  await check("P50", "가진 종목이 구획을 꽉 채워도(1400×900 에서 8개) 안 가진 종목 매수 주문의 공사 현장이 선다 — 라인 8 그대로, 현장 1", async () =>
+  await check("P50", "가진 종목이 구획을 꽉 채워도(1400×900 에서 8개) 안 가진 종목 매수 주문의 공사 현장이 서요 — 라인 8 그대로, 현장 1", async () =>
     [bays8 === 0 && s.lines.length === 8 && s.sites === 1 && card.includes("카카오"), `주문 없을 때 빈 구획 ${bays8} · 라인 ${s.lines.length} · 현장 ${s.sites} · ${card}`]);
   await ctx.close();
 }
@@ -498,7 +498,7 @@ async function tapWorld(page, x, y) {
   await page.keyboard.press("Escape");
   await check("P52b", "라인을 누르면 반장 말 「기업 행사」에 최근 90일 공시 전부(유상증자 12/09 · 감자 10/01)", async () =>
     [talk.includes("기업 행사") && talk.includes("유상증자 12/09") && talk.includes("감자 10/01"), talk.slice(talk.indexOf("기업 행사"), talk.indexOf("기업 행사") + 120)]);
-  await check("P52", "기업 행사 팻말 — 국내 종목 명판 위 「유상증자 12/09」(가장 최근 하나, 누르면 DART 원문 새 창), 철회 공시는 「철회」, 행사 없는 라인·미국 종목엔 없다", async () =>
+  await check("P52", "기업 행사 팻말 — 국내 종목 명판 위 「유상증자 12/09」(가장 최근 하나, 누르면 DART 원문 새 창), 철회 공시는 「철회」, 행사 없는 라인·미국 종목엔 없어요", async () =>
     [signs.length === 2 && signs[0][0] === "0" && signs[0][1] === "유상증자 12/09" && signs[0][2].includes("rcpNo=20261209") && signs[0][3] === "_blank"
       && signs[0][4].includes("2건") && signs[1][0] === "2" && signs[1][1] === "합병 철회 11/20" && !/사세요|파세요|하세요/.test(signs.map((x) => x[4]).join(" ")),
      JSON.stringify(signs.map((x) => x.slice(0, 2)))]);
@@ -524,7 +524,7 @@ async function tapWorld(page, x, y) {
   await page.screenshot({ path: shot("papers") });
   const notes = await page.$$eval(".pn-note", (els) => els.map((e) => [e.dataset.kind, e.textContent, getComputedStyle(e.querySelector("em")).color]));
   const secChips = await page.$$eval(".plant-card .pc-sector", (els) => els.map((e) => [(e.querySelector("b")?.textContent ?? "") + (e.querySelector(".mq-run > span")?.textContent ?? ""), e.querySelector("b")?.className, e.title]));
-  await check("P34", "업종 명찰 — 토스 업종 이름 + 오늘 업종 방향 화살표(한국식 색, % 는 마우스), 업종을 모르는 종목엔 없다", async () =>
+  await check("P34", "업종 명찰 — 토스 업종 이름 + 오늘 업종 방향 화살표(한국식 색, % 는 마우스), 업종을 모르는 종목엔 없어요", async () =>
     [secChips.length === 2 && secChips.some(([t, c, ti]) => t === "▲반도체" && c === "up" && ti.includes("+3.1%"))
       && secChips.some(([t, c]) => t === "▼하드웨어" && c === "down"), JSON.stringify(secChips)]);
   await check("P33", "오늘 시장 게시판 — 쪽지 셋(급등 빨강·급락 파랑·외국인 순매수), 이름과 숫자", async () =>
@@ -550,7 +550,7 @@ async function tapWorld(page, x, y) {
   const P = await page.evaluate(() => window.__plant.planOf());
   await tapWorld(page, P.office.x + 20, P.office.y + 8);
   const office = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
-  await check("P29", "현금 금고 = 주문 가능 현금(₩·$ 따로), 사무실이 현금·대기 주문·조건주문·수수료율·환율을 말한다", async () =>
+  await check("P29", "현금 금고 = 주문 가능 현금(₩·$ 따로), 사무실이 현금·대기 주문·조건주문·수수료율·환율을 말해요", async () =>
     [cash.includes("₩123.5만") && cash.includes("$12.50") && office.includes("₩1,234,567") && office.includes("수수료율") && office.includes("0.015%")
       && office.includes("대기 주문 3건") && office.includes("1330.15") === false && office.includes("1,330.15"), `${cash} · ${office.slice(0, 260)}`]);
   // P47 — 사무실에서 안 가진 종목 새로 사기: 찾기(토스 종목만) → 고르기 → 주문판 → 확인표. 라인이 없는 입고 대기 주문도 여기서 정정·취소.
@@ -605,7 +605,7 @@ async function tapWorld(page, x, y) {
   await check("P46", "라인 창의 주문 — 첫 누름은 확인표만(토스로 안 나감), 둘째 누름에 확인표 번호만 보냄, 결과는 맨 위 한 줄, 대기 주문엔 정정·취소", async () =>
     [hasPanel && JSON.stringify(afterAsk) === '["preview"]' && sheetText.includes("토스에 주문 넣기") && sheetText.includes("수수료")
       && conf && JSON.stringify(Object.keys(conf.body).sort()) === '["highValue","ticket"]' && conf.body.ticket === "T-plant"
-      && resultText.includes("토스에 주문을 넣었다") && pendingBtns.includes("정정") && pendingBtns.includes("취소")
+      && resultText.includes("토스에 주문을 넣었어요") && pendingBtns.includes("정정") && pendingBtns.includes("취소")
       && !/accountNo|accountSeq|orderId/.test(sheetText + resultText),
       JSON.stringify({ hasPanel, afterAsk, conf: conf?.body, pendingBtns, sheet: sheetText.slice(0, 120), resultText })]);
   // P48 — 조건주문: [조건주문] → 익절·손절(OCO) → 확인표만 → 확인 때 번호만. 걸어 둔 조건주문은 그 라인에서 고치기·취소(표지로만).
@@ -649,7 +649,7 @@ async function tapWorld(page, x, y) {
   const usd = await cards();
   await page.click(".plant-cur"); await page.waitForTimeout(200);
   const back = await cards();
-  await check("P41", "출입 허가 옆 ₩·$ 단추 — 각자 → 모두 원화(토스 환율) → 모두 달러 → 각자, 더하지 않는다", async () =>
+  await check("P41", "출입 허가 옆 ₩·$ 단추 — 각자 → 모두 원화(토스 환율) → 모두 달러 → 각자, 더하지 않아요", async () =>
     [own.some((t) => t.includes("$")) && own.some((t) => t.includes("₩")) && krw.every((t) => !t.includes("$") && !t.includes("≈"))
       && usd.every((t) => !t.includes("₩") && !t.includes("≈")) && JSON.stringify(back) === JSON.stringify(own), JSON.stringify({ own, krw, usd })]);
   await ctx.close();
@@ -879,7 +879,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await page.waitForTimeout(4500);
   const rang = await page.evaluate(() => window.__plant.snapshot().bells);
   const notice = await page.$eval(".plant-notice", (e) => e.textContent).catch(() => "");
-  await check("P25", "장 단계가 바뀌면(정규장 → 종가 단일가) 동 이름판 종이 울리고 한 줄 알림 — 처음 열 때는 안 울린다", async () =>
+  await check("P25", "장 단계가 바뀌면(정규장 → 종가 단일가) 동 이름판 종이 울리고 한 줄 알림 — 처음 열 때는 안 울려요", async () =>
     [quiet === 0 && rang >= 1 && notice.includes("국내 종가 단일가"), `처음 ${quiet} · 바뀐 뒤 ${rang} · ${notice}`]);
   const signs = await page.$$eval(".plant-sign", (els) => els.map((e) => ({ m: e.dataset.m, ring: e.dataset.ring, lamp: e.querySelector("i")?.dataset.lamp, t: e.textContent })));
   const kr = signs.find((g) => g.m === "kr"), us = signs.find((g) => g.m === "us");
@@ -895,7 +895,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   const sent = [];
   let state = { ok: false, problem: "keys", accounts: 0, chosen: null };
   const { ctx, page } = await open({
-    account: { available: false, setup: "keys", reason: "토스 API 키가 없어 계좌를 연결하지 못했다." },
+    account: { available: false, setup: "keys", reason: "토스 API 키가 없어 계좌를 연결하지 못했어요." },
     setup: (url, req) => {
       if (url.endsWith("/api/setup/ip")) return { ip: "203.0.113.7" };
       if (url.endsWith("/api/setup/keys") && req.method() === "POST") {
@@ -948,7 +948,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   const tags = await page.$$eval(".pc-halt", (els) => els.map((e) => [e.closest(".plant-card").dataset.line, e.textContent]));
   const sign = await page.$eval(".plant-breaker", (e) => e.textContent).catch(() => "");
   await page.screenshot({ path: shot("breaker") });
-  await check("P49", "서킷브레이커 추정 — 코스피 정지 추정이면 코스피 라인만 전원 차단(벨트 멈춤·작업자 0)·「매매 정지(추정)」, 코스닥 라인은 그대로, 팻말이 「추정」과 어림인 것을 밝힌다", async () =>
+  await check("P49", "서킷브레이커 추정 — 코스피 정지 추정이면 코스피 라인만 전원 차단(벨트 멈춤·작업자 0)·「매매 정지(추정)」, 코스닥 라인은 그대로, 팻말이 「추정」과 어림인 것을 밝혀요", async () =>
     [!s.lines[0].moving && !s.lines[1].moving && s.lines[0].workers === 0 && s.lines[1].workers === 0 && s.lines[2].moving && s.lines[2].workers > 0
       && JSON.stringify(tags) === '[["0","매매 정지(추정)"],["1","매매 정지(추정)"]]' && sign.includes("매매 일시 정지 추정") && sign.includes("−8.4%")
       && sign.includes("1단계 기준선 −8%") && sign.includes("추정") && !/사세요|파세요|하세요/.test(sign),
@@ -988,7 +988,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await page.waitForTimeout(1500);
   const s2 = await snap();
   const ok = c && s.split != null && kr.every((l) => l.trunk + 10 <= c.x) && us.every((l) => l.hit.x >= c.x + c.w) && c.walk > c.y && c.walk + 22 < c.y + c.h;
-  await check("P59", "환전 통로(1366×768) — 국내동 | 통로 | 미국동(라인이 통로에 안 걸림), 요금판, 환전 받음이면 금 상자가 한 번 건넌다(입금은 안 건넘)", async () =>
+  await check("P59", "환전 통로(1366×768) — 국내동 | 통로 | 미국동(라인이 통로에 안 걸림), 요금판, 환전 받음이면 금 상자가 한 번 건너요(입금은 안 건넘)", async () =>
     [ok && fx.includes("1,330") && s2.fxTrips === 1, JSON.stringify({ c, split: s.split, scale: P.W, fx, trips: s2.fxTrips })]);
   await ctx.close();
 }
@@ -1021,7 +1021,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await page.screenshot({ path: shot("truck") });
   await page.waitForFunction(() => { const l = window.__plant.snapshot().lift; return l.truck?.at === "none" && l.truck.sent >= 1 && l.truck.slat === -10 && l.out === 0; }, null, { timeout: 25000 }).catch(() => {});
   const s2 = (await snap()).lift;
-  await check("P61", "하역장 트럭 — 실어 낼 팔레트가 없으면 트럭 없음(셔터 반쯤), 지게차가 싣고 나가면 문 너머에 와 서서 실린 만큼 차고, 내려오는 상자가 끊기면 떠난다", async () =>
+  await check("P61", "하역장 트럭 — 실어 낼 팔레트가 없으면 트럭 없음(셔터 반쯤), 지게차가 싣고 나가면 문 너머에 와 서서 실린 만큼 차고, 내려오는 상자가 끊기면 떠나요", async () =>
     [t0 && t0.at === "none" && t0.sent === 0 && t0.slat === -10 && s1.truck.at === "docked" && s1.truck.slat === -19 && s1.truck.load >= 1 && s1.truck.load <= s1.hauled
       && s2.truck.at === "none" && s2.truck.sent >= 1 && s2.hauled === 2 && s2.truck.slat === -10, JSON.stringify({ t0, s1: { truck: s1.truck, hauled: s1.hauled }, s2: { truck: s2.truck, hauled: s2.hauled } })]);
   await ctx.close();
