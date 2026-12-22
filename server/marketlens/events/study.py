@@ -96,7 +96,7 @@ def aggregate(
     if len(collected) < MIN_EVENTS:
         return {
             "available": False,
-            "reason": f"사건이 {len(collected)}건뿐이다 — 최소 {MIN_EVENTS}건은 있어야 평균이 의미를 갖는다",
+            "reason": f"사건이 {len(collected)}건뿐이에요 — 최소 {MIN_EVENTS}건은 있어야 평균이 의미를 가져요",
             "count": len(collected),
             "label": label,
         }

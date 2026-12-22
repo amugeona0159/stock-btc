@@ -43,7 +43,7 @@ def test_the_rule_fires_above_the_threshold(gated):
     gated(RULE)
     quiet, why = gate.abstains({"analog_corr_max": 0.99})
     assert quiet is True
-    assert "방향을 말하지 않는다" in why
+    assert "방향을 말하지 않아요" in why
     # 성적을 같이 말한다. 규칙만 보여주면 그냥 마법 규칙이 된다.
     assert "61.6%" in why and "64.2%" in why
 

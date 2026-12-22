@@ -72,8 +72,8 @@ class StreamHub:
         if not provider.info.realtime:
             # 실시간이 없는 프로바이더(야후 등)는 한 번 알리고 끝낸다.
             # 3초마다 같은 오류를 다시 던지면 화면이 계속 빨간불로 깜빡인다.
-            self._broadcast_static(room, f"{provider.info.name} 은 실시간을 주지 않는다 "
-                                         "— 과거 캔들까지만 볼 수 있다")
+            self._broadcast_static(room, f"{provider.info.name} 은 실시간을 주지 않아요 "
+                                         "— 과거 캔들까지만 볼 수 있어요")
             return
 
         failures = 0
@@ -101,7 +101,7 @@ class StreamHub:
             if failures >= MAX_FAILURES:
                 self._broadcast_static(
                     room,
-                    f"실시간 연결이 {failures}번 실패해 멈췄다. 새로고침하면 다시 시도한다.",
+                    f"실시간 연결이 {failures}번 실패해 멈췄어요. 새로고침하면 다시 시도해요.",
                 )
                 return
             # 연달아 실패하면 간격을 늘린다. 거래소가 막았을 때 초당 재접속하면

@@ -143,8 +143,8 @@ class TossClient:
     async def token(self) -> str:
         if not self.configured:
             raise ProviderUnavailable(
-                "TOSS_CLIENT_ID / TOSS_CLIENT_SECRET 이 비어 있다 — "
-                "토스증권 WTS 설정 > Open API 에서 발급한다 (.env 참고)"
+                "TOSS_CLIENT_ID / TOSS_CLIENT_SECRET 이 비어 있어요 — "
+                "토스증권 WTS 설정 > Open API 에서 발급해요 (.env 참고)"
             )
         async with self._lock:
             if self._token and self._token[1] > time.time() + 60:
@@ -169,16 +169,16 @@ class TossClient:
                 except httpx.HTTPStatusError as exc:
                     if exc.response.status_code in (400, 401, 403):
                         raise ProviderUnavailable(
-                            "토스 인증에 실패했다 — client_id/secret 과 허용 IP 를 확인할 것"
+                            "토스 인증에 실패했어요 — client_id/secret 과 허용 IP 를 확인해 주세요"
                         ) from exc
                     raise ProviderError(f"토스 토큰 발급 실패 ({exc.response.status_code})") from exc
                 except httpx.HTTPError as exc:
-                    raise ProviderError(f"토스에 연결하지 못했다: {exc}") from exc
+                    raise ProviderError(f"토스에 연결하지 못했어요: {exc}") from exc
 
             body = res.json()
             access = body.get("access_token")
             if not access:
-                raise ProviderError(f"토스 토큰 응답에 access_token 이 없다: {body}")
+                raise ProviderError(f"토스 토큰 응답에 access_token 이 없어요: {body}")
             expires = time.time() + float(body.get("expires_in", 3600))
             self._token = (access, expires)
             self._write_cache(access, expires)
@@ -204,7 +204,7 @@ class TossClient:
                 code = exc.response.status_code
                 if code == 404:
                     raise SymbolNotFound(
-                        f"토스에 그 종목이 없다: {params.get('symbol')}") from exc
+                        f"토스에 그 종목이 없어요: {params.get('symbol')}") from exc
                 if code == 401 and attempt < MAX_RETRIES:
                     self.forget()               # 죽은 토큰을 버리고 다시 받는다
                     continue
@@ -212,11 +212,11 @@ class TossClient:
                     await asyncio.sleep(RETRY_WAIT * (attempt + 1))
                     continue
                 if code == 429:
-                    raise ProviderError("토스 호출 한도를 넘었다 — 잠시 뒤 다시") from exc
+                    raise ProviderError("토스 호출 한도를 넘었어요 — 잠시 뒤 다시") from exc
                 raise ProviderError(f"토스 조회 실패 ({code})") from exc
             except httpx.HTTPError as exc:
-                raise ProviderError(f"토스에 연결하지 못했다: {exc}") from exc
-        raise ProviderError("토스 조회 실패 — 재시도를 다 썼다")
+                raise ProviderError(f"토스에 연결하지 못했어요: {exc}") from exc
+        raise ProviderError("토스 조회 실패 — 재시도를 다 썼어요")
 
     async def send(self, path: str, body: dict | None, extra: dict, retry_safe: bool, method: str = "POST") -> dict:
         """토스 쓰기(주문·조건주문 생성·정정·취소) 한 번 — `factory/order.py` 의 확인만 부른다. 조건주문 취소만 DELETE(본문 없음, 204).
@@ -288,7 +288,7 @@ INDICATORS = ("KOSPI", "KOSDAQ")
 async def indicator_daily(symbol: str, count: int = 3) -> list[tuple[str, float]]:
     """시장 지표 일봉 (현지 날짜, 종가), 오래된 것부터. 장중이면 마지막이 오늘(진행 중) 값이다."""
     if symbol not in INDICATORS:
-        raise SymbolNotFound(f"토스 시장 지표에 '{symbol}' 이 없다 (KOSPI·KOSDAQ 만)")
+        raise SymbolNotFound(f"토스 시장 지표에 '{symbol}' 이 없어요 (KOSPI·KOSDAQ 만)")
     body = await client.get(f"/api/v1/market-indicators/{symbol}/candles", {"interval": "1d", "count": count})
     page = (body.get("result") or {}).get("candles") or []
     # 타임스탬프가 KST 오프셋을 달고 온다 — 그 날짜가 곧 한국 달력의 그날이다.
@@ -590,7 +590,7 @@ class TossProvider(Provider):
 
     @property
     def unavailable_reason(self) -> str:
-        return "" if self.available else "TOSS_CLIENT_ID / TOSS_CLIENT_SECRET 이 비어 있다 (.env 참고)"
+        return "" if self.available else "TOSS_CLIENT_ID / TOSS_CLIENT_SECRET 이 비어 있어요 (.env 참고)"
 
     def _native(self, timeframe: str) -> str:
         if timeframe in NATIVE:
@@ -598,8 +598,8 @@ class TossProvider(Provider):
         if timeframe in DERIVED:
             return NATIVE[DERIVED[timeframe]]
         raise ProviderError(
-            f"토스는 {timeframe} 봉을 주지 않는다 (1m·1d·1w 만) — "
-            "그 사이 봉은 야후 쪽이 낫다"
+            f"토스는 {timeframe} 봉을 주지 않아요 (1m·1d·1w 만) — "
+            "그 사이 봉은 야후 쪽이 나아요"
         )
 
     async def history(self, symbol: str, timeframe: str, limit: int = 500) -> pd.DataFrame:
@@ -635,7 +635,7 @@ class TossProvider(Provider):
             await asyncio.sleep(PAGE_PAUSE)
 
         if not rows:
-            raise SymbolNotFound(f"토스에 '{symbol}' 캔들이 없다")
+            raise SymbolNotFound(f"토스에 '{symbol}' 캔들이 없어요")
         frame = to_frame(rows)
         if timeframe in DERIVED:
             frame = resample(frame, timeframe)
@@ -665,7 +665,7 @@ class TossProvider(Provider):
 
         self._native(timeframe)                 # 지원 여부를 먼저 거절한다
         if virtual():
-            raise ProviderUnavailable("가상 토스는 실시간 시세를 주지 않는다 — 시세는 가상 토스의 손잡이로만 움직인다")
+            raise ProviderUnavailable("가상 토스는 실시간 시세를 주지 않아요 — 시세는 가상 토스의 손잡이로만 움직여요")
         access = await client.token()
         aggregator = CandleAggregator(timeframe)
         # 구독은 **선언형 전체 교체**다. 배열 하나가 곧 지금의 구독 전부고,
@@ -724,7 +724,7 @@ class TossProvider(Provider):
                                            str(row.get("securityType", ""))))
                     found[-1]["common"] = row.get("isCommonShare") is not False   # 보통주 여부(토스) — 우선주는 보통주 뒤로
             if not found:
-                raise ProviderError("토스 종목 목록을 못 받았다: " + " / ".join(failures))
+                raise ProviderError("토스 종목 목록을 못 받았어요: " + " / ".join(failures))
             # 보통주를 ETF·리츠 앞에 둔다. "삼성"을 치면 삼성전자보다
             # `RISE 삼성전자SK하이닉스채권혼합50` 같은 상품이 먼저 나온다.
             found.sort(key=lambda x: (x["kind"] != "STOCK", not x.get("common", True)))
@@ -746,7 +746,7 @@ register(TossProvider(
         market="kr",
         timeframes=("1m", "1d", "1w"),
         requires_key=True,
-        note="토스증권 계좌 + Open API 키. 실시간 체결과 과거 캔들을 모두 준다",
+        note="토스증권 계좌 + Open API 키. 실시간 체결과 과거 캔들을 모두 줘요",
         default_symbols=("005930", "000660", "035720", "005380"),
         lists_symbols=True,
     ),
@@ -760,7 +760,7 @@ register(TossProvider(
         market="us",
         timeframes=("1m", "1d", "1w"),
         requires_key=True,
-        note="같은 키로 미국주식까지. Finnhub 처럼 과거 캔들이 막혀 있지 않다",
+        note="같은 키로 미국주식까지. Finnhub 처럼 과거 캔들이 막혀 있지 않아요",
         default_symbols=("AAPL", "MSFT", "NVDA", "TSLA"),
         lists_symbols=True,
     ),

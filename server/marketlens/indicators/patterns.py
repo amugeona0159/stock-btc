@@ -84,7 +84,7 @@ def detect(df: pd.DataFrame, doji_ratio: float = 0.1, shadow_ratio: float = 2.0)
     name="캔들 패턴",
     category="pattern",
     formula="도지·마루보즈·해머·장악형·관통형·샛별형·적삼병 등 15종을 봉의 비율로 판정하고, "
-            "그 봉에서 성립한 상승/하락 패턴의 개수를 낸다",
+            "그 봉에서 성립한 상승/하락 패턴의 개수를 내요",
     params=(
         Param("doji_ratio", "도지 몸통 비율", 0.1, kind="float", min=0.01, max=0.5, step=0.01),
         Param("shadow_ratio", "긴 꼬리 배수", 2.0, kind="float", min=1.0, max=10.0, step=0.1),

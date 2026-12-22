@@ -154,7 +154,7 @@ def test_message_never_tells_you_to_buy():
     text = got["title"] + got["body"]
     for banned in ("사세요", "매수하세요", "파세요", "매도하세요"):
         assert banned not in text, f"명령형이 들어갔다: {banned}"
-    assert "닿았다" in got["title"]
+    assert "닿았어요" in got["title"]
 
 
 def test_message_states_the_band_not_a_clock_time():

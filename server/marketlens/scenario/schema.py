@@ -52,7 +52,7 @@ class ScenarioDraft(BaseModel):
         description="모양(0)과 상황(1) 중 어디에 무게를 둘지. 기본 0.5",
     )
     direction_hint: int | None = Field(
-        None, description="질문이 방향을 전제하면 1/-1, 아니면 null. 예측을 바꾸지는 않는다",
+        None, description="질문이 방향을 전제하면 1/-1, 아니면 null. 예측을 바꾸지는 않아요",
     )
     interpretation: str = Field(
         "", description="질문을 어떻게 읽었는지 한 문장. 사람이 확인하고 고칠 수 있게.",
@@ -89,8 +89,8 @@ class Scenario:
         notes: list[str] = []
         if bars > max_horizon:
             notes.append(
-                f"{draft.horizon_text} 는 {timeframe} 봉으로 {bars}개다 — "
-                f"{max_horizon}개로 잘랐다. 더 긴 기간은 굵은 봉으로 보는 게 맞다."
+                f"{draft.horizon_text} 는 {timeframe} 봉으로 {bars}개예요 — "
+                f"{max_horizon}개로 잘랐어요. 더 긴 기간은 굵은 봉으로 보는 게 맞아요."
             )
             bars = max_horizon
 

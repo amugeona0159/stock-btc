@@ -36,7 +36,7 @@ class BinanceProvider(Provider):
         market="crypto",
         timeframes=tuple(INTERVALS),
         requires_key=False,
-        note="키 없이 실시간 체결과 과거 캔들을 모두 받는다",
+        note="키 없이 실시간 체결과 과거 캔들을 모두 받아요",
         default_symbols=("BTCUSDT", "ETHUSDT", "SOLUSDT"),
         lists_symbols=True,
     )
@@ -48,7 +48,7 @@ class BinanceProvider(Provider):
         try:
             return INTERVALS[timeframe]
         except KeyError:
-            raise ProviderError(f"Binance 는 {timeframe} 봉을 주지 않는다") from None
+            raise ProviderError(f"Binance 는 {timeframe} 봉을 주지 않아요") from None
 
     async def history(self, symbol: str, timeframe: str, limit: int = 500) -> pd.DataFrame:
         interval = self._interval(timeframe)
@@ -72,13 +72,13 @@ class BinanceProvider(Provider):
                     # 400 은 대개 없는 심볼이다. 사용자에게 502 를 보여줄 이유가 없다.
                     if exc.response.status_code in (400, 404):
                         raise SymbolNotFound(
-                            f"Binance 에 '{symbol.upper()}' 종목이 없다"
+                            f"Binance 에 '{symbol.upper()}' 종목이 없어요"
                         ) from exc
                     raise ProviderError(
                         f"Binance 응답 오류 ({exc.response.status_code})"
                     ) from exc
                 except httpx.HTTPError as exc:
-                    raise ProviderError(f"Binance 에 연결하지 못했다: {exc}") from exc
+                    raise ProviderError(f"Binance 에 연결하지 못했어요: {exc}") from exc
                 if not batch:
                     break
                 rows = [self._row(k, timeframe, now, self.info.market) for k in batch] + rows
@@ -134,7 +134,7 @@ class BinanceProvider(Provider):
                                            params={"permissions": "SPOT"})
                     res.raise_for_status()
                 except httpx.HTTPError as exc:
-                    raise ProviderError(f"Binance 종목 목록을 못 받았다: {exc}") from exc
+                    raise ProviderError(f"Binance 종목 목록을 못 받았어요: {exc}") from exc
             rows = [s for s in res.json().get("symbols", []) if s.get("status") == "TRADING"]
             rows.sort(key=lambda s: (s["quoteAsset"] != "USDT", len(s["symbol"])))
             return base.prefer(

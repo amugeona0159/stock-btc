@@ -80,13 +80,13 @@ async def _group(provider_key: str, symbol: str, rows: list[dict]) -> tuple[dict
     try:
         frame = await _bars(provider_key, symbol, span)
     except asyncio.TimeoutError:
-        return {}, "시세가 제때 안 왔다"
+        return {}, "시세가 제때 안 왔어요"
     except Exception as exc:                              # noqa: BLE001
         # 프로바이더 하나가 죽어도 나머지 종목의 기록은 나와야 한다.
         log.warning("기록 뒷값 실패 %s:%s — %s", provider_key, symbol, str(exc)[:80])
         return {}, str(exc)[:120]
     if frame is None:
-        return {}, "확정된 일봉이 없다"
+        return {}, "확정된 일봉이 없어요"
 
     stamps = [int(v) for v in frame["ts"].tolist()]
     closes = [float(v) for v in frame["close"].tolist()]

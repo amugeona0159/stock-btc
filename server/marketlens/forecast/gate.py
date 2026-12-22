@@ -83,4 +83,4 @@ def abstains(conditions: dict) -> tuple[bool, str]:
     base, ruled = holdout.get("withoutRule"), holdout.get("withRule")
     edge = (f" (한 번도 안 본 구간에서 {base * 100:.1f}% → {ruled * 100:.1f}%)"
             if base is not None and ruled is not None else "")
-    return True, f"{raw.get('label', '조건')} — 여기서는 방향을 말하지 않는다{edge}"
+    return True, f"{raw.get('label', '조건')} — 여기서는 방향을 말하지 않아요{edge}"

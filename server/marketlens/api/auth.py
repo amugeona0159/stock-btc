@@ -70,6 +70,6 @@ async def guard(request: Request, call_next):
     if allowed(request):
         return await call_next(request)
     return JSONResponse(
-        {"detail": "토큰이 필요하다. 앱 설정에서 넣거나 `Authorization: Bearer …` 로 보낼 것"},
+        {"detail": "토큰이 필요해요. 앱 설정에서 넣거나 `Authorization: Bearer …` 로 보내 주세요"},
         status_code=401,
     )

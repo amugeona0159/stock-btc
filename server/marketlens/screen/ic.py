@@ -99,7 +99,7 @@ def measure(panel: pd.DataFrame, factor: str, target: str, kind: str,
     series = per_bar_ic(panel, factor, target)
     score = FactorScore(factor=factor, kind=kind, ic=0.0, coverage=len(series))
     if len(series) < 40:
-        score.reason = f"IC 를 잰 시각이 {len(series)}개뿐이다"
+        score.reason = f"IC 를 잰 시각이 {len(series)}개뿐이에요"
         return score
 
     ts = series.index.to_numpy()
@@ -113,7 +113,7 @@ def measure(panel: pd.DataFrame, factor: str, target: str, kind: str,
         # 부호 안정성을 확인할 수 없으면 쓰지 않는다. 평균은 적어 두되 usable 은 아니다.
         score.ic = float(np.mean(values))
         score.fold_ic = [round(v, 5) for v in fold_ic]
-        score.reason = (f"폴드가 {len(chunks)}개뿐이라 부호 안정성을 못 본다 "
+        score.reason = (f"폴드가 {len(chunks)}개뿐이라 부호 안정성을 못 봐요 "
                         f"(최소 {MIN_FOLDS}개)")
         return score
 
@@ -129,7 +129,7 @@ def measure(panel: pd.DataFrame, factor: str, target: str, kind: str,
     if abs(mean) < MIN_IC:
         score.reason = f"평균 |IC| {abs(mean):.4f} < {MIN_IC}"
     elif agree < SIGN_AGREEMENT:
-        score.reason = f"폴드마다 부호가 뒤집힌다 ({fold_ic})"
+        score.reason = f"폴드마다 부호가 뒤집혀요 ({fold_ic})"
     else:
         score.usable = True
         score.reason = f"폴드 {len(fold_ic)}개 모두 같은 방향"

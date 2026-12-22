@@ -174,7 +174,7 @@ def test_unmeasured_horizon_returns_nothing():
     """그럴듯한 목록보다 빈 화면이 낫다."""
     out = rank.build(_latest(np.random.default_rng(4)), _measured(), horizon=7)
     assert out["available"] is False
-    assert "안 쟀다" in out["reason"]
+    assert "안 쟀어요" in out["reason"]
 
 
 def test_too_few_symbols_returns_nothing():
@@ -205,7 +205,7 @@ def test_ranking_is_ordered_and_explained():
 def test_the_note_does_not_promise_direction():
     """'오를 순서'로 읽히면 이 화면은 해롭다."""
     out = rank.build(_latest(np.random.default_rng(8)), _measured(), horizon=1)
-    assert "오를 순서가 아니다" in out["note"]
+    assert "오를 순서가 아니에요" in out["note"]
 
 
 def test_measured_spread_travels_with_the_ranking():

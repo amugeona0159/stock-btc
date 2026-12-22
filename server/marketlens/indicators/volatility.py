@@ -66,7 +66,7 @@ def _bbands(df: pd.DataFrame, p: dict) -> pd.DataFrame:
     name="켈트너 채널",
     category="volatility",
     formula="중심선 = EMA(n) · 상·하단 = 중심선 ± 배수·ATR(a). "
-            "볼린저가 표준편차를 쓰는 자리에 ATR 을 쓴다.",
+            "볼린저가 표준편차를 쓰는 자리에 ATR 을 써요.",
     params=(
         Param("period", "기간", 20, min=2, max=500),
         Param("atr_period", "ATR 기간", 10, min=1, max=500),
@@ -140,7 +140,7 @@ def _linreg_value(s: pd.Series, period: int) -> pd.Series:
     pane="own",
     formula="볼린저가 켈트너 안으로 들어가면 스퀴즈 ON(변동성 압축) · "
             "모멘텀 = 종가에서 (돈치안 중앙 + EMA)/2 를 뺀 값의 선형회귀. "
-            "ON 이 풀리는 봉의 모멘텀 부호가 이탈 방향이다.",
+            "ON 이 풀리는 봉의 모멘텀 부호가 이탈 방향이에요.",
     params=(
         Param("bb_period", "BB 기간", 20, min=2, max=500),
         Param("bb_mult", "BB 배수", 2.0, kind="float", min=0.1, max=10.0, step=0.1),

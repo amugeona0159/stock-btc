@@ -222,7 +222,7 @@ function GroupCard({ group, days, onPick }: {
   return (
     <section className="card">
       <div className="row" style={{ marginBottom: 6 }}>
-        <h2 style={{ margin: 0 }}>{group.label} · 사라</h2>
+        <h2 style={{ margin: 0 }}>{group.label} · 살 만한 셋</h2>
         {/* **묶음마다 자기 날짜를 들고 온다.** PC 가 꺼져 있으면 국내주식만 며칠
             전 것인데, 오늘 것인 척하면 그게 제일 위험한 거짓말이다. */}
         <span style={{ color: "var(--text-dim)", fontSize: 11 }}>{group.date}</span>
@@ -269,7 +269,7 @@ function GroupCard({ group, days, onPick }: {
         ))}
       </div>
 
-      <div className="group-label">사지 말 것</div>
+      <div className="group-label">기대가 낮은 셋</div>
       <p className="plain" style={{ marginTop: 0, marginBottom: 6 }}>{avoidWords}</p>
       <div className="rows">
         {group.avoid.map((item) => (

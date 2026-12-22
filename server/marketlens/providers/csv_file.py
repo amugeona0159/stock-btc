@@ -34,7 +34,7 @@ class CsvProvider(Provider):
         timeframes=SUPPORTED,
         requires_key=False,
         realtime=False,
-        note=f"{DATA_DIR} 의 <심볼>_<타임프레임>.csv 를 읽는다",
+        note=f"{DATA_DIR} 의 <심볼>_<타임프레임>.csv 를 읽어요",
     )
 
     @property
@@ -43,7 +43,7 @@ class CsvProvider(Provider):
 
     @property
     def unavailable_reason(self) -> str:
-        return "" if self.available else f"{DATA_DIR} 가 없다"
+        return "" if self.available else f"{DATA_DIR} 가 없어요"
 
     def _path(self, symbol: str, timeframe: str) -> Path:
         candidate = (DATA_DIR / f"{symbol}_{timeframe}.csv").resolve()
@@ -55,7 +55,7 @@ class CsvProvider(Provider):
     async def history(self, symbol: str, timeframe: str, limit: int = 500) -> pd.DataFrame:
         path = self._path(symbol, timeframe)
         if not path.is_file():
-            raise ProviderError(f"CSV 가 없다: {path}")
+            raise ProviderError(f"CSV 가 없어요: {path}")
         rows: list[dict] = []
         with path.open(newline="", encoding="utf-8") as handle:
             for record in csv.DictReader(handle):
@@ -74,7 +74,7 @@ class CsvProvider(Provider):
                 except (KeyError, ValueError):
                     continue
         if not rows:
-            raise ProviderError(f"{path} 에서 캔들을 읽지 못했다")
+            raise ProviderError(f"{path} 에서 캔들을 읽지 못했어요")
         return to_frame(rows[-limit:])
 
     async def catalog(self) -> list[dict]:

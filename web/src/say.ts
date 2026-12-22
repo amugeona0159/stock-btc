@@ -149,7 +149,7 @@ export interface SymbolPlan {
   }>;
 }
 
-const SIDE: Record<string, string> = { buy: "살 만한 셋", avoid: "사지 말 것 셋", mid: "중간" };
+const SIDE: Record<string, string> = { buy: "살 만한 셋", avoid: "기대가 낮은 셋", mid: "중간" };
 
 /**
  * **"언제" 에 답한다.** 추천과 판단이 어긋나 보이는 가장 흔한 이유가 지평이다.

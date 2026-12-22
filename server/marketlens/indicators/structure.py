@@ -60,7 +60,7 @@ def last_leg(swings: list[Swing]) -> tuple[Swing, Swing] | None:
     name="스윙 고/저",
     category="structure",
     formula="좌우 각각 n봉보다 높은 봉이 스윙 고점, 낮은 봉이 스윙 저점. "
-            "오른쪽 n봉이 채워져야 확정된다.",
+            "오른쪽 n봉이 채워져야 확정돼요.",
     params=(Param("left", "왼쪽 봉", 5, min=1, max=100),
             Param("right", "오른쪽 봉", 5, min=1, max=100)),
     outputs=(
@@ -83,7 +83,7 @@ def _swings(df: pd.DataFrame, p: dict) -> pd.DataFrame:
     key="linreg_channel",
     name="회귀 채널",
     category="structure",
-    formula="최근 n봉 종가에 최소제곱 직선을 맞추고, 잔차 표준편차의 배수만큼 위아래로 벌린다",
+    formula="최근 n봉 종가에 최소제곱 직선을 맞추고, 잔차 표준편차의 배수만큼 위아래로 벌려요",
     params=(
         Param("period", "기간", 100, min=10, max=5000),
         Param("multiplier", "배수", 2.0, kind="float", min=0.1, max=10.0, step=0.1),

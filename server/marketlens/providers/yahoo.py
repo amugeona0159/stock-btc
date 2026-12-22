@@ -51,7 +51,7 @@ class YahooProvider(Provider):
         try:
             return INTERVALS[timeframe]
         except KeyError:
-            raise ProviderError(f"야후는 {timeframe} 봉을 주지 않는다") from None
+            raise ProviderError(f"야후는 {timeframe} 봉을 주지 않아요") from None
 
     async def history(self, symbol: str, timeframe: str, limit: int = 500) -> pd.DataFrame:
         interval = self._interval(timeframe)
@@ -76,26 +76,26 @@ class YahooProvider(Provider):
                 body = res.json()
             except httpx.HTTPStatusError as exc:
                 if exc.response.status_code in (400, 404):
-                    raise SymbolNotFound(f"야후에 '{symbol}' 종목이 없다") from exc
+                    raise SymbolNotFound(f"야후에 '{symbol}' 종목이 없어요") from exc
                 raise ProviderError(f"야후 요청 실패 ({exc.response.status_code})") from exc
             except httpx.HTTPError as exc:
-                raise ProviderError(f"야후에 연결하지 못했다: {exc}") from exc
+                raise ProviderError(f"야후에 연결하지 못했어요: {exc}") from exc
             except ValueError as exc:
-                raise ProviderError("야후 응답을 읽지 못했다") from exc
+                raise ProviderError("야후 응답을 읽지 못했어요") from exc
 
         chart = body.get("chart") or {}
         if chart.get("error"):
             raise ProviderError(f"야후: {chart['error'].get('description', '알 수 없는 오류')}")
         results = chart.get("result") or []
         if not results:
-            raise SymbolNotFound(f"야후에 '{symbol}' 캔들이 없다")
+            raise SymbolNotFound(f"야후에 '{symbol}' 캔들이 없어요")
 
         result = results[0]
         stamps = result.get("timestamp") or []
         quote = ((result.get("indicators") or {}).get("quote") or [{}])[0]
         if not stamps or not quote.get("close"):
-            raise ProviderError(f"'{symbol}' 의 {timeframe} 캔들이 비어 있다 "
-                                "— 기간이 너무 길거나 상장 전일 수 있다")
+            raise ProviderError(f"'{symbol}' 의 {timeframe} 캔들이 비어 있어요 "
+                                "— 기간이 너무 길거나 상장 전일 수 있어요")
 
         rows = []
         for i, stamp in enumerate(stamps):
@@ -113,7 +113,7 @@ class YahooProvider(Provider):
                 "closed": bar_closed(ts, timeframe, now_ms, self.info.market),
             })
         if not rows:
-            raise ProviderError(f"'{symbol}' 응답에 쓸 수 있는 봉이 없다")
+            raise ProviderError(f"'{symbol}' 응답에 쓸 수 있는 봉이 없어요")
         return to_frame(rows[-limit:])
 
     async def search(self, query: str) -> list[dict]:
@@ -121,7 +121,7 @@ class YahooProvider(Provider):
         # 문자열만 화면에 남으므로 여기서 걸러 **사유를 사람 말로** 돌려준다.
         if not query.isascii():
             raise ProviderUnavailable(
-                "야후는 한글 검색을 받지 않는다 — 티커(AAPL·005930.KS)로 찾을 것")
+                "야후는 한글 검색을 받지 않아요 — 티커(AAPL·005930.KS)로 찾아 주세요")
         async with httpx.AsyncClient(timeout=15.0, headers=HEADERS) as client:
             try:
                 res = await client.get(SEARCH, params={"q": query, "quotesCount": 20,

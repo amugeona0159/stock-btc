@@ -113,7 +113,7 @@ async def live(socket: WebSocket) -> None:
     try:
         request = await socket.receive_json()
         if request.get("action") != "subscribe":
-            await send({"type": "error", "reason": "첫 메시지는 subscribe 여야 한다"})
+            await send({"type": "error", "reason": "첫 메시지는 subscribe 여야 해요"})
             return
 
         provider = request["provider"]

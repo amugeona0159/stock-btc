@@ -40,7 +40,7 @@ class KisProvider(Provider):
         market="kr",
         timeframes=MINUTE_TFS + tuple(PERIOD_CODES),
         requires_key=True,
-        note="증권계좌와 앱키가 필요하다. 분봉 히스토리는 당일치만 온다",
+        note="증권계좌와 앱키가 필요해요. 분봉 히스토리는 당일치만 와요",
         default_symbols=("005930", "000660", "035720"),
     )
 
@@ -67,7 +67,7 @@ class KisProvider(Provider):
 
     @property
     def unavailable_reason(self) -> str:
-        return "" if self.available else "KIS_APP_KEY / KIS_APP_SECRET 이 비어 있다 (.env 참고)"
+        return "" if self.available else "KIS_APP_KEY / KIS_APP_SECRET 이 비어 있어요 (.env 참고)"
 
     # --- 인증 -------------------------------------------------------------
     async def _access_token(self) -> str:
@@ -88,7 +88,7 @@ class KisProvider(Provider):
         body = res.json()
         token = body.get("access_token")
         if not token:
-            raise ProviderError(f"KIS 토큰 응답에 access_token 이 없다: {body}")
+            raise ProviderError(f"KIS 토큰 응답에 access_token 이 없어요: {body}")
         # 발급은 하루 몇 번으로 제한된다. 만료까지 들고 있는다.
         self._token = (token, time.time() + float(body.get("expires_in", 86400)))
         return token
@@ -111,7 +111,7 @@ class KisProvider(Provider):
                 raise ProviderError(f"KIS 승인키 발급 실패: {exc}") from exc
         self._approval = res.json().get("approval_key")
         if not self._approval:
-            raise ProviderError("KIS 승인키 응답이 비었다")
+            raise ProviderError("KIS 승인키 응답이 비었어요")
         return self._approval
 
     async def _get(self, path: str, tr_id: str, params: dict) -> dict:
@@ -141,7 +141,7 @@ class KisProvider(Provider):
         if timeframe in MINUTE_TFS:
             minutes = await self._minutes(symbol, limit * (to_ms(timeframe) // 60_000))
             return resample(minutes, timeframe).tail(limit).reset_index(drop=True)
-        raise ProviderError(f"KIS 는 {timeframe} 봉을 주지 않는다")
+        raise ProviderError(f"KIS 는 {timeframe} 봉을 주지 않아요")
 
     async def _daily(self, symbol: str, timeframe: str, limit: int) -> pd.DataFrame:
         today = datetime.now(KST)
@@ -225,7 +225,7 @@ class KisProvider(Provider):
                 break
             cursor = oldest
         if not rows:
-            raise ProviderError(f"KIS 분봉이 비었다 ({symbol}) — 장 시작 전이거나 종목코드가 틀렸다")
+            raise ProviderError(f"KIS 분봉이 비었어요 ({symbol}) — 장 시작 전이거나 종목코드가 틀렸어요")
         return to_frame(rows)
 
     # --- 실시간 -----------------------------------------------------------
@@ -286,7 +286,7 @@ class KisProvider(Provider):
         code = query.strip()
         if code.isdigit() and len(code) == 6:
             return [base.item(code, "", "kr", "STOCK")]
-        raise ProviderUnavailable("KIS 는 종목명 검색을 제공하지 않는다 — 6자리 종목코드를 넣을 것")
+        raise ProviderUnavailable("KIS 는 종목명 검색을 제공하지 않아요 — 6자리 종목코드를 넣어 주세요")
 
 
 register(KisProvider())

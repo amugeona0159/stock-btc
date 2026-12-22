@@ -27,7 +27,7 @@ def _obv(df: pd.DataFrame, p: dict) -> pd.DataFrame:
     key="vwap",
     name="VWAP",
     category="volume",
-    formula="구간 누적(hlc3 · 거래량) / 구간 누적 거래량. 구간이 바뀌면 0에서 다시 쌓는다.",
+    formula="구간 누적(hlc3 · 거래량) / 구간 누적 거래량. 구간이 바뀌면 0에서 다시 쌓아요.",
     params=(Param("anchor", "기준", "day", kind="choice",
                   choices=("day", "week", "session", "all")),),
     outputs=(Output("value", "VWAP", color="accent"),),

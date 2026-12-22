@@ -27,7 +27,7 @@ class FinnhubProvider(Provider):
         market="us",
         timeframes=("1m", "3m", "5m", "15m", "30m", "1h"),
         requires_key=True,
-        note="무료 키로 실시간 체결만. 과거 캔들은 유료라 Stooq 가 대신한다",
+        note="무료 키로 실시간 체결만. 과거 캔들은 유료라 Stooq 가 대신해요",
         default_symbols=("AAPL", "MSFT", "NVDA"),
     )
 
@@ -41,11 +41,11 @@ class FinnhubProvider(Provider):
 
     @property
     def unavailable_reason(self) -> str:
-        return "" if self.available else "FINNHUB_API_KEY 가 비어 있다 (.env 참고)"
+        return "" if self.available else "FINNHUB_API_KEY 가 비어 있어요 (.env 참고)"
 
     async def history(self, symbol: str, timeframe: str, limit: int = 500) -> pd.DataFrame:
         raise ProviderUnavailable(
-            "Finnhub 무료 티어는 과거 캔들을 주지 않는다 — us_stock 프로바이더를 쓸 것"
+            "Finnhub 무료 티어는 과거 캔들을 주지 않아요 — us_stock 프로바이더를 써 주세요"
         )
 
     async def stream(self, symbol: str, timeframe: str) -> AsyncIterator[Candle]:

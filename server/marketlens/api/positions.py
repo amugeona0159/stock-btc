@@ -111,7 +111,7 @@ async def create(body: NewPosition) -> dict:
 def _need(position_id: str) -> Position:
     found = get_position(position_id)
     if found is None:
-        raise HTTPException(404, "그런 포지션이 없다")
+        raise HTTPException(404, "그런 포지션이 없어요")
     return found
 
 
@@ -120,7 +120,7 @@ def sold(position_id: str, body: Sold) -> dict:
     """실제로 판 만큼 덜어낸다. 다 팔면 닫힌다."""
     position = _need(position_id)
     if position.status == CLOSED:
-        raise HTTPException(400, "이미 닫힌 포지션이다")
+        raise HTTPException(400, "이미 닫힌 포지션이에요")
     return {"position": _shape(manage.sold(
         position, price=body.price, shares=body.shares, reason=body.reason), None)}
 
@@ -130,9 +130,9 @@ def held(position_id: str) -> dict:
     """닿았는데 안 팔았다. 손절선을 올려 다시 건다."""
     position = _need(position_id)
     if position.status == CLOSED:
-        raise HTTPException(400, "이미 닫힌 포지션이다")
+        raise HTTPException(400, "이미 닫힌 포지션이에요")
     if not position.pending():
-        raise HTTPException(400, "정할 것이 없다 — 닿은 값이 없다")
+        raise HTTPException(400, "정할 것이 없어요 — 닿은 값이 없어요")
     return {"position": _shape(manage.held(position), None)}
 
 
@@ -140,7 +140,7 @@ def held(position_id: str) -> dict:
 def close(position_id: str, reason: str = "manual") -> dict:
     position = _need(position_id)
     if position.status == CLOSED:
-        raise HTTPException(400, "이미 닫힌 포지션이다")
+        raise HTTPException(400, "이미 닫힌 포지션이에요")
     return {"position": _shape(manage.close(position, reason=reason), None)}
 
 
@@ -148,9 +148,9 @@ def close(position_id: str, reason: str = "manual") -> dict:
 def retarget(position_id: str, body: Retarget) -> dict:
     position = _need(position_id)
     if position.status == CLOSED:
-        raise HTTPException(400, "이미 닫힌 포지션이다")
+        raise HTTPException(400, "이미 닫힌 포지션이에요")
     if body.stop is None and body.targets is None:
-        raise HTTPException(400, "고칠 값이 없다")
+        raise HTTPException(400, "고칠 값이 없어요")
     return {"position": _shape(manage.retarget(
         position, stop=body.stop, targets=body.targets), None)}
 
@@ -171,7 +171,7 @@ def next_step(position_id: str, days: int = 1) -> dict:
     """닫힌 뒤 할 일. 오늘 추천에 그 종목이 있으면 재진입 값까지 낸다."""
     position = _need(position_id)
     if position.status != CLOSED:
-        raise HTTPException(400, "아직 안 닫힌 포지션이다")
+        raise HTTPException(400, "아직 안 닫힌 포지션이에요")
     today = recommend_layer.today(position.provider, days)
     return advice.after_close(position, today)
 
@@ -184,11 +184,11 @@ async def size(provider: str, symbol: str, capital: float, price: float | None =
         got = await quotes.last_prices([(provider, symbol)])
         price = got.get((provider, symbol))
     if not price:
-        raise HTTPException(503, "지금 시세를 못 받았다")
+        raise HTTPException(503, "지금 시세를 못 받았어요")
     atr = await quotes.atr_pct(provider, symbol)
     stopped = plan.from_atr(price, atr)
     if not stopped:
-        raise HTTPException(503, "변동성(ATR)을 잴 일봉이 모자란다")
+        raise HTTPException(503, "변동성(ATR)을 잴 일봉이 모자라요")
     sized = plan.risk_size(capital, price, stopped["stop"])
     if not sized:
         raise HTTPException(400, "계좌 크기를 0보다 크게")

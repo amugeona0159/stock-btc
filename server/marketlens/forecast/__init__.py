@@ -39,6 +39,6 @@ def combined(
         except Exception as exc:
             layers["ml"] = {"available": False, "reason": str(exc)}
     else:
-        layers["ml"] = {"available": False, "reason": "모델을 지정하지 않았다"}
+        layers["ml"] = {"available": False, "reason": "모델을 지정하지 않았어요"}
 
     return {"horizon": horizon, "timeframe": timeframe, "layers": layers}

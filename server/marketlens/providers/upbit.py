@@ -46,7 +46,7 @@ class UpbitProvider(Provider):
         market="crypto",
         timeframes=tuple(MINUTE_UNITS) + tuple(PATHS),
         requires_key=False,
-        note="원화 마켓. 실시간은 체결만 와서 봉은 서버가 접는다",
+        note="원화 마켓. 실시간은 체결만 와서 봉은 서버가 접어요",
         default_symbols=("KRW-BTC", "KRW-ETH", "KRW-XRP"),
         lists_symbols=True,
     )
@@ -59,7 +59,7 @@ class UpbitProvider(Provider):
             return f"{REST}/candles/minutes/{MINUTE_UNITS[timeframe]}", {}
         if timeframe in PATHS:
             return f"{REST}/candles/{PATHS[timeframe]}", {}
-        raise ProviderError(f"Upbit 는 {timeframe} 봉을 주지 않는다")
+        raise ProviderError(f"Upbit 는 {timeframe} 봉을 주지 않아요")
 
     async def history(self, symbol: str, timeframe: str, limit: int = 500) -> pd.DataFrame:
         url, extra = self._endpoint(timeframe)
@@ -83,7 +83,7 @@ class UpbitProvider(Provider):
                 except httpx.HTTPStatusError as exc:
                     if exc.response.status_code in (400, 404):
                         raise SymbolNotFound(
-                            f"Upbit 에 '{symbol.upper()}' 마켓이 없다 (예: KRW-BTC)"
+                            f"Upbit 에 '{symbol.upper()}' 마켓이 없어요 (예: KRW-BTC)"
                         ) from exc
                     # 429 는 "잠깐 쉬라"는 말이지 고장이 아니다. 3천봉을 받으려면
                     # 15쪽을 이어 받아야 해서 한도에 잘 걸린다 — 물러섰다 다시 친다.
@@ -95,7 +95,7 @@ class UpbitProvider(Provider):
                         f"Upbit 응답 오류 ({exc.response.status_code})"
                     ) from exc
                 except httpx.HTTPError as exc:
-                    raise ProviderError(f"Upbit 에 연결하지 못했다: {exc}") from exc
+                    raise ProviderError(f"Upbit 에 연결하지 못했어요: {exc}") from exc
                 if not batch:
                     break
                 tries = 0

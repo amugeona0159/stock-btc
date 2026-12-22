@@ -91,8 +91,8 @@ def open_position(*, provider: str, symbol: str, entry: float, shares: float,
                    f"목표 {len(made['targets'])}개")
         arm(position)
     else:
-        why = ("밴드도 변동성도 없어 손절·목표를 못 냈다 — "
-               "값을 직접 넣으면 그때 알림을 건다")
+        why = ("밴드도 변동성도 없어 손절·목표를 못 냈어요 — "
+               "값을 직접 넣으면 그때 알림을 걸어요")
         note_event(position, "open", why)
     return save(position), why
 
@@ -111,7 +111,7 @@ def on_fired(rule: Rule, entry: dict) -> None:
     price = entry.get("price")
     if rule.id == position.stop_rule_id:
         position.stop_hit_at = alerts.now()
-        note_event(position, "stop-hit", f"손절선 {position.stop:,.4g} 에 닿았다",
+        note_event(position, "stop-hit", f"손절선 {position.stop:,.4g} 에 닿았어요",
                    price=price)
         save(position)
         return
@@ -120,7 +120,7 @@ def on_fired(rule: Rule, entry: dict) -> None:
         if target.get("ruleId") == rule.id and not target.get("hitAt"):
             target["hitAt"] = alerts.now()
             note_event(position, "target-hit",
-                       f"{target['label']} {target['price']:,.4g} 에 닿았다",
+                       f"{target['label']} {target['price']:,.4g} 에 닿았어요",
                        price=price, target=target["price"])
             save(position)
             return
@@ -136,7 +136,7 @@ def sold(position: Position, *, price: float, shares: float,
     position.shares_left = round(position.shares_left - taken, 10)
     position.realized = round(position.realized + gain, 6)
     note_event(position, "sell",
-               f"{taken:,.6g}주를 {price:,.4g} 에 팔았다 ({gain:+,.0f})",
+               f"{taken:,.6g}주를 {price:,.4g} 에 팔았어요 ({gain:+,.0f})",
                price=price, shares=taken, gain=gain, reason=reason)
 
     # 닿은 목표 중 아직 안 정한 것을 이 매도로 정리한다.
@@ -154,7 +154,7 @@ def sold(position: Position, *, price: float, shares: float,
     moved = plan.trail_to(position.entry, position.targets, price)
     if moved > position.stop:
         position.stop = round(moved, 8)
-        note_event(position, "trail", f"손절선을 {position.stop:,.4g} 로 올렸다")
+        note_event(position, "trail", f"손절선을 {position.stop:,.4g} 로 올렸어요")
     arm(position)
     return save(position)
 
@@ -174,9 +174,9 @@ def held(position: Position) -> Position:
     if moved > position.stop:
         position.stop = round(moved, 8)
         note_event(position, "trail",
-                   f"안 팔았다 — 손절선을 {position.stop:,.4g} 로 올렸다")
+                   f"안 팔았어요 — 손절선을 {position.stop:,.4g} 로 올렸어요")
     else:
-        note_event(position, "hold", "안 팔았다 — 손절선은 그대로")
+        note_event(position, "hold", "안 팔았어요 — 손절선은 그대로")
     if position.stop_hit_at and not position.stop_settled_at:
         position.stop_settled_at = alerts.now()
     arm(position)
@@ -192,7 +192,7 @@ def close(position: Position, *, reason: str = "manual") -> Position:
     for target in position.targets:
         _drop_rule(target.get("ruleId"))
         target["ruleId"] = None
-    note_event(position, "close", f"닫혔다 ({reason}) · 실현 {position.realized:+,.0f}")
+    note_event(position, "close", f"닫혔어요 ({reason}) · 실현 {position.realized:+,.0f}")
     return save(position)
 
 
@@ -201,7 +201,7 @@ def retarget(position: Position, *, stop: float | None = None,
     """손절가·목표를 손으로 고친다. 규칙을 갈아 끼운다."""
     if stop is not None:
         position.stop = round(stop, 8)
-        note_event(position, "retarget", f"손절선을 {position.stop:,.4g} 로 정했다")
+        note_event(position, "retarget", f"손절선을 {position.stop:,.4g} 로 정했어요")
     if targets is not None:
         for old in position.targets:
             _drop_rule(old.get("ruleId"))
@@ -213,6 +213,6 @@ def retarget(position: Position, *, stop: float | None = None,
              "filledShares": 0.0, "filledPrice": None}
             for t in targets
         ]
-        note_event(position, "retarget", f"목표를 {len(position.targets)}개로 정했다")
+        note_event(position, "retarget", f"목표를 {len(position.targets)}개로 정했어요")
     arm(position)
     return save(position)

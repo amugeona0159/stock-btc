@@ -157,9 +157,9 @@ def test_training_says_plainly_whether_it_learned(trained):
     _, report, _ = trained
     assert isinstance(report["learnedSomething"], bool)
     if report["learnedSomething"]:
-        assert "넘었다" in report["verdict"] and "못 넘었다" not in report["verdict"]
+        assert "넘었어요" in report["verdict"] and "못 넘었어요" not in report["verdict"]
     else:
-        assert "못 넘었다" in report["verdict"]
+        assert "못 넘었어요" in report["verdict"]
 
 
 def test_band_coverage_is_calibrated(trained):
@@ -196,7 +196,7 @@ def test_prediction_says_which_source_it_used(trained):
 def test_missing_model_is_reported_not_crashed(trained):
     df, _, module = trained
     out = module.predict(df, "없는모델", [], "1h")
-    assert out["available"] is False and "없다" in out["reason"]
+    assert out["available"] is False and "없어요" in out["reason"]
 
 
 def test_too_little_data_is_refused():

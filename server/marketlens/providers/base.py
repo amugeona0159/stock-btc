@@ -137,7 +137,7 @@ class Provider(abc.ABC):
 
     async def stream(self, symbol: str, timeframe: str) -> AsyncIterator[Candle]:
         """봉이 갱신될 때마다 하나씩. 실시간이 없는 프로바이더는 그대로 둔다."""
-        raise ProviderUnavailable(f"{self.info.name} 은 실시간을 지원하지 않는다")
+        raise ProviderUnavailable(f"{self.info.name} 은 실시간을 지원하지 않아요")
         yield  # pragma: no cover - 위에서 항상 터진다
 
     async def catalog(self) -> list[dict]:

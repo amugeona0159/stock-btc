@@ -34,12 +34,12 @@ def project(
     """
     closed = closed_only(df)
     if len(closed) < 30:
-        return {"available": False, "reason": "봉이 30개보다 적어 통계 구간을 낼 수 없다"}
+        return {"available": False, "reason": "봉이 30개보다 적어 통계 구간을 낼 수 없어요"}
 
     close = closed["close"].astype("float64")
     returns = np.log(close / close.shift(1)).dropna().tail(lookback)
     if len(returns) < 20 or returns.std(ddof=1) == 0:
-        return {"available": False, "reason": "수익률 변동이 없어 구간을 낼 수 없다"}
+        return {"available": False, "reason": "수익률 변동이 없어 구간을 낼 수 없어요"}
 
     sigma = float(returns.std(ddof=1))
     drift = float(returns.mean()) * DRIFT_SHRINK
@@ -93,12 +93,12 @@ def monte_carlo(
     """
     closed = closed_only(df)
     if len(closed) < 60:
-        return {"available": False, "reason": "봉이 60개보다 적어 시뮬레이션을 못 돌린다"}
+        return {"available": False, "reason": "봉이 60개보다 적어 시뮬레이션을 못 돌려요"}
 
     close = closed["close"].astype("float64")
     returns = np.log(close / close.shift(1)).dropna().tail(lookback).to_numpy()
     if returns.size < 30:
-        return {"available": False, "reason": "수익률 표본이 모자란다"}
+        return {"available": False, "reason": "수익률 표본이 모자라요"}
 
     rng = np.random.default_rng(seed)
     draws = rng.choice(returns, size=(paths, horizon), replace=True)

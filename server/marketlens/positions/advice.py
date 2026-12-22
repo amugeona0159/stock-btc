@@ -47,14 +47,14 @@ def after_close(position: Position, today: dict | None = None) -> dict:
     what = names.label(position.symbol)
 
     if reason == "stop":
-        why = (f"{what} 은 손절선에서 닫혔다. 그 판의 근거였던 "
-               f"{horizon or '단기'}일 예측이 80% 밴드 아래끝을 뚫었으니 **빗나간 것**이다. "
-               "같은 값에 다시 들어갈 근거는 남아 있지 않다.")
+        why = (f"{what} 은 손절선에서 닫혔어요. 그 판의 근거였던 "
+               f"{horizon or '단기'}일 예측이 80% 밴드 아래끝을 뚫었으니 **빗나간 것**이에요. "
+               "같은 값에 다시 들어갈 근거는 남아 있지 않아요.")
     elif reason == "target":
-        why = (f"{what} 은 목표까지 갔다. 그 판의 근거였던 "
-               f"{horizon or '단기'}일 예측은 **다 쓴 것**이라 지금 값에 대한 말이 없다.")
+        why = (f"{what} 은 목표까지 갔어요. 그 판의 근거였던 "
+               f"{horizon or '단기'}일 예측은 **다 쓴 것**이라 지금 값에 대한 말이 없어요.")
     else:
-        why = f"{what} 을 손으로 닫았다. 계획 밖이라 이 도구가 댈 근거가 없다."
+        why = f"{what} 을 손으로 닫았어요. 계획 밖이라 이 도구가 댈 근거가 없어요."
 
     found = _found(today or {}, position.symbol)
     if found is None:
@@ -63,26 +63,26 @@ def after_close(position: Position, today: dict | None = None) -> dict:
             "reason": reason,
             "why": why,
             "rest": "다음 아침 추천까지",
-            "restWhy": ("이 도구가 보는 시간은 1~3일이라 그보다 먼 계획은 못 낸다. "
-                        "다음 근거는 내일 아침 추천에서 나온다."),
+            "restWhy": ("이 도구가 보는 시간은 1~3일이라 그보다 먼 계획은 못 내요. "
+                        "다음 근거는 내일 아침 추천에서 나와요."),
             "reentry": None,
-            "note": "오늘 추천 목록에는 이 종목이 없다.",
+            "note": "오늘 추천 목록에는 이 종목이 없어요.",
         }
 
     price = reentry_price(found.get("last"), found.get("band"))
     return {
         "reason": reason,
         "why": why,
-        "rest": "오늘 추천에 다시 올라 있다",
-        "restWhy": ("쉬는 기간을 날짜로 셀 필요가 없다 — 새 근거가 이미 나왔다. "
-                    "다만 이건 오늘 아침에 뽑은 값이고, 그날 안 바뀐다."),
+        "rest": "오늘 추천에 다시 올라 있어요",
+        "restWhy": ("쉬는 기간을 날짜로 셀 필요가 없어요 — 새 근거가 이미 나왔어요. "
+                    "다만 이건 오늘 아침에 뽑은 값이고, 그날 안 바뀌어요."),
         "reentry": None if price is None else {
             "price": round(price, 8),
             "last": found.get("last"),
             "band": found.get("band"),
             "expected": found.get("expected"),
             "days": (today or {}).get("days"),
-            "how": "80% 밴드의 아래끝. 추천이 매수 알림을 걸 때 쓰는 값과 같다.",
+            "how": "80% 밴드의 아래끝. 추천이 매수 알림을 걸 때 쓰는 값과 같아요.",
         },
         "note": None,
     }

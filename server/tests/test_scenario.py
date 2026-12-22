@@ -86,7 +86,7 @@ def test_too_long_horizon_is_clamped_and_reported():
     draft = parser.parse_rules("1년 뒤", "1h")
     plan = Scenario.from_draft(draft, "q", "1h", "rule")
     assert plan.horizon == 400
-    assert any("잘랐다" in note for note in plan.notes)
+    assert any("잘랐어요" in note for note in plan.notes)
 
 
 # --- 조건 마스크 -------------------------------------------------------------
@@ -108,7 +108,7 @@ def test_event_condition_narrows_the_mask(candles):
     mask, notes = engine.build_mask(candles, _plan(event_kinds=("macro",)), events)
     assert mask is not None
     assert mask.sum() < len(candles)
-    assert any("좁혔다" in n for n in notes)
+    assert any("좁혔어요" in n for n in notes)
 
 
 def test_missing_events_are_reported_not_hidden(candles):
@@ -117,7 +117,7 @@ def test_missing_events_are_reported_not_hidden(candles):
     조용히 넘어가면 사용자는 조건이 먹은 결과라고 믿는다 — 이게 제일 위험한 거짓말이다.
     """
     mask, notes = engine.build_mask(candles, _plan(event_tags=("없는태그",)), [])
-    assert any("찾지 못했다" in n for n in notes)
+    assert any("찾지 못했어요" in n for n in notes)
 
 
 def test_over_narrow_conditions_are_relaxed_with_a_note(candles):

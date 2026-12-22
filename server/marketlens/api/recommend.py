@@ -205,14 +205,14 @@ def today(provider: str, days: int) -> dict:
     if not body:
         known = sorted(_merged())
         return {"available": False, "providers": known,
-                "reason": f"{provider} 의 추천이 없다 — "
-                          f"`python scripts/recommend.py --provider {provider}` 로 뽑는다"}
+                "reason": f"{provider} 의 추천이 없어요 — "
+                          f"`python scripts/recommend.py --provider {provider}` 로 뽑을 수 있어요"}
 
     key = str(days)
     day = (body.get("byDay") or {}).get(key)
     if not day:
         return {"available": False, "date": body.get("date"),
-                "reason": f"{days}일 지평은 그날 못 뽑았다"}
+                "reason": f"{days}일 지평은 그날 못 뽑았어요"}
 
     rows = {r["symbol"]: r for r in body.get("candidates", [])}
 
@@ -271,7 +271,7 @@ def groups(days: int) -> dict:
         provider = next((p for p in order if p in found), None)
         if provider is None:
             out.append({"key": key, "label": name, "available": False,
-                        "reason": f"{name} 추천이 아직 없다 — 그 시장을 한 번 뽑아야 한다"})
+                        "reason": f"{name} 추천이 아직 없어요 — 그 시장을 한 번 뽑아야 해요"})
             continue
         out.append({"key": key, "label": name, **today(provider, days)})
     return {"days": days, "groups": out}

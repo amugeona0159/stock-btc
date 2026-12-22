@@ -99,14 +99,14 @@ def build(latest: dict[str, pd.Series], measured: dict, horizon: int,
     """
     if len(latest) < MIN_BREADTH:
         return {"available": False,
-                "reason": f"횡단면 순위를 매기려면 {MIN_BREADTH}종목은 있어야 한다 "
+                "reason": f"횡단면 순위를 매기려면 {MIN_BREADTH}종목은 있어야 해요 "
                           f"(지금 {len(latest)}종목)"}
 
     per_horizon = (measured.get("horizons") or {}).get(str(horizon))
     if not per_horizon:
         return {"available": False,
-                "reason": f"{horizon}봉 지평은 아직 안 쟀다 — "
-                          f"`python scripts/screen.py` 로 먼저 재야 한다"}
+                "reason": f"{horizon}봉 지평은 아직 안 쟀어요 — "
+                          f"`python scripts/screen.py` 로 먼저 재야 해요"}
 
     rows = pd.DataFrame(latest).T
     out: dict[str, dict] = {}
@@ -154,6 +154,6 @@ def build(latest: dict[str, pd.Series], measured: dict, horizon: int,
         "quality": quality,
         "items": [_payload(r) for r in ranked[:limit]],
         "breadth": len(rows),
-        "note": "순위는 '앞으로 크게 움직일 것 같은 순서'다. 오를 순서가 아니다 — "
-                "방향은 따로 적고, 그 점수는 변동보다 훨씬 약하다.",
+        "note": "순위는 '앞으로 크게 움직일 것 같은 순서'예요. 오를 순서가 아니에요 — "
+                "방향은 따로 적고, 그 점수는 변동보다 훨씬 약해요.",
     }

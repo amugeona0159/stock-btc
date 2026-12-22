@@ -106,8 +106,8 @@ async def build(load_candles, provider: str, timeframe: str, horizon: int,
     if not measured:
         return {"available": False,
                 "measuredProviders": sorted(raw.get("providers") or {}),
-                "reason": f"{provider} 는 아직 안 쟀다 — "
-                          f"`python scripts/screen.py --provider {provider}` 로 먼저 잰다"}
+                "reason": f"{provider} 는 아직 안 쟀어요 — "
+                          f"`python scripts/screen.py --provider {provider}` 로 먼저 재야 해요"}
 
     # **잰 봉과 물은 봉이 다르면 순위를 만들지 않는다.** 일봉으로 잰 IC 부호를 시간봉
     # 팩터에 그대로 곱하면 조용히 거짓말하는 순위가 나온다. 빈 화면이 낫다.
@@ -115,7 +115,7 @@ async def build(load_candles, provider: str, timeframe: str, horizon: int,
     if measured_tf and measured_tf != timeframe:
         return {"available": False, "measuredTimeframe": measured_tf,
                 "reason": f"{provider} 는 {measured_tf} 봉으로 쟀는데 {timeframe} 봉을 "
-                          f"물었다 — 다른 봉의 IC 부호를 그대로 쓰면 순위가 거짓말이 된다"}
+                          f"물었어요 — 다른 봉의 IC 부호를 그대로 쓰면 순위가 거짓말이 돼요"}
 
     symbols = universe.symbols(provider)
     gathered = await asyncio.gather(
@@ -127,7 +127,7 @@ async def build(load_candles, provider: str, timeframe: str, horizon: int,
                for s, g in zip(symbols, gathered) if isinstance(g, BaseException)]
     if len(loaded) < universe.MIN_BREADTH:
         return {"available": False, "skipped": skipped,
-                "reason": f"시세를 받은 종목이 {len(loaded)}개뿐 — 횡단면 순위가 안 된다"}
+                "reason": f"시세를 받은 종목이 {len(loaded)}개뿐 — 횡단면 순위가 안 돼요"}
 
     series = market.market_series({s: c for s, c, _, _ in loaded})
     latest: dict[str, pd.Series] = {}

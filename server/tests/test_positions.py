@@ -68,7 +68,7 @@ def test_a_position_opens_even_without_a_plan():
         provider="upbit", symbol="KRW-SOL", entry=100.0, shares=1.0,
         currency="KRW", band=None, atr_pct=None)
     assert position.status == OPEN and position.stop == 0.0
-    assert "못 냈다" in why
+    assert "못 냈어요" in why
 
 
 # ------------------------------------------------------------------ 알림 연결

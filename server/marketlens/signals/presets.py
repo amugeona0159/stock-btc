@@ -37,7 +37,7 @@ def _ichimoku_cloud(ctx: RuleContext) -> RuleHit | None:
         return RuleHit("ichimoku_cloud", "일목 구름", -1, min(1.0, gap / 3.0),
                        f"가격이 구름 아래 {gap:.1f}% — 하락 우위", weight=1.5)
     return RuleHit("ichimoku_cloud", "일목 구름", 0, 0.2,
-                   "가격이 구름 안 — 방향이 정해지지 않았다", weight=1.5)
+                   "가격이 구름 안 — 방향이 정해지지 않았어요", weight=1.5)
 
 
 @rule("ichimoku_tk_cross")
@@ -46,10 +46,10 @@ def _ichimoku_tk(ctx: RuleContext) -> RuleHit | None:
     tenkan, kijun = ind["tenkan"], ind["kijun"]
     if ctx.crossed_up(tenkan, kijun, within=3):
         return RuleHit("ichimoku_tk_cross", "전환/기준 교차", 1, 0.7,
-                       "전환선이 기준선을 위로 뚫었다 (호전)")
+                       "전환선이 기준선을 위로 뚫었어요 (호전)")
     if ctx.crossed_down(tenkan, kijun, within=3):
         return RuleHit("ichimoku_tk_cross", "전환/기준 교차", -1, 0.7,
-                       "전환선이 기준선을 아래로 뚫었다 (역전)")
+                       "전환선이 기준선을 아래로 뚫었어요 (역전)")
     return None
 
 
@@ -120,13 +120,13 @@ def _rsi_divergence(ctx: RuleContext) -> RuleHit | None:
         r0, r1 = rsi.iloc[highs[0].index], rsi.iloc[highs[1].index]
         if highs[1].price > highs[0].price and np.isfinite(r0) and r1 < r0:
             return RuleHit("rsi_divergence", "RSI 다이버전스", -1, 0.8,
-                           f"고점은 높아졌는데 RSI 는 {r0:.0f}→{r1:.0f} 로 낮아졌다 (하락 다이버전스)",
+                           f"고점은 높아졌는데 RSI 는 {r0:.0f}→{r1:.0f} 로 낮아졌어요 (하락 다이버전스)",
                            weight=1.3)
     if len(lows) == 2:
         r0, r1 = rsi.iloc[lows[0].index], rsi.iloc[lows[1].index]
         if lows[1].price < lows[0].price and np.isfinite(r0) and r1 > r0:
             return RuleHit("rsi_divergence", "RSI 다이버전스", 1, 0.8,
-                           f"저점은 낮아졌는데 RSI 는 {r0:.0f}→{r1:.0f} 로 높아졌다 (상승 다이버전스)",
+                           f"저점은 낮아졌는데 RSI 는 {r0:.0f}→{r1:.0f} 로 높아졌어요 (상승 다이버전스)",
                            weight=1.3)
     return None
 
@@ -141,7 +141,7 @@ def _supertrend(ctx: RuleContext) -> RuleHit | None:
     flipped = len(direction) > 1 and direction.iloc[-2] != now
     if flipped:
         return RuleHit("supertrend", "슈퍼트렌드", int(now), 0.9,
-                       "슈퍼트렌드가 " + ("상승" if now > 0 else "하락") + "으로 방금 뒤집혔다")
+                       "슈퍼트렌드가 " + ("상승" if now > 0 else "하락") + "으로 방금 뒤집혔어요")
     return RuleHit("supertrend", "슈퍼트렌드", int(now), 0.5,
                    "슈퍼트렌드 " + ("상승" if now > 0 else "하락") + " 유지 중", weight=0.7)
 
@@ -172,11 +172,11 @@ def _squeeze(ctx: RuleContext) -> RuleHit | None:
     if was_on and now == 0.0:
         direction = 1 if momentum > 0 else -1
         return RuleHit("squeeze", "스퀴즈 이탈", direction, 0.9,
-                       "변동성 압축이 풀렸다 — 모멘텀 "
+                       "변동성 압축이 풀렸어요 — 모멘텀 "
                        + ("양수, 위로" if momentum > 0 else "음수, 아래로"), weight=1.4)
     if now == 1.0:
         return RuleHit("squeeze", "스퀴즈", 0, 0.3,
-                       "볼린저가 켈트너 안 — 변동성 압축 중, 방향은 아직 없다", weight=0.8)
+                       "볼린저가 켈트너 안 — 변동성 압축 중, 방향은 아직 없어요", weight=0.8)
     return None
 
 
@@ -189,10 +189,10 @@ def _adx_strength(ctx: RuleContext) -> RuleHit | None:
         return None
     if adx < 20:
         return RuleHit("adx_strength", "추세 강도", 0, 0.3,
-                       f"ADX {adx:.0f} — 추세가 약하다, 방향 신호를 낮춰 볼 것", weight=0.8)
+                       f"ADX {adx:.0f} — 추세가 약해요, 방향 신호를 낮춰 보세요", weight=0.8)
     direction = 1 if plus > minus else -1
     return RuleHit("adx_strength", "추세 강도", direction, min(1.0, adx / 50.0),
-                   f"ADX {adx:.0f} · {'+DI' if direction > 0 else '-DI'} 우위 — 추세가 살아 있다")
+                   f"ADX {adx:.0f} · {'+DI' if direction > 0 else '-DI'} 우위 — 추세가 살아 있어요")
 
 
 @rule("fisher")

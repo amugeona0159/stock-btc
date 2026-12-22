@@ -30,7 +30,7 @@ async def catalog(provider: str) -> dict:
     if not found.info.lists_symbols:
         return {"provider": provider, "listed": False, "count": 0, "items": [],
                 "reason": f"{with_josa(found.info.name, '은는')} 전체 목록을 "
-                          f"주지 않는다 — 이름으로 검색만 된다"}
+                          f"주지 않아요 — 이름으로 검색만 돼요"}
     if not found.available:
         return {"provider": provider, "listed": False, "count": 0, "items": [],
                 "reason": found.unavailable_reason}
@@ -98,7 +98,7 @@ async def search(query: str, provider: str | None = None) -> dict:
         key, items, error = task.result()
         results[key] = (items, error)
     for task in pending:
-        results[tasks[task].info.key] = ([], f"{TIMEOUT}초 안에 못 받았다")
+        results[tasks[task].info.key] = ([], f"{TIMEOUT}초 안에 못 받았어요")
 
     groups, sources = [], {}
     for found in targets:

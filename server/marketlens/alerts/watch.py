@@ -57,8 +57,8 @@ def message(rule: Rule, price: float) -> dict:
     """
     what = names.label(rule.symbol)
     head = {
-        "buy_below": f"{what} · 매수 지켜보던 값에 닿았다",
-        "sell_above": f"{what} · 매도 지켜보던 값에 닿았다",
+        "buy_below": f"{what} · 매수 지켜보던 값에 닿았어요",
+        "sell_above": f"{what} · 매도 지켜보던 값에 닿았어요",
         "target_above": f"{what} · 목표가 도달",
         "stop_below": f"{what} · 손절선 이탈",
     }.get(rule.kind, f"{what} · 알림")
@@ -168,7 +168,7 @@ class Watcher:
             on_fired(rule, entry)
         except Exception:                     # noqa: BLE001
             # 장부가 터져도 알림은 나가야 한다. 알림이 이 기능의 본체다.
-            log.exception("포지션 갱신 실패 — 알림은 그대로 나간다")
+            log.exception("포지션 갱신 실패 — 알림은 그대로 나가요")
 
         urgent = rule.kind == "stop_below"
         if quiet_now() and not urgent:
@@ -195,7 +195,7 @@ class Watcher:
         try:
             await self._send(entry)
         except Exception:                     # noqa: BLE001
-            log.exception("알림 전송 실패 — 기록은 남았다")
+            log.exception("알림 전송 실패 — 기록은 남았어요")
 
 
 def from_recommendation(provider: str, days: int, body: dict) -> list[Rule]:

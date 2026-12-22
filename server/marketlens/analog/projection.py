@@ -87,7 +87,7 @@ def project(
 ) -> dict:
     """사례 → 화면에 그릴 예측."""
     if not matches or df.empty:
-        return {"available": False, "reason": "비슷했던 구간을 찾지 못했다"}
+        return {"available": False, "reason": "비슷했던 구간을 찾지 못했어요"}
 
     last_close = float(df["close"].iloc[-1])
     last_ts = int(df["ts"].iloc[-1])

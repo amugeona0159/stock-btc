@@ -58,7 +58,7 @@ def note(provider: str, symbol: str, timeframe: str) -> str | None:
     if not record or record.get("skill") is None:
         return None
     config = record.get("config", {})
-    verdict = "기준선을 넘었다" if record.get("learned") else "기준선을 못 넘었다"
+    verdict = "기준선을 넘었어요" if record.get("learned") else "기준선을 못 넘었어요"
     return (f"자동 학습이 이 종목·봉을 {record.get('trials', 0)}번 시험했고, "
             f"지금 최선은 지평 {config.get('horizon')}봉·창 {config.get('window')}"
             f"에서 skill {record['skill']:+.4f} — {verdict}"
@@ -109,7 +109,7 @@ def summary() -> dict:
             )
         ],
         "recent": recent(),
-        "note": "승격은 퍼징 워크포워드 blendSkill 로만 판정한다. 시험 횟수가 클수록 "
-                "'이겼다'를 곧이곧대로 읽으면 안 된다 — 같은 데이터로 여러 번 시험하면 "
-                "그중 하나는 반드시 이긴다.",
+        "note": "승격은 퍼징 워크포워드 blendSkill 로만 판정해요. 시험 횟수가 클수록 "
+                "'이겼다'를 곧이곧대로 읽으면 안 돼요 — 같은 데이터로 여러 번 시험하면 "
+                "그중 하나는 반드시 이겨요.",
     }

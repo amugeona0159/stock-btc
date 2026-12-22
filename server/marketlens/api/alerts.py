@@ -70,14 +70,14 @@ def change(rule_id: str, body: Patch) -> dict:
         changes["active"] = True
     found = store.update(rule_id, **changes)
     if found is None:
-        raise HTTPException(404, "그런 규칙이 없다")
+        raise HTTPException(404, "그런 규칙이 없어요")
     return watch.as_dict(found)
 
 
 @router.delete("/{rule_id}")
 def drop(rule_id: str) -> dict:
     if not store.remove(rule_id):
-        raise HTTPException(404, "그런 규칙이 없다")
+        raise HTTPException(404, "그런 규칙이 없어요")
     return {"ok": True}
 
 
@@ -155,7 +155,7 @@ def from_recommendation(provider: str, days: int = 1) -> dict:
     """오늘 추천을 규칙으로 만든다. 종목당 살 값·팔 값 두 개."""
     body = recommend_layer.today(provider, days)
     if not body.get("available"):
-        raise HTTPException(400, body.get("reason", "추천이 없다"))
+        raise HTTPException(400, body.get("reason", "추천이 없어요"))
     made = watch.from_recommendation(provider, days, body)
     return {"made": [watch.as_dict(r) for r in made],
             "date": body.get("date"),
@@ -184,7 +184,7 @@ def unsubscribe(body: Subscription) -> dict:
 async def test() -> dict:
     """폰에서 실제로 뜨는지 확인하는 용도. **앱을 닫고** 눌러 봐야 의미가 있다."""
     entry = {"id": f"test-{store.now()}", "title": "market-lens 알림 시험",
-             "body": "이게 보이면 푸시가 살아 있다", "at": store.now(),
+             "body": "이게 보이면 푸시가 살아 있어요", "at": store.now(),
              "read": False, "archived": False}
     store.record_fired(entry)
     sent = await push.send(entry)

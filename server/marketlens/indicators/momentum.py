@@ -66,7 +66,7 @@ def _stoch(df: pd.DataFrame, p: dict) -> pd.DataFrame:
     name="스토캐스틱 RSI",
     category="momentum",
     pane="own",
-    formula="RSI 를 다시 스토캐스틱에 통과시킨다 - (RSI - RSI최저) / (RSI최고 - RSI최저)",
+    formula="RSI 를 다시 스토캐스틱에 통과시켜요 - (RSI - RSI최저) / (RSI최고 - RSI최저)",
     params=(
         Param("rsi_period", "RSI 기간", 14, min=2, max=500),
         Param("stoch_period", "스토캐스틱 기간", 14, min=1, max=500),
@@ -197,7 +197,7 @@ def _tsi(df: pd.DataFrame, p: dict) -> pd.DataFrame:
     pane="own",
     formula="가격을 n봉 범위에서 -1..1 로 정규화(x) 하고 "
             "fish = 0.5·ln((1+x)/(1-x)) + 0.5·직전 fish. "
-            "가격 분포를 정규분포에 가깝게 펴서 전환점을 뾰족하게 만든다.",
+            "가격 분포를 정규분포에 가깝게 펴서 전환점을 뾰족하게 만들어요.",
     params=(Param("period", "기간", 9, min=2, max=500),
             Param("source", "가격", "hl2", kind="choice", choices=SOURCES)),
     outputs=(

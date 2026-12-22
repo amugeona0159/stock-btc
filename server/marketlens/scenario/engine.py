@@ -80,34 +80,34 @@ def build_mask(
     regime_mask = _regime_mask(df, scenario.require_volatility, scenario.require_trend)
 
     if wants_event and not matched_events:
-        notes.append("조건에 맞는 사건을 과거에서 찾지 못했다 — 사건 조건을 빼고 찾았다")
+        notes.append("조건에 맞는 사건을 과거에서 찾지 못했어요 — 사건 조건을 빼고 찾았어요")
         event_mask = np.ones(len(df), dtype=bool)
 
     combined = event_mask & regime_mask
     if combined.sum() >= MIN_CANDIDATES:
         if wants_event and matched_events:
-            notes.append(f"사건 {len(matched_events)}건이 걸린 자리로 후보를 좁혔다")
+            notes.append(f"사건 {len(matched_events)}건이 걸린 자리로 후보를 좁혔어요")
         if wants_regime:
-            notes.append("레짐 조건을 걸었다")
+            notes.append("레짐 조건을 걸었어요")
         return combined, notes
 
     # 단계적으로 푼다. 무엇을 풀었는지 반드시 남긴다.
     if wants_event and event_mask.sum() >= MIN_CANDIDATES:
         notes.append(
             f"사건+레짐 조건을 다 만족하는 자리가 {int(combined.sum())}곳뿐이라 "
-            "레짐 조건을 풀었다"
+            "레짐 조건을 풀었어요"
         )
         return event_mask, notes
     if wants_regime and regime_mask.sum() >= MIN_CANDIDATES:
         notes.append(
             f"사건 조건에 맞는 자리가 {int(event_mask.sum())}곳뿐이라 사건 조건을 풀고 "
-            "레짐 조건만 걸었다"
+            "레짐 조건만 걸었어요"
         )
         return regime_mask, notes
 
     notes.append(
-        f"조건에 맞는 과거가 {int(combined.sum())}곳뿐이다 — 조건을 모두 풀고 "
-        "모양이 비슷한 구간으로만 찾았다. 아래 숫자를 조건부 결과로 읽지 말 것."
+        f"조건에 맞는 과거가 {int(combined.sum())}곳뿐이에요 — 조건을 모두 풀고 "
+        "모양이 비슷한 구간으로만 찾았어요. 아래 숫자를 조건부 결과로 읽지 마세요."
     )
     return None, notes
 
@@ -141,36 +141,36 @@ def summarize(scenario: Scenario, forecast: dict, car: dict, matched: int) -> st
     지우면 확인할 길이 없어진다.
     """
     if not forecast.get("available"):
-        return f"{scenario.horizon_text} 뒤를 볼 만한 과거 사례를 찾지 못했습니다."
+        return f"{scenario.horizon_text} 뒤를 볼 만한 과거 사례를 찾지 못했어요."
 
     move = forecast["expectedMovePct"]
     prob = forecast["probUp"] * 100
     count = forecast["sampleCount"]
     reliable = forecast["diagnostics"]["reliable"]
 
-    where = ("거의 제자리였습니다" if abs(move) < 0.5
-             else f"{abs(move):.1f}% {'올랐습니다' if move > 0 else '내렸습니다'}")
+    where = ("거의 제자리였어요" if abs(move) < 0.5
+             else f"{abs(move):.1f}% {'올랐어요' if move > 0 else '내렸어요'}")
     parts = [
         f"지금과 비슷했던 과거 {count}건을 찾았고, 그 뒤 {scenario.horizon_text} 동안 "
-        f"가운데쯤이 {where}. 그중 {prob:.0f}%가 오른 자리였습니다."
+        f"가운데쯤이 {where}. 그중 {prob:.0f}%가 오른 자리였어요."
     ]
     if scenario.event_kinds or scenario.event_tags:
         if matched:
-            parts.append(f"사건 조건에 맞는 자리 {matched}건으로 후보를 좁혔습니다.")
+            parts.append(f"사건 조건에 맞는 자리 {matched}건으로 후보를 좁혔어요.")
         else:
-            parts.append("다만 조건에 맞는 사건이 과거에 없어 사건 조건은 적용하지 못했습니다.")
+            parts.append("다만 조건에 맞는 사건이 과거에 없어 사건 조건은 적용하지 못했어요.")
     if car.get("available"):
-        sign = "더 갔습니다" if car["finalCarPct"] > 0 else "덜 갔습니다"
+        sign = "더 갔어요" if car["finalCarPct"] > 0 else "덜 갔어요"
         # "유의하다/않다" 를 그대로 쓰지 않는다. 그 말이 뜻하는 것은 "우연으로 보기
         # 어렵다" 이고, 아닐 때는 "우연일 수도 있다" 다.
-        verdict = ("우연으로 보기는 어려운 차이입니다" if car["significant"]
-                   else "다만 우연히 그렇게 보일 수도 있는 정도입니다")
+        verdict = ("우연으로 보기는 어려운 차이예요" if car["significant"]
+                   else "다만 우연히 그렇게 보일 수도 있는 정도예요")
         parts.append(
             f"같은 종류의 사건 {car['count']}건에서는 그 뒤 평소보다 "
             f"{abs(car['finalCarPct']):.2f}% {sign} — {verdict}(t={car['finalTStat']:+.2f})."
         )
     if not reliable:
-        parts.append("사례가 적거나 서로 흩어져 있어, 방향보다 폭을 보는 데만 쓰는 게 맞습니다.")
+        parts.append("사례가 적거나 서로 흩어져 있어, 방향보다 폭을 보는 데만 쓰는 게 맞아요.")
     return " ".join(parts)
 
 
@@ -201,7 +201,7 @@ def run(
         before=max(2, min(10, scenario.horizon // 4)),
         after=scenario.horizon,
         label=" · ".join(scenario.event_tags or scenario.event_kinds) or "조건 사건",
-    ) if matched_events else {"available": False, "reason": "조건에 맞는 사건이 없다"}
+    ) if matched_events else {"available": False, "reason": "조건에 맞는 사건이 없어요"}
 
     event_path = None
     if forecast.get("available"):

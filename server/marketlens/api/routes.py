@@ -36,7 +36,7 @@ async def load_candles(provider_key: str, symbol: str, timeframe: str, limit: in
     provider = _provider(provider_key)
     if not provider.supports(timeframe):
         raise HTTPException(
-            400, f"{with_josa(provider.info.name, '은는')} {timeframe} 봉을 주지 않는다"
+            400, f"{with_josa(provider.info.name, '은는')} {timeframe} 봉을 주지 않아요"
         )
 
     cached = cache.get(provider_key, symbol, timeframe, limit)
@@ -51,7 +51,7 @@ async def load_candles(provider_key: str, symbol: str, timeframe: str, limit: in
     except ProviderError as exc:
         raise HTTPException(502, str(exc)) from exc
     if df.empty:
-        raise HTTPException(404, f"{symbol} 캔들이 비어 있다")
+        raise HTTPException(404, f"{symbol} 캔들이 비어 있어요")
     cache.put(provider_key, symbol, timeframe, df)
     return df
 
@@ -198,7 +198,7 @@ async def project(body: ProjectBody) -> dict:
     df = await load_candles(body.provider, body.symbol, body.timeframe, body.limit)
     closed = closed_only(df)
     if len(closed) < body.window + body.horizon + 30:
-        raise HTTPException(400, "사례를 찾을 만큼 과거가 없다 — 기간을 늘리거나 창을 줄일 것")
+        raise HTTPException(400, "사례를 찾을 만큼 과거가 없어요 — 기간을 늘리거나 창을 줄여 주세요")
 
     sources = [analog.Series(f"{body.symbol}-{body.timeframe}", closed)]
     # 다른 종목까지 뒤지면 사례가 늘지만, 그만큼 '남의 상황'이 섞인다. 기본은 자기 과거만.
@@ -252,7 +252,7 @@ class AskBody(BaseModel):
 async def ask(body: AskBody) -> dict:
     """질문 하나로 조건을 잡고, 그 조건에 맞는 과거를 찾아 앞을 그린다."""
     if not body.question.strip() and not body.form:
-        raise HTTPException(400, "질문이나 조건 중 하나는 있어야 한다")
+        raise HTTPException(400, "질문이나 조건 중 하나는 있어야 해요")
 
     provider_info = _provider(body.provider).info
     df = await load_candles(body.provider, body.symbol, body.timeframe, body.limit)
@@ -261,7 +261,7 @@ async def ask(body: AskBody) -> dict:
         try:
             plan = scenario.from_form(body.form, body.question, body.timeframe)
         except Exception as exc:  # pydantic 검증 실패를 사용자 오류로 돌려준다
-            raise HTTPException(400, f"조건이 올바르지 않다: {exc}") from exc
+            raise HTTPException(400, f"조건이 올바르지 않아요: {exc}") from exc
     else:
         plan = await scenario.parse(body.question, body.timeframe, body.use_llm)
 
@@ -291,7 +291,7 @@ async def _learned_layer(df, provider: str, symbol: str, timeframe: str,
     name = model_name(provider, symbol, timeframe)
     if ml_model.load(name) is None:
         return {"available": False,
-                "reason": f"{symbol} {timeframe} 로 학습된 모델이 없다 — '학습' 에서 만들 수 있다"}
+                "reason": f"{symbol} {timeframe} 로 학습된 모델이 없어요 — '학습' 에서 만들 수 있어요"}
     try:
         from ..events.sources import attention as attention_source
         frame, _ = await attention_source.collect(closed_only(df).reset_index(drop=True), symbol)
@@ -345,14 +345,14 @@ def add_user_event(body: UserEventBody) -> dict:
     try:
         event = events.store.add(body.model_dump())
     except Exception as exc:
-        raise HTTPException(400, f"사건을 저장하지 못했다: {exc}") from exc
+        raise HTTPException(400, f"사건을 저장하지 못했어요: {exc}") from exc
     return {"event": event.to_dict()}
 
 
 @router.delete("/events/user/{event_id}")
 def delete_user_event(event_id: str) -> dict:
     if not events.store.remove(event_id):
-        raise HTTPException(404, "그런 사건이 없다")
+        raise HTTPException(404, "그런 사건이 없어요")
     return {"removed": event_id}
 
 
@@ -402,10 +402,10 @@ TRAIN_BARS = {"1m": 20000, "5m": 20000, "15m": 15000, "30m": 12000,
 TRAIN_MAX = 20000
 # as-of 검증(scripts/asof.py)에서 잰 '실제로 맞은 정도'. 종목 성격에 따라 크게 다르다.
 ASOF_NOTE = {
-    "us": "주식·지수에서는 잘 맞는다 — S&P500 일봉 10봉 지평에서 방향 80%, 경로상관 +0.38.",
-    "kr": "국내주식은 아직 as-of 로 재 보지 않았다.",
-    "jp": "일본주식은 아직 as-of 로 재 보지 않았다.",
-    "crypto": "암호화폐 일봉은 방향이 거의 동전던지기였다(BTC 54%, ETH 51%). "
+    "us": "주식·지수에서는 잘 맞아요 — S&P500 일봉 10봉 지평에서 방향 80%, 경로상관 +0.38.",
+    "kr": "국내주식은 아직 as-of 로 재 보지 않았어요.",
+    "jp": "일본주식은 아직 as-of 로 재 보지 않았어요.",
+    "crypto": "암호화폐 일봉은 방향이 거의 동전던지기였어요(BTC 54%, ETH 51%). "
               "밴드 폭은 쓸 만하지만 방향은 믿지 말 것.",
 }
 
@@ -441,11 +441,11 @@ def learnable_note(timeframe: str, horizon: int, market: str = "",
         parts.append(measured)
     band = LEARNABLE.get(timeframe)
     if band is None:
-        parts.append(f"{timeframe} 봉에서는 학습이 기준선을 넘은 적이 없다 — "
-                     "재 봐도 대개 기준선이 그대로 쓰인다.")
+        parts.append(f"{timeframe} 봉에서는 학습이 기준선을 넘은 적이 없어요 — "
+                     "재 봐도 대개 기준선이 그대로 쓰여요.")
     elif not band[0] <= horizon <= band[1]:
-        parts.append(f"{timeframe} 봉은 {band[0]}~{band[1]}봉 지평에서만 기준선을 넘었다. "
-                     f"{horizon}봉은 그 밖이다.")
+        parts.append(f"{timeframe} 봉은 {band[0]}~{band[1]}봉 지평에서만 기준선을 넘었어요. "
+                     f"{horizon}봉은 그 밖이에요.")
     note = ASOF_NOTE.get(market)
     if note:
         parts.append(note)
@@ -620,7 +620,7 @@ async def learned(body: LearnedBody) -> dict:
     if ml_model.load(name) is None:
         raise HTTPException(
             404,
-            f"{body.symbol} {body.timeframe} 로 학습된 모델이 없다 — 먼저 학습해야 한다",
+            f"{body.symbol} {body.timeframe} 로 학습된 모델이 없어요 — 먼저 학습해야 해요",
         )
     provider_info = _provider(body.provider).info
     sources = tuple(body.event_sources) if body.event_sources else events.DEFAULT_SOURCES

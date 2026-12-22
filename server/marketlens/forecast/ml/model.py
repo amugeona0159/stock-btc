@@ -71,7 +71,7 @@ def _regressor(quantile: float):
         from sklearn.ensemble import HistGradientBoostingRegressor
     except ImportError as exc:
         raise MissingDependency(
-            "학습층은 scikit-learn 이 필요하다: pip install -e \".[ml]\""
+            "학습층은 scikit-learn 이 필요해요: pip install -e \".[ml]\""
         ) from exc
     return HistGradientBoostingRegressor(loss="quantile", quantile=quantile, **TREE)
 
@@ -81,7 +81,7 @@ def _classifier():
         from sklearn.ensemble import HistGradientBoostingClassifier
     except ImportError as exc:
         raise MissingDependency(
-            "학습층은 scikit-learn 이 필요하다: pip install -e \".[ml]\""
+            "학습층은 scikit-learn 이 필요해요: pip install -e \".[ml]\""
         ) from exc
     return HistGradientBoostingClassifier(**TREE)
 
@@ -198,11 +198,11 @@ class Report:
             "importance": self.importance,
             "learnedSomething": self.learned_something,
             "verdict": (
-                f"학습이 변동성 기준선을 넘었다 — 예측은 모델 {weight:.0%} + 기준선 "
-                f"{1 - weight:.0%} 로 섞어 쓴다."
+                f"학습이 변동성 기준선을 넘었어요 — 예측은 모델 {weight:.0%} + 기준선 "
+                f"{1 - weight:.0%} 로 섞어 써요."
                 if self.learned_something else
-                "학습이 변동성 기준선을 못 넘었다 — 밴드는 그 기준선으로 그린다. "
-                "이 종목·봉에서는 지표·사례·관심도가 '현재 변동성으로 폭을 잡는 것' 이상을 주지 못했다."
+                "학습이 변동성 기준선을 못 넘었어요 — 밴드는 그 기준선으로 그려요. "
+                "이 종목·봉에서는 지표·사례·관심도가 '현재 변동성으로 폭을 잡는 것' 이상을 주지 못했어요."
             ),
             "citations": research.cite("purged_walk_forward", "conformal_intervals",
                                        "analog_retrieval_forecast", "volatility_clustering",
@@ -233,7 +233,7 @@ def assemble(datasets: list[SymbolData], window: int, horizon: int,
         frames.append(frame)
 
     if not frames:
-        raise ValueError("피처를 만들 만큼 봉이 있는 종목이 없다")
+        raise ValueError("피처를 만들 만큼 봉이 있는 종목이 없어요")
     pooled = pd.concat(frames, ignore_index=True)
     pooled = pooled.replace([np.inf, -np.inf], np.nan).sort_values("ts").reset_index(drop=True)
     return pooled, columns
@@ -253,7 +253,7 @@ def train(
     raw, columns = assemble(datasets, window, horizon, steps, neighbours)
     frame = raw.drop(columns=["label"]).dropna().reset_index(drop=True)
     if len(frame) < MIN_ROWS:
-        raise ValueError(f"학습 표가 {len(frame)}행뿐이다 — 최소 {MIN_ROWS}행은 필요하다")
+        raise ValueError(f"학습 표가 {len(frame)}행뿐이에요 — 최소 {MIN_ROWS}행은 필요해요")
 
     X = frame[columns].to_numpy(dtype="float64")
     scale = frame["scale"].to_numpy(dtype="float64")
@@ -261,7 +261,7 @@ def train(
     horizon_ms = horizon * to_ms(timeframe)
     fold_list = time_folds(ts, horizon_ms, folds)
     if not fold_list:
-        raise ValueError("검증할 구간이 남지 않았다 — 기간이 더 길어야 한다")
+        raise ValueError("검증할 구간이 남지 않았어요 — 기간이 더 길어야 해요")
 
     report = Report(rows=len(frame), symbols=[d.symbol for d in datasets],
                     horizon=horizon, window=window, horizons=steps, folds=len(fold_list))
@@ -451,20 +451,20 @@ def predict(
     """
     bundle = load(name)
     if bundle is None:
-        return {"available": False, "reason": f"학습된 모델이 없다: {name}"}
+        return {"available": False, "reason": f"학습된 모델이 없어요: {name}"}
 
     panel = dataset.build(df, events, window=bundle["window"], horizon=bundle["horizon"],
                           attention_frame=attention_frame)
     if panel.empty:
-        return {"available": False, "reason": "피처를 만들 만큼 봉이 없다"}
+        return {"available": False, "reason": "피처를 만들 만큼 봉이 없어요"}
     row = panel[bundle["columns"]].dropna().tail(1)
     if row.empty:
-        return {"available": False, "reason": "마지막 봉의 피처가 아직 덜 데워졌다"}
+        return {"available": False, "reason": "마지막 봉의 피처가 아직 덜 데워졌어요"}
 
     closed = closed_only(df).reset_index(drop=True)
     scale = float(volatility_scale(closed).iloc[-1])
     if not np.isfinite(scale) or scale <= 0:
-        return {"available": False, "reason": "변동성을 잴 수 없다 (ATR 이 0이거나 비었다)"}
+        return {"available": False, "reason": "변동성을 잴 수 없어요 (ATR 이 0이거나 비었어요)"}
 
     last_close = float(closed["close"].iloc[-1])
     last_ts = int(closed["ts"].iloc[-1])

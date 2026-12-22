@@ -30,14 +30,14 @@ const SHOTS = [
   // 추천 목록은 "순위를 오를 순서로 읽게 만드는가" 를 보는 화면이다. 문구가
   // 순위 바로 위에 붙어 있는지는 그림으로만 확인된다.
   { name: "screen", width: 1600, height: 950, indicators: [], tab: "추천",
-    timeframe: "1d", waitFor: "text=· 사라" },
+    timeframe: "1d", waitFor: "text=· 살 만한 셋" },
   // **묶음 탭이 실제로 갈아 끼우는지.** 셋을 한 번에 쏟지 않고 이름만 남긴 화면이라,
   // 눌러서 코인이 나오는지가 이 기능의 전부다.
   { name: "screen-coin", width: 1600, height: 950, indicators: [], tab: "추천",
-    timeframe: "1d", click: "코인", waitFor: "text=코인 · 사라" },
+    timeframe: "1d", click: "코인", waitFor: "text=코인 · 살 만한 셋" },
   // 추천 줄의 「샀다」를 눌러 진입가·주수 칸이 열리는지. 여기서 장부로 넘어간다.
   { name: "screen-buy", width: 1600, height: 950, indicators: [], tab: "추천",
-    timeframe: "1d", waitFor: "text=· 사라", click: "샀다" },
+    timeframe: "1d", waitFor: "text=· 살 만한 셋", click: "샀어요" },
   // 성적 칸은 오른쪽 띠 맨 아래라 안 내리면 안 찍힌다. **실전과 되돌려 본 것이
   // 한 숫자로 읽히지 않는지**가 이 그림의 전부다 — 합쳐 보이면 그 순간 거짓말이 된다.
   { name: "screen-record", width: 1600, height: 950, indicators: [], tab: "추천",
@@ -51,7 +51,7 @@ const SHOTS = [
   // 알림은 폰에서 제일 자주 여는 화면이다. 규칙 줄이 "이 값이 어디서 나왔는지" 를
   // 말하는지, 명령형이 새어 들어가지 않았는지는 그림으로만 확인된다.
   { name: "alerts", width: 1600, height: 950, indicators: [], tab: "알림",
-    click: "규칙", waitFor: "text=한 규칙은 한 번만 울린다" },
+    click: "규칙", waitFor: "text=한 규칙은 한 번만 울려요" },
   // 기록은 날짜별로 묶여 하루치가 한 눈에 내려가는지를 본다. 시각이 왼쪽에 자로
   // 서 있는지, 뒷값 부호가 읽히는지는 그림으로만 확인된다.
   { name: "log", width: 1600, height: 950, indicators: [], tab: "기록",
