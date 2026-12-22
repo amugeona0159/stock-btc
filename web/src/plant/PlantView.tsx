@@ -1058,7 +1058,7 @@ export default function PlantView() {
   return (
     <div className="plant">
       <header className="plant-top">
-        <h1><i aria-hidden="true" />내 주식 공장</h1>
+        <h1 title="내 주식 공장"><i aria-hidden="true" /><span className="pt-long">내 주식 </span>공장</h1>
         <p className="plant-status" title={statusText}>
           {(["kr", "us"] as const).map((m) => {
             const ph = phaseOf(m);
@@ -1076,7 +1076,7 @@ export default function PlantView() {
             return (
               <span key={m} className="psum" data-market={m} title={s ? `${MARKET_NAME[m]} 총 수익률 — ${n}종목 · 손익 ${money(s.pnl, s.currency, true)} · 평가 ${money(s.value, s.currency)} · 오늘 ${money(s.daily, s.currency, true)}` : undefined}>
                 <small>{MARKET_NAME[m]}</small>
-                {s ? <><b>{money(s.value, s.currency)}</b><em className={tone(s.pnlRate)}>{rate(s.pnlRate)}</em><i className={tone(s.daily)}>오늘 {money(s.daily, s.currency, true)}</i></> : <i>가진 종목 없음</i>}
+                {s ? <><b>{money(s.value, s.currency)}</b><em className={tone(s.pnlRate)}><span className="pr-2">{rate(s.pnlRate)}</span>{/* 폰 머리줄은 좁아 소수 한 자리(아주 좁으면 % 도 뺀다 — plant.css) */}<span className="pr-1" aria-hidden="true">{rate1(s.pnlRate).replace("%", "")}<s>%</s></span></em><i className={tone(s.daily)}>오늘 {money(s.daily, s.currency, true)}</i></> : <i>가진 종목 없음</i>}
                 {otc ? <i className="pb-otc" title={`시세 없는 ${otc}종목(장외 등)은 토스가 현재가를 0으로 줘 토스 합계에 0으로 들어가 있어요`}>시세 없음 {otc}종목</i> : null}
               </span>
             );

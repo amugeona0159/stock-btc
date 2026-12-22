@@ -803,3 +803,21 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
 .plant-labels .plant-plaque > span { color: #5b3a1c; }
 .plant-labels .plant-plaque > b { color: #2a1e2a; }
 .plant-labels .plant-plaque > b.up { color: #a3301f; } .plant-labels .plant-plaque > b.down { color: #24479a; }
+
+/* 폰 머리줄에 시장별 수익률 두 칸이 다 보이게(2026-12-22 사장님 — 아이폰 12 에서 73px, SE 3px 만 남아 「국내 +10.77」이 잘렸다).
+   머리줄 아래로 끼우지 않고 한 줄 안에서 폭을 낸다: 제목은 아이콘만(이름은 title), 간격·₩$ 단추를 좁히고 수익률은 소수 한 자리. */
+.psum .pr-1 { display: none; } .psum .pr-1 s { text-decoration: none; }
+@media (max-width: 560px) {
+  .plant-top { gap: 4px; padding: 6px; }
+  /* 제목은 「공장」 두 글자만(전체 이름은 title) — 점만 남겼더니 빈 주황 칸이라 무엇인지 안 읽혔다 */
+  .plant-top h1 { font-size: 11px; padding: 0 2px; height: 30px; box-sizing: border-box; }
+  .plant-top h1 i, .plant-top h1 .pt-long { display: none; }
+  .plant-cur b { width: 16px; }
+  .plant-sum { gap: 2px; }
+  .psum { padding: 3px 3px 2px; }
+  .psum .pr-2 { display: none; } .psum .pr-1 { display: inline; }
+}
+/* 360 이하: 머리줄 장 단계 등은 뺀다 — 바로 아래 동 이름판이 같은 등과 「국내 정규장」을 보인다. */
+@media (max-width: 380px) { .plant-status { display: none; } .plant-help { padding: 0 1px; } }
+/* SE(320) + 가상 토스 도장: 그래도 모자라 % 를 뺀다(칸 이름이 「시장별 총 수익률」, 마우스 글에 전체 값). */
+@media (max-width: 340px) { .plant-top:has(span.plant-pass[data-on="virtual"]) .psum .pr-1 s { display: none; } }
