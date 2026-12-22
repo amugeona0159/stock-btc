@@ -30,6 +30,7 @@ from .positions import router as positions_router  # noqa: E402
 from .factory import router as factory_router  # noqa: E402
 from .setup import router as setup_router
 from .auth import guard  # noqa: E402
+from .hostguard import host_guard  # noqa: E402
 from .routes import load_candles, router  # noqa: E402
 from .ws import hub  # noqa: E402
 
@@ -75,6 +76,8 @@ app.add_middleware(
 # **토큰 검사는 CORS 뒤에 온다.** 순서가 바뀌면 브라우저가 401 을 CORS 오류로
 # 읽어서, 화면에는 "네트워크 오류" 만 뜨고 진짜 이유가 안 보인다.
 app.middleware("http")(guard)
+# **주소 검사는 맨 바깥**(나중에 단 미들웨어가 먼저 돈다) — 남의 사이트가 이 PC 브라우저로 부르는 길을 막는다(`hostguard.py`).
+app.middleware("http")(host_guard)
 app.include_router(router)
 app.include_router(alerts_router)
 app.include_router(positions_router)
