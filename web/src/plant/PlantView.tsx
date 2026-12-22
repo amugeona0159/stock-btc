@@ -696,7 +696,8 @@ export default function PlantView() {
       const conds = account?.conditional;
       if (conds?.length) cash1.push(["조건주문", `${conds.length}건 감시 중`]);
       const fees = account?.fees;
-      const per = (m: Market) => { const p = fees?.period?.[m]; return p && (p[0] || p[1]) ? ` (${p[0] ? p[0].slice(2).replace(/-/g, ".") : ""}~${p[1] ? p[1].slice(2).replace(/-/g, ".") : ""})` : ""; };
+      // 끝 날짜만 — 토스는 기한 없는 요율에 9999-12-31 을 준다(그대로 내면 「~99.12.31」). 시작 날짜는 지난 일이라 뺀다.
+      const per = (m: Market) => { const e = fees?.period?.[m]?.[1]; return e && e < "2090" ? ` (${e.slice(2).replace(/-/g, ".")}까지)` : ""; };
       if (fees?.kr != null) cash1.push(["매매 수수료율 국내", `${pct(fees.kr, 3)}${per("kr")}`]);
       if (fees?.us != null) cash1.push(["매매 수수료율 해외", `${pct(fees.us, 2)}${per("us")}`]);
       if (news?.fx) cash1.push(["매수 환율(달러)", `${news.fx.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원 ${news.fx.change === "up" ? "▲" : news.fx.change === "down" ? "▼" : "·"}`, news.fx.change === "flat" ? undefined : news.fx.change]);
@@ -764,7 +765,7 @@ export default function PlantView() {
         const e = flows.last[0];
         if (e) money1.push([`마지막 ${e.at.slice(5, 10).replace("-", "/")}`, `${names[e.kind] ?? e.kind} ${e.kind.startsWith("securities") ? qty(e.quantity ?? 0, true) : money(e.amount, e.currency as "KRW" | "USD")}${e.fx ? ` (거래 환율 ${e.fx.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원)` : ""}`]);
       }
-      return { who: "수익 · 입출금", face: { sheet: "p_seated", frame: "c" }, lines, sheet: [{ head: "수익", rows: earn }, { head: "입출금", rows: money1 }] };
+      return { who: "수익 · 입출금", face: { sheet: "p_seated", frame: "c" }, lines, sheet: [{ head: "수익", rows: earn }, { head: "현금·입출금", rows: money1 }] };
     }
     const it = items[Number(talk.split(":")[1])];
     if (!it) return null;

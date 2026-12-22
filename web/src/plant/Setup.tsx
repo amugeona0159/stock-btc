@@ -128,7 +128,7 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
           <span>주문은 확인표를 두 번 거쳐야 나간다. 토스 약관상 키는 본인 것만, 본인 PC 에서만 사용(타인에게 빌려주지 않음).</span>
           {ok && (sure
             ? <span className="sx-sure">이 PC 에서 키를 지운다? <button onClick={forget} disabled={busy}>지운다</button><button onClick={() => setSure(false)}>그만</button></span>
-            : <button className="sx-cut" onClick={() => setSure(true)}>연결 끊기</button>)}
+            : <button className="sx-cut" onClick={() => setSure(true)}>키 지우기</button>)}
         </footer>
       </section>
     </div>
