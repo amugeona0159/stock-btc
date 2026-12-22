@@ -172,10 +172,10 @@ function Home({ watch, acct }: { watch: string[]; acct: AccountView | null }) {
         <p className="dim small">지수가 ±0.5% 넘게 오르면 맑음, 내리면 비. 미국은 토스에 지수가 없어 ETF(QQQ·SPY)로 본다.</p>
       </section>
       <section className="mapp-card" data-account>
-        <h2>내 계좌 <span className="dim small">토스증권{acct?.accountType ? ` ${acct.accountType}` : ""} — 공장 라인과 같은 보유</span></h2>
+        <h2>내 계좌 <span className="dim small">토스증권{acct?.accountType ? ` ${acct.accountType}` : ""} — 공장과 같은 보유</span></h2>
         {acct === null ? <p className="dim">계좌를 읽는 중…</p>
           : !acct.available ? <p className="dim">{acct.reason ?? "토스 계좌를 못 읽었다"}</p>
-          : held.length === 0 ? <p className="dim">가진 종목이 없다. 종목 화면에서 토스로 사면 여기와 공장에 라인이 생긴다.</p>
+          : held.length === 0 ? <p className="dim">가진 종목이 없다. 종목 화면에서 토스로 사면 여기와 공장에 표시된다.</p>
           : held.map((h) => (
             <Row key={key(h)} pair={h} q={quotes[key(h)]} sub={`${qtyWords({ shares: h.quantity, market: h.market })} 보유`} />
           ))}

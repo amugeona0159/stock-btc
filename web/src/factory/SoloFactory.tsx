@@ -57,7 +57,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
   const [folded, setFolded] = useState(() => variant === "mini" && window.matchMedia("(max-width: 600px)").matches);
   const [pulse, setPulse] = useState<FactoryPulse | null>(null);
   const [quote, setQuote] = useState<FactoryQuote | null>(null);
-  const [held, setHeld] = useState<{ shares: number; from: "토스 계좌" | "장부" } | null>(null);
+  const [held, setHeld] = useState<{ shares: number; from: "토스 계좌" | "보유 기록" } | null>(null);
   const item = { provider, symbol };
 
   // 맥박·시세·보유 — 탭이 안 보이면 묻지 않는다.
@@ -103,7 +103,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
       const toss = acct?.available ? acct.items?.find((h) => h.provider === provider && h.symbol === symbol && h.quantity > 0) : undefined;
       const real = p?.positions.find((x) => x.status === "open" && x.provider === provider && x.symbol === symbol);
       setHeld(toss ? { shares: toss.quantity, from: "토스 계좌" }
-        : real ? { shares: real.sharesLeft >= 0 ? real.sharesLeft : real.shares, from: "장부" } : null);
+        : real ? { shares: real.sharesLeft >= 0 ? real.sharesLeft : real.shares, from: "보유 기록" } : null);
     };
     pull();
     const id = window.setInterval(pull, HOLD_MS);
@@ -135,13 +135,13 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
     try {
       const data = await factory.replay(provider, symbol);
       const f = data.frames;
-      if (!f.length) { setReplayNote("다시 틀 봉이 없다."); return; }
+      if (!f.length) { setReplayNote("다시 볼 봉 없음."); return; }
       // 보고서의 "제일 붐빈 때" 에서 왔으면 그 10분 앞부터. 받은 구간 밖이면 처음부터 틀고 그렇다고 말한다.
       const k = at === undefined ? 0 : f.findIndex((x) => x.at >= at);
       const inside = at === undefined || (k >= 0 && at >= f[0].at);
       setReplayNote(inside ? null : `${clock(at!)} 은 다시 볼 수 있는 구간(${clock(f[0].at)}~${clock(f[f.length - 1].at)}) 밖이라 처음부터 튼다.`);
       setReplay({ data, i: inside ? Math.max(0, k - 10) : 0, speed: 4, playing: true });
-    } catch { setReplayNote("1분봉을 못 받았다 — 잠시 뒤 다시."); }
+    } catch { setReplayNote("1분봉을 받지 못함 — 잠시 뒤 다시."); }
   };
   useEffect(() => {
     setReplay(null); setReplayNote(null);
@@ -286,7 +286,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
   // 정규장이 닫혀도 장 밖(애프터·프리·NXT)에 실제 체결이 나면 라인이 돈다 — 글도 그림과 같은 근거(floor.active)를 본다.
   const offHours = !frame && !!f?.active && !!pulse && !pulse.open;
   const summary = pulse?.error ? "1분봉 없음" : !pulse ? "…" : offHours ? "장 밖 체결 중" : !pulse.open ? "휴무"
-    : `작업자 ${pulse.workers}명 · ${pulse.flow === "in" ? "입고" : pulse.flow === "out" ? "출고" : "보통"}`;
+    : `활발도 ${pulse.workers}/5 · ${pulse.flow === "in" ? "매수 우세" : pulse.flow === "out" ? "매도 우세" : "비슷"}`;
 
   return (
     <div className={`factory solo solo-${variant}`} ref={box}>
@@ -311,14 +311,14 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
       )}
       <div className="stage" hidden={folded} data-burst={shaking ? "true" : "false"} data-scale={Math.min(scale, 4)}>
         <LineStage state={world} zoom={scale}
-                   label={`${label} 공장 — ${qty}. ${words.join(" ")}${outdoor?.weather ? ` 창밖은 ${outsideWords(outdoor)}.` : ""}`}>
+                   label={`${label} 공장 — ${qty}. ${words.join(" ")}${outdoor?.weather ? ` 시장 전체는 ${outsideWords(outdoor)}.` : ""}`}>
         <div className="lab line solo-plate" data-zoom={2} style={pos(1, PLATE_TOP, 98)}>
           <span className="head">
             <span className="name">{label}</span>
             {frame ? <span className="dim replay-clock">다시 보기 {clock(frame.at)}</span> : <span className="dim">오늘 <i className={changePct === null ? undefined : changePct >= 0 ? "up" : "down"}>
               {changePct === null ? "—" : `${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%`}</i></span>}
           </span>
-          <span><b className="qty">{held ? qty : "구경 중"}</b>{held ? ` · ${held.from}` : " · 보유 없음"}</span>
+          <span><b className="qty">{held ? qty : "미보유"}</b>{held ? ` · ${held.from}` : " · 보유 없음"}</span>
         </div>
         {pulse && !pulse.open && !frame && !lineOpen && !f?.auction && (
           <span className="lab shut" data-zoom={2} style={pos(4, 34, 92)}>
@@ -346,17 +346,17 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
       )}
       {variant === "full" && (
         <div className="solo-words card">
-          <h3>{label} — {frame ? `다시 보기 ${clock(frame.at)}` : "지금 공장"}</h3>
+          <h3>{label} — {frame ? `다시 보기 ${clock(frame.at)}` : "지금"}</h3>
           {frame ? (
-            <p>작업자 {frame.workers}명 · {frame.flow === "in" ? "입고(사려는 쪽이 급했다)" : frame.flow === "out" ? "출고(팔려는 쪽이 급했다)" : "사고파는 힘이 비슷했다"}
-              {frame.change15 !== null && ` · 그 15분 ${frame.change15 >= 0 ? "+" : ""}${frame.change15.toFixed(2)}%`}{frame.alarm && " · 경광등"} (추정)</p>
+            <p>거래 활발도 {frame.workers}/5 · {frame.flow === "in" ? "매수 우세" : frame.flow === "out" ? "매도 우세" : "매수·매도 비슷"}
+              {frame.change15 !== null && ` · 그 15분 ${frame.change15 >= 0 ? "+" : ""}${frame.change15.toFixed(2)}%`}{frame.alarm && " · 급변동"} (추정)</p>
           ) : words.map((t) => <p key={t}>{t}</p>)}
-          {outdoor?.weather && !frame && <p className="dim outside-words">창밖은 시장 전체 — {outsideWords(outdoor)} · 토스 기준.</p>}
+          {outdoor?.weather && !frame && <p className="dim outside-words">시장 전체 — {outsideWords(outdoor)} · 토스 기준.</p>}
           {!replay && <button className="replay-start" onClick={() => void startReplay()}>▶ {replayWord}</button>}
           {replayNote && <p className="dim">{replayNote}</p>}
           {held && <p className="dim">{qty} ({held.from}) — {crateWords({ shares: held.shares, market })}</p>}
-          {!held && <p className="dim">이 종목은 가지고 있지 않다 — 공장을 구경만 한다(창고가 비어 있다).</p>}
-          <p className="dim">차트로 들어오는 체결마다 ▲·▼ 가 튄다. 사고파는 쪽은 1분봉으로 짐작한 값이다.</p>
+          {!held && <p className="dim">보유하지 않은 종목 — 시세만 표시.</p>}
+          <p className="dim">체결마다 ▲·▼ 표시. 매수·매도 우세는 1분봉으로 추정한 값.</p>
           <a href="#factory">내 공장 전체 보기 →</a>
         </div>
       )}

@@ -19,10 +19,10 @@ export function journalWords(p: JournalPage): string {
   const h = Math.floor(p.minutes / 60), m = p.minutes % 60;
   const ran = h ? `${h}시간${m ? ` ${m}분` : ""}` : `${m}분`;
   const parts = [
-    `${ran} 가동, 작업자는 평균 ${p.avgWorkers.toFixed(1)}명이었고 제일 붐빈 때는 ${hm(p.busiest.at)}(${p.busiest.workers}명)였다.`,
-    `입고 ${p.inMinutes}분 · 출고 ${p.outMinutes}분 · 비슷 ${p.evenMinutes}분(추정).`,
+    `${ran} 기록, 거래 활발도 평균 ${p.avgWorkers.toFixed(1)}/5, 가장 활발한 때 ${hm(p.busiest.at)}(${p.busiest.workers}/5).`,
+    `매수 우세 ${p.inMinutes}분 · 매도 우세 ${p.outMinutes}분 · 비슷 ${p.evenMinutes}분(추정).`,
   ];
-  if (p.alarms) parts.push(`경광등이 ${p.alarms}번 켜졌다.`);
+  if (p.alarms) parts.push(`급변동 ${p.alarms}번.`);
   if (p.change !== null) parts.push(`그동안 ${p.change >= 0 ? "+" : ""}${p.change.toFixed(2)}%.`);
   return parts.join(" ");
 }
@@ -30,17 +30,17 @@ export function journalWords(p: JournalPage): string {
 const md = (day: string) => { const d = new Date(`${day}T00:00:00`); return `${d.getMonth() + 1}/${d.getDate()}`; };
 
 export function weekTitle(w: JournalWeek): string {
-  return `${md(w.week)} 주 — 일지 ${w.days}일`;
+  return `${md(w.week)} 주 — 기록 ${w.days}일`;
 }
 
 export function weekWords(w: JournalWeek): string {
   const h = Math.floor(w.minutes / 60), m = w.minutes % 60;
   const d = new Date(`${w.busiestDay.day}T00:00:00`);
   const parts = [
-    `${h}시간${m ? ` ${m}분` : ""} 가동, 작업자는 평균 ${w.avgWorkers.toFixed(1)}명이었고 제일 붐빈 날은 ${md(w.busiestDay.day)}(${WEEK[d.getDay()]}, 평균 ${w.busiestDay.avgWorkers.toFixed(1)}명)였다.`,
-    `입고 ${w.inMinutes}분 · 출고 ${w.outMinutes}분 · 비슷 ${w.evenMinutes}분(추정).`,
+    `${h}시간${m ? ` ${m}분` : ""} 기록, 거래 활발도 평균 ${w.avgWorkers.toFixed(1)}/5, 가장 활발한 날 ${md(w.busiestDay.day)}(${WEEK[d.getDay()]}, 평균 ${w.busiestDay.avgWorkers.toFixed(1)}/5).`,
+    `매수 우세 ${w.inMinutes}분 · 매도 우세 ${w.outMinutes}분 · 비슷 ${w.evenMinutes}분(추정).`,
   ];
-  if (w.alarms) parts.push(`경광등이 ${w.alarms}번 켜졌다.`);
+  if (w.alarms) parts.push(`급변동 ${w.alarms}번.`);
   if (w.change !== null) parts.push(`장 안 변화를 이어 붙이면 ${w.change >= 0 ? "+" : ""}${w.change.toFixed(2)}%(밤사이 움직임은 빠져 있다).`);
   return parts.join(" ");
 }
@@ -86,29 +86,29 @@ export function Journal({ provider, symbol }: { provider: string; symbol: string
   return (
     <div className="card journal">
       <div className="journal-head">
-        <h3>공장 일지{span === "week" ? (wk ? ` — ${weekTitle(wk)}` : "") : cur ? ` — ${journalTitle(cur.page, cur.done)}` : ""}</h3>
+        <h3>거래 기록{span === "week" ? (wk ? ` — ${weekTitle(wk)}` : "") : cur ? ` — ${journalTitle(cur.page, cur.done)}` : ""}</h3>
         {weeks.length > 0 && (
-          <span className="seg journal-span" role="group" aria-label="일지 단위">
+          <span className="seg journal-span" role="group" aria-label="기록 단위">
             <button data-active={span === "day"} aria-pressed={span === "day"} onClick={() => pick("day")}>하루</button>
             <button data-active={span === "week"} aria-pressed={span === "week"} onClick={() => pick("week")}>한 주</button>
           </span>
         )}
         {count > 1 && (
           <span className="journal-nav">
-            <button aria-label="이전 일지" disabled={i >= count - 1} onClick={() => setI(i + 1)}>◀</button>
+            <button aria-label="이전 기록" disabled={i >= count - 1} onClick={() => setI(i + 1)}>◀</button>
             <span className="dim">{i + 1}/{count}</span>
-            <button aria-label="다음 일지" disabled={i <= 0} onClick={() => setI(i - 1)}>▶</button>
+            <button aria-label="다음 기록" disabled={i <= 0} onClick={() => setI(i - 1)}>▶</button>
           </span>
         )}
       </div>
-      {!data && !failed && <p className="dim">일지를 쓰는 중…</p>}
-      {failed && !data && <p className="dim">1분봉을 못 받아 일지를 못 썼다 — 잠시 뒤 다시.</p>}
-      {data && !cur && <p className="dim">아직 일지가 없다.</p>}
+      {!data && !failed && <p className="dim">기록 만드는 중…</p>}
+      {failed && !data && <p className="dim">1분봉을 받지 못해 기록 없음 — 잠시 뒤 다시.</p>}
+      {data && !cur && <p className="dim">아직 기록 없음.</p>}
       {span === "week" && wk && (
         <>
-          <div className="journal-bars week" role="img" aria-label={`요일별 작업자 평균 — ${weekSlots(wk).map((x) => `${x.label} ${x.page ? `${x.page.avgWorkers}명` : "일지 없음"}`).join(", ")}`}>
+          <div className="journal-bars week" role="img" aria-label={`요일별 거래 활발도 평균 — ${weekSlots(wk).map((x) => `${x.label} ${x.page ? `${x.page.avgWorkers}/5` : "기록 없음"}`).join(", ")}`}>
             {weekSlots(wk).map((x) => (
-              <span key={x.day} title={x.page ? `${md(x.day)} 평균 ${x.page.avgWorkers}명` : `${md(x.day)} 일지 없음`}>
+              <span key={x.day} title={x.page ? `${md(x.day)} 평균 ${x.page.avgWorkers}/5` : `${md(x.day)} 기록 없음`}>
                 {x.page ? <i style={{ height: `${Math.max(6, (x.page.avgWorkers / 5) * 100)}%` }} data-busy={x.page.avgWorkers >= 3} />
                         : <i data-empty="true" />}
                 <b>{x.label}</b>
@@ -116,21 +116,21 @@ export function Journal({ provider, symbol }: { provider: string; symbol: string
             ))}
           </div>
           <p>{weekWords(wk)}</p>
-          <p className="dim">일지가 남은 날만 더했다 — 공장을 안 연 날과 휴장일은 빈 칸.</p>
+          <p className="dim">기록이 있는 날만 합산 — 화면을 안 연 날과 휴장일은 빈 칸.</p>
         </>
       )}
       {span === "day" && cur && (
         <>
-          <div className="journal-bars" role="img" aria-label={`시간대별 작업자 수 — ${cur.page.buckets.map((b) => `${hm(b.at)} ${b.workers}명`).join(", ")}`}>
+          <div className="journal-bars" role="img" aria-label={`시간대별 거래 활발도 — ${cur.page.buckets.map((b) => `${hm(b.at)} ${b.workers}/5`).join(", ")}`}>
             {cur.page.buckets.map((b) => (
-              <span key={b.at} title={`${hm(b.at)} 평균 ${b.workers}명`}>
+              <span key={b.at} title={`${hm(b.at)} 평균 ${b.workers}/5`}>
                 <i style={{ height: `${Math.max(6, (b.workers / 5) * 100)}%` }} data-busy={b.workers >= 3} />
                 <b>{hm(b.at)}</b>
               </span>
             ))}
           </div>
           <p>{journalWords(cur.page)}</p>
-          {cur.page.session === "session" && <p className="dim">장이 끝난 날의 일지는 지우지 않고 남는다.</p>}
+          {cur.page.session === "session" && <p className="dim">장이 끝난 날의 기록은 지우지 않고 남는다.</p>}
         </>
       )}
     </div>

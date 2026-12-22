@@ -26,8 +26,8 @@ export function Visits({ provider, symbol, onPick }: {
   const twice = new Set(rows.map(named).filter((n, i, a) => a.indexOf(n) !== i));
   return (
     <div className="card visits">
-      <h3>견학 도감</h3>
-      <p className="dim">큰 공장으로 5초 넘게 구경한 종목이 처음 본 순서대로 모인다. 산 종목이 아니라 본 종목이다.</p>
+      <h3>본 종목</h3>
+      <p className="dim">공장 화면에서 5초 넘게 본 종목, 처음 본 순서. 산 종목이 아니라 본 종목.</p>
       <ul className="visit-list">
         {rows.map((v) => {
           const here = v.provider === provider && v.symbol === symbol;
@@ -37,7 +37,7 @@ export function Visits({ provider, symbol, onPick }: {
                       aria-label={`${v.name ?? v.ticker} 공장 보기`}>
                 <b>{v.name ?? v.ticker}</b>
                 <span className="dim">{v.name ? v.ticker : v.provider}{twice.has(named(v)) && v.name ? ` · ${v.provider}` : ""}</span>
-                <span className="dim">처음 {md(v.first)} · 최근 {md(v.last)}{v.journalDays ? ` · 일지 ${v.journalDays}장` : ""}</span>
+                <span className="dim">처음 {md(v.first)} · 최근 {md(v.last)}{v.journalDays ? ` · 기록 ${v.journalDays}일` : ""}</span>
               </button>
             </li>
           );

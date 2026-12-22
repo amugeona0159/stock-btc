@@ -62,7 +62,7 @@ try {
     await page.waitForFunction((n) => document.querySelector(".solo-full .lab.line .name")?.textContent?.includes(n), chartName, { timeout: 15000 });
     const t = await plate.innerText();
     const words = await page.locator(".solo-words").innerText();
-    return [t.includes(chartName) && /작업자|셔터|1분봉/.test(words), `차트 "${chartName}" · 공장 명판 "${t}"`];
+    return [t.includes(chartName) && /거래 활발도|장이 닫혀|1분봉|마켓|단일가/.test(words), `차트 "${chartName}" · 공장 명판 "${t}"`];
   });
   // V11 — 공장 일지: 시간대별 막대 + 일어난 일 문장(코인은 최근 6시간). 명령형 없음
   await check("V11", async () => {
@@ -72,7 +72,7 @@ try {
     const head = await j.locator("h3").innerText();
     const text = await j.locator("p").first().innerText();
     const bossy = /(사세요|파세요|하세요|해라|하라)/.test(text);
-    return [bars >= 6 && /가동/.test(text) && /추정/.test(text) && !bossy && /최근 6시간|장/.test(head),
+    return [bars >= 6 && /거래 활발도/.test(text) && /추정/.test(text) && !bossy && /최근 6시간|장/.test(head),
       `${head} · 막대 ${bars}칸 · "${text.slice(0, 40)}…"`];
   });
   // V13 — 견학 도감: 큰 공장으로 본 종목이 처음 본 순서로, 지금 종목은 표시만. 개수 목표 문구 없음
@@ -111,7 +111,7 @@ try {
     const head = await page.locator(".solo-words h3").innerText();
     await page.locator(".replay-bar button", { hasText: "16×" }).click();
     await page.locator(".replay-bar button", { hasText: "지금으로" }).click();
-    const back = await page.locator(".replay-bar").count() === 0 && (await page.locator(".solo-words h3").innerText()).includes("지금 공장");
+    const back = await page.locator(".replay-bar").count() === 0 && (await page.locator(".solo-words h3").innerText()).includes("— 지금");
     return [t1 !== t2 && head.includes("다시 보기") && back, `시계 ${t1} → ${t2} · 제목 "${head}" · 지금으로 ${back}`];
   });
   await check("V3", async () => {
