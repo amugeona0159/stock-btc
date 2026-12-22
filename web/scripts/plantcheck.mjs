@@ -287,8 +287,8 @@ async function tapWorld(page, x, y) {
     return [!!red && +red[1] > +red[3] && !!blue && +blue[3] > +blue[1], colors.join(" / ")];
   });
   const tags = await page.$$eval(".plant-tag", (els) => els.map((e) => e.textContent));
-  await check("P20", "최근 30일 매매 = 명판 딱지(+3주 들임 · −1주 내보냄), 종목 배당 = 기계 옆 동전(₩2,500 → 3개)", async () =>
-    [tags.some((t) => t.includes("+3주 들임")) && tags.some((t) => t.includes("−1주 내보냄")) && s.lines[0].coins === 3, `${tags.join(", ")} · 동전 ${s.lines[0].coins}`]);
+  await check("P20", "최근 30일 매매 = 명판 딱지(+3주 매수 · −1주 매도), 종목 배당 = 기계 옆 동전(₩2,500 → 3개)", async () =>
+    [tags.some((t) => t.includes("+3주 매수")) && tags.some((t) => t.includes("−1주 매도")) && s.lines[0].coins === 3, `${tags.join(", ")} · 동전 ${s.lines[0].coins}`]);
   // 범례는 「?」 를 눌러야 뜬다(평소엔 공장만). Esc 로 닫힌다.
   const hidden = !(await page.$(".plant-key"));
   await page.click(".plant-help");
@@ -304,8 +304,8 @@ async function tapWorld(page, x, y) {
   await page.keyboard.press("Escape");
   await page.waitForTimeout(200);
   const closed = !(await page.$(".plant-key"));
-  await check("P21", "그림 범례 — 「?」 로 열고 Esc 로 닫는 창, 그림 조각과 한 줄 뜻(더미·원금선·체결·경광등·테이프·동 이름판·맨 위 띠·전광판·전화)", async () =>
-    [hidden && closed && sprites >= 12 && ["원금선", "사는 쪽 체결", "파는 쪽 체결", "빨간 상자", "파란 상자", "경광등", "테이프", "동 이름판", "맨 위 띠", "전광판", "전화"].every((w) => key.includes(w)),
+  await check("P21", "그림 범례 — 「?」 로 열고 Esc 로 닫는 창, 그림 조각과 한 줄 뜻(더미·원금선·체결·경광등·테이프·시장 이름판·맨 위 띠·전광판·전화)", async () =>
+    [hidden && closed && sprites >= 12 && ["원금선", "사는 쪽 체결", "파는 쪽 체결", "빨간 상자", "파란 상자", "경광등", "테이프", "시장 이름판", "맨 위 띠", "전광판", "전화"].every((w) => key.includes(w)),
       `처음 숨김 ${hidden} · 그림 ${sprites}개 · 닫힘 ${closed}`]);
   // 사장은 걷었다(2026-12-17, 사용자 "사장같은거나 굳이 싶잖아") — 아래는 금고방(가구 셋), 비상 전화는 주문 데스크(넓은 창) 또는 현금 금고 위(낮은 창).
   const s44 = await snap(), P44 = await page.evaluate(() => window.__plant.planOf());
@@ -585,7 +585,7 @@ async function tapWorld(page, x, y) {
   const line = await page.$eval(".talk", (e) => e.textContent).catch(() => "");
   await page.screenshot({ path: shot("papers-talk") });
   await check("P31", "라인을 누르면 그 종목 정보만 표로(내 몫·오늘·주문) — 체결 대기·거래대금 순위·판매 가능 수량·하루 단위 동향(토스 낱말), 그림 뜻풀이(더미·지시서·센서·벨트) 없음", async () =>
-    [line.includes("내 몫:") && line.includes("오늘:") && line.includes("주문:") && !/더미|지시서|센서|벨트|동전|테이프/.test(line)
+    [line.includes("보유:") && line.includes("오늘:") && line.includes("주문:") && !/더미|지시서|센서|벨트|동전|테이프/.test(line)
       && /체결 대기[^,]* 매수 지정가 3주/.test(line) && line.includes("거래대금 국내 3위") && line.includes("판매 가능 수량 27주") && line.includes("외국인 −120,000주")
       && line.includes("매수 평균가") && line.includes("평가금액") && line.includes("매입금액")   // 토스 낱말 그대로(26단계 7차, docs/TOSS-MAP.md)
       && line.includes("공매도 비중 1.23%") && line.includes("신용 잔고율"), line.slice(0, 400)]);

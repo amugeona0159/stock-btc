@@ -6,6 +6,7 @@ import type { FactoryVisit } from "../types";
  *  전체 개수·남은 칸·보상이 없다. 처음 본 날 · 마지막으로 본 날 · 쌓인 일지 수만. */
 /** 이만큼 머물러야 견학으로 친다 — 처음 열릴 때 기본 종목이 잠깐 떴다 바뀌는 것까지 적히지 않게. */
 const DWELL_MS = 5000;
+const WHERE: Record<string, string> = { toss_kr: "국내 주식", toss_us: "미국 주식", upbit: "업비트", binance: "바이낸스", yahoo: "야후", kis: "한국투자" };
 const md = (iso: string) => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}`; };
 
 export function Visits({ provider, symbol, onPick }: {
@@ -36,7 +37,7 @@ export function Visits({ provider, symbol, onPick }: {
               <button disabled={here || !onPick} onClick={() => onPick?.(v.provider, v.symbol)}
                       aria-label={`${v.name ?? v.ticker} 공장 보기`}>
                 <b>{v.name ?? v.ticker}</b>
-                <span className="dim">{v.name ? v.ticker : v.provider}{twice.has(named(v)) && v.name ? ` · ${v.provider}` : ""}</span>
+                <span className="dim">{v.name ? v.ticker : WHERE[v.provider] ?? v.provider}{twice.has(named(v)) && v.name ? ` · ${WHERE[v.provider] ?? v.provider}` : ""}</span>
                 <span className="dim">처음 {md(v.first)} · 최근 {md(v.last)}{v.journalDays ? ` · 기록 ${v.journalDays}일` : ""}</span>
               </button>
             </li>

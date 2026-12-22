@@ -255,7 +255,7 @@ function Search() {
       <input className="mapp-search" autoFocus value={q} onChange={(e) => setQ(e.target.value)}
              placeholder="종목 이름이나 번호 (삼성전자 · 005930 · AAPL)" aria-label="종목 찾기" />
       <section className="mapp-card">
-        {rows === null && <p className="dim">이름·번호·티커로 찾는다. 일본 종목과 코인은 지금 보류라 안 나온다.</p>}
+        {rows === null && <p className="dim">이름·번호·티커로 찾는다. 일본 주식과 코인은 아직 찾을 수 없다.</p>}
         {rows?.length === 0 && <p className="dim">토스 종목 중에 맞는 게 없다.</p>}
         {rows?.map((r) => (
           <a key={key(r)} className="mapp-row" href={stockHref(r)} data-symbol={r.symbol}>

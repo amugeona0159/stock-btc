@@ -86,7 +86,7 @@ export function Talk({ view, talkKey, place, onClose }: { view: TalkView; talkKe
       <Portrait face={view.face} />
       <div className="talk-body" onClick={() => setShown(Infinity)}>
         <b className="talk-who">{view.who}</b>
-        {side && view.lead}
+        {view.lead}
         {view.chart && <div className="talk-chart">{view.chart}</div>}
         {side && view.mid}
         {/* 화면 읽기 프로그램에는 다 쓴 글을 바로 준다 */}

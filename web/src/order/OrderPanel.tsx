@@ -176,7 +176,7 @@ export default function OrderPanel({ t, skin, side0 = "buy", onDone }: { t: Orde
             <input inputMode="decimal" value={price} onChange={(e) => setPrice(num(e.target.value))} aria-label={`주문 가격(${us ? "달러" : "원"})`} />
             <button type="button" onClick={() => step(1)} aria-label="한 호가 올리기">＋</button>
           </span>
-          <em>{pNum > 0 ? moneyOf(pNum, t.currency) : ""}{pNum > 0 && pNum === t.last ? " (지금 값)" : `${pNum > 0 ? " · " : ""}${t.last != null ? `지금 ${moneyOf(t.last, t.currency)}` : "지금 값 모름"}`}</em>
+          <em>{pNum > 0 ? moneyOf(pNum, t.currency) : ""}{pNum > 0 && pNum === t.last ? " (현재가)" : `${pNum > 0 ? " · " : ""}${t.last != null ? `현재가 ${moneyOf(t.last, t.currency)}` : "현재가 모름"}`}</em>
         </label>
       )}
       {kind === "amount" ? (

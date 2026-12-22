@@ -96,8 +96,10 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
   const tags: Array<{ k: string; v: number; cls: string }> = [];
   if (ok && last != null && last > 0) tags.push({ k: "now", v: Math.min(hi, Math.max(lo, last)), cls: bars![bars!.length - 1].close >= bars![bars!.length - 2].close ? "up" : "down" });
   if (ok && avgIn) tags.push({ k: "avg", v: avg!, cls: "avg" });
+  // 꼬리표는 그림판 안으로 눌러 놓은 자리에 선다 — 눈금은 그 자리에서 꼬리표 높이(약 13px)만큼 비킨다(360 폭에서 겹쳤다).
+  const tagY = (v: number) => Math.min(H * S - 7, Math.max(7, y(v) * S));
   const ticks: number[] = [];
-  if (ok) { const st = stepOf(hi - lo); for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) if (tags.every((t) => Math.abs(y(t.v) - y(v)) * S >= 10)) ticks.push(v); }
+  if (ok) { const st = stepOf(hi - lo); for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) if (tags.every((t) => Math.abs(tagY(t.v) - y(v) * S) >= 14)) ticks.push(v); }
   // 일·주봉은 현지 날짜를 UTC 자정으로 찍는 약속(CLAUDE.md) — UTC 로 읽는다. 분봉은 이 PC 시각(한국)으로.
   const day = (t: number) => { const d = new Date(t * 1000);
     return tf === "1m" ? d.toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false }) : `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
@@ -111,12 +113,12 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
           {([["1m", "분"], ["1d", "일"], ["1w", "주"]] as const).map(([k, w]) => (
             <button key={k} type="button" role="tab" aria-selected={tf === k} data-on={tf === k ? "1" : undefined} onClick={() => setTf(k)}>{w}</button>))}
         </span>
-        <small>{tf === "1m" ? "1분봉" : tf === "1d" ? "일봉" : "주봉"} {bars?.length ?? N}개</small></figcaption>
+        <small>{tf === "1m" ? "1분봉" : tf === "1d" ? "일봉" : "주봉"} {bars?.length ?? N}개{ok && avg != null && <span className="lc-key">금색 = 매수 평균가</span>}</small></figcaption>
       <div className="lc-plot" style={{ width: W * S, height: H * S }}>
         <canvas ref={cv} width={W} height={H} style={{ width: W * S, height: H * S }} />
         {ticks.map((v) => <span key={v} className="lc-tick" style={{ top: y(v) * S, left: (gw + 2) * S }}>{money(v)}</span>)}
-        {tags.map((t) => <span key={t.k} className="lc-tag" data-k={t.cls} style={{ top: Math.min(H * S - 7, Math.max(7, y(t.v) * S)), left: (gw + 1) * S }}>{t.k === "avg" ? "평단 " : ""}{money(t.v)}</span>)}
-        {ok && avg != null && !avgIn && <span className="lc-far">평단 {money(avg)} {avg > hi ? "▲ 위쪽" : "▼ 아래쪽"}</span>}
+        {tags.map((t) => <span key={t.k} className="lc-tag" data-k={t.cls} style={{ top: tagY(t.v), left: (gw + 1) * S }}>{money(t.v)}</span>)}
+        {ok && avg != null && !avgIn && <span className="lc-far">매수 평균가 {money(avg)} {avg > hi ? "▲ 위쪽" : "▼ 아래쪽"}</span>}
         {!ok && <span className="lc-wait">{bars ? "봉을 받지 못함" : "봉 받는 중…"}</span>}
       </div>
       <div className="lc-days" style={{ width: gw * S }}>

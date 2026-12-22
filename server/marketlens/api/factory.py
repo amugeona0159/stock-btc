@@ -137,7 +137,8 @@ async def factory_visits() -> dict:
     """견학 도감 — 처음 본 순서. 이름은 표에서, 일지 수는 남겨 둔 일지에서. 개수 목표·보상은 없다."""
     from ..factory import journal, visits
     rows = sorted(visits.load().values(), key=lambda r: r["first"])
-    return {"visits": [{**r, "name": names.of(r["symbol"]), "ticker": names.ticker(r["symbol"]),
+    # 이름은 `_named` 과 같은 순서 — 표가 먼저, 없으면 토스가 쓰는 이름. 표만 보면 표에 없는 보유 종목이 번호로 뜬다.
+    return {"visits": [{**r, "name": names.of(r["symbol"]) or stockinfo.name(r["symbol"]), "ticker": names.ticker(r["symbol"]),
                         "journalDays": len(journal.past(r["provider"], r["symbol"], limit=10_000))} for r in rows]}
 
 
