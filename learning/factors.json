@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20T23:45:57+00:00",
+  "updated": "2026-12-22T02:00:01+00:00",
   "timeframe": "1d",
   "minIc": 0.01,
   "providers": {
@@ -1463,7 +1463,7 @@
     },
     "yahoo": {
       "timeframe": "1d",
-      "updated": "2026-12-20T23:45:57+00:00",
+      "updated": "2026-12-22T02:00:01+00:00",
       "horizons": {
         "1": {
           "move": [
@@ -1477,7 +1477,7 @@
                 0.4016,
                 0.39058
               ],
-              "t_stat": 76.909,
+              "t_stat": 76.899,
               "coverage": 2986,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -1492,7 +1492,7 @@
                 0.3374,
                 0.32214
               ],
-              "t_stat": 51.459,
+              "t_stat": 51.446,
               "coverage": 2939,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -1515,14 +1515,14 @@
             {
               "factor": "analog_spread",
               "kind": "move",
-              "ic": 0.27272908089741826,
+              "ic": 0.2727200537799574,
               "fold_ic": [
-                0.29864,
+                0.29861,
                 0.23691,
                 0.26381,
                 0.29155
               ],
-              "t_stat": 50.538,
+              "t_stat": 50.526,
               "coverage": 2909,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -1530,32 +1530,38 @@
             {
               "factor": "event_macro",
               "kind": "move",
-              "ic": -0.2324377456403305,
+              "ic": -0.25521837607586395,
               "fold_ic": [
-                -0.26403,
-                -0.17753,
-                -0.25203,
-                -0.23616
+                -0.20983,
+                -0.24422
               ],
-              "t_stat": -43.67,
-              "coverage": 2280,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
+              "t_stat": 0.0,
+              "coverage": 367,
+              "usable": false,
+              "reason": "폴드가 2개뿐이라 부호 안정성을 못 본다 (최소 3개)"
             },
             {
-              "factor": "event_macro__rel",
+              "factor": "event_scheduled",
               "kind": "move",
-              "ic": 0.1207947661388541,
+              "ic": -0.25473983199653877,
               "fold_ic": [
-                0.07774,
-                0.08688,
-                0.18073,
-                0.13784
+                -0.27592,
+                -0.22071
               ],
-              "t_stat": 19.97,
-              "coverage": 2906,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
+              "t_stat": 0.0,
+              "coverage": 401,
+              "usable": false,
+              "reason": "폴드가 2개뿐이라 부호 안정성을 못 본다 (최소 3개)"
+            },
+            {
+              "factor": "market_vol",
+              "kind": "move",
+              "ic": -0.24954313897271227,
+              "fold_ic": [],
+              "t_stat": 0.0,
+              "coverage": 61,
+              "usable": false,
+              "reason": "폴드가 0개뿐이라 부호 안정성을 못 본다 (최소 3개)"
             },
             {
               "factor": "cmf",
@@ -1612,7 +1618,7 @@
                 -0.05167,
                 -0.05702
               ],
-              "t_stat": -11.388,
+              "t_stat": -11.384,
               "coverage": 2993,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -1642,7 +1648,7 @@
                 0.09748,
                 0.01499
               ],
-              "t_stat": 10.13,
+              "t_stat": 10.136,
               "coverage": 2954,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -1657,23 +1663,8 @@
                 -0.02825,
                 -0.05132
               ],
-              "t_stat": -8.991,
+              "t_stat": -8.99,
               "coverage": 2985,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "event_recency__rel",
-              "kind": "move",
-              "ic": 0.05085194146620037,
-              "fold_ic": [
-                0.04143,
-                0.02994,
-                0.03739,
-                0.09465
-              ],
-              "t_stat": 8.706,
-              "coverage": 2935,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
             }
@@ -1682,35 +1673,45 @@
             "all": {
               "available": true,
               "buckets": [
-                1.1217,
-                1.3712,
-                1.6705
+                1.1586,
+                1.3673,
+                1.6513
               ],
-              "topMinusBottomPct": 0.5488,
+              "topMinusBottomPct": 0.4928,
               "rows": 35988
             },
             "raw": {
               "available": true,
               "buckets": [
-                1.1129,
-                1.3772,
-                1.6709
+                1.1251,
+                1.3823,
+                1.6594
               ],
-              "topMinusBottomPct": 0.558,
+              "topMinusBottomPct": 0.5343,
               "rows": 35988
             },
             "relative": {
               "available": true,
               "buckets": [
-                1.3072,
-                1.3897,
-                1.5603
+                1.347,
+                1.4158,
+                1.5142
               ],
-              "topMinusBottomPct": 0.2531,
-              "rows": 35232
+              "topMinusBottomPct": 0.1672,
+              "rows": 35270
             }
           },
           "direction": [
+            {
+              "factor": "market_vol",
+              "kind": "direction",
+              "ic": -0.03716599942146779,
+              "fold_ic": [],
+              "t_stat": 0.0,
+              "coverage": 61,
+              "usable": false,
+              "reason": "폴드가 0개뿐이라 부호 안정성을 못 본다 (최소 3개)"
+            },
             {
               "factor": "atr_pct__rel",
               "kind": "direction",
@@ -1766,10 +1767,36 @@
                 0.0111,
                 -0.02434
               ],
-              "t_stat": -2.247,
+              "t_stat": -2.246,
               "coverage": 2907,
               "usable": false,
               "reason": "폴드마다 부호가 뒤집힌다 ([-0.03407282372799615, -0.009559908359222255, 0.01110143491921396, -0.024342898480829517])"
+            },
+            {
+              "factor": "event_macro",
+              "kind": "direction",
+              "ic": -0.013413592789941885,
+              "fold_ic": [
+                0.00821,
+                -0.00963
+              ],
+              "t_stat": 0.0,
+              "coverage": 367,
+              "usable": false,
+              "reason": "폴드가 2개뿐이라 부호 안정성을 못 본다 (최소 3개)"
+            },
+            {
+              "factor": "event_scheduled",
+              "kind": "direction",
+              "ic": -0.013407016825063787,
+              "fold_ic": [
+                -0.01178,
+                0.0056
+              ],
+              "t_stat": 0.0,
+              "coverage": 401,
+              "usable": false,
+              "reason": "폴드가 2개뿐이라 부호 안정성을 못 본다 (최소 3개)"
             },
             {
               "factor": "vol_percentile",
@@ -1781,7 +1808,7 @@
                 -0.01986,
                 -0.00606
               ],
-              "t_stat": -1.954,
+              "t_stat": -1.953,
               "coverage": 2954,
               "usable": false,
               "reason": "폴드마다 부호가 뒤집힌다 ([0.0004225246873807326, -0.025285448246667726, -0.019858030038297243, -0.0060561074775015294])"
@@ -1841,7 +1868,7 @@
                 -0.00974,
                 -0.00203
               ],
-              "t_stat": -1.885,
+              "t_stat": -1.886,
               "coverage": 2936,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -1875,51 +1902,6 @@
               "coverage": 2973,
               "usable": false,
               "reason": "폴드마다 부호가 뒤집힌다 ([0.00043412962876050124, 0.01988230993290015, 0.02579746981506432, -0.001332562883996271])"
-            },
-            {
-              "factor": "adx__rel",
-              "kind": "direction",
-              "ic": 0.011090433962674609,
-              "fold_ic": [
-                0.01204,
-                0.01977,
-                0.012,
-                0.00055
-              ],
-              "t_stat": 1.861,
-              "coverage": 2914,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "clv__rel",
-              "kind": "direction",
-              "ic": -0.010494649108360236,
-              "fold_ic": [
-                -0.0144,
-                -0.02499,
-                -0.00813,
-                0.00554
-              ],
-              "t_stat": -1.661,
-              "coverage": 2940,
-              "usable": false,
-              "reason": "폴드마다 부호가 뒤집힌다 ([-0.014402264402264406, -0.024986917844060708, -0.008126539178165743, 0.005537124991049911])"
-            },
-            {
-              "factor": "attention_z__rel",
-              "kind": "direction",
-              "ic": -0.010028491654664413,
-              "fold_ic": [
-                -0.0197,
-                -0.00743,
-                0.00421,
-                -0.01719
-              ],
-              "t_stat": -1.423,
-              "coverage": 2855,
-              "usable": false,
-              "reason": "폴드마다 부호가 뒤집힌다 ([-0.01970154258886653, -0.007429568686113187, 0.004210127112462415, -0.01719298245614035])"
             }
           ],
           "directionSpread": {
@@ -1928,9 +1910,9 @@
               "buckets": [
                 0.0658,
                 0.0518,
-                0.1189
+                0.1188
               ],
-              "topMinusBottomPct": 0.0531,
+              "topMinusBottomPct": 0.053,
               "rows": 35232
             },
             "raw": {
@@ -1942,9 +1924,9 @@
               "buckets": [
                 0.0658,
                 0.0518,
-                0.1189
+                0.1188
               ],
-              "topMinusBottomPct": 0.0531,
+              "topMinusBottomPct": 0.053,
               "rows": 35232
             }
           }
@@ -1961,7 +1943,7 @@
                 0.39389,
                 0.404
               ],
-              "t_stat": 78.895,
+              "t_stat": 78.886,
               "coverage": 2985,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -1976,7 +1958,7 @@
                 0.3377,
                 0.31761
               ],
-              "t_stat": 51.652,
+              "t_stat": 51.669,
               "coverage": 2938,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2006,40 +1988,46 @@
                 0.27869,
                 0.26963
               ],
-              "t_stat": 49.41,
+              "t_stat": 49.398,
               "coverage": 2908,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
             },
             {
-              "factor": "event_macro",
+              "factor": "event_scheduled",
               "kind": "move",
-              "ic": -0.23845644131414678,
+              "ic": -0.25716170543766154,
               "fold_ic": [
-                -0.29949,
-                -0.16768,
-                -0.23831,
-                -0.24835
+                -0.27004,
+                -0.26072
               ],
-              "t_stat": -45.321,
-              "coverage": 2279,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
+              "t_stat": 0.0,
+              "coverage": 401,
+              "usable": false,
+              "reason": "폴드가 2개뿐이라 부호 안정성을 못 본다 (최소 3개)"
             },
             {
-              "factor": "event_macro__rel",
+              "factor": "event_macro",
               "kind": "move",
-              "ic": 0.11486465022974574,
+              "ic": -0.2527461565950996,
               "fold_ic": [
-                0.08227,
-                0.08516,
-                0.16449,
-                0.12753
+                -0.21006,
+                -0.25023
               ],
-              "t_stat": 18.893,
-              "coverage": 2905,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
+              "t_stat": 0.0,
+              "coverage": 367,
+              "usable": false,
+              "reason": "폴드가 2개뿐이라 부호 안정성을 못 본다 (최소 3개)"
+            },
+            {
+              "factor": "market_vol",
+              "kind": "move",
+              "ic": -0.20812959676021958,
+              "fold_ic": [],
+              "t_stat": 0.0,
+              "coverage": 61,
+              "usable": false,
+              "reason": "폴드가 0개뿐이라 부호 안정성을 못 본다 (최소 3개)"
             },
             {
               "factor": "range_position",
@@ -2081,7 +2069,7 @@
                 -0.06437,
                 -0.08518
               ],
-              "t_stat": -13.418,
+              "t_stat": -13.416,
               "coverage": 2979,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2089,14 +2077,14 @@
             {
               "factor": "analog_mean",
               "kind": "move",
-              "ic": 0.0717606929647965,
+              "ic": 0.07184206675774879,
               "fold_ic": [
-                0.06464,
-                0.08259,
-                0.0639,
-                0.07591
+                0.06475,
+                0.08264,
+                0.06393,
+                0.07605
               ],
-              "t_stat": 12.601,
+              "t_stat": 12.617,
               "coverage": 2908,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2111,7 +2099,7 @@
                 -0.05623,
                 -0.04903
               ],
-              "t_stat": -11.703,
+              "t_stat": -11.701,
               "coverage": 2990,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2126,23 +2114,8 @@
                 -0.04824,
                 -0.06422
               ],
-              "t_stat": -11.398,
+              "t_stat": -11.39,
               "coverage": 2992,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "event_recency__rel",
-              "kind": "move",
-              "ic": 0.06177807006008089,
-              "fold_ic": [
-                0.05556,
-                0.04264,
-                0.05079,
-                0.09812
-              ],
-              "t_stat": 10.695,
-              "coverage": 2934,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
             },
@@ -2156,7 +2129,7 @@
                 -0.03705,
                 -0.06247
               ],
-              "t_stat": -9.911,
+              "t_stat": -9.91,
               "coverage": 2984,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2166,35 +2139,45 @@
             "all": {
               "available": true,
               "buckets": [
-                1.6372,
-                1.9687,
-                2.3744
+                1.7033,
+                1.9409,
+                2.357
               ],
-              "topMinusBottomPct": 0.7372,
+              "topMinusBottomPct": 0.6538,
               "rows": 35976
             },
             "raw": {
               "available": true,
               "buckets": [
-                1.6026,
-                1.963,
-                2.3997
+                1.6275,
+                1.9651,
+                2.3832
               ],
-              "topMinusBottomPct": 0.7971,
+              "topMinusBottomPct": 0.7557,
               "rows": 35976
             },
             "relative": {
               "available": true,
               "buckets": [
-                1.9249,
-                2.0151,
-                2.1853
+                2.0074,
+                2.0121,
+                2.1385
               ],
-              "topMinusBottomPct": 0.2604,
+              "topMinusBottomPct": 0.1311,
               "rows": 35268
             }
           },
           "direction": [
+            {
+              "factor": "market_vol",
+              "kind": "direction",
+              "ic": -0.052032399190054895,
+              "fold_ic": [],
+              "t_stat": 0.0,
+              "coverage": 61,
+              "usable": false,
+              "reason": "폴드가 0개뿐이라 부호 안정성을 못 본다 (최소 3개)"
+            },
             {
               "factor": "macd_hist",
               "kind": "direction",
@@ -2220,7 +2203,7 @@
                 0.02849,
                 -0.02699
               ],
-              "t_stat": -3.652,
+              "t_stat": -3.651,
               "coverage": 2879,
               "usable": false,
               "reason": "폴드마다 부호가 뒤집힌다 ([-0.029924700081768157, -0.06834240283113768, 0.02848550051347254, -0.026985209912039183])"
@@ -2228,14 +2211,14 @@
             {
               "factor": "analog_prob_up__rel",
               "kind": "direction",
-              "ic": 0.0233696172765677,
+              "ic": 0.023351014459531853,
               "fold_ic": [
-                0.04069,
-                0.02158,
-                0.02844,
-                0.00277
+                0.04068,
+                0.02163,
+                0.02837,
+                0.00273
               ],
-              "t_stat": 4.182,
+              "t_stat": 4.18,
               "coverage": 2849,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2243,14 +2226,14 @@
             {
               "factor": "analog_prob_up",
               "kind": "direction",
-              "ic": 0.022838832884528475,
+              "ic": 0.022895422347540936,
               "fold_ic": [
-                0.04083,
-                0.02545,
-                0.02274,
-                0.00233
+                0.04114,
+                0.02532,
+                0.02282,
+                0.00231
               ],
-              "t_stat": 4.163,
+              "t_stat": 4.171,
               "coverage": 2908,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2271,19 +2254,32 @@
               "reason": "폴드마다 부호가 뒤집힌다 ([-0.05132625994694961, -0.020402278134236902, 0.005480678491059114, -0.022464582050074282])"
             },
             {
+              "factor": "event_macro",
+              "kind": "direction",
+              "ic": -0.02135634423743509,
+              "fold_ic": [
+                -0.00185,
+                -0.01775
+              ],
+              "t_stat": 0.0,
+              "coverage": 367,
+              "usable": false,
+              "reason": "폴드가 2개뿐이라 부호 안정성을 못 본다 (최소 3개)"
+            },
+            {
               "factor": "analog_median",
               "kind": "direction",
-              "ic": 0.020957491475018086,
+              "ic": 0.020981667673661674,
               "fold_ic": [
-                0.03565,
-                0.02594,
-                0.02494,
+                0.03572,
+                0.02588,
+                0.02503,
                 -0.0027
               ],
-              "t_stat": 3.574,
+              "t_stat": 3.577,
               "coverage": 2908,
               "usable": false,
-              "reason": "폴드마다 부호가 뒤집힌다 ([0.035652278755727046, 0.025937917504182572, 0.02494051716849645, -0.0027007475283337325])"
+              "reason": "폴드마다 부호가 뒤집힌다 ([0.03572462020737884, 0.025877736721110225, 0.025025061294491353, -0.0027007475283337325])"
             },
             {
               "factor": "beta",
@@ -2299,6 +2295,19 @@
               "coverage": 2938,
               "usable": false,
               "reason": "폴드마다 부호가 뒤집힌다 ([0.04158873494478264, 0.01916822530110436, 0.026253609871357313, -0.003586157432311275])"
+            },
+            {
+              "factor": "event_scheduled",
+              "kind": "direction",
+              "ic": -0.02083785175971001,
+              "fold_ic": [
+                -0.01935,
+                -0.01134
+              ],
+              "t_stat": 0.0,
+              "coverage": 401,
+              "usable": false,
+              "reason": "폴드가 2개뿐이라 부호 안정성을 못 본다 (최소 3개)"
             },
             {
               "factor": "adx",
@@ -2331,21 +2340,6 @@
               "reason": "폴드마다 부호가 뒤집힌다 ([-0.06263872646125207, -0.0009682625067240441, 0.00610538689440919, -0.021517865695947887])"
             },
             {
-              "factor": "event_macro",
-              "kind": "direction",
-              "ic": -0.01940102285432398,
-              "fold_ic": [
-                -0.06266,
-                -0.01396,
-                -0.02614,
-                0.02516
-              ],
-              "t_stat": -3.008,
-              "coverage": 2279,
-              "usable": false,
-              "reason": "폴드마다 부호가 뒤집힌다 ([-0.06266240128319801, -0.013961355416641622, -0.026135582172954138, 0.025155247455497853])"
-            },
-            {
               "factor": "atr_pct__rel",
               "kind": "direction",
               "ic": -0.018085516828756126,
@@ -2370,71 +2364,41 @@
                 0.01542,
                 0.01247
               ],
-              "t_stat": 3.059,
+              "t_stat": 3.058,
               "coverage": 2913,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "ema_spread",
-              "kind": "direction",
-              "ic": 0.017925223921926345,
-              "fold_ic": [
-                0.01899,
-                0.05835,
-                0.01218,
-                -0.01782
-              ],
-              "t_stat": 2.499,
-              "coverage": 2939,
-              "usable": false,
-              "reason": "폴드마다 부호가 뒤집힌다 ([0.018989528359204685, 0.058350508094971484, 0.01218406167211628, -0.01782320243858706])"
-            },
-            {
-              "factor": "analog_median__rel",
-              "kind": "direction",
-              "ic": 0.01712026333854248,
-              "fold_ic": [
-                0.03702,
-                0.00838,
-                0.03008,
-                -0.00701
-              ],
-              "t_stat": 3.079,
-              "coverage": 2849,
-              "usable": false,
-              "reason": "폴드마다 부호가 뒤집힌다 ([0.03702470369137035, 0.008376912054670373, 0.03008475623316613, -0.007005318625036933])"
             }
           ],
           "directionSpread": {
             "all": {
               "available": true,
               "buckets": [
-                0.0899,
-                0.1443,
-                0.2338
+                0.0888,
+                0.1447,
+                0.2343
               ],
-              "topMinusBottomPct": 0.1439,
+              "topMinusBottomPct": 0.1455,
               "rows": 35976
             },
             "raw": {
               "available": true,
               "buckets": [
-                0.1084,
-                0.1208,
-                0.2415
+                0.1085,
+                0.1205,
+                0.2418
               ],
-              "topMinusBottomPct": 0.1331,
+              "topMinusBottomPct": 0.1334,
               "rows": 35976
             },
             "relative": {
               "available": true,
               "buckets": [
-                0.0833,
-                0.1592,
-                0.2184
+                0.0839,
+                0.1601,
+                0.2176
               ],
-              "topMinusBottomPct": 0.1352,
+              "topMinusBottomPct": 0.1337,
               "rows": 35268
             }
           }
@@ -2451,7 +2415,7 @@
                 0.41301,
                 0.40479
               ],
-              "t_stat": 77.824,
+              "t_stat": 77.823,
               "coverage": 2984,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2466,7 +2430,7 @@
                 0.34767,
                 0.31133
               ],
-              "t_stat": 51.681,
+              "t_stat": 51.694,
               "coverage": 2937,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2481,53 +2445,59 @@
                 0.31104,
                 0.30583
               ],
-              "t_stat": 54.71,
+              "t_stat": 54.709,
               "coverage": 2978,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
             },
             {
-              "factor": "analog_spread",
+              "factor": "event_scheduled",
               "kind": "move",
-              "ic": 0.2628043130007601,
+              "ic": -0.27315354516022966,
               "fold_ic": [
-                0.30229,
-                0.2132,
-                0.27151,
-                0.26422
+                -0.28013,
+                -0.26976
               ],
-              "t_stat": 49.486,
-              "coverage": 2907,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
+              "t_stat": 0.0,
+              "coverage": 401,
+              "usable": false,
+              "reason": "폴드가 2개뿐이라 부호 안정성을 못 본다 (최소 3개)"
             },
             {
               "factor": "event_macro",
               "kind": "move",
-              "ic": -0.2476359044781995,
+              "ic": -0.2666895548988795,
               "fold_ic": [
-                -0.28811,
-                -0.17801,
-                -0.26044,
-                -0.26398
+                -0.23939,
+                -0.2483
               ],
-              "t_stat": -47.765,
-              "coverage": 2278,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
+              "t_stat": 0.0,
+              "coverage": 367,
+              "usable": false,
+              "reason": "폴드가 2개뿐이라 부호 안정성을 못 본다 (최소 3개)"
             },
             {
-              "factor": "event_macro__rel",
+              "factor": "market_vol",
               "kind": "move",
-              "ic": 0.12721333503196333,
+              "ic": -0.2665333101368118,
+              "fold_ic": [],
+              "t_stat": 0.0,
+              "coverage": 61,
+              "usable": false,
+              "reason": "폴드가 0개뿐이라 부호 안정성을 못 본다 (최소 3개)"
+            },
+            {
+              "factor": "analog_spread",
+              "kind": "move",
+              "ic": 0.26280429210502954,
               "fold_ic": [
-                0.09443,
-                0.08805,
-                0.18933,
-                0.13705
+                0.30234,
+                0.2132,
+                0.27146,
+                0.26422
               ],
-              "t_stat": 20.935,
-              "coverage": 2904,
+              "t_stat": 49.485,
+              "coverage": 2907,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
             },
@@ -2556,7 +2526,7 @@
                 -0.073,
                 -0.05302
               ],
-              "t_stat": -13.688,
+              "t_stat": -13.687,
               "coverage": 2982,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2579,14 +2549,14 @@
             {
               "factor": "analog_mean",
               "kind": "move",
-              "ic": 0.0765351453737877,
+              "ic": 0.07650211363843167,
               "fold_ic": [
-                0.06977,
-                0.08457,
+                0.06976,
+                0.08439,
                 0.07771,
-                0.07409
+                0.07415
               ],
-              "t_stat": 13.478,
+              "t_stat": 13.469,
               "coverage": 2907,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2601,7 +2571,7 @@
                 -0.06274,
                 -0.07434
               ],
-              "t_stat": -12.255,
+              "t_stat": -12.249,
               "coverage": 2991,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2616,37 +2586,22 @@
                 -0.06432,
                 -0.02977
               ],
-              "t_stat": -10.94,
+              "t_stat": -10.938,
               "coverage": 2989,
-              "usable": true,
-              "reason": "폴드 4개 모두 같은 방향"
-            },
-            {
-              "factor": "event_recency__rel",
-              "kind": "move",
-              "ic": 0.06325337608830733,
-              "fold_ic": [
-                0.06247,
-                0.05317,
-                0.03962,
-                0.09775
-              ],
-              "t_stat": 10.923,
-              "coverage": 2933,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
             },
             {
               "factor": "analog_median",
               "kind": "move",
-              "ic": 0.06024906551859732,
+              "ic": 0.06036384555097521,
               "fold_ic": [
-                0.05513,
-                0.06483,
+                0.05564,
+                0.06478,
                 0.07212,
                 0.04891
               ],
-              "t_stat": 10.568,
+              "t_stat": 10.592,
               "coverage": 2907,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2656,35 +2611,45 @@
             "all": {
               "available": true,
               "buckets": [
-                1.94,
-                2.4261,
-                2.9703
+                2.0301,
+                2.4115,
+                2.9284
               ],
-              "topMinusBottomPct": 1.0303,
+              "topMinusBottomPct": 0.8983,
               "rows": 35964
             },
             "raw": {
               "available": true,
               "buckets": [
-                1.9674,
-                2.4128,
-                2.9645
+                2.0033,
+                2.4097,
+                2.946
               ],
-              "topMinusBottomPct": 0.997,
+              "topMinusBottomPct": 0.9427,
               "rows": 35964
             },
             "relative": {
               "available": true,
               "buckets": [
-                2.3162,
-                2.4642,
-                2.7432
+                2.4285,
+                2.5192,
+                2.6288
               ],
-              "topMinusBottomPct": 0.4271,
-              "rows": 35208
+              "topMinusBottomPct": 0.2003,
+              "rows": 35246
             }
           },
           "direction": [
+            {
+              "factor": "market_vol",
+              "kind": "direction",
+              "ic": -0.03716599942146779,
+              "fold_ic": [],
+              "t_stat": 0.0,
+              "coverage": 61,
+              "usable": false,
+              "reason": "폴드가 0개뿐이라 부호 안정성을 못 본다 (최소 3개)"
+            },
             {
               "factor": "beta",
               "kind": "direction",
@@ -2701,21 +2666,6 @@
               "reason": "폴드마다 부호가 뒤집힌다 ([0.06568175851452306, 0.027960094512995547, 0.03382941844480307, -0.007711466615576207])"
             },
             {
-              "factor": "event_macro",
-              "kind": "direction",
-              "ic": -0.02849397485246645,
-              "fold_ic": [
-                -0.0921,
-                -0.0249,
-                -0.03464,
-                0.03766
-              ],
-              "t_stat": -4.465,
-              "coverage": 2278,
-              "usable": false,
-              "reason": "폴드마다 부호가 뒤집힌다 ([-0.0920981200354476, -0.024895020757682355, -0.03463810058781538, 0.037655341971079524])"
-            },
-            {
               "factor": "beta__rel",
               "kind": "direction",
               "ic": -0.02595202132788153,
@@ -2725,7 +2675,7 @@
                 0.02929,
                 -0.0261
               ],
-              "t_stat": -3.928,
+              "t_stat": -3.93,
               "coverage": 2878,
               "usable": false,
               "reason": "폴드마다 부호가 뒤집힌다 ([-0.02498899701696905, -0.08200668896321071, 0.029292385935742588, -0.026104785267088943])"
@@ -2740,7 +2690,7 @@
                 0.03713,
                 0.02541
               ],
-              "t_stat": 3.85,
+              "t_stat": 3.849,
               "coverage": 2978,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
@@ -2759,6 +2709,19 @@
               "coverage": 2984,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
+            },
+            {
+              "factor": "event_scheduled",
+              "kind": "direction",
+              "ic": -0.02390699271656653,
+              "fold_ic": [
+                -0.0143,
+                -0.02706
+              ],
+              "t_stat": 0.0,
+              "coverage": 401,
+              "usable": false,
+              "reason": "폴드가 2개뿐이라 부호 안정성을 못 본다 (최소 3개)"
             },
             {
               "factor": "adx",
@@ -2789,6 +2752,19 @@
               "coverage": 2912,
               "usable": true,
               "reason": "폴드 4개 모두 같은 방향"
+            },
+            {
+              "factor": "event_macro",
+              "kind": "direction",
+              "ic": -0.022591835226377616,
+              "fold_ic": [
+                -0.00188,
+                -0.0126
+              ],
+              "t_stat": 0.0,
+              "coverage": 367,
+              "usable": false,
+              "reason": "폴드가 2개뿐이라 부호 안정성을 못 본다 (최소 3개)"
             },
             {
               "factor": "macd_hist",
@@ -2864,67 +2840,37 @@
               "coverage": 2915,
               "usable": false,
               "reason": "폴드마다 부호가 뒤집힌다 ([0.036816032822258385, -0.028422937630260454, 0.015216805673492192, 0.05485923074644902])"
-            },
-            {
-              "factor": "fisher__rel",
-              "kind": "direction",
-              "ic": -0.019350167531176892,
-              "fold_ic": [
-                -0.07279,
-                0.01842,
-                0.00789,
-                -0.03092
-              ],
-              "t_stat": -3.085,
-              "coverage": 2930,
-              "usable": false,
-              "reason": "폴드마다 부호가 뒤집힌다 ([-0.07278704201781128, 0.01841651499185746, 0.007892621957802059, -0.030922765056555803])"
-            },
-            {
-              "factor": "analog_mean",
-              "kind": "direction",
-              "ic": 0.01813401691609145,
-              "fold_ic": [
-                0.04841,
-                0.01557,
-                0.02411,
-                -0.01556
-              ],
-              "t_stat": 3.06,
-              "coverage": 2907,
-              "usable": false,
-              "reason": "폴드마다 부호가 뒤집힌다 ([0.04840755099822458, 0.01557478665912401, 0.02411256563505699, -0.015558835628039787])"
             }
           ],
           "directionSpread": {
             "all": {
               "available": true,
               "buckets": [
-                0.1466,
-                0.1997,
-                0.3522
+                0.1351,
+                0.1989,
+                0.3602
               ],
-              "topMinusBottomPct": 0.2056,
+              "topMinusBottomPct": 0.2251,
               "rows": 35964
             },
             "raw": {
               "available": true,
               "buckets": [
-                0.1567,
-                0.1936,
-                0.351
+                0.1463,
+                0.2268,
+                0.3313
               ],
-              "topMinusBottomPct": 0.1944,
+              "topMinusBottomPct": 0.185,
               "rows": 35964
             },
             "relative": {
               "available": true,
               "buckets": [
-                0.1706,
-                0.2275,
-                0.3064
+                0.1703,
+                0.2283,
+                0.3066
               ],
-              "topMinusBottomPct": 0.1359,
+              "topMinusBottomPct": 0.1363,
               "rows": 35208
             }
           }

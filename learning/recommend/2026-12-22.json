@@ -1,0 +1,1358 @@
+{
+  "date": "2026-12-22",
+  "generatedAt": "2026-12-22T03:28:45+00:00",
+  "timeframe": "1d",
+  "days": [
+    1,
+    2,
+    3
+  ],
+  "providers": {
+    "upbit": {
+      "provider": "upbit",
+      "lastTs": 1797811200000,
+      "basedOn": "2026-12-21",
+      "staleBars": 0,
+      "candidates": [
+        {
+          "symbol": "KRW-TRX",
+          "last": 377.0,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": -0.045,
+              "band": [
+                -1.445,
+                1.313
+              ],
+              "probUp": 0.482,
+              "atrPct": 2.0508,
+              "moveAtr": -0.0219,
+              "last": 377.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 1.0,
+              "abstain": false,
+              "confidence": "low"
+            },
+            "2": {
+              "day": 2,
+              "expected": -0.122,
+              "band": [
+                -2.059,
+                1.952
+              ],
+              "probUp": 0.472,
+              "atrPct": 2.0508,
+              "moveAtr": -0.0595,
+              "last": 377.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 0.9,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": -0.056,
+              "band": [
+                -2.596,
+                2.872
+              ],
+              "probUp": 0.489,
+              "atrPct": 2.0508,
+              "moveAtr": -0.0273,
+              "last": 377.0,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "low"
+            }
+          },
+          "krw": {
+            "symbol": "KRW-TRX",
+            "last": 377.0,
+            "ts": 1797811200000
+          }
+        },
+        {
+          "symbol": "KRW-XRP",
+          "last": 1023.0,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": -0.124,
+              "band": [
+                -3.618,
+                3.259
+              ],
+              "probUp": 0.48,
+              "atrPct": 5.3772,
+              "moveAtr": -0.0231,
+              "last": 1023.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 1.0,
+              "abstain": false,
+              "confidence": "high"
+            },
+            "2": {
+              "day": 2,
+              "expected": -0.385,
+              "band": [
+                -5.261,
+                4.914
+              ],
+              "probUp": 0.464,
+              "atrPct": 5.3772,
+              "moveAtr": -0.0716,
+              "last": 1023.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 0.9,
+              "abstain": false,
+              "confidence": "high"
+            },
+            "3": {
+              "day": 3,
+              "expected": -0.148,
+              "band": [
+                -6.665,
+                7.706
+              ],
+              "probUp": 0.489,
+              "atrPct": 5.3772,
+              "moveAtr": -0.0275,
+              "last": 1023.0,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            }
+          },
+          "krw": {
+            "symbol": "KRW-XRP",
+            "last": 1023.0,
+            "ts": 1797811200000
+          }
+        },
+        {
+          "symbol": "KRW-AVAX",
+          "last": 7780.0,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": -0.127,
+              "band": [
+                -3.778,
+                3.484
+              ],
+              "probUp": 0.481,
+              "atrPct": 5.6193,
+              "moveAtr": -0.0226,
+              "last": 7780.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 1.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": -0.319,
+              "band": [
+                -5.521,
+                5.372
+              ],
+              "probUp": 0.471,
+              "atrPct": 5.6193,
+              "moveAtr": -0.0568,
+              "last": 7780.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 0.9,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": -0.155,
+              "band": [
+                -6.954,
+                8.067
+              ],
+              "probUp": 0.489,
+              "atrPct": 5.6193,
+              "moveAtr": -0.0276,
+              "last": 7780.0,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "high"
+            }
+          },
+          "krw": {
+            "symbol": "KRW-AVAX",
+            "last": 7780.0,
+            "ts": 1797811200000
+          }
+        },
+        {
+          "symbol": "KRW-SOL",
+          "last": 78700.0,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": -0.128,
+              "band": [
+                -4.168,
+                3.739
+              ],
+              "probUp": 0.482,
+              "atrPct": 6.2127,
+              "moveAtr": -0.0206,
+              "last": 78700.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 1.0,
+              "abstain": false,
+              "confidence": "low"
+            },
+            "2": {
+              "day": 2,
+              "expected": -0.352,
+              "band": [
+                -5.895,
+                5.682
+              ],
+              "probUp": 0.471,
+              "atrPct": 6.2127,
+              "moveAtr": -0.0567,
+              "last": 78700.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 0.9,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": -0.171,
+              "band": [
+                -7.66,
+                8.956
+              ],
+              "probUp": 0.489,
+              "atrPct": 6.2127,
+              "moveAtr": -0.0275,
+              "last": 78700.0,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            }
+          },
+          "krw": {
+            "symbol": "KRW-SOL",
+            "last": 78700.0,
+            "ts": 1797811200000
+          }
+        },
+        {
+          "symbol": "KRW-LINK",
+          "last": 10440.0,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": -0.129,
+              "band": [
+                -3.866,
+                3.395
+              ],
+              "probUp": 0.481,
+              "atrPct": 5.7345,
+              "moveAtr": -0.0225,
+              "last": 10440.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 1.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": -0.325,
+              "band": [
+                -5.62,
+                5.141
+              ],
+              "probUp": 0.471,
+              "atrPct": 5.7345,
+              "moveAtr": -0.0567,
+              "last": 10440.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 0.9,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": -0.158,
+              "band": [
+                -7.092,
+                8.239
+              ],
+              "probUp": 0.489,
+              "atrPct": 5.7345,
+              "moveAtr": -0.0276,
+              "last": 10440.0,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "high"
+            }
+          },
+          "krw": {
+            "symbol": "KRW-LINK",
+            "last": 10440.0,
+            "ts": 1797811200000
+          }
+        },
+        {
+          "symbol": "KRW-ADA",
+          "last": 171.0,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": -0.136,
+              "band": [
+                -4.227,
+                3.951
+              ],
+              "probUp": 0.481,
+              "atrPct": 6.3014,
+              "moveAtr": -0.0216,
+              "last": 171.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 1.0,
+              "abstain": false,
+              "confidence": "low"
+            },
+            "2": {
+              "day": 2,
+              "expected": -0.357,
+              "band": [
+                -6.17,
+                5.832
+              ],
+              "probUp": 0.471,
+              "atrPct": 6.3014,
+              "moveAtr": -0.0567,
+              "last": 171.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 0.9,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": -0.173,
+              "band": [
+                -7.765,
+                9.089
+              ],
+              "probUp": 0.489,
+              "atrPct": 6.3014,
+              "moveAtr": -0.0275,
+              "last": 171.0,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            }
+          },
+          "krw": {
+            "symbol": "KRW-ADA",
+            "last": 171.0,
+            "ts": 1797811200000
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "last": 2016000.0,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": -0.138,
+              "band": [
+                -4.122,
+                4.002
+              ],
+              "probUp": 0.482,
+              "atrPct": 6.122,
+              "moveAtr": -0.0225,
+              "last": 2016000.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 1.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": -0.438,
+              "band": [
+                -5.833,
+                5.807
+              ],
+              "probUp": 0.467,
+              "atrPct": 6.122,
+              "moveAtr": -0.0715,
+              "last": 2016000.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 0.9,
+              "abstain": false,
+              "confidence": "high"
+            },
+            "3": {
+              "day": 3,
+              "expected": -0.168,
+              "band": [
+                -7.552,
+                8.819
+              ],
+              "probUp": 0.489,
+              "atrPct": 6.122,
+              "moveAtr": -0.0274,
+              "last": 2016000.0,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "low"
+            }
+          },
+          "krw": {
+            "symbol": "KRW-ETH",
+            "last": 2016000.0,
+            "ts": 1797811200000
+          }
+        },
+        {
+          "symbol": "KRW-DOGE",
+          "last": 64.7,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": -0.141,
+              "band": [
+                -4.186,
+                3.772
+              ],
+              "probUp": 0.481,
+              "atrPct": 6.2401,
+              "moveAtr": -0.0226,
+              "last": 64.7,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 1.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": -0.354,
+              "band": [
+                -5.942,
+                5.708
+              ],
+              "probUp": 0.471,
+              "atrPct": 6.2401,
+              "moveAtr": -0.0567,
+              "last": 64.7,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 0.9,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": -0.172,
+              "band": [
+                -7.692,
+                8.997
+              ],
+              "probUp": 0.489,
+              "atrPct": 6.2401,
+              "moveAtr": -0.0276,
+              "last": 64.7,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "high"
+            }
+          },
+          "krw": {
+            "symbol": "KRW-DOGE",
+            "last": 64.7,
+            "ts": 1797811200000
+          }
+        },
+        {
+          "symbol": "KRW-BTC",
+          "last": 61074000.0,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": -0.152,
+              "band": [
+                -3.562,
+                3.328
+              ],
+              "probUp": 0.476,
+              "atrPct": 5.6291,
+              "moveAtr": -0.027,
+              "last": 61074000.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 1.0,
+              "abstain": false,
+              "confidence": "high"
+            },
+            "2": {
+              "day": 2,
+              "expected": -0.404,
+              "band": [
+                -5.236,
+                5.012
+              ],
+              "probUp": 0.462,
+              "atrPct": 5.6291,
+              "moveAtr": -0.0718,
+              "last": 61074000.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 0.9,
+              "abstain": false,
+              "confidence": "high"
+            },
+            "3": {
+              "day": 3,
+              "expected": -0.155,
+              "band": [
+                -6.966,
+                8.081
+              ],
+              "probUp": 0.489,
+              "atrPct": 5.6291,
+              "moveAtr": -0.0275,
+              "last": 61074000.0,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            }
+          },
+          "krw": {
+            "symbol": "KRW-BTC",
+            "last": 61074000.0,
+            "ts": 1797811200000
+          }
+        },
+        {
+          "symbol": "KRW-DOT",
+          "last": 748.0,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": -0.156,
+              "band": [
+                -4.746,
+                4.205
+              ],
+              "probUp": 0.481,
+              "atrPct": 6.9416,
+              "moveAtr": -0.0225,
+              "last": 748.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 1.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": -0.394,
+              "band": [
+                -6.842,
+                6.312
+              ],
+              "probUp": 0.471,
+              "atrPct": 6.9416,
+              "moveAtr": -0.0568,
+              "last": 748.0,
+              "lastTs": 1797811200000,
+              "source": "blend",
+              "weight": 0.9,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": -0.191,
+              "band": [
+                -8.519,
+                10.058
+              ],
+              "probUp": 0.489,
+              "atrPct": 6.9416,
+              "moveAtr": -0.0275,
+              "last": 748.0,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            }
+          },
+          "krw": {
+            "symbol": "KRW-DOT",
+            "last": 748.0,
+            "ts": 1797811200000
+          }
+        }
+      ],
+      "byDay": {
+        "1": {
+          "buy": [
+            "KRW-TRX",
+            "KRW-XRP",
+            "KRW-AVAX"
+          ],
+          "avoid": [
+            "KRW-DOGE",
+            "KRW-BTC",
+            "KRW-DOT"
+          ],
+          "degenerate": false,
+          "allNegative": true,
+          "learned": true,
+          "skill": 0.0061,
+          "weight": 1.0,
+          "modelStale": false,
+          "model": "recommend-upbit-1d-1"
+        },
+        "2": {
+          "buy": [
+            "KRW-TRX",
+            "KRW-AVAX",
+            "KRW-LINK"
+          ],
+          "avoid": [
+            "KRW-DOT",
+            "KRW-BTC",
+            "KRW-ETH"
+          ],
+          "degenerate": false,
+          "allNegative": true,
+          "learned": true,
+          "skill": 0.0037,
+          "weight": 0.9,
+          "modelStale": false,
+          "model": "recommend-upbit-1d-2"
+        },
+        "3": {
+          "buy": [
+            "KRW-TRX",
+            "KRW-XRP",
+            "KRW-BTC"
+          ],
+          "avoid": [
+            "KRW-DOGE",
+            "KRW-ADA",
+            "KRW-DOT"
+          ],
+          "degenerate": true,
+          "allNegative": true,
+          "learned": false,
+          "skill": 0.0006,
+          "weight": 0.65,
+          "modelStale": false,
+          "model": "recommend-upbit-1d-3"
+        }
+      },
+      "skipped": []
+    },
+    "yahoo": {
+      "provider": "yahoo",
+      "lastTs": 1797811200000,
+      "basedOn": "2026-12-21",
+      "staleBars": 0,
+      "candidates": [
+        {
+          "symbol": "NVDA",
+          "last": 141.44000244140625,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": 0.312,
+              "band": [
+                -5.447,
+                6.138
+              ],
+              "probUp": 0.527,
+              "atrPct": 6.4939,
+              "moveAtr": 0.048,
+              "last": 141.44000244140625,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": 0.739,
+              "band": [
+                -7.836,
+                8.982
+              ],
+              "probUp": 0.541,
+              "atrPct": 6.4939,
+              "moveAtr": 0.1138,
+              "last": 141.44000244140625,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "high"
+            },
+            "3": {
+              "day": 3,
+              "expected": 1.05,
+              "band": [
+                -9.403,
+                11.217
+              ],
+              "probUp": 0.547,
+              "atrPct": 6.4939,
+              "moveAtr": 0.1617,
+              "last": 141.44000244140625,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "high"
+            }
+          }
+        },
+        {
+          "symbol": "TSLA",
+          "last": 391.5400085449219,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": 0.224,
+              "band": [
+                -3.935,
+                4.362
+              ],
+              "probUp": 0.527,
+              "atrPct": 4.6543,
+              "moveAtr": 0.0481,
+              "last": 391.5400085449219,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": 0.529,
+              "band": [
+                -5.681,
+                6.359
+              ],
+              "probUp": 0.541,
+              "atrPct": 4.6543,
+              "moveAtr": 0.1137,
+              "last": 391.5400085449219,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": 0.751,
+              "band": [
+                -6.833,
+                7.917
+              ],
+              "probUp": 0.547,
+              "atrPct": 4.6543,
+              "moveAtr": 0.1614,
+              "last": 391.5400085449219,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            }
+          }
+        },
+        {
+          "symbol": "AVGO",
+          "last": 399.7900085449219,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": 0.222,
+              "band": [
+                -3.912,
+                4.335
+              ],
+              "probUp": 0.527,
+              "atrPct": 4.6264,
+              "moveAtr": 0.048,
+              "last": 399.7900085449219,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": 0.526,
+              "band": [
+                -5.648,
+                6.32
+              ],
+              "probUp": 0.541,
+              "atrPct": 4.6264,
+              "moveAtr": 0.1137,
+              "last": 399.7900085449219,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": 0.747,
+              "band": [
+                -6.793,
+                7.868
+              ],
+              "probUp": 0.547,
+              "atrPct": 4.6264,
+              "moveAtr": 0.1615,
+              "last": 399.7900085449219,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "high"
+            }
+          }
+        },
+        {
+          "symbol": "GOOGL",
+          "last": 290.1600036621094,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": 0.171,
+              "band": [
+                -3.028,
+                3.324
+              ],
+              "probUp": 0.527,
+              "atrPct": 3.5645,
+              "moveAtr": 0.048,
+              "last": 290.1600036621094,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": 0.405,
+              "band": [
+                -4.38,
+                4.835
+              ],
+              "probUp": 0.541,
+              "atrPct": 3.5645,
+              "moveAtr": 0.1136,
+              "last": 290.1600036621094,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": 0.575,
+              "band": [
+                -5.276,
+                6.009
+              ],
+              "probUp": 0.547,
+              "atrPct": 3.5645,
+              "moveAtr": 0.1613,
+              "last": 290.1600036621094,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            }
+          }
+        },
+        {
+          "symbol": "META",
+          "last": 722.489990234375,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": 0.169,
+              "band": [
+                -2.991,
+                3.283
+              ],
+              "probUp": 0.527,
+              "atrPct": 3.521,
+              "moveAtr": 0.048,
+              "last": 722.489990234375,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": 0.4,
+              "band": [
+                -4.328,
+                4.774
+              ],
+              "probUp": 0.541,
+              "atrPct": 3.521,
+              "moveAtr": 0.1136,
+              "last": 722.489990234375,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": 0.568,
+              "band": [
+                -5.213,
+                5.934
+              ],
+              "probUp": 0.547,
+              "atrPct": 3.521,
+              "moveAtr": 0.1613,
+              "last": 722.489990234375,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            }
+          }
+        },
+        {
+          "symbol": "MSFT",
+          "last": 458.760009765625,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": 0.161,
+              "band": [
+                -2.842,
+                3.113
+              ],
+              "probUp": 0.527,
+              "atrPct": 3.3424,
+              "moveAtr": 0.0482,
+              "last": 458.760009765625,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": 0.38,
+              "band": [
+                -4.113,
+                4.527
+              ],
+              "probUp": 0.541,
+              "atrPct": 3.3424,
+              "moveAtr": 0.1137,
+              "last": 458.760009765625,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": 0.539,
+              "band": [
+                -4.955,
+                5.624
+              ],
+              "probUp": 0.547,
+              "atrPct": 3.3424,
+              "moveAtr": 0.1613,
+              "last": 458.760009765625,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            }
+          }
+        },
+        {
+          "symbol": "AMZN",
+          "last": 269.6199951171875,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": 0.147,
+              "band": [
+                -2.596,
+                2.837
+              ],
+              "probUp": 0.527,
+              "atrPct": 3.0492,
+              "moveAtr": 0.0482,
+              "last": 269.6199951171875,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": 0.346,
+              "band": [
+                -3.759,
+                4.122
+              ],
+              "probUp": 0.541,
+              "atrPct": 3.0492,
+              "moveAtr": 0.1135,
+              "last": 269.6199951171875,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "low"
+            },
+            "3": {
+              "day": 3,
+              "expected": 0.492,
+              "band": [
+                -4.531,
+                5.119
+              ],
+              "probUp": 0.547,
+              "atrPct": 3.0492,
+              "moveAtr": 0.1614,
+              "last": 269.6199951171875,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            }
+          }
+        },
+        {
+          "symbol": "JPM",
+          "last": 305.92999267578125,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": 0.112,
+              "band": [
+                -1.986,
+                2.156
+              ],
+              "probUp": 0.527,
+              "atrPct": 2.3254,
+              "moveAtr": 0.0482,
+              "last": 305.92999267578125,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": 0.264,
+              "band": [
+                -2.88,
+                3.128
+              ],
+              "probUp": 0.541,
+              "atrPct": 2.3254,
+              "moveAtr": 0.1135,
+              "last": 305.92999267578125,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "low"
+            },
+            "3": {
+              "day": 3,
+              "expected": 0.375,
+              "band": [
+                -3.474,
+                3.88
+              ],
+              "probUp": 0.547,
+              "atrPct": 2.3254,
+              "moveAtr": 0.1613,
+              "last": 305.92999267578125,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            }
+          }
+        },
+        {
+          "symbol": "XOM",
+          "last": 155.89999389648438,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": 0.111,
+              "band": [
+                -1.972,
+                2.141
+              ],
+              "probUp": 0.527,
+              "atrPct": 2.3092,
+              "moveAtr": 0.0481,
+              "last": 155.89999389648438,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": 0.262,
+              "band": [
+                -2.86,
+                3.106
+              ],
+              "probUp": 0.541,
+              "atrPct": 2.3092,
+              "moveAtr": 0.1135,
+              "last": 155.89999389648438,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "low"
+            },
+            "3": {
+              "day": 3,
+              "expected": 0.372,
+              "band": [
+                -3.45,
+                3.853
+              ],
+              "probUp": 0.547,
+              "atrPct": 2.3092,
+              "moveAtr": 0.1611,
+              "last": 155.89999389648438,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "low"
+            }
+          }
+        },
+        {
+          "symbol": "AAPL",
+          "last": 342.010009765625,
+          "lastTs": 1797811200000,
+          "byDay": {
+            "1": {
+              "day": 1,
+              "expected": 0.104,
+              "band": [
+                -1.842,
+                1.997
+              ],
+              "probUp": 0.527,
+              "atrPct": 2.156,
+              "moveAtr": 0.0482,
+              "last": 342.010009765625,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "2": {
+              "day": 2,
+              "expected": 0.245,
+              "band": [
+                -2.673,
+                2.897
+              ],
+              "probUp": 0.541,
+              "atrPct": 2.156,
+              "moveAtr": 0.1136,
+              "last": 342.010009765625,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "mid"
+            },
+            "3": {
+              "day": 3,
+              "expected": 0.347,
+              "band": [
+                -3.225,
+                3.593
+              ],
+              "probUp": 0.547,
+              "atrPct": 2.156,
+              "moveAtr": 0.1609,
+              "last": 342.010009765625,
+              "lastTs": 1797811200000,
+              "source": "volatility-baseline",
+              "weight": 0.0,
+              "abstain": false,
+              "confidence": "low"
+            }
+          }
+        }
+      ],
+      "byDay": {
+        "1": {
+          "buy": [
+            "NVDA",
+            "TSLA",
+            "AVGO"
+          ],
+          "avoid": [
+            "JPM",
+            "XOM",
+            "AAPL"
+          ],
+          "degenerate": true,
+          "allNegative": false,
+          "learned": false,
+          "skill": -0.001,
+          "weight": 1.0,
+          "modelStale": false,
+          "model": "recommend-yahoo-1d-1"
+        },
+        "2": {
+          "buy": [
+            "NVDA",
+            "TSLA",
+            "AVGO"
+          ],
+          "avoid": [
+            "JPM",
+            "XOM",
+            "AAPL"
+          ],
+          "degenerate": true,
+          "allNegative": false,
+          "learned": false,
+          "skill": -0.0001,
+          "weight": 0.7,
+          "modelStale": false,
+          "model": "recommend-yahoo-1d-2"
+        },
+        "3": {
+          "buy": [
+            "NVDA",
+            "TSLA",
+            "AVGO"
+          ],
+          "avoid": [
+            "JPM",
+            "XOM",
+            "AAPL"
+          ],
+          "degenerate": true,
+          "allNegative": false,
+          "learned": false,
+          "skill": -0.0,
+          "weight": 0.6,
+          "modelStale": false,
+          "model": "recommend-yahoo-1d-3"
+        }
+      },
+      "skipped": []
+    }
+  }
+}
