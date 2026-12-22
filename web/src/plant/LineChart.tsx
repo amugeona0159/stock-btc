@@ -103,8 +103,14 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
   // 일·주봉은 현지 날짜를 UTC 자정으로 찍는 약속(CLAUDE.md) — UTC 로 읽는다. 분봉은 이 PC 시각(한국)으로.
   const day = (t: number) => { const d = new Date(t * 1000);
     return tf === "1m" ? d.toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false }) : `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
-  const marks = ok ? [0, Math.floor(bars!.length / 2), bars!.length - 1].map((i) => ({ i, t: day(bars![i].time) })) : [];
   const x0 = gw - PAD - step * (bars?.length ?? 0);
+  // 날짜 셋 — 첫 것은 봉 왼쪽에, 가운데는 봉 가운데에, 마지막은 봉 오른쪽 끝에 맞춘다(왼쪽 맞춤이면 좁은 창에서 마지막 날짜가 판 밖으로 잘렸다 — 폰 실계좌).
+  // 봉이 적으면 셋이 같은 봉을 가리키거나 붙어서 겹친다(가상 토스 일봉 2개에서 「12/2112/22」) — 같은 봉은 한 번, 마지막 날짜와 40px 안이면 뺀다.
+  const at = (i: number, k: number) => (x0 + i * step + (k === 2 ? step - 1 : k === 1 ? step / 2 : 0)) * S;
+  const marks = ok ? [0, Math.floor(bars!.length / 2), bars!.length - 1]
+    .map((i, k) => ({ i, k, x: at(i, k), t: day(bars![i].time) }))
+    .filter((m, _, all) => m.k === 2 || (m.i !== bars!.length - 1 && all[2].x - m.x >= 40 + (m.k === 1 ? 20 : 0)
+      && (m.k === 0 || m.x - all[0].x >= 50))) : [];
 
   return (
     <figure ref={fig} className="lc" aria-label={`차트 — ${tf === "1m" ? "1분봉" : tf === "1d" ? "일봉" : "주봉"} ${bars?.length ?? 0}개`} style={{ width: W * S }}>
@@ -122,9 +128,8 @@ export function LineChart({ provider, symbol, avg, last, currency }: {
         {!ok && <span className="lc-wait">{bars ? "봉을 받지 못함" : "봉 받는 중…"}</span>}
       </div>
       <div className="lc-days" style={{ width: gw * S }}>
-        {/* 날짜 셋 — 첫 것은 봉 왼쪽에, 가운데는 봉 가운데에, 마지막은 봉 오른쪽 끝에 맞춘다(왼쪽 맞춤이면 좁은 창에서 마지막 날짜가 판 밖으로 잘렸다 — 폰 실계좌). */}
-        {marks.map((m, k) => <span key={m.i} style={{ left: (x0 + m.i * step + (k === 2 ? step - 1 : k === 1 ? step / 2 : 0)) * S,
-          transform: k === 2 ? "translateX(-100%)" : k === 1 ? "translateX(-50%)" : undefined }}>{m.t}</span>)}
+        {marks.map((m) => <span key={m.k} style={{ left: m.x,
+          transform: m.k === 2 ? "translateX(-100%)" : m.k === 1 ? "translateX(-50%)" : undefined }}>{m.t}</span>)}
       </div>
     </figure>
   );

@@ -169,7 +169,7 @@ function Home({ watch, acct }: { watch: string[]; acct: AccountView | null }) {
         <div className="mapp-indexes">
           {INDEXES.map((k) => <IndexTile key={k} o={outside?.indexes[k]} />)}
         </div>
-        <p className="dim small">지수가 ±0.5% 넘게 오르면 맑음, 내리면 비. 미국은 토스에 지수가 없어 ETF(QQQ·SPY)로 봐요.</p>
+        <p className="dim small">지수가 ±0.5% 넘게 오르면 맑음, 내리면 비. 미국은 토스에 지수가 없어 <span className="nowrap">ETF(QQQ·SPY)로</span> 봐요.</p>
       </section>
       <section className="mapp-card" data-account>
         <h2>내 계좌 <span className="dim small">토스증권{acct?.accountType ? ` ${acct.accountType}` : ""} — 공장과 같은 보유</span></h2>
@@ -198,7 +198,7 @@ function IndexTile({ o }: { o: OutsideIndex | undefined }) {
   return (
     <div className="mapp-index" data-weather={o.weather ?? "none"} data-index={o.key} title={o.proxy ? `${o.proxy}로 봄` : undefined}>
       <span className="name">{o.name}</span>
-      <span className="icon" aria-hidden>{o.weather ? ICON[o.weather] : "·"}</span>
+      {o.weather && <span className="icon" aria-hidden>{ICON[o.weather]}</span>}
       <b className={tone(o.change)}>{pct(o.change)}</b>
       <span className="dim small">{o.weather ? WEATHER_WORDS[o.weather] : "시세 없음"}{when ? ` · ${when}` : ""}</span>
     </div>

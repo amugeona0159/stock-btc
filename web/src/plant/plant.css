@@ -633,6 +633,11 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
 .plant-sign::before, .plant-sign::after { content: ""; position: absolute; top: var(--u); width: var(--u); height: var(--u); background: #6b3f2c; }
 .plant-sign::before { left: var(--u); } .plant-sign::after { right: var(--u); }
 .plant-sign > b { font: var(--fs-m) / 1 var(--ff-m); font-weight: normal; color: #2a1e2a; overflow: hidden; text-overflow: ellipsis; }
+.plant-sign > b s { text-decoration: none; }
+/* 좁은 이름판(아이폰 12 세로 — 86px)에서는 둘이 같이 줄어 「국내 … 코…」가 됐다. 지수는 옆 전광판·마우스 글에 있으니 빼고, 「국내 정규장」으로 줄인다. */
+.plant-sign { container-type: inline-size; }
+@container (max-width: 190px) { .plant-sign > span { display: none; } }
+@container (max-width: 130px) { .plant-sign > b s { display: none; } }
 .plant-sign > span { font: var(--fs-s) / 1 var(--ff-s); color: #4a2c25; overflow: hidden; text-overflow: ellipsis; }
 .plant-sign em { font-style: normal; } .plant-sign em.up { color: #b0281e; } .plant-sign em.down { color: #24489a; }
 .plant-sign > i { position: absolute; left: calc(3 * var(--u)); top: 50%; width: calc(3 * var(--u)); height: calc(3 * var(--u)); margin-top: calc(-1.5 * var(--u));

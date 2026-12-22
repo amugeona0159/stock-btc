@@ -929,7 +929,8 @@ export default function PlantView() {
     const lead = (
       <div className="ls-head">
         <div className="ls-id"><Badge it={it} z={2} /><div><b>{it.name}</b>
-          <small>{[MARKET_NAME[it.market], secName, ph ? PHASE_SHORT[ph.phase] : null].filter(Boolean).join(" · ")}</small></div></div>
+          {/* 장 단계는 머리에 안 쓴다 — 같은 창 아래 「국내 정규장 · 다음 …」 줄에 있고, 폰에서 셋째 덩이가 「· 정규장」으로 줄 첫머리에 왔다 */}
+          <small>{[MARKET_NAME[it.market], secName].filter(Boolean).join(" · ")}</small></div></div>
         <div className="ls-px">{blind(it) ? <><b>시세 없음</b><small>{haltWord(it.symbol) ?? "값 모름"}</small></>
           : <><b className={tone(it.dailyRate)}>{money(it.last, it.currency)}</b><small className={tone(it.dailyRate)}>{rate(it.dailyRate)} 오늘</small></>}</div>
         <dl className="ls-four">
@@ -1286,7 +1287,7 @@ export default function PlantView() {
                 <div key={`sign-${sg.m}-${bell}`} className="plant-sign" data-m={sg.m} data-one={sg.h < 20 ? "1" : undefined} data-ring={bell > 0 ? "1" : undefined}
                   style={at(sg.x, sg.y, sg.w, sg.h)} title={`${MARKET_NAME[sg.m]} 주식 — ${ph ? PHASE_WORDS[ph.phase] : "장 운영 시간을 받는 중"}${ph?.next ? ` · 다음 ${PHASE_SHORT[ph.next.phase] ?? ""} ${hm(ph.next.at)}` : ""}${ix && !ix.error ? ` · ${ix.name} ${pct(ix.change)}` : ""}`}>
                   <i data-lamp={lamp} aria-hidden="true" />
-                  <b>{MARKET_NAME[sg.m]} 주식 · {word}</b>
+                  <b>{MARKET_NAME[sg.m]} <s>주식 · </s>{word}</b>
                   {ix && !ix.error && <span>{ix.name} <em className={tone(ix.change)}>{pct(ix.change)}</em></span>}
                 </div>
               );
