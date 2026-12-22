@@ -392,7 +392,7 @@ export default function App() {
 
       {bootError ? (
         <div className="error" style={{ gridColumn: "1 / -1" }}>
-          서버에 연결하지 못했다: {bootError}
+          서버에 연결하지 못했어요: {bootError}
         </div>
       ) : (
         <div className="chart-swap" data-view={screen}>

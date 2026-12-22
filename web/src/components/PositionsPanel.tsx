@@ -98,8 +98,8 @@ export function PositionsPanel({ provider, symbol, onPick }: Props) {
         </h2>
 
         <p className="formula" style={{ marginTop: 0 }}>
-          값이 닿으면 알려 준다. <b>파는 것은 사람이 한다</b> — 닿았다고 판 것으로 치면
-          장부가 실제 잔고와 갈라진다. 손절·목표는 그날 추천의 <b>80% 밴드</b>에서 나온다.
+          값이 닿으면 알려 줘요. <b>파는 것은 사람이 해요</b> — 닿았다고 판 것으로 치면
+          장부가 실제 잔고와 갈라져요. 손절·목표는 그날 추천의 <b>80% 밴드</b>에서 나와요.
         </p>
 
         {error && <p className="error" style={{ marginTop: 8 }}>{error}</p>}
@@ -125,8 +125,8 @@ export function PositionsPanel({ provider, symbol, onPick }: Props) {
         <section className="card">
           <p className="note" style={{ marginTop: 0 }}>
             {showClosed
-              ? "아직 닫은 판이 없다."
-              : "들고 있는 것이 없다. 추천에서 고르거나 아래에 직접 적는다."}
+              ? "아직 닫은 판이 없어요."
+              : "들고 있는 것이 없어요. 추천에서 고르거나 아래에 직접 적어 주세요."}
           </p>
         </section>
       )}
@@ -143,8 +143,8 @@ function Record({ view }: { view: PositionsView | null }) {
   if (!record || record.n === 0) {
     return (
       <p className="plain" style={{ marginTop: 10 }}>
-        아직 닫은 판이 없어 성적이 없습니다. <b>판을 닫아야 첫 줄이 쌓입니다</b> —
-        여기 숫자는 이 장부의 성적이지 추천의 성적이 아닙니다.
+        아직 닫은 판이 없어 성적이 없어요. <b>판을 닫아야 첫 줄이 쌓여요</b> —
+        여기 숫자는 이 장부의 성적이지 추천의 성적이 아니에요.
       </p>
     );
   }
@@ -208,7 +208,7 @@ function OpenForm({ provider, symbol, onDone }: {
     const price = num(entry);
     const count = num(shares);
     if (price === null || count === null) {
-      setNote("진입가와 주수를 숫자로 넣어라");
+      setNote("진입가와 주수를 숫자로 넣어 주세요");
       return;
     }
     setBusy(true);
@@ -217,7 +217,7 @@ function OpenForm({ provider, symbol, onDone }: {
         setEntry("");
         setShares("");
         // 밴드가 없으면 변동성으로 내려가고, 그것도 없으면 계획을 못 낸다.
-        setNote(r.warning || "적었다. 손절·목표에 알림을 걸었다.");
+        setNote(r.warning || "적었어요. 손절·목표에 알림을 걸었어요.");
         onDone();
       })
       .catch((e) => setNote(String(e.message ?? e)))
@@ -229,7 +229,7 @@ function OpenForm({ provider, symbol, onDone }: {
       <h2>산 것 적기</h2>
       <p className="formula" style={{ marginTop: 0 }}>
         <b>{symbol}</b> 을 얼마에 몇 주 샀는지. 손절·목표는 이 종목의 변동성(ATR)에서
-        뽑는다 — 추천에서 열면 그날 밴드를 그대로 쓴다.
+        뽑아요 — 추천에서 열면 그날 밴드를 그대로 써요.
       </p>
       <div className="ask-form" style={{ marginTop: 8 }}>
         <input inputMode="decimal" placeholder="진입가"
@@ -293,17 +293,17 @@ function PositionCard({ item, onChange, onPick }: {
       {/* --- 닿았다. 사람이 정할 자리 --- */}
       {pending.map((hit) => (
         <div className="note warn" key={hit.hitAt}>
-          <b>{money(hit.price, item.currency)} 에 닿았다.</b> 실제로 팔았나?
+          <b>{money(hit.price, item.currency)} 에 닿았어요.</b> 실제로 팔았나요?
           <div className="chips">
             <button className="chip" disabled={busy}
                     onClick={() => sell(hit.price,
                       item.sharesLeft * (hit.kind === "stop" ? 1 : 0.5),
                       hit.kind === "stop" ? "stop" : "target")}>
-              팔았다
+              팔았어요
             </button>
             <button className="chip" disabled={busy}
                     onClick={() => run(api.held(item.id))}>
-              안 팔았다 — 손절선 올리기
+              안 팔았어요 — 손절선 올리기
             </button>
           </div>
         </div>
@@ -378,7 +378,7 @@ function PositionCard({ item, onChange, onPick }: {
       {item.band && (
         <p className="formula" style={{ marginTop: 8 }}>
           근거: {item.days}일 안에 {item.band[0].toFixed(1)}% ~ {item.band[1].toFixed(1)}%
-          안에 있을 확률 80%. 손절선은 그 아래끝이다.
+          안에 있을 확률 80%. 손절선은 그 아래끝이에요.
         </p>
       )}
 
@@ -393,14 +393,14 @@ function PositionCard({ item, onChange, onPick }: {
               const price = num(sellPrice);
               const count = num(sellShares);
               if (price === null || count === null) {
-                setNote("판 값과 주수를 숫자로 넣어라");
+                setNote("판 값과 주수를 숫자로 넣어 주세요");
                 return;
               }
               setSellPrice("");
               setSellShares("");
               sell(price, count, "manual");
             }}>
-              팔았다
+              팔았어요
             </button>
           </div>
           <div className="chips">
@@ -410,7 +410,7 @@ function PositionCard({ item, onChange, onPick }: {
             </button>
             <button className="chip" disabled={busy}
                     onClick={() => run(api.remove(item.id))}>
-              잘못 적었다 — 지우기
+              잘못 적었어요 — 지우기
             </button>
           </div>
         </>

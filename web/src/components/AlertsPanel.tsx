@@ -65,7 +65,7 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
     if (!view) return;
     const got = await subscribe(view.push.publicKey);
     if (got.ok) {
-      setPushNote("알림을 켰다. 아래 '시험 알림' 으로 확인해 보라.");
+      setPushNote("알림을 켰어요. 아래 '시험 알림' 으로 확인해 보세요.");
       return;
     }
     setPushNote(got.reason);
@@ -85,9 +85,9 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
         <section className="card">
           <h2>알림을 받으려면</h2>
           <p className="note warn" style={{ marginTop: 0 }}>
-            <b>홈 화면에 추가해야 알림이 옵니다.</b> 사파리 아래 <b>공유</b> 버튼 →{" "}
+            <b>홈 화면에 추가해야 알림이 와요.</b> 사파리 아래 <b>공유</b> 버튼 →{" "}
             <b>홈 화면에 추가</b>. 아이폰은 이 방법으로 설치한 경우에만 웹 알림을
-            허용합니다 — 사파리 탭으로 열어 두면 권한 요청조차 뜨지 않습니다.
+            허용해요 — 사파리 탭으로 열어 두면 권한 요청조차 뜨지 않아요.
           </p>
         </section>
       )}
@@ -100,8 +100,8 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
           {unread > 0 && <span className="scope">안 읽음 {unread}</span>}
         </h2>
         <p className="formula" style={{ marginTop: 0 }}>
-          온 알림과 걸어 둔 규칙. <b>"사세요" 라고 쓰지 않는다</b> — 이 도구가 아는 것은
-          "설정한 값에 닿았다" 까지고, 방향 적중은 55% 다.
+          온 알림과 걸어 둔 규칙. <b>"사세요" 라고 쓰지 않아요</b> — 이 도구가 아는 것은
+          "설정한 값에 닿았다" 까지고, 방향 적중은 55%예요.
         </p>
         <div className="chips">
           <button className="chip" onClick={turnOnPush}
@@ -110,15 +110,15 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
           </button>
           <button className="chip" onClick={() => alerts.test().then((r) =>
             setPushNote(r.sent > 0
-              ? `${r.sent}곳에 보냈다. 폰을 확인하라.`
-              : `보낼 곳이 없다 (구독 ${r.subscriptions}개, 서버 푸시 ${r.push ? "켜짐" : "꺼짐"})`))}>
+              ? `${r.sent}곳에 보냈어요. 폰을 확인해 주세요.`
+              : `보낼 곳이 없어요 (구독 ${r.subscriptions}개, 서버 푸시 ${r.push ? "켜짐" : "꺼짐"})`))}>
             시험 알림
           </button>
         </div>
         {pushNote && <p className="note" style={{ marginTop: 8 }}>{pushNote}</p>}
         {view && !view.push.available && (
           <p className="note warn" style={{ marginTop: 8 }}>
-            서버에 푸시 키(VAPID)가 없어 알림이 안 나간다. 기록은 여기 그대로 쌓인다.
+            서버에 푸시 키(VAPID)가 없어 알림이 안 나가요. 기록은 여기 그대로 쌓여요.
           </p>
         )}
         {error && <p className="error" style={{ marginTop: 8 }}>{error}</p>}
@@ -143,7 +143,7 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
         </h2>
         {view?.quiet && (
           <p className="note" style={{ marginTop: 0 }}>
-            지금은 조용한 시간이다(23~07시). 손절 말고는 모아 뒀다 아침에 한 번 보낸다.
+            지금은 조용한 시간이에요(23~07시). 손절 말고는 모아 뒀다가 아침에 한 번 보내요.
           </p>
         )}
 
@@ -159,7 +159,7 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
         <div className="rows" style={{ marginTop: 10 }}>
           {fired.length === 0 && (
             <p className="note" style={{ marginTop: 0 }}>
-              아직 온 알림이 없다. 아래에서 규칙을 걸면 그 값에 닿을 때 온다.
+              아직 온 알림이 없어요. 아래에서 규칙을 걸면 그 값에 닿을 때 와요.
             </p>
           )}
           {fired.map((item, index) => (
@@ -221,7 +221,7 @@ function RulesCard({ view, provider, symbol, onChange, onPick }: {
   const add = () => {
     const value = Number(price);
     if (!Number.isFinite(value) || value <= 0) {
-      setNote("가격을 숫자로 넣어라");
+      setNote("가격을 숫자로 넣어 주세요");
       return;
     }
     setBusy(true);
@@ -234,7 +234,7 @@ function RulesCard({ view, provider, symbol, onChange, onPick }: {
   const fromToday = () => {
     setBusy(true);
     alerts.fromRecommendation(provider, 1)
-      .then((r) => { setNote(`오늘 추천에서 ${r.made.length}개 만들었다`); onChange(); })
+      .then((r) => { setNote(`오늘 추천에서 ${r.made.length}개 만들었어요`); onChange(); })
       .catch((e) => setNote(String(e.message ?? e)))
       .finally(() => setBusy(false));
   };
@@ -244,8 +244,8 @@ function RulesCard({ view, provider, symbol, onChange, onPick }: {
     <section className="card">
       <h2>규칙</h2>
       <p className="formula" style={{ marginTop: 0 }}>
-        걸어 둔 값에 닿으면 알린다. <b>한 규칙은 한 번만 울린다</b> — 경계에서 가격이
-        떨 때 알림이 쏟아지지 않게. 다시 받으려면 <b>되살리기</b>를 누른다.
+        걸어 둔 값에 닿으면 알려요. <b>한 규칙은 한 번만 울려요</b> — 경계에서 가격이
+        떨 때 알림이 쏟아지지 않게. 다시 받으려면 <b>되살리기</b>를 눌러 주세요.
       </p>
 
       <div className="ask-form" style={{ marginTop: 8 }}>
@@ -267,7 +267,7 @@ function RulesCard({ view, provider, symbol, onChange, onPick }: {
 
       <div className="rows" style={{ marginTop: 10 }}>
         {rules.length === 0 && (
-          <p className="note" style={{ marginTop: 0 }}>걸어 둔 규칙이 없다.</p>
+          <p className="note" style={{ marginTop: 0 }}>걸어 둔 규칙이 없어요.</p>
         )}
         {rules.map((rule) => (
           <RuleRow key={rule.id} rule={rule} onChange={onChange} onPick={onPick} />

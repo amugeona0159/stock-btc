@@ -156,7 +156,7 @@ export function AskPanel({ result, busy, error, onAsk, onClear }: Props) {
 
             <div className="interpretation">
               <span>
-                이렇게 읽었다 ({result.scenario.parsedBy === "llm" ? "Claude"
+                이렇게 읽었어요 ({result.scenario.parsedBy === "llm" ? "Claude"
                   : result.scenario.parsedBy === "form" ? "직접 지정" : "규칙"})
               </span>
               <b>{result.scenario.interpretation || "조건 없음"}</b>
@@ -366,7 +366,7 @@ function ProjectionCard({ projection }: { projection: Projection }) {
       </Numbers>
       <p className="formula" style={{ marginBottom: 0 }}>
         차트의 회색 얇은 선이 과거 사례의 실제 경로, 파란 점선이 그 중앙값, 옅은 파란
-        선이 10·25·75·90% 구간이다. 노란 점선은 같은 종류의 사건 이후 평균 경로.
+        선이 10·25·75·90% 구간이에요. 노란 점선은 같은 종류의 사건 이후 평균 경로.
       </p>
     </section>
   );
@@ -391,8 +391,8 @@ function CasesCard({ projection }: { projection: Projection }) {
         ))}
       </div>
       <p className="formula" style={{ marginBottom: 0 }}>
-        각 구간이 끝난 뒤 실제로 얼마나 움직였는지다. 날짜를 차트에서 직접 찾아보면
-        이 예측이 무엇을 근거로 하는지 눈으로 확인할 수 있다.
+        각 구간이 끝난 뒤 실제로 얼마나 움직였는지예요. 날짜를 차트에서 직접 찾아보면
+        이 예측이 무엇을 근거로 하는지 눈으로 확인할 수 있어요.
       </p>
     </section>
   );

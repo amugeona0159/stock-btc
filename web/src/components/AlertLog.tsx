@@ -190,8 +190,8 @@ export function AlertLog({ onPick }: Props) {
         </h2>
 
         <p className="formula" style={{ marginTop: 0 }}>
-          나간 알림은 <b>지우지 않는다.</b> 알림함에서 보관해도 여기에는 그대로 남는다 —
-          "그때 알림이 왔었나" 를 나중에 확인할 수 있어야 하기 때문이다.
+          나간 알림은 <b>지우지 않아요.</b> 알림함에서 보관해도 여기에는 그대로 남아요 —
+          "그때 알림이 왔었나" 를 나중에 확인할 수 있어야 하기 때문이에요.
         </p>
 
         {error && <p className="error" style={{ marginTop: 8 }}>{error}</p>}
@@ -249,10 +249,10 @@ export function AlertLog({ onPick }: Props) {
 
         {outcomes && (
           <p className="note" style={{ marginTop: 8 }}>
-            뒷값은 <b>알림 뒤 값이 어디로 갔는지</b>지 알림의 성적이 아니다. 내려와 닿은
+            뒷값은 <b>알림 뒤 값이 어디로 갔는지</b>지 알림의 성적이 아니에요. 내려와 닿은
             알림과 목표가 알림은 부호를 반대로 읽어야 해서, 한 잣대로 더하면 없는 성적이
-            생긴다. 기준은 <b>닿은 값</b>이고 <b>확정된 일봉 종가</b>로 센다 — 주식은
-            거래일이라 장 쉬는 날은 안 센다.
+            생겨요. 기준은 <b>닿은 값</b>이고 <b>확정된 일봉 종가</b>로 세어요 — 주식은
+            거래일이라 장 쉬는 날은 안 세어요.
           </p>
         )}
         {failed.length > 0 && (
@@ -266,8 +266,8 @@ export function AlertLog({ onPick }: Props) {
         <section className="card">
           <p className="note" style={{ marginTop: 0 }}>
             {summary && summary.stored > 0
-              ? "이 조건에 맞는 기록이 없다. 기간을 넓혀 보라."
-              : "아직 나간 알림이 없다. 알림 탭에서 규칙을 걸면 그 값에 닿을 때 여기 쌓인다."}
+              ? "이 조건에 맞는 기록이 없어요. 기간을 넓혀 보세요."
+              : "아직 나간 알림이 없어요. 알림 탭에서 규칙을 걸면 그 값에 닿을 때 여기 쌓여요."}
           </p>
         </section>
       )}
@@ -343,7 +343,7 @@ function LogRow({ item, outcome, horizons, onPick }: {
               </b>
             )}
             {Object.keys(outcome.after).length === 0 && !outcome.latest && (
-              <span>아직 뒤가 없다 — 방금 나간 알림이다</span>
+              <span>아직 뒤가 없어요 — 방금 나간 알림이에요</span>
             )}
           </span>
         )}

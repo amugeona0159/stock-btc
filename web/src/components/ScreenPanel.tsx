@@ -69,9 +69,9 @@ function pct(value: number | null | undefined, digits = 1): string {
 // **숫자를 여기 박지 않는다.** 실측값(그 구간의 방향 적중)은 학습을 다시 돌리면
 // 바뀌는데 화면만 옛말을 하게 된다. 뜻은 `say.moveWords` 가 문장으로 말한다.
 const CONFIDENCE: Record<string, string> = {
-  high: "크게 움직인다고 봤다",
+  high: "크게 움직인다고 봤어요",
   mid: "평소만큼",
-  low: "거의 안 움직인다고 봤다",
+  low: "거의 안 움직인다고 봤어요",
 };
 
 interface Props {
@@ -123,11 +123,11 @@ export function ScreenPanel({ provider, onPick, names }: Props) {
       <section className="card">
         <h2>오늘 살 만한 것</h2>
         <p className="formula" style={{ marginTop: 0 }}>
-          모델이 <b>앞으로</b>를 보고 낸 기대 수익률 순서다. 지평마다 모델이 따로 있어
-          칩을 바꾸면 그 지평 모델의 답이 나온다 — <b>다시 뽑는 게 아니다.</b>
+          모델이 <b>앞으로</b>를 보고 낸 기대 수익률 순서예요. 지평마다 모델이 따로 있어
+          칩을 바꾸면 그 지평 모델의 답이 나와요 — <b>다시 뽑는 게 아니에요.</b>
         </p>
         <p className="note" style={{ marginTop: 0 }}>
-          국내주식·해외주식·코인을 따로 낸다 · 아침에 한 번 뽑아 그날은 고정된다
+          국내주식·해외주식·코인을 따로 내요 · 아침에 한 번 뽑아 그날은 고정돼요
         </p>
 
         {/* **두 줄이 다른 것을 고른다.** 칩 두 줄을 이름 없이 붙여 두면 한 줄이 접힌
@@ -173,13 +173,13 @@ export function ScreenPanel({ provider, onPick, names }: Props) {
       {groups?.some((g) => g.available) && (
         <section className="card">
           <p className="plain" style={{ marginTop: 0 }}>
-            <b>순위는 그 묶음 안에서만</b> 매겨집니다. 코인의 1위와 국내주식의 1위를
-            견주는 것은 뜻이 없습니다 — 움직이는 크기가 자릿수로 다릅니다.
+            <b>순위는 그 묶음 안에서만</b> 매겨져요. 코인의 1위와 국내주식의 1위를
+            견주는 것은 뜻이 없어요 — 움직이는 크기가 자릿수로 달라요.
           </p>
           <p className="plain">
-            <b>"크게 움직인다" 는 "오른다" 가 아닙니다.</b> 크게 움직인다고 본 종목에서는
+            <b>"크게 움직인다" 는 "오른다" 가 아니에요.</b> 크게 움직인다고 본 종목에서는
             방향도 제법 맞혔지만, 거의 안 움직인다고 본 종목에서는 동전던지기보다
-            못했습니다. 그래도 순위를 그걸로 다시 세우지는 않습니다.
+            못했어요. 그래도 순위를 그걸로 다시 세우지는 않아요.
           </p>
         </section>
       )}
@@ -232,27 +232,27 @@ function GroupCard({ group, days, onPick }: {
           "사라"가 아니다 — 목록보다 먼저 말해야 한다. */}
       {group.degenerate && (
         <p className="note warn" style={{ marginTop: 0 }}>
-          <b>오늘 {days}일 모델은 기준선만 쓴다.</b> 이 순서는 사실상 변동성
-          순서지 "사라"가 아니다.
+          <b>오늘 {days}일 모델은 기준선만 써요.</b> 이 순서는 사실상 변동성
+          순서지 "사라"가 아니에요.
           {group.skill !== null && group.skill !== undefined && (
-            <> 학습 성적 {signed(group.skill, 4)} 로 기준선을 못 넘었다.</>
+            <> 학습 성적 {signed(group.skill, 4)} 로 기준선을 못 넘었어요.</>
           )}
         </p>
       )}
       {group.allNegative && (
         <p className="note warn" style={{ marginTop: 0 }}>
-          이 묶음은 후보 전부의 기대가 마이너스다. 그래도 순서는 낸다 —
-          이건 <b>덜 나쁜 셋</b>이지 사라는 뜻이 아니다.
+          이 묶음은 후보 전부의 기대가 마이너스예요. 그래도 순서는 내요 —
+          이건 <b>덜 나쁜 셋</b>이지 사라는 뜻이 아니에요.
         </p>
       )}
       {(group.staleBars ?? 0) > 0 && (
         <p className="note" style={{ marginTop: 0 }}>
-          장이 쉬어 {group.basedOn} 종가 기준이다.
+          장이 쉬어 {group.basedOn} 종가 기준이에요.
         </p>
       )}
       {group.modelStale && (
         <p className="note warn" style={{ marginTop: 0 }}>
-          그날 학습이 실패해 하루 전 모델을 그대로 썼다.
+          그날 학습이 실패해 하루 전 모델을 그대로 썼어요.
         </p>
       )}
 
@@ -314,7 +314,7 @@ function Row({
     <>
     <div className="row" style={{ alignItems: "flex-start" }}>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <button className="linky" onClick={onPick} title="이 종목으로 차트를 옮긴다">
+        <button className="linky" onClick={onPick} title="이 종목으로 차트를 옮겨요">
           {rank ? `${rank}. ` : "· "}
           {/* **거래쌍 이름(SOLUSDT)을 쓰지 않는다.** 원화로 사는 사람에게 달러 쌍
               이름은 자기가 치를 값과 무관하다. 이름이 표에 없으면 티커만 나간다 —
@@ -365,7 +365,7 @@ function Row({
       {!down && provider && (
         <button className="chip" style={{ flex: "none", alignSelf: "flex-start" }}
                 onClick={() => setBuying((v) => !v)}>
-          {buying ? "접기" : "샀다"}
+          {buying ? "접기" : "샀어요"}
         </button>
       )}
     </div>
@@ -400,7 +400,7 @@ function BuyForm({ item, days, provider, onDone }: {
     const price = Number(entry.replace(/,/g, ""));
     const count = Number(shares.replace(/,/g, ""));
     if (!(price > 0) || !(count > 0)) {
-      setNote("진입가와 주수를 숫자로 넣어라");
+      setNote("진입가와 주수를 숫자로 넣어 주세요");
       return;
     }
     setBusy(true);
@@ -412,7 +412,7 @@ function BuyForm({ item, days, provider, onDone }: {
       days: days ?? null, source: "recommend",
     })
       .then((r) => {
-        setNote(r.warning || "보유 탭에 적었다. 손절·목표에 알림을 걸었다.");
+        setNote(r.warning || "보유 탭에 적었어요. 손절·목표에 알림을 걸었어요.");
         setShares("");
         window.setTimeout(onDone, 1500);
       })
@@ -431,8 +431,8 @@ function BuyForm({ item, days, provider, onDone }: {
       </div>
       <p className="formula" style={{ marginTop: 4, marginBottom: 0 }}>
         {krw
-          ? `업비트 ${krw.symbol} 로 적는다 — 실제로 치른 값이 그쪽이다.`
-          : "손절·목표는 이 추천의 80% 밴드에서 나온다."}
+          ? `업비트 ${krw.symbol} 로 적어요 — 실제로 치른 값이 그쪽이에요.`
+          : "손절·목표는 이 추천의 80% 밴드에서 나와요."}
       </p>
       {note && <p className="note" style={{ marginTop: 6 }}>{note}</p>}
     </div>
@@ -472,8 +472,8 @@ function RecordCard({ groups, days }: { groups: RecommendGroup[]; days: number }
         })
       ) : (
         <p className="plain" style={{ marginTop: 6 }}>
-          아직 채점할 판이 없습니다. 추천을 낸 뒤 {days}일이 지나야 첫 줄이 쌓입니다 —
-          그때부터 이 칸이 이 기능의 진짜 답입니다.
+          아직 채점할 판이 없어요. 추천을 낸 뒤 {days}일이 지나야 첫 줄이 쌓여요 —
+          그때부터 이 칸이 이 기능의 진짜 답이에요.
         </p>
       )}
       {live.length > 0 && fewHandsWords(groups.map((g) => g.record?.n)) && (
@@ -535,24 +535,24 @@ function RecordCard({ groups, days }: { groups: RecommendGroup[]; days: number }
             })}
           </Numbers>
           <p className="formula" style={{ marginTop: 8, marginBottom: 0 }}>
-            <b>이건 실전 성적이 아닙니다.</b> 과거 아침에 서서 같은 추천을 뽑고 지평이
-            지난 뒤 실제와 맞춘 것입니다 — 그날의 자료만 보고 뽑았지만, 실전과 달리
-            어느 날들을 볼지 고를 수 있고 몇 번이든 다시 돌릴 수 있습니다. 그래서 위
-            문장은 <b>규칙을 만질 때 안 본 구간</b>에서 잰 것만 읽습니다.
+            <b>이건 실전 성적이 아니에요.</b> 과거 아침에 서서 같은 추천을 뽑고 지평이
+            지난 뒤 실제와 맞춘 것이에요 — 그날의 자료만 보고 뽑았지만, 실전과 달리
+            어느 날들을 볼지 고를 수 있고 몇 번이든 다시 돌릴 수 있어요. 그래서 위
+            문장은 <b>규칙을 만질 때 안 본 구간</b>에서 잰 것만 읽어요.
           </p>
         </div>
       )}
 
       <p className="formula" style={{ marginTop: 10, marginBottom: 0 }}>
-        견주는 상대는 <b>그 묶음 후보 전체를 그냥 다 산 경우</b>입니다. 그냥 "올랐나" 로
-        보면 고르는 실력이 아니라 시장을 재게 됩니다 — 시장이 다 오른 날 추천도 올랐다는
-        건 아무 말도 아닙니다. <b>묶음끼리 견주는 것도 안 됩니다</b>: 코인과 국내주식은
-        움직이는 크기가 자릿수로 다릅니다.
+        견주는 상대는 <b>그 묶음 후보 전체를 그냥 다 산 경우</b>예요. 그냥 "올랐나" 로
+        보면 고르는 실력이 아니라 시장을 재게 돼요 — 시장이 다 오른 날 추천도 올랐다는
+        건 아무 말도 아니에요. <b>묶음끼리 견주는 것도 안 돼요</b>: 코인과 국내주식은
+        움직이는 크기가 자릿수로 달라요.
         {trustWords(measured) && (
           <>
             <br />
             <b>{trustWords(measured)}</b> 이 성적은 추천 자체가 아니라 그 밑에 깔린
-            예측 모델을 잰 것입니다.
+            예측 모델을 잰 것이에요.
           </>
         )}
       </p>
@@ -585,7 +585,7 @@ function WatchCard({ provider, names }: { provider: string; names: SymbolNames }
         }}
       >
         <summary style={{ cursor: "pointer", color: "var(--text-dim)", fontSize: 12 }}>
-          관심있게 볼 종목 (변동 순 — 사라는 뜻이 아니다)
+          관심있게 볼 종목 (변동 순 — 사라는 뜻이 아니에요)
         </summary>
         {open && !found && <p className="note">불러오는 중…</p>}
         {found?.available && (
@@ -601,9 +601,9 @@ function WatchCard({ provider, names }: { provider: string; names: SymbolNames }
               ))}
             </div>
             <p className="formula" style={{ marginTop: 8 }}>
-              "앞으로 크게 움직일 것 같은 순서"다. 실제로는 이쪽이 더 세다 —
+              "앞으로 크게 움직일 것 같은 순서"예요. 실제로는 이쪽이 더 강해요 —
               상위−하위 {signed(found.quality?.move.topMinusBottomPct)}%p 로 방향
-              쪽({signed(found.quality?.direction.topMinusBottomPct)}%p)의 몇 배다.
+              쪽({signed(found.quality?.direction.topMinusBottomPct)}%p)의 몇 배예요.
             </p>
           </>
         )}

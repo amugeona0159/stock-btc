@@ -75,9 +75,9 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
         <h2>학습</h2>
         <p className="formula" style={{ marginTop: 0 }}>
           상황 28축 + 유사구간 요약 + 사건 이력 + 관심도(위키백과 조회수)를 입력으로 넣고,
-          실제로 무슨 일이 났는지를 학습한다. 사례를 답으로 쓰는 대신 <b>사례를 얼마나
-          믿을지</b>까지 배우게 하는 것이다. 여러 종목을 모아 학습하고, 결과는 변동성
-          기준선과 섞어 쓴다.
+          실제로 무슨 일이 났는지를 학습해요. 사례를 답으로 쓰는 대신 <b>사례를 얼마나
+          믿을지</b>까지 배우게 하는 것이에요. 여러 종목을 모아 학습하고, 결과는 변동성
+          기준선과 섞어 써요.
         </p>
         <div className="chips">
           {HORIZONS.map((item) => (
@@ -97,7 +97,7 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
           disabled={busy}
           onClick={() => onTrain(horizon)}
         >
-          {busy ? "학습 중 (1~2분 걸린다)" : "여러 종목을 모아 학습"}
+          {busy ? "학습 중 (1~2분 걸려요)" : "여러 종목을 모아 학습"}
         </button>
         {note && <p className="note warn">{note}</p>}
         {skipped.length > 0 && (
@@ -127,13 +127,13 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
           {band !== null && (
             <p className="plain" style={{ marginTop: 0 }}>
               배운 대로라면 {learned.horizon}봉 뒤에 <b>지금 값에서 ±{band.toFixed(1)}%</b>
-              {" "}안에 있을 가능성이 큽니다.
+              {" "}안에 있을 가능성이 커요.
               {coverage !== undefined && bandWords(coverage) && (
                 <>
                   {" "}이 모델은 지금까지 {bandWords(coverage)}
                   {coverage >= 0.75
-                    ? " — 목표만큼 맞고 있습니다."
-                    : " — 목표보다 덜 맞고 있어 그만큼 덜 믿을 값입니다."}
+                    ? " — 목표만큼 맞고 있어요."
+                    : " — 목표보다 덜 맞고 있어 그만큼 덜 믿을 값이에요."}
                 </>
               )}
             </p>
@@ -143,9 +143,9 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
           <p className="plain">
             {directionWords(learned.probUp)}.
             {learned.abstain
-              ? " 그래서 방향은 말하지 않습니다."
+              ? " 그래서 방향은 말하지 않아요."
               : learned.directionBeatsBaseline === false
-                ? " 다만 이 모델의 방향은 기준선을 못 넘어 참고만 할 값입니다."
+                ? " 다만 이 모델의 방향은 기준선을 못 넘어 참고만 할 값이에요."
                 : ""}
           </p>
           <Numbers>
@@ -188,7 +188,7 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
           </Numbers>
           {learned.abstain && (
             <p className="note warn">
-              <b>방향은 말하지 않는다.</b> {learned.abstainReason}
+              <b>방향은 말하지 않아요.</b> {learned.abstainReason}
             </p>
           )}
           {learned.verdict && <p className="note warn">{learned.verdict}</p>}
@@ -217,18 +217,18 @@ function AutoLearnCard({ state }: { state: LearningState | null }) {
           아는 사람에게만 읽히는 화면이었다. 무슨 일이 있었는지를 문장으로 먼저 낸다. */}
       <p className="plain" style={{ marginTop: 0 }}>
         매일 한 번, 지금 쓰는 모델을 새 자료로 다시 굽고 설정을 <b>하나만</b> 바꾼
-        모델과 겨룹니다. 뚜렷하게 이겼을 때만 갈아끼웁니다 — 아니면 잡음만으로 매일
-        모델이 바뀝니다.
+        모델과 겨뤄요. 뚜렷하게 이겼을 때만 갈아 끼워요 — 아니면 잡음만으로 매일
+        모델이 바뀌어요.
       </p>
       <p className="plain">
         지켜보는 {state.tracked}자리 가운데 <b>{state.learned}자리</b>에서 배운 것이
-        쓸모가 있었습니다.
+        쓸모가 있었어요.
         {/* 남는 자리가 없을 때 "나머지는" 이라고 쓰면 없는 것을 있다고 말하게 된다. */}
         {state.tracked > state.learned
-          ? <> 나머지는 <b>배운 걸 쓰지 않고</b> 기본값으로 답합니다 — 못 이긴 모델을
-              쓰면 더 나쁜 답이 나오기 때문입니다.</>
-          : <> 못 이긴 자리가 생기면 그 자리는 배운 걸 쓰지 않고 기본값으로 답합니다.</>}
-        {state.updated && <> 마지막으로 돈 것은 {state.updated.slice(0, 10)} 입니다.</>}
+          ? <> 나머지는 <b>배운 걸 쓰지 않고</b> 기본값으로 답해요 — 못 이긴 모델을
+              쓰면 더 나쁜 답이 나오기 때문이에요.</>
+          : <> 못 이긴 자리가 생기면 그 자리는 배운 걸 쓰지 않고 기본값으로 답해요.</>}
+        {state.updated && <> 마지막으로 돈 것은 {state.updated.slice(0, 10)}이에요.</>}
       </p>
       <Numbers>
         <div className="rows">
@@ -354,12 +354,12 @@ function ReportCard({ report }: { report: TrainReport }) {
       </div>
 
       <p className="formula" style={{ marginTop: 10 }}>
-        점수는 <b>기준선 대비 개선율</b>이다. 0이면 기준선과 같고, 음수면 더 나쁘다.
-        모델 단독이 지더라도 기준선과 섞으면 이기는 일이 흔하다 — 섞는 비중은 앞 구간에서
-        고른 뒤 다음 구간에 쓰므로, 이 점수는 실제로 배포 가능한 절차의 성적이다.
+        점수는 <b>기준선 대비 개선율</b>이에요. 0이면 기준선과 같고, 음수면 더 나빠요.
+        모델 단독이 지더라도 기준선과 섞으면 이기는 일이 흔해요 — 섞는 비중은 앞 구간에서
+        고른 뒤 다음 구간에 쓰므로, 이 점수는 실제로 배포 가능한 절차의 성적이에요.
         <br />
-        <b>수치는 작다.</b> +0.005 는 "변동성으로 폭을 잡는 것보다 0.5% 낫다" 는 뜻이지
-        방향을 맞힌다는 뜻이 아니다. 짧은 지평의 방향 예측은 문헌에서도 잡음에 가깝다.
+        <b>수치는 작아요.</b> +0.005 는 "변동성으로 폭을 잡는 것보다 0.5% 낫다" 는 뜻이지
+        방향을 맞힌다는 뜻이 아니에요. 짧은 지평의 방향 예측은 문헌에서도 잡음에 가까워요.
       </p>
 
       {report.importance.length > 0 && (
@@ -385,11 +385,11 @@ function GateCard({ state }: { state: GateStatus | null }) {
 
   return (
     <section className="card">
-      <h2>못 맞히는 자리에서는 말을 안 한다</h2>
+      <h2>못 맞히는 자리에서는 말을 안 해요</h2>
       <p className="formula" style={{ marginTop: 0 }}>
         과거 판을 쌓아 <b>맞은 판과 틀린 판을 조건별로 갈라</b> 보고, 거기서 나온 규칙을
-        <b> 한 번도 안 본 구간</b>에서 확인한 것만 쓴다. 짧은 지평의 방향은 문헌에서도
-        잡음에 가까워, 더 잘 맞히는 것보다 못 맞히는 자리에서 안 맞히는 쪽이 확실하다.
+        <b> 한 번도 안 본 구간</b>에서 확인한 것만 써요. 짧은 지평의 방향은 문헌에서도
+        잡음에 가까워, 더 잘 맞히는 것보다 못 맞히는 자리에서 안 맞히는 쪽이 확실해요.
       </p>
       <div className="rows">
         <div className="row">
@@ -418,9 +418,9 @@ function GateCard({ state }: { state: GateStatus | null }) {
         </div>
       </div>
       <p className="formula" style={{ marginTop: 10 }}>
-        가설 수와 최종 구간을 열어 본 횟수를 같이 적는다. 수백 개를 세우면 그중 하나는
-        반드시 이기고, 최종 구간도 볼 때마다 조금씩 닳는다 — 그걸 숨기면 이 표가
-        실제보다 좋아 보인다.
+        가설 수와 최종 구간을 열어 본 횟수를 같이 적어요. 수백 개를 세우면 그중 하나는
+        반드시 이기고, 최종 구간도 볼 때마다 조금씩 닳아요 — 그걸 숨기면 이 표가
+        실제보다 좋아 보여요.
       </p>
     </section>
   );

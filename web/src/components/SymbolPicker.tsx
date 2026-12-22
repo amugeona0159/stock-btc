@@ -41,7 +41,7 @@ export function SymbolPicker({ providers, provider, onPick, onClose }: Props) {
         setLists((have) => ({
           ...have,
           [key]: { provider: key, listed: false, count: 0, items: [],
-                   reason: "목록을 못 받았다" },
+                   reason: "목록을 못 받았어요" },
         })),
       );
   }, []);
@@ -176,7 +176,7 @@ export function SymbolPicker({ providers, provider, onPick, onClose }: Props) {
             <>
               {list && !list.listed && (
                 <p className="note warn" style={{ marginTop: 0 }}>
-                  {list.reason} 위 칸에 이름을 넣으면 찾을 수 있다.
+                  {list.reason} 위 칸에 이름을 넣으면 찾을 수 있어요.
                 </p>
               )}
               {rows.map((item) => (
@@ -184,8 +184,8 @@ export function SymbolPicker({ providers, provider, onPick, onClose }: Props) {
               ))}
               {hidden > 0 && (
                 <p className="note">
-                  {list?.count.toLocaleString("ko-KR")}개 중 {VISIBLE}개만 보여준다 —
-                  위에 검색어를 넣어 좁힐 것.
+                  {list?.count.toLocaleString("ko-KR")}개 중 {VISIBLE}개만 보여 줘요 —
+                  위에 검색어를 넣어 좁혀 보세요.
                 </p>
               )}
               {!list && <p className="note">목록을 받는 중…</p>}
@@ -251,7 +251,7 @@ function SearchResults({
       ))}
       {empty && !busy && (
         <p className="note warn">
-          "{query}" 로 찾은 게 없다.
+          "{query}" 로 찾은 게 없어요.
         </p>
       )}
       {missing.length > 0 && (

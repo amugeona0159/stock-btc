@@ -73,17 +73,17 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
           ))}
           <p className="formula" style={{ marginTop: 6, marginBottom: 0 }}>
             추천은 <b>일봉으로 며칠 뒤</b>를 본 것이고, 위 판단은 <b>{timeframe ?? "지금 봉"}</b>
-            {" "}하나를 본 것입니다. 어긋나 보여도 둘 중 하나가 틀린 게 아니라
-            <b> 다른 질문의 답</b>입니다.
+            {" "}하나를 본 것이에요. 어긋나 보여도 둘 중 하나가 틀린 게 아니라
+            <b> 다른 질문의 답</b>이에요.
           </p>
         </div>
       )}
 
       {mismatched && (
         <p className="mismatch">
-          이건 <b>{timeframe} 봉</b>을 보고 한 판단이다. 아침 추천은 <b>{basis} 봉</b>으로
-          1~3일을 본 것이라 <b>서로 다른 질문의 답</b>이다 — 어긋나 보여도 둘 중 하나가
-          틀린 게 아니다. 추천과 맞춰 보려면 위에서 <b>{basis}</b> 를 고를 것.
+          이건 <b>{timeframe} 봉</b>을 보고 한 판단이에요. 아침 추천은 <b>{basis} 봉</b>으로
+          1~3일을 본 것이라 <b>서로 다른 질문의 답</b>이에요 — 어긋나 보여도 둘 중 하나가
+          틀린 게 아니에요. 추천과 맞춰 보려면 위에서 <b>{basis}</b> 를 골라 보세요.
         </p>
       )}
       <Numbers label="숫자 보기 (쏠림의 크기)">
@@ -93,7 +93,7 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
         </div>
         <p style={{ margin: "4px 0 0" }}>
           매수·매도로 넘어가는 문턱은 이 눈금의 24% 다. 그 아래면 관망이고,
-          <b> 낮을수록 "약한 관망" 이 아니라 "신호가 없다"</b> 에 가깝다.
+          <b> 낮을수록 "약한 관망" 이 아니라 "신호가 없다"</b> 에 가까워요.
         </p>
       </Numbers>
       <div className="group-label">그렇게 본 까닭</div>
@@ -106,9 +106,9 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
         ))}
       </ul>
       <p className="formula" style={{ marginTop: 10, marginBottom: 0 }}>
-        이건 <b>어느 쪽인가</b>에 대한 규칙들의 투표다. 그런데 이 도구가 방향을 맞히는
-        비율은 동전던지기를 조금 넘는 정도다 — 위 문장들을 <b>왜 그렇게 봤는지 읽는
-        용도</b>지 이대로 따르라는 뜻이 아니다.
+        이건 <b>어느 쪽인가</b>에 대한 규칙들의 투표예요. 그런데 이 도구가 방향을 맞히는
+        비율은 동전던지기를 조금 넘는 정도예요 — 위 문장들을 <b>왜 그렇게 봤는지 읽는
+        용도</b>지 이대로 따르라는 뜻이 아니에요.
         <b> 이 화면에서 믿을 만한 쪽은 위 칸의 '얼마나 움직일까' 다.</b>
       </p>
     </section>
@@ -135,15 +135,15 @@ export function ForecastCard({ forecast }: { forecast: Forecast | null }) {
           {band80 !== null && (
             <p className="plain" style={{ marginTop: 0 }}>
               앞으로 {forecast.horizon}봉 동안 <b>지금 값에서 ±{band80.toFixed(1)}%</b>
-              {" "}안에서 움직일 가능성이 큽니다. <b>이 도구가 실제로 맞히는 건 이
-              폭입니다</b> — 어느 쪽으로 갈지는 훨씬 덜 맞습니다.
+              {" "}안에서 움직일 가능성이 커요. <b>이 도구가 실제로 맞히는 건 이
+              폭이에요</b> — 어느 쪽으로 갈지는 훨씬 덜 맞아요.
             </p>
           )}
           <p className="plain">
             {directionWords(monteCarlo.available ? monteCarlo.probUp : null)}.
             {ml.available
-              ? " 학습 모델도 같이 봤습니다."
-              : " 이 종목·봉은 아직 학습을 안 했습니다."}
+              ? " 학습 모델도 같이 봤어요."
+              : " 이 종목·봉은 아직 학습을 안 했어요."}
           </p>
           <Numbers>
             <div className="rows">
@@ -184,8 +184,8 @@ export function ForecastCard({ forecast }: { forecast: Forecast | null }) {
               </div>
             </div>
             <p style={{ margin: "6px 0 0" }}>
-              구간은 로그수익률 표준편차를 √N 으로 늘린 것이다. 변동성이 뭉치는 실제
-              시장에서는 낙관적인 하한이라 ATR 범위와 같이 본다.
+              구간은 로그수익률 표준편차를 √N 으로 늘린 것이에요. 변동성이 뭉치는 실제
+              시장에서는 낙관적인 하한이라 ATR 범위와 같이 봐요.
             </p>
           </Numbers>
         </>
@@ -304,8 +304,8 @@ export function SituationCard({ situation }: { situation: Situation | null }) {
         </div>
       </div>
       <p className="formula" style={{ marginBottom: 0 }}>
-        유사구간을 찾을 때 이 축들을 조건으로 쓴다. 요일·시간대가 수익률을 만든다는 뜻이
-        아니라, 비슷한 자리를 고르는 기준이라는 뜻이다.
+        유사구간을 찾을 때 이 축들을 조건으로 써요. 요일·시간대가 수익률을 만든다는 뜻이
+        아니라, 비슷한 자리를 고르는 기준이라는 뜻이에요.
       </p>
     </section>
   );
@@ -336,8 +336,8 @@ export function EventsCard({
       </div>
       {failed.length > 0 && (
         <p className="note warn">
-          {failed.map(([key]) => key).join(", ")} 소스를 못 읽었다. 나머지 소스로만
-          계산한 결과다.
+          {failed.map(([key]) => key).join(", ")} 소스를 못 읽었어요. 나머지 소스로만
+          계산한 결과예요.
         </p>
       )}
       <div className="indicator-list">
@@ -370,13 +370,13 @@ export function EvidenceLibrary({ entries }: { entries: Evidence[] }) {
       {/* 이 화면은 원래부터 **주장 → 효과 → 한계 → 출처** 로 말이 먼저다.
           머리말만 사람에게 하는 말투로 맞춘다. */}
       <p className="plain" style={{ marginTop: 0 }}>
-        이 프로그램이 기대고 있는 방법론과 그 출처입니다. 줄을 누르면 <b>무엇이
-        밝혀졌는지</b>와 <b>어디까지만 통하는지</b>가 같이 나옵니다.
+        이 프로그램이 기대고 있는 방법론과 그 출처예요. 줄을 누르면 <b>무엇이
+        밝혀졌는지</b>와 <b>어디까지만 통하는지</b>가 같이 나와요.
       </p>
       <p className="plain">
-        앞의 표시가 그 방법이 얼마나 단단한지입니다. <b>논쟁 중</b>은 실제로 반대
-        결론을 낸 연구가 있다는 뜻입니다 — 감추지 않습니다. 기술적 분석의 예측력은
-        원래 논쟁적이라, 다 강하다고 적으면 이 목록이 장식이 됩니다.
+        앞의 표시가 그 방법이 얼마나 단단한지예요. <b>논쟁 중</b>은 실제로 반대
+        결론을 낸 연구가 있다는 뜻이에요 — 감추지 않아요. 기술적 분석의 예측력은
+        원래 논쟁적이라, 다 강하다고 적으면 이 목록이 장식이 돼요.
       </p>
       {fields.map((field) => (
         <div key={field}>
