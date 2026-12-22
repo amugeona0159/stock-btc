@@ -31,3 +31,6 @@ web/scripts/_*.mjs
 screenshots/app-*.png
 screenshots/chart-screen.png
 screenshots/chart-screen-buy.png
+
+# 지시함 — 사장님 뜻을 채팅 Claude 가 적는 곳(개인 메모). 공개 저장소라 올리지 않는다.
+docs/지시.md
