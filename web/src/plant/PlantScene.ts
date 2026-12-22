@@ -110,7 +110,7 @@ export function pileOf(worth: number | null | undefined, principal: number = PIL
 /** 하역장 수치 — 팔레트 셋, 팔레트 하나에 상자 6, 지게차 셋까지, 팔레트 간격 22. */
 const DOCK = { pallets: 3, per: 6, fleet: 3, step: 22 };
 interface Pallet { c: Phaser.GameObjects.Container; boxes: Phaser.GameObjects.Image[]; wrap: Phaser.GameObjects.Graphics; n: number; res: number; claimed: boolean; home: number; away: boolean }
-interface Hand { s: Phaser.GameObjects.Sprite; busy: boolean }
+interface Hand { s: Phaser.GameObjects.Sprite; busy: boolean; to?: number }
 /** 하역 문 너머 트럭(39단계) — 찬 팔레트를 지게차가 싣고 나갈 때 와서, 셋을 싣거나 내려오는 상자가 끊기면(`idle` ms) 떠난다. `at` = 지금 선 자리. */
 const TRUCK = { per: 3, half: -10, up: -19, idle: 6000 };
 interface Truck { yard: Phaser.GameObjects.Graphics; yardKey: string; img: Phaser.GameObjects.Image; slat: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Rectangle; y: number;
@@ -202,7 +202,7 @@ export class PlantScene extends Phaser.Scene {
   private tickSeen = new Map<string, number>();   // 종목마다 마지막으로 벨트에 올린 체결 시각(라인 자리와 상관없이)
   /** 하역장 — 팔레트(상자 쌓임) · 지게차들 · 실어 간 팔레트 수 · 최근 상자 도착 시각(몰림 재기). */
   private dock: { pallets: Pallet[]; lifts: Lift[]; base: number; hauled: number; recent: number[]; hands: Hand[]; chute: { x: number; y: number };
-    queue: Phaser.GameObjects.Image[]; truck: Truck | null } | null = null;
+    queue: Phaser.GameObjects.Image[]; truck: Truck | null; inbound: number; picker: Hand | null } | null = null;
   /** 기송관(24단계) — 은행 ↔ 현금 금고. 관이 없으면(자리 모자람) 캡슐도 없다. */
   private tube: { x: number; top: number; bend: number; end: number; cap: Phaser.GameObjects.Image; pipe: Phaser.GameObjects.Graphics[]; busy: boolean; jobs: Array<{ dir: 1 | -1; cur: "krw" | "usd" }> } | null = null;
   private envelope: Phaser.GameObjects.Image | null = null;
@@ -825,7 +825,7 @@ export class PlantScene extends Phaser.Scene {
         chute = { x: sx0 + len, y: base - 6 };
       }
       // 하역 작업자 — 미끄럼판 끝에서 상자를 집어 채우는 팔레트에 얹는다(상자가 혼자 날아가 붙지 않게)
-      this.dock = { pallets: [], lifts: [], base, hauled: 0, recent: [], hands: [], chute, queue: [], truck: null };
+      this.dock = { pallets: [], lifts: [], base, hauled: 0, recent: [], hands: [], chute, queue: [], truck: null, inbound: 0, picker: null };
       this.dock.hands.push(this.newHand(0), this.newHand(1));
       // 팔레트는 미끄럼판(세로 벨트)에 가까운 것부터 채운다 — 아래 줄 배치는 팔레트가 벨트 왼쪽이라 순서를 뒤집는다(먼 팔레트부터 채우면 일손이 오가느라 줄이 넘쳤다).
       for (let k = 0; k < DOCK.pallets; k++) this.dock.pallets.push(this.newPallet(dx + 10 + (P.chute ? DOCK.pallets - 1 - k : k) * DOCK.step, base));
@@ -1437,16 +1437,18 @@ export class PlantScene extends Phaser.Scene {
   /** 벨트 끝에 닿은 상자 → 미끄럼판을 타고 내려와 끝에서 기다린다(몰리면 줄을 선다, 열까지 — 넘친 건 벨트 끝에서 사라진다). */
   private toDock(img: Phaser.GameObjects.Image) {
     const D = this.dock;
-    if (!D || D.queue.length >= 10) { img.destroy(); return; }
+    // 열에는 세로 벨트를 타고 내려오는 중인 상자도 센다 — 안 세면 정규장 시작처럼 몰릴 때 열셋까지 차 다섯 단으로 솟았다(실계좌 1280, 2026-12-22).
+    if (!D || D.queue.length + D.inbound >= 10) { img.destroy(); return; }
     // 미끄럼판 끝에서 같은 크기 포장 상자로 — 색(빨강·파랑·골판지)은 벨트 위 그대로
     const name = (ATLAS.p_gift.frames as readonly string[])[Number(img.frame.name)] ?? "flat_m";
     img.setTexture("p_carton", frame("p_carton", name.split("_")[0]));
     D.recent.push(this.time.now);
     const enter = () => { if (!img.active) return; D.queue.push(img); this.lineUp(); this.work(); };
     if (!this.plan.chute) { enter(); return; }
+    D.inbound++;
     // 아래 줄 배치 — 세로 벨트를 타고 하역장 바닥까지 내려온 뒤 줄에 선다
     img.setDepth(2.65).setX(this.plan.chute.x + 2);
-    this.tweens.add({ targets: img, y: D.base - 14, duration: Math.max(200, (D.base - 14 - img.y) * 9), ease: "Linear", onComplete: enter });
+    this.tweens.add({ targets: img, y: D.base - 14, duration: Math.max(200, (D.base - 14 - img.y) * 9), ease: "Linear", onComplete: () => { D.inbound--; enter(); } });
   }
 
   /** 미끄럼판 끝 — 기다리는 상자를 세 줄로 틈 없이 쌓는다(테 한 칸 겹침).
@@ -1463,43 +1465,55 @@ export class PlantScene extends Phaser.Scene {
   }
 
   /** 하역 작업자들 — 놀고 있는 사람마다 줄 맨 앞 상자를 맡는다: 미끄럼판 끝으로 걸어가 집고, 상자를 품에 든 채 걸어 팔레트 옆에 서서 제 칸에 얹는다.
-   *  일손은 둘, 줄이 길면(여섯 넘게) 셋째가 나온다. 칸은 집을 때 미리 잡아 둔다(두 사람이 같은 칸에 얹지 않게). */
+   *  일손은 둘, 줄이 길면(여섯 넘게) 셋째가 나온다. 칸은 집을 때 미리 잡아 둔다(두 사람이 같은 칸에 얹지 않게).
+   *  집는 자리에는 한 번에 한 사람 — 나머지는 제 자리(몸 폭보다 넓게 띄움)에서 차례를 기다린다.
+   *  예전엔 집는 자리가 2픽셀 간격이라 셋이 한 덩어리로 겹치고, 같이 집은 둘이 딱 겹쳐 같이 걸었다(실계좌 1280, 2026-12-22). */
   private work() {
     const D = this.dock;
     if (!D) return;
     if (D.queue.length > 6 && D.hands.length < 3) D.hands.push(this.newHand(D.hands.length));
     for (const h of D.hands) {
-      if (h.busy || !D.queue.length) continue;
-      const p = D.pallets.find((q) => !q.claimed && !q.away && q.res < DOCK.per);
-      if (!p) return;
+      if (h.busy) continue;
+      const p = D.queue.length && !D.picker ? D.pallets.find((q) => !q.claimed && !q.away && q.res < DOCK.per) : undefined;
+      if (!p) { const at = this.handSpot(D.hands.indexOf(h)); if (h.to !== at) this.handWalk(h, at, null, () => {}); continue; }   // 이미 그리로 가는 중이거나 서 있다
       const img = D.queue.shift()!;
       this.lineUp();
       const k = p.res++;
-      h.busy = true;
+      h.busy = true; D.picker = h;
       this.carry(h, img, p, k);
     }
   }
 
+  /** 일손 i 의 쉬는 자리 — 집는 자리(미끄럼판 끝 −12) 왼쪽으로 몸 폭(10)보다 넓게 11씩. */
+  private handSpot(i: number) { return this.dock!.chute.x - 23 - i * 11; }
+
+  /** 일손 걷기 — 품에 든 상자가 있으면 같이. 가던 길이 있으면 끊고 새 곳으로(차례 기다리러 가다 불리면 바로 집으러). */
+  private handWalk(h: Hand, to: number, box: Phaser.GameObjects.Image | null, done: () => void) {
+    const H = h.s, d = to - H.x;
+    this.tweens.killTweensOf(H);
+    h.to = to;
+    if (Math.abs(d) < 1) { H.stop(); H.setFrame(frame("p_worker", "orange_idle")); done(); return; }
+    H.setFlipX(d < 0).play("dock-walk");
+    const targets: Phaser.GameObjects.GameObject[] = box ? [H, box] : [H];
+    this.tweens.add({ targets, x: `+=${d}`, duration: Math.abs(d) * 45, ease: "Linear", onComplete: () => { H.stop(); H.setFrame(frame("p_worker", "orange_idle")); done(); } });
+  }
+
   private newHand(i: number): Hand {
     const D = this.dock!;
-    const s = this.add.sprite(D.chute.x - 20 - i * 6, D.base - 16, "p_worker", frame("p_worker", "orange_idle")).setOrigin(0, 0).setDepth(4.5 + i * 0.01);
-    return { s, busy: false };
+    const s = this.add.sprite(D.chute.x - 23 - i * 11, D.base - 16, "p_worker", frame("p_worker", "orange_idle")).setOrigin(0, 0).setDepth(4.5 + i * 0.01);
+    return { s, busy: false, to: D.chute.x - 23 - i * 11 };
   }
 
   private carry(h: Hand, img: Phaser.GameObjects.Image, p: Pallet, k: number) {
     const D = this.dock!, H = h.s;
-    const walk = (to: number, box: Phaser.GameObjects.Image | null, done: () => void) => {
-      const d = to - H.x;
-      if (Math.abs(d) < 1) { done(); return; }
-      H.setFlipX(d < 0).play("dock-walk");
-      const targets: Phaser.GameObjects.GameObject[] = box ? [H, box] : [H];
-      this.tweens.add({ targets, x: `+=${d}`, duration: Math.abs(d) * 45, ease: "Linear", onComplete: () => { H.stop(); done(); } });
-    };
-    walk(D.chute.x - 14 - D.hands.indexOf(h) * 2, null, () => {
+    const walk = (to: number, box: Phaser.GameObjects.Image | null, done: () => void) => this.handWalk(h, to, box, done);
+    walk(D.chute.x - 12, null, () => {
       // 집는다 — 허리 숙였다(들기) 펴며 상자를 가슴 앞으로. 상자는 벨트에서 온 그 그림 그대로 품에 있다.
       H.setFlipX(false).setFrame(frame("p_worker", "orange_idle"));
       img.setDepth(4.6);
       this.tweens.add({ targets: img, x: H.x + 4, y: H.y + 6, duration: 160, ease: "Quad.easeOut", onComplete: () => {
+        if (D.picker === h) D.picker = null;   // 집는 자리를 비운다 — 기다리던 사람이 걸어온다
+        this.time.delayedCall(250, () => this.work());
         // 팔레트가 미끄럼판 왼쪽이면(아래 줄 배치) 팔레트 오른쪽에 서서 왼쪽을 보고 얹는다
         const t = p.boxes[k], md = p.home < D.chute.x - 20, stand = md ? p.c.x + 16 : p.c.x - 12;
         walk(stand, img, () => {
