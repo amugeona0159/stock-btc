@@ -300,7 +300,7 @@ web/src/factory/factory.css
   차트가 해시의 종목으로 바뀌기 전에 꺼내면 엉뚱한 종목을 튼다.
 - **움직임 줄이기**: 그림 시계(`scene.sceneTime`)가 4분의 1 속도로 0.5초마다 한 칸. 끄지 않는다 — 작업자·입고/출고가 곧 정보다.
 - 확인: `npm run viewcheck`(V8 다시 보기 · V9 그때 보기 · V10 움직임 줄이기) · `npm run idlecheck`(I7 부품 상점) · `pytest test_pulse.py test_idle.py`.
-  도색 그림: `screenshots/factory-paint.png`(맥박을 출고/입고로 고정해 찍음).
+  도색 그림: `factory-paint.png`(내림)(맥박을 출고/입고로 고정해 찍음).
 
 ## 11단계 — 공장 일지
 
@@ -340,7 +340,7 @@ web/src/factory/factory.css
   그림 설명(aria)에도 "창밖은 비" 처럼 붙는다. 그림: `screenshots/weather-{sun,cloud,rain}.png`.
 - **한 주 일지**: 일지 카드의 [하루][한 주]. 남겨 둔 하루 일지를 월요일 시작 주로 **더하기만** 한다(`journal.weeks`, API `weeks`).
   일지가 없는 날(공장을 안 연 날·휴장)은 점선 빈 칸 — 채워 넣지 않는다. 변화는 하루 일지의 장 안 변화를 이어 곱한 값이라
-  **밤사이 움직임이 빠져 있고, 화면이 그렇게 말한다**(주간 등락률과 다르다). 그림: `screenshots/journal-week.png`.
+  **밤사이 움직임이 빠져 있고, 화면이 그렇게 말한다**(주간 등락률과 다르다). 그림: `journal-week.png`(내림).
 - 실제 보유 모드의 지역 건물: 이미 게임 지갑에서 지은 건물을 그대로 그린다(`mapRegions` 의 `level`). 실제 보유가 건물을
   **새로 짓게** 하지는 않는다 — 진짜 돈으로 든 것에 보상이 붙으면 실제 매매 판단이 게임에 끌린다(부품을 안 붙인 것과 같은 이유).
 - 확인: `pytest test_journal.py`(주 묶음: 월요일 시작·빈 날 안 채움·분 가중 평균·보상 키 없음) · viewcheck 14/14 · factory 전부 · gamecheck 19·19·8.
@@ -379,7 +379,7 @@ web/src/factory/factory.css
 - 타임머신은 과거라 지수 날씨를 안 받는다(빈 하늘).
 - 확인: `pytest test_outside.py`(상장별 지수·국내는 지표 API·미국은 ETF·일본/코인은 날씨 없음·짐작 밝힘·실패 안 묵힘) ·
   `npm run factory` 가 날씨를 **명판 % 가 아니라 지수 변동**(`data-index-change`)과 맞춰 본다(서울·뉴욕 2곳).
-  그림: `screenshots/outside-map.png` · `outside-solo.png`.
+  그림: `outside-map.png`(내림) · `outside-solo.png`(내림).
 - ⚠ 촬영 스크립트로 차트 옆 공장을 5초 넘게 열면 **사용자 견학 도감에 그 종목이 적힌다**(viewcheck 만 백업·복원한다). 찍고 나서 도감을 확인할 것.
 
 ## 16단계 — 장이 열렸나는 토스 장 운영 정보로
@@ -751,20 +751,20 @@ cd web; npx tsc -b
 - 2026-12-13 디자인 손질("AI 티" 없애기, `docs/ANALYSIS.md`). 갈무리 글꼴·램프 팔레트·빛과 그림자·
   명판·종이 장부·정수 배율·기계 3종. 지갑 API 가 매번 시세를 받아 3초 걸리던 것을 15초 캐시로.
 - 2026-12-13 3단계 완료(세계 지도). 지역 4곳(도쿄는 공사 중), 날씨·배·안개, 지역별 공장.
-  스크린샷: `screenshots/factory-map*.png`, `factory-region.png`. 테스트 16개.
+  스크린샷: `screenshots/factory-map*.png`, `factory-region.png`(내림). 테스트 16개.
 - 2026-12-13 같이 들어간 것: 몇 주 살지(`GET /api/positions/size`, 원금 1% 위험 ÷ ATR 손절폭)를
   게임 사기 칸과 실제 보유 열기 폼에 붙임. 차트 화면 색을 공장과 같은 따뜻한 밤색 계열로.
 - 2026-12-13 4단계 완료(타임머신). 2022-01-03 출발 → 한 달 뒤 원화 −8.3%, 2020-02-19 출발 → 한 달 뒤
   삼성전자 −25% 를 실제 시세로 확인. 테스트 11개(`test_timemachine.py`), 전체 586개.
   스크린샷: `screenshots/factory-time*.png`.
 - 2026-12-13 타임머신 성적표. 2020-02-19 출발 두 달 뒤: 코스피 −13.9%·S&P 500 −15.0% 에 견줘
-  내 판 원화 −5.6%·달러 −2.9%. 테스트 13개. 스크린샷 `screenshots/factory-time-score-card.png`.
+  내 판 원화 −5.6%·달러 −2.9%. 테스트 13개. 스크린샷 `factory-time-score-card.png`(내림).
 - 2026-12-13 도쿄 열기. `yahoo_jp`(엔화) 등록, 세 번째 지갑, 판·금고 1~3칸, 지도에 철탑.
-  등급을 쓰는 통화 평균으로 바꿈. 테스트 592개. 스크린샷 `factory-jp-all.png`·`factory-jp-tokyo.png`.
+  등급을 쓰는 통화 평균으로 바꿈. 테스트 592개. 스크린샷 `factory-jp-all.png`(내림)·`factory-jp-tokyo.png`(내림).
 - 2026-12-13 지역 키우기. 지역마다 3단계 건물 12개, 그 지역 통화로. 테스트 595개.
-  스크린샷 `factory-builds.png`(시연용으로 건물을 파일에 직접 넣어 찍었다 — Lv.10 은 그래서다)·`factory-builds-card.png`.
-- 2026-12-13 타임머신 지난 여행 기록. 테스트 596개. 스크린샷 `factory-time-trips.png`.
-- 2026-12-13 지도 뱃길. 스크린샷 `factory-map.png` 갱신.
+  스크린샷 `factory-builds.png`(내림)(시연용으로 건물을 파일에 직접 넣어 찍었다 — Lv.10 은 그래서다)·`factory-builds-card.png`(내림).
+- 2026-12-13 타임머신 지난 여행 기록. 테스트 596개. 스크린샷 `factory-time-trips.png`(내림).
+- 2026-12-13 지도 뱃길. 스크린샷 `factory-map.png`(내림) 갱신.
 - 2026-12-13 점검과 수정: 지도 명판 % 를 날씨와 같은 가중 평균으로, 타임머신 대기 주문이 현금을 묶게,
   `npm run factory` 검사 추가(25칸 전부 통과, 날씨 4곳 확인). 테스트 597개.
 - 2026-12-13 타임머신: 미확정 봉 거르기(점검에서 찾음), 지난 여행 이긴 비율 요약. 테스트 598개.

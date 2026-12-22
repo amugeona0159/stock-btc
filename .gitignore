@@ -25,3 +25,9 @@ alerts/
 
 # 손으로 돌리는 임시 확인 스크립트(실계좌 화면 찍기 등) — 커밋하지 않는다
 web/scripts/_*.mjs
+
+# 토스 시세가 찍히는 캡처 — 공개 저장소에 올리지 않는다(약관 제5조 ③, docs/TOSS-TERMS.md).
+# 앱(#app)은 계좌만 끼우고 시세는 실제 토스, 추천 화면은 이 PC 의 토스 국내주식 추천으로 찍힌다.
+screenshots/app-*.png
+screenshots/chart-screen.png
+screenshots/chart-screen-buy.png
