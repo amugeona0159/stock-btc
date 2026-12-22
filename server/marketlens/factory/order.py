@@ -316,9 +316,9 @@ async def preview(provider: str, symbol: str, side: str, kind: str, quantity: An
             lo, hi = nearest(p, tick)
             problems.append(f"가격이 호가 단위({money(tick, cur)})에 안 맞아요 — 가까운 값 {money(lo, cur)} · {money(hi, cur)}")
         if upper is not None and p > upper:
-            problems.append(f"상한가 {money(upper, cur)} 보다 높아요")
+            problems.append(f"상한가 {money(upper, cur)}보다 높아요")
         if lower is not None and p < lower:
-            problems.append(f"하한가 {money(lower, cur)} 보다 낮아요")
+            problems.append(f"하한가 {money(lower, cur)}보다 낮아요")
     est = p if p is not None else last
     if kind == "market" and side == "buy" and market == "kr" and upper is not None:
         notes.append(f"시장가 매수는 토스가 상한가({money(upper, cur)}) 기준으로 금액을 잡아 둘 수 있어요")
@@ -339,13 +339,13 @@ async def preview(provider: str, symbol: str, side: str, kind: str, quantity: An
             if market == "kr" and kind == "limit":
                 problems.append(f"매수 가능 금액 {money(cash, cur)} 으로는 모자라요 — 필요한 돈 {money(total, cur)}")
             else:
-                notes.append(f"매수 가능 금액 {money(cash, cur)} 보다 커요 — 토스가 받지 않을 수 있어요")
+                notes.append(f"매수 가능 금액 {money(cash, cur)}보다 커요 — 토스가 받지 않을 수 있어요")
     else:
         sellable = await desk.sellable(seq, symbol)
         if sellable is None:
             notes.append("판매 가능 수량을 못 읽었어요 — 토스가 정해요")
         elif q is not None and q > Decimal(str(sellable)):
-            problems.append(f"판매 가능 수량 {qty_word(Decimal(str(sellable)))} 보다 많아요")
+            problems.append(f"판매 가능 수량 {qty_word(Decimal(str(sellable)))}보다 많아요")
     other = "sell" if side == "buy" else "buy"
     if any(o["symbol"] == symbol and o["side"] == other for o in ((opened or {}).get("orders") or [])):
         problems.append(f"같은 종목에 {SIDE_WORD[other]} 체결 대기 주문이 있어요 — 토스는 반대쪽 대기 주문이 있으면 받지 않아요(그 주문을 먼저 취소)")
@@ -393,8 +393,8 @@ def _fl(v: Decimal | None) -> float | None:
 WARN_WORDS = {
     "LIQUIDATION_TRADING": "정리매매 중인 종목이에요", "OVERHEATED": "단기과열 종목으로 지정돼 있어요",
     "INVESTMENT_WARNING": "투자경고 종목이에요", "INVESTMENT_RISK": "투자위험 종목이에요",
-    "VI_STATIC_AND_DYNAMIC": "지금 변동성 완화장치(VI)가 걸려 있어요", "VI_STATIC": "지금 정적 VI 가 걸려 있어요",
-    "VI_DYNAMIC": "지금 동적 VI 가 걸려 있어요", "STOCK_WARRANTS": "신주인수권 종목이에요",
+    "VI_STATIC_AND_DYNAMIC": "지금 변동성 완화장치(VI)가 걸려 있어요", "VI_STATIC": "지금 정적 VI가 걸려 있어요",
+    "VI_DYNAMIC": "지금 동적 VI가 걸려 있어요", "STOCK_WARRANTS": "신주인수권 종목이에요",
 }
 
 
@@ -417,7 +417,7 @@ async def preview_cancel(ref: str) -> dict:
     left = Decimal(str(row.get("quantity") or 0)) - Decimal(str(row.get("filled") or 0))
     what = f"{name} {SIDE_WORD[row['side']]} 대기 주문 취소 — 남은 {qty_word(left)}{' · ' + money(row.get('price'), cur) if row.get('price') else ''}"
     summary = {"what": what, "symbol": row["symbol"], "name": name, "side": row["side"], "currency": cur, "left": float(left)}
-    notes = [f"이미 체결된 {qty_word(Decimal(str(row['filled'])))} 은 그대로예요"] if row.get("filled") else []
+    notes = [f"이미 체결된 {qty_word(Decimal(str(row['filled'])))}는 그대로예요"] if row.get("filled") else []
     tid, exp = _new_ticket("cancel", {}, summary, False, oid)
     return {"ok": True, "summary": summary, "problems": [], "notes": notes, "highValue": False, "ticket": tid, "ttl": exp}
 
@@ -437,7 +437,7 @@ async def preview_modify(ref: str, kind: str, price: Any = None, quantity: Any =
         if q <= 0 or q != q.to_integral_value():
             problems.append("국내 주식 정정 수량은 1주 이상 정수예요")
         elif q > left:
-            problems.append(f"남은 수량 {qty_word(left)} 보다 늘릴 수 없어요 — 더 사려면 새 주문")
+            problems.append(f"남은 수량 {qty_word(left)}보다 늘릴 수 없어요 — 더 사려면 새 주문")
         body["quantity"] = _plain(q)
     else:
         if q is not None:
@@ -455,9 +455,9 @@ async def preview_modify(ref: str, kind: str, price: Any = None, quantity: Any =
         if market == "kr":
             upper, lower = await _limits(row["symbol"])
             if upper is not None and p > upper:
-                problems.append(f"상한가 {money(upper, cur)} 보다 높아요")
+                problems.append(f"상한가 {money(upper, cur)}보다 높아요")
             if lower is not None and p < lower:
-                problems.append(f"하한가 {money(lower, cur)} 보다 낮아요")
+                problems.append(f"하한가 {money(lower, cur)}보다 낮아요")
         body["price"] = _plain(p)
     name = row.get("name") or stockinfo.name(row["symbol"]) or row["symbol"]
     before = f"{KIND_WORD.get(row.get('kind') or 'limit', '지정가')}{' ' + money(row.get('price'), cur) if row.get('price') else ''} · 남은 {qty_word(left)}"

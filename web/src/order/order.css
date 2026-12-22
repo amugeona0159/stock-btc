@@ -19,7 +19,7 @@
 .ord-rows { margin: 0; display: grid; }
 .ord-rows > div { display: grid; grid-template-columns: max-content 1fr; gap: 12px; padding: 3px 0; }
 .ord-rows dt { opacity: 0.75; }
-.ord-rows dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.ord-rows dd { margin: 0; text-align: right; word-break: keep-all; overflow-wrap: anywhere; }
 .ord-problems, .ord-notes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .ord-problems li, .ord-notes li { position: relative; padding-left: 1.1em; line-height: 1.45; }
 .ord-problems li::before, .ord-notes li::before { content: ""; position: absolute; left: 0.2em; top: 0.55em; width: 0.45em; height: 0.45em; }

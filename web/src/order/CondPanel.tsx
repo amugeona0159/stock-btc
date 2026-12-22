@@ -116,7 +116,7 @@ export default function CondPanel({ t, edit, skin, onDone, onClose }: {
           </label>
         )}
         <p className="ord-hint dim">
-          {l.trigger ? `${moneyOf(Number(l.trigger), cur)} 에 닿으면 ${kind === "limit" ? `${moneyOf(Number(l.price || 0), cur)} 지정가` : "시장가"} ${SIDE_WORD[l.side]}` : "감시 가격을 입력해 주세요"}
+          {l.trigger ? `${moneyOf(Number(l.trigger), cur)}에 닿으면 ${kind === "limit" ? `${moneyOf(Number(l.price || 0), cur)} 지정가` : "시장가"} ${SIDE_WORD[l.side]}` : "감시 가격을 입력해 주세요"}
           {t.last && l.trigger ? ` · 현재가에서 ${((Number(l.trigger) / t.last - 1) * 100).toFixed(1).replace(/^(?!-)/, "+")}%` : ""}
         </p>
       </fieldset>
@@ -177,7 +177,7 @@ export function CondList({ conds, t, skin, onDone }: { conds: Array<Cond & { ref
       {live.map((c) => (
         <div key={c.ref} className="ord-po" data-side={c.legs[0]?.side}>
           <span className="ord-po-what">
-            <b>{TYPE_WORD[(c.type as CType)] ?? "조건주문"}</b> {legWord(c)} · {c.quantity ?? "—"}주{c.expire ? ` · ${c.expire} 까지` : ""}
+            <b>{TYPE_WORD[(c.type as CType)] ?? "조건주문"}</b> {legWord(c)} · {c.quantity ?? "—"}주{c.expire ? ` · ${c.expire}까지` : ""}
             {c.status === "PAUSED" ? " · 쉬는 중" : c.status === "ORDERED" || c.status === "ORDERING" ? " · 발동함" : ""}
           </span>
           <span className="ord-po-act">

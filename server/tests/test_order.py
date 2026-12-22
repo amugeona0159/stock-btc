@@ -379,7 +379,7 @@ def test_conditional_single_preview_and_confirm(fake_toss, monkeypatch):
     assert {k: v for k, v in t["body"].items() if k != "clientOrderId"} == {
         "symbol": "111110", "type": "SINGLE", "quantity": "2", "orderType": "LIMIT", "expireDate": FAR,
         "first": {"orderSide": "SELL", "triggerPrice": "120000", "orderPrice": "119900"}}
-    assert "₩120,000 에 닿으면 ₩119,900 지정가 매도" in r["summary"]["legs"][0]
+    assert "₩120,000에 닿으면 ₩119,900 지정가 매도" in r["summary"]["legs"][0]
     done = run(order.confirm(r["ticket"]))
     assert done["ok"] and "조건주문을 걸었어요" in done["message"] and done["ref"] and done["ref"] != "TOSS-COND-1"
     assert [x[0] for x in sent] == ["ccreate"] and desk.cond_id_of(done["ref"]) == "TOSS-COND-1"

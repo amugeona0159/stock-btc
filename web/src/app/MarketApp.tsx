@@ -196,7 +196,7 @@ function IndexTile({ o }: { o: OutsideIndex | undefined }) {
   if (!o) return <div className="mapp-index" data-wait="true"><span className="dim">불러오는 중</span></div>;
   const when = sessionOf(o);
   return (
-    <div className="mapp-index" data-weather={o.weather ?? "none"} data-index={o.key} title={o.proxy ? `${o.proxy} 로 봄` : undefined}>
+    <div className="mapp-index" data-weather={o.weather ?? "none"} data-index={o.key} title={o.proxy ? `${o.proxy}로 봄` : undefined}>
       <span className="name">{o.name}</span>
       <span className="icon" aria-hidden>{o.weather ? ICON[o.weather] : "·"}</span>
       <b className={tone(o.change)}>{pct(o.change)}</b>

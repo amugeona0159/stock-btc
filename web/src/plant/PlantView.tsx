@@ -791,7 +791,7 @@ export default function PlantView() {
       : hl === "liquidation" ? "상장폐지 전 마지막 매매(정리매매) 기간이에요."
       : hl === "otc" ? `정규 거래소(${it.market === "us" ? "나스닥·뉴욕·아멕스" : "코스피·코스닥"}) 밖 장외 종목이에요. 토스에선 보통 팔기만 되고, 주문 시간·방식은 토스 공지를 따라요.`
       : "아직 상장 전이에요."}`);
-    if (blind(it)) lines.push("토스가 이 종목 현재가를 0 으로 줘요 — 시세를 모르는 것이지 0원이 아니에요.");
+    if (blind(it)) lines.push("토스가 이 종목 현재가를 0으로 줘요 — 시세를 모르는 것이지 0원이 아니에요.");
     if (f?.vi) lines.push("VI 발동 — 2분 동안 단일가로 주문을 모아요.");
     else if (f?.auction) lines.push("단일가 시간 — 주문을 모아 한 값에 체결해요.");
     if (f?.limit?.near === "upper") lines.push("상한가 근처예요.");
@@ -1063,7 +1063,7 @@ export default function PlantView() {
             const ph = phaseOf(m);
             if (!ph) return null;
             const lamp = ph.phase === "regular" ? "on" : ph.phase === "closed" || ph.phase === "holiday" ? "off" : "half";
-            return <span key={m} className="ps-chip" data-lamp={lamp} title={`${MARKET_NAME[m]} ${PHASE_WORDS[ph.phase]}`}><i aria-hidden="true" />{MARKET_NAME[m]} <b>{PHASE_WORDS[ph.phase].split(" — ")[0]}</b></span>;
+            return <span key={m} className="ps-chip" data-lamp={lamp} title={`${MARKET_NAME[m]} ${PHASE_WORDS[ph.phase]}`}><i aria-hidden="true" />{MARKET_NAME[m]} <b>{PHASE_SHORT[ph.phase] ?? PHASE_WORDS[ph.phase].split(" — ")[0]}</b></span>;
           })}
           {!phaseOf("kr") && !phaseOf("us") && <span className="ps-chip" data-lamp="off"><i aria-hidden="true" />근무표 받는 중…</span>}
         </p>
@@ -1076,7 +1076,7 @@ export default function PlantView() {
               <span key={m} className="psum" data-market={m} title={s ? `${MARKET_NAME[m]} 총 수익률 — ${n}종목 · 손익 ${money(s.pnl, s.currency, true)} · 평가 ${money(s.value, s.currency)} · 오늘 ${money(s.daily, s.currency, true)}` : undefined}>
                 <small>{MARKET_NAME[m]}</small>
                 {s ? <><b>{money(s.value, s.currency)}</b><em className={tone(s.pnlRate)}>{rate(s.pnlRate)}</em><i className={tone(s.daily)}>오늘 {money(s.daily, s.currency, true)}</i></> : <i>가진 종목 없음</i>}
-                {otc ? <i className="pb-otc" title={`시세 없는 ${otc}종목(장외 등)은 토스가 현재가를 0 으로 줘 토스 합계에 0 으로 들어가 있어요`}>시세 없음 {otc}종목</i> : null}
+                {otc ? <i className="pb-otc" title={`시세 없는 ${otc}종목(장외 등)은 토스가 현재가를 0으로 줘 토스 합계에 0으로 들어가 있어요`}>시세 없음 {otc}종목</i> : null}
               </span>
             );
           })}
@@ -1106,9 +1106,9 @@ export default function PlantView() {
             : `돈 적는 통화: ${showCur === "own" ? "각자(국내 ₩ · 미국 $)" : showCur === "KRW" ? "모두 원화" : "모두 달러"} — 누르면 바뀌어요. 다른 통화 값은 토스 환율 ${news.fx.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}원으로 바꿔 적은 것이에요.`}
           aria-label={`돈 적는 통화 바꾸기 — 지금 ${showCur === "own" ? "각자 통화" : showCur === "KRW" ? "원화" : "달러"}`}>
           <b data-on={showCur !== "USD"}>₩</b><b data-on={showCur !== "KRW"}>$</b></button>
-        <button className="plant-help" onClick={() => setHelp(true)} aria-haspopup="dialog" title="그림 읽는 법">
+        <button className="plant-help" onClick={() => setHelp(true)} aria-haspopup="dialog" title="그림 읽는 법" aria-label="그림 읽는 법">
           <i aria-hidden="true">?</i><span>그림 읽는 법</span></button>
-        <button className="plant-help plant-viewset" onClick={() => setViewOpen(true)} aria-haspopup="dialog" title="보기 설정 — 차트 봉·종목 배치·하루 기록·움직임">
+        <button className="plant-help plant-viewset" onClick={() => setViewOpen(true)} aria-haspopup="dialog" title="보기 설정 — 차트 봉·종목 배치·하루 기록·움직임" aria-label="보기 설정">
           <i aria-hidden="true">≡</i><span>보기 설정</span></button>
       </header>
       <div className="plant-room" ref={room}>
@@ -1221,7 +1221,7 @@ export default function PlantView() {
                     <div className="pc-r" title="관심 종목 — 이 브라우저 관심 목록. 보유하지 않아 손익 없음"><strong>{(() => { const v = lastOf(it); return v != null ? money(v, it.currency) : "—"; })()}</strong><em className="flat">관심 목록</em></div>
                   </> : <><div className="pc-l"><b>{it.name}</b><span>{qty(it.quantity, true)}</span></div>
                   {blind(it)
-                    ? <div className="pc-r" title="토스가 이 종목 현재가를 0 으로 줘요 — 시세를 모르는 것이지 값이 0 이라는 뜻이 아니에요(장외·상장 전·오래 멈춘 종목)."><strong>시세 없음</strong><em className="flat">{haltWord(it.symbol) ?? "값 모름"}</em></div>
+                    ? <div className="pc-r" title="토스가 이 종목 현재가를 0으로 줘요 — 시세를 모르는 것이지 값이 0 이라는 뜻이 아니에요(장외·상장 전·오래 멈춘 종목)."><strong>시세 없음</strong><em className="flat">{haltWord(it.symbol) ?? "값 모름"}</em></div>
                     : <div className="pc-r"><strong>{short(it.value, it.currency)}</strong><em className={tone(it.pnlRate)}>{rate1(it.pnlRate)}</em></div>}</>}
                   {(f?.vi || f?.limit?.near || f?.warnings?.length) ? <i className="plant-flag" aria-label="알림">!</i> : null}
                   {powerOff(it) ? <i className="pc-halt" data-halt="breaker">매매 정지(추정)</i>

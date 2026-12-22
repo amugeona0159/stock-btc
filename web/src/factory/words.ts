@@ -24,7 +24,7 @@ export function sessionOf(o: OutsideIndex): string {
 /** "코스닥 비(−3.53%)" — 지수 이름이 앞에 와서 내 종목 % 와 헷갈리지 않는다. 미국은 ETF 로 본다("QQQ 로 봄"). */
 export function outsideWords(o: OutsideIndex): string {
   const pc = o.change === null ? "" : `${o.change >= 0 ? "+" : ""}${o.change.toFixed(2)}%`;
-  const c = `(${[sessionOf(o), pc, o.proxy ? `${o.proxy} 로 봄` : ""].filter(Boolean).join(", ")})`;
+  const c = `(${[sessionOf(o), pc, o.proxy ? `${o.proxy}로 봄` : ""].filter(Boolean).join(", ")})`;
   return o.weather ? `${o.name} ${WEATHER_WORDS[o.weather]}${c}` : `${o.name} 시세 없음`;
 }
 /** 종목들이 상장된 시장 지수 하나 — 평가액이 큰 쪽. 없으면 그 시장 기본 지수. */

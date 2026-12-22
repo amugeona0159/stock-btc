@@ -1,5 +1,6 @@
 /* 앱(`#app`). 색은 theme.css 토큰만 — 토스의 흰 바탕·파란색을 따라 하지 않는다(우리 화면이다). */
 .mapp {
+  word-break: keep-all; overflow-wrap: break-word;   /* 한국어는 낱말 단위로 줄을 바꾼다 */
   /* 한국식 색 — 오름 빨강·내림 파랑(토스·한국 증권 앱과 같다). 차트 프로그램의 theme.css 는 그대로 두고 이 화면에서만 덮는다:
      초록 = 오름으로 그리면 한국 사용자는 −1.84% 빨간 글자를 '올랐다'로 읽는다. 공장(#factory)과 같은 값(factory.css --up-lit·--down-lit). */
   --up: #ff6b57; --down: #6fa3ff;

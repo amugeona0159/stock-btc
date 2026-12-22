@@ -88,7 +88,7 @@ async def _check(market: str, symbol: str, ctype: str, kind: str, quantity: Any,
         if a["trigger"] <= b["trigger"]:
             problems.append("익절 감시가(첫째)가 손절 감시가(둘째)보다 높아야 해요")
         elif last is not None and not (a["trigger"] > last > b["trigger"]):
-            problems.append(f"현재가 {money(last, cur)} 이 익절 감시가와 손절 감시가 사이에 있어야 해요")
+            problems.append(f"현재가({money(last, cur)})는 익절 감시가와 손절 감시가 사이에 있어야 해요")
 
     legs = [x for x in (a, b) if x]
     for i, leg in enumerate(legs):
@@ -136,7 +136,7 @@ async def _check(market: str, symbol: str, ctype: str, kind: str, quantity: Any,
 
     def leg_word(x: dict) -> str:
         how = f"{money(x['price'], cur)} 지정가" if kind == "limit" and x["price"] is not None else "시장가"
-        return f"{money(x['trigger'], cur)} 에 닿으면 {how} {SIDE_WORD[x['side']]}"
+        return f"{money(x['trigger'], cur)}에 닿으면 {how} {SIDE_WORD[x['side']]}"
 
     body: dict[str, Any] = {"type": ctype, "quantity": _plain(q), "orderType": kind.upper(), "expireDate": exp.isoformat(),
                             "first": leg_body(a)}

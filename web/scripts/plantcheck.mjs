@@ -106,7 +106,7 @@ const ORDERS_SENT = [];
 const COND_SHEET = { ok: true, ticket: "T-cond", ttl: 120, highValue: false, problems: [], notes: ["국내 조건주문은 KRX 정규장에서만 발동해요"],
   summary: { what: "삼성전자 30주 조건주문 — 익절·손절(둘 중 하나) · 만료 2027-01-14", symbol: "005930", name: "삼성전자", currency: "KRW",
     type: "OCO", typeWord: "익절·손절(둘 중 하나)", quantity: 30, expire: "2027-01-14", last: 101000,
-    legs: ["₩111,100 에 닿으면 ₩111,100 지정가 매도", "또는 ₩96,000 에 닿으면 ₩96,000 지정가 매도"], estimate: { gross: 3333000, won: null } } };
+    legs: ["₩111,100에 닿으면 ₩111,100 지정가 매도", "또는 ₩96,000에 닿으면 ₩96,000 지정가 매도"], estimate: { gross: 3333000, won: null } } };
 // 통합 검색(`/api/search`) 모양 — 카카오는 토스 국내, 같은 이름의 코인 거래쌍은 토스 밖이라 안 나와야 한다.
 const SEARCH = { groups: [{ provider: "toss_kr", items: [{ symbol: "035720", label: "카카오 035720", name: "카카오", market: "kr", kind: "stock" }] },
   { provider: "upbit", items: [{ symbol: "KRW-KAKAO", label: "카카오 코인", name: "카카오 코인", market: "crypto", kind: "crypto" }] }], sources: {} };
@@ -342,8 +342,8 @@ async function tapWorld(page, x, y) {
   const away = await page.$eval(".plant-away", (e) => e.textContent).catch(() => "");
   await page.screenshot({ path: shot("away") });
   await check("P22", "지난번 본 뒤로 — 시장별 평가 변화·더미 변화·새/걷어낸 라인·새 배당(보상 없이 보고만)", async () =>
-    [away.includes("국내 평가 +₩70,000") && away.includes("평가금액 늘어남: 삼성전자") && away.includes("새 종목: NAVER") && away.includes("다 판 종목: 테슬라")
-      && away.includes("새 배당 ₩361 · $1.20") && !/축하|보상|하세요/.test(away), away.slice(0, 160)]);
+    [away.includes("국내 평가 +₩70,000") && away.includes("평가금액 증가: 삼성전자") && away.includes("신규 매수: NAVER") && away.includes("전량 매도: 테슬라")
+      && away.includes("배당 입금 ₩361 · $1.20") && !/축하|보상|하세요/.test(away), away.slice(0, 160)]);
   await ctx.close();
 }
 

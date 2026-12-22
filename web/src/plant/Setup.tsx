@@ -7,8 +7,8 @@ import { setup as api, type SetupView } from "../api";
 const PROBLEM: Record<NonNullable<SetupView["problem"]>, (ip: string | null) => string> = {
   keys: () => "토스 API 키 없음 — 아래 두 칸을 채우면 계좌가 연결돼요.",
   format: () => "키 모양이 아니에요 — 앞뒤 빈칸이나 줄바꿈이 섞여 들어갔을 수 있어요. 토스 화면에서 다시 복사해 붙여 주세요.",
-  auth: () => "토스가 이 키를 받지 않았어요 — client_id 와 client_secret 이 서로 바뀌었거나, 키를 다시 발급해 옛 키가 무효가 됐을 수 있어요.",
-  ip: (ip) => `토스가 이 PC 의 IP${ip ? `(${ip})` : ""}를 막았어요 — 「허용 IP 관리」에 이 IP 가 들어가면 풀려요. 집 인터넷은 IP 가 가끔 바뀌어, 잘 되다가 이렇게 막히기도 해요.`,
+  auth: () => "토스가 이 키를 받지 않았어요 — client_id와 client_secret이 서로 바뀌었거나, 키를 다시 발급해 옛 키가 무효가 됐을 수 있어요.",
+  ip: (ip) => `토스가 이 PC의 IP${ip ? `(${ip})` : ""}를 막았어요 — 「허용 IP 관리」에 이 IP가 들어가면 풀려요. 집 인터넷은 IP가 가끔 바뀌어, 잘 되다가 이렇게 막히기도 해요.`,
   network: () => "토스에 연결되지 않음 — 인터넷이 끊겼거나 토스 서버가 잠시 멈춤. 조금 뒤 다시 확인.",
   "no-account": () => "키는 맞지만 주식 계좌 없음 — 토스증권 종합(주식) 계좌만 지원. 연금저축·해외선물 계좌는 미지원.",
 };
@@ -67,7 +67,7 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
         <header>
           <h2 id="sx-title">토스 연결</h2>
           <p>{first
-            ? "내 토스증권 계좌를 공장 그림으로 보여 줘요. 처음 한 번만 토스 API 키를 이 PC 에 넣으면 돼요."
+            ? "내 토스증권 계좌를 공장 그림으로 보여 줘요. 처음 한 번만 토스 API 키를 이 PC에 넣으면 돼요."
             : "토스 API 키는 이 PC 안(.env)에만 저장되고 어디로도 보내지 않아요."}</p>
           <button ref={closeRef} className="plant-key-close" onClick={onClose} aria-label="닫기"></button>
         </header>
@@ -76,7 +76,7 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
           <i aria-hidden="true" />
           <div>
             <b>{down ? "서버 꺼짐" : !view ? "연결 확인 중…" : ok ? "토스 연결됨 — 계좌 값을 받는 중" : "아직 연결 안 됨"}</b>
-            {down ? <span>이 PC 에서 도는 서버(uvicorn)가 꺼져 있으면 연결을 확인할 수 없어요.</span> : say && <span>{say}</span>}
+            {down ? <span>이 PC에서 도는 서버(uvicorn)가 꺼져 있으면 연결을 확인할 수 없어요.</span> : say && <span>{say}</span>}
           </div>
         </div>
 
@@ -96,14 +96,14 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
             <div>
               <b>토스증권 PC 웹에서 키 받기</b>
               <span><a href="https://www.tossinvest.com" target="_blank" rel="noreferrer noopener">tossinvest.com</a> 에 로그인 → 오른쪽 아래 <q>설정</q> → <q>Open API Key 설정</q> 에서 동의하고 발급.
-                client_secret 은 발급할 때 한 번만 보이니 바로 복사해 두세요.</span>
+                client_secret은 발급할 때 한 번만 보이니 바로 복사해 두세요.</span>
             </div>
           </li>
           <li>
             <em>2</em>
             <div>
-              <b>이 PC 의 IP 허락하기</b>
-              <span>같은 화면 아래 <q>허용 IP 관리</q> 에 이 IP 를 넣어 주세요. 토스는 허락한 IP 에서 온 요청만 받아요.</span>
+              <b>이 PC의 IP 허락하기</b>
+              <span>같은 화면 아래 <q>허용 IP 관리</q> 에 이 IP를 넣어 주세요. 토스는 허락한 IP에서 온 요청만 받아요.</span>
               <span className="sx-ip">
                 <code>{ip === undefined ? "주소 찾는 중…" : ip ?? "못 찾았어요"}</code>
                 <button onClick={copy} disabled={!ip}>{copied ? "복사됨" : "복사"}</button>
@@ -127,7 +127,7 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
         <footer className="sx-foot">
           <span>주문은 확인표를 본 뒤 한 번 더 눌러야 나가요. 토스 약관상 키는 본인 것만, 본인 PC 에서만 사용(타인에게 빌려주지 않음).</span>
           {ok && (sure
-            ? <span className="sx-sure">이 PC 에서 키를 지울까요? <button onClick={forget} disabled={busy}>지우기</button><button onClick={() => setSure(false)}>그만</button></span>
+            ? <span className="sx-sure">이 PC에서 키를 지울까요? <button onClick={forget} disabled={busy}>지우기</button><button onClick={() => setSure(false)}>그만</button></span>
             : <button className="sx-cut" onClick={() => setSure(true)}>키 지우기</button>)}
         </footer>
       </section>
