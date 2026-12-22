@@ -149,7 +149,7 @@ export default function OrderPanel({ t, skin, side0 = "buy", onDone }: { t: Orde
     const body = { provider: t.provider, symbol: t.symbol, side, kind: kind === "amount" ? "market" : kind,
       ...(kind === "amount" ? { amount } : { quantity: qty }), ...(kind === "limit" || kind === "loc" ? { price } : {}) };
     factory.order.preview(body).then(setSheet)
-      .catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았어요 — 서버에 닿지 않아요"], notes: [] })).finally(() => setBusy(false));
+      .catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았어요 — 서버와 연결이 끊겼어요. 주문은 나가지 않았어요"], notes: [] })).finally(() => setBusy(false));
   };
   if (sheet) {
     return <SheetView sheet={sheet} skin={skin} onBack={() => setSheet(null)}
@@ -238,7 +238,7 @@ export function PendingOrders({ orders, skin, onDone }: { orders: PendingOrder[]
   }
   const ask = (p: Promise<OrderSheet>) => {
     setBusy(true); setResult(null);
-    p.then(setSheet).catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았어요 — 서버에 닿지 않아요"], notes: [] })).finally(() => setBusy(false));
+    p.then(setSheet).catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았어요 — 서버와 연결이 끊겼어요. 주문은 나가지 않았어요"], notes: [] })).finally(() => setBusy(false));
   };
   return (
     <div className="ord-pending" data-skin={skin}>

@@ -84,7 +84,7 @@ export default function CondPanel({ t, edit, skin, onDone, onClose }: {
     setBusy(true); setResult(null);
     const p = edit ? factory.order.conditional.modify({ ...body(), ref: edit.ref })
       : factory.order.conditional.preview({ ...body(), provider: t.provider, symbol: t.symbol });
-    p.then(setSheet).catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았어요 — 서버에 닿지 않아요"], notes: [] })).finally(() => setBusy(false));
+    p.then(setSheet).catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았어요 — 서버와 연결이 끊겼어요. 주문은 나가지 않았어요"], notes: [] })).finally(() => setBusy(false));
   };
   if (sheet) {
     return <SheetView sheet={sheet} skin={skin} onBack={() => setSheet(null)} onDone={(ok, msg) => {
@@ -186,7 +186,7 @@ export function CondList({ conds, t, skin, onDone }: { conds: Array<Cond & { ref
             <button type="button" disabled={busy} onClick={() => {
               setBusy(true); setResult(null);
               factory.order.conditional.cancel(c.ref).then(setSheet)
-                .catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았어요 — 서버에 닿지 않아요"], notes: [] })).finally(() => setBusy(false));
+                .catch(() => setSheet({ ok: false, problems: ["확인표를 못 받았어요 — 서버와 연결이 끊겼어요. 주문은 나가지 않았어요"], notes: [] })).finally(() => setBusy(false));
             }}>취소</button>
           </span>
           {open === c.ref && (

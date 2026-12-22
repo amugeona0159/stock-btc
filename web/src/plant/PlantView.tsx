@@ -283,6 +283,9 @@ const short0 = (v: number | null | undefined, cur: "KRW" | "USD") => {
   // 원화를 만 단위로 줄이듯 달러도 1,000 넘으면 센트를 뗀다 — 좁은 현황판에서 $2,190.00 이 칠판 밖으로 밀렸다.
   if (cur === "USD" && Math.abs(v) >= 1000) return `${v < 0 ? "−" : ""}$${Math.round(Math.abs(v)).toLocaleString("en-US")}`;
   if (cur === "USD" || Math.abs(v) < 1e4) return money0(v, cur);
+  // 1억부터는 억·조 — 만으로만 적으면 123억이 「₩1,234,568만」이 되어 못 읽었다(큰 금액 점검).
+  const big = Math.abs(v) >= 1e12 ? [1e12, "조"] as const : Math.abs(v) >= 1e8 ? [1e8, "억"] as const : null;
+  if (big) { const x = Math.abs(v) / big[0]; return `${v < 0 ? "−" : ""}₩${x.toLocaleString("ko-KR", { maximumFractionDigits: x >= 100 ? 0 : 1 })}${big[1]}`; }
   const m = Math.abs(v) / 1e4;
   return `${v < 0 ? "−" : ""}₩${m.toLocaleString("ko-KR", { maximumFractionDigits: m >= 1000 ? 0 : 1 })}만`;
 };
@@ -426,7 +429,7 @@ export default function PlantView() {
     const want = new Set((account?.orders ?? []).filter((o) => o.side === "buy" && !all.some((i) => i.symbol === o.symbol)).map((o) => (o.currency === "KRW" ? "kr" : "us")));
     return (["kr", "us"] as const).filter((m) => want.has(m) && !held.has(m));
   }, [items, all, account?.orders]);
-  const [floor] = usePoll<FloorView>(() => (pairs.length
+  const [floor, floorDown] = usePoll<FloorView>(() => (pairs.length
     ? Promise.all([factory.floor<FloorView>(pairs, false), extra.length ? factory.phase<{ phases: FloorView["phases"] }>([...extra]) : null])
       .then(([f, p]) => (p ? { ...f, phases: { ...p.phases, ...f.phases } } : f))
     : factory.phase<{ phases: FloorView["phases"] }>(["kr", "us"]).then((p) => ({ lanes: [], phases: p.phases }))), 3_000, [sig, extra.join(",")]);
@@ -987,7 +990,7 @@ export default function PlantView() {
 
   const [away, dismissAway] = useAway(account, all, pileOfItem);
   const statusText = [(["kr", "us"] as const).map((m) => { const ph = phaseOf(m); return ph ? `${MARKET_NAME[m]} ${PHASE_WORDS[ph.phase].split(" — ")[0]}` : null; })
-    .filter(Boolean).join(" · ") || "근무표 받는 중…", index ? `대표 지수: ${outsideWords(index)}` : ""].filter(Boolean).join(" · ");
+    .filter(Boolean).join(" · ") || (floorDown ? "장 운영 정보를 못 받았어요" : "장 운영 시간을 받는 중…"), index ? `대표 지수: ${outsideWords(index)}` : ""].filter(Boolean).join(" · ");
   const [help, setHelp] = useState(false);
   // 게시판 쪽지를 누르면 뜨는 순위 창(위 10) — 무슨 순위·어느 시장
   const [rank, setRank] = useState<{ kind: RankKind; m: Market } | null>(null);
@@ -1066,7 +1069,7 @@ export default function PlantView() {
             const lamp = ph.phase === "regular" ? "on" : ph.phase === "closed" || ph.phase === "holiday" ? "off" : "half";
             return <span key={m} className="ps-chip" data-lamp={lamp} title={`${MARKET_NAME[m]} ${PHASE_WORDS[ph.phase]}`}><i aria-hidden="true" />{MARKET_NAME[m]} <b>{PHASE_SHORT[ph.phase] ?? PHASE_WORDS[ph.phase].split(" — ")[0]}</b></span>;
           })}
-          {!phaseOf("kr") && !phaseOf("us") && <span className="ps-chip" data-lamp="off"><i aria-hidden="true" />근무표 받는 중…</span>}
+          {!phaseOf("kr") && !phaseOf("us") && <span className="ps-chip" data-lamp="off"><i aria-hidden="true" />{floorDown ? "장 정보 못 받음" : "장 운영 시간 받는 중…"}</span>}
         </p>
         {/* 맨 위 띠(2026-12-17 ④ — 칠판 둘을 올림): 시장별 평가·총 수익률·오늘, 매수 가능 금액. 통화는 더하지 않는다. */}
         <p className="plant-sum" aria-label="시장별 총 수익률">
@@ -1115,11 +1118,16 @@ export default function PlantView() {
       <div className="plant-room" ref={room}>
       <div className="plant-float">
         {away && <Away view={away} onClose={dismissAway} />}
-        {accDown && <p className="offline plant-offline" role="status">서버 연결 끊김 — 다시 연결 중… 화면은 마지막으로 받은 값 그대로.</p>}
+        {/* 상태만 말하지 않고 할 일까지(2026-12-22 상태 점검) — 서버가 꺼진 채면 다시 연결만 기다려선 안 풀린다. */}
+        {accDown && <p className="offline plant-offline" role="status">서버와 연결이 끊겼어요. 다시 연결하는 중이고, 화면은 마지막으로 받은 값이에요. 오래 이러면 이 PC에서 서버 창(uvicorn)이 켜져 있는지 확인해 주세요.</p>}
         {account && !account.available && <p className="plant-empty" role="status">{account.reason ?? "계좌를 읽지 못했어요."}
           {" "}<button className="pe-pass" onClick={() => setPass("open")}>{account.setup === "keys" ? "토스 연결" : "연결 확인"}</button></p>}
-        {account?.unknownCount ? <p className="plant-notice" role="status">토스가 지원하지 않는 시장({account.unknownMarkets?.join("·")})의 종목 {account.unknownCount}개 — 아직 표시하지 못함.</p> : null}
-        {account?.available && items.length === 0 && <p className="plant-empty">보유 종목 없음 — 토스에서 주식을 사면 여기에 표시돼요.</p>}
+        {account?.unknownCount ? <p className="plant-notice" role="status">토스가 지원하지 않는 시장({account.unknownMarkets?.join("·")})의 종목 {account.unknownCount}개 — 아직 표시하지 못해요.</p> : null}
+        {/* 빈 계좌: 낮은 창·폰엔 주문 책상이 없어 살 길이 안 보였다 — 사무실 주문 칸을 바로 여는 단추를 단다. */}
+        {account?.available && items.length === 0 && <p className="plant-empty">보유 종목이 없어요. 주식을 사면 여기에 종목별로 표시돼요.
+          {" "}<button className="pe-pass" onClick={() => setTalk("office")}>새 종목 사기</button></p>}
+        {/* 체결·장 운영(/floor)만 끊기면 아무 말이 없어 「근무표 받는 중」에 머물렀다(2026-12-22 상태 점검). 계좌가 끊긴 때는 위 띠 하나로. */}
+        {floorDown && !accDown && <p className="plant-notice" role="status">체결·장 운영 정보를 받지 못하고 있어요. 그림의 움직임은 멈춰 있을 수 있지만 계좌 값은 맞아요. 다시 받는 중이에요.</p>}
         {notice && <p className="plant-notice" role="status">{notice}</p>}
         {(() => {
           const mine = new Set(items.map((it) => breakOf(it)?.key).filter(Boolean));
@@ -1282,7 +1290,7 @@ export default function PlantView() {
               const lamp = !ph ? "off" : ph.phase === "regular" ? "on" : ph.phase === "closed" || ph.phase === "holiday" ? "off" : "half";
               const hm = (ms: number) => stampOf(ms).split(" ")[1];
               const pct = (r: number | null | undefined) => (r == null ? "" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}%`);
-              const word = ph ? PHASE_SHORT[ph.phase] ?? "—" : "근무표 받는 중";
+              const word = ph ? PHASE_SHORT[ph.phase] ?? "—" : floorDown ? "장 정보 없음" : "받는 중";
               return (
                 <div key={`sign-${sg.m}-${bell}`} className="plant-sign" data-m={sg.m} data-one={sg.h < 20 ? "1" : undefined} data-ring={bell > 0 ? "1" : undefined}
                   style={at(sg.x, sg.y, sg.w, sg.h)} title={`${MARKET_NAME[sg.m]} 주식 — ${ph ? PHASE_WORDS[ph.phase] : "장 운영 시간을 받는 중"}${ph?.next ? ` · 다음 ${PHASE_SHORT[ph.next.phase] ?? ""} ${hm(ph.next.at)}` : ""}${ix && !ix.error ? ` · ${ix.name} ${pct(ix.change)}` : ""}`}>
@@ -1330,7 +1338,7 @@ export default function PlantView() {
               const ph = m ? phaseOf(m) : null;
               const hm = (ms: number) => stampOf(ms).split(" ")[1];
               const lines: [string, string?][] = m
-                ? (ph ? [[PHASE_SHORT[ph.phase] ?? "—", ph.phase === "regular" ? "on" : undefined], [ph.next ? `${PHASE_SHORT[ph.next.phase] ?? ""} ${hm(ph.next.at)}` : ""]] : [["근무표", "dim"], ["받는 중", "dim"]])
+                ? (ph ? [[PHASE_SHORT[ph.phase] ?? "—", ph.phase === "regular" ? "on" : undefined], [ph.next ? `${PHASE_SHORT[ph.next.phase] ?? ""} ${hm(ph.next.at)}` : ""]] : floorDown ? [["장 정보", "dim"], ["못 받음", "dim"]] : [["장 운영", "dim"], ["받는 중", "dim"]])
                 : [[account?.orders ? (account.orders.length ? `체결 대기 ${account.orders.length}` : "체결 대기 0") : "—", account?.orders?.length ? "on" : undefined],
                    [`조건주문 ${account?.conditional?.length ?? 0}`, "dim"]];
               return (

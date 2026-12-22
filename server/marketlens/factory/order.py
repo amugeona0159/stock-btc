@@ -97,7 +97,9 @@ def money(v: Decimal | float | None, cur: str) -> str:
 
 
 def qty_word(q: Decimal) -> str:
-    return f"{_plain(q)}주"
+    """사람에게 보이는 수량 — 천 단위 쉼표(화면의 shareNum 과 같게, 「1000주」로 나갔다). 토스에 보낼 글은 `_plain`."""
+    whole, dot, frac = _plain(q).partition(".")
+    return f"{int(whole):,}{dot}{frac}주"
 
 
 # ── 토스 오류 → 사람 말 ─────────────────────────────────────────
@@ -337,7 +339,7 @@ async def preview(provider: str, symbol: str, side: str, kind: str, quantity: An
             # 국내 지정가는 원화 현금이 곧 한도라 토스가 반드시 거절한다 — 확인표에서 막는다(실계좌 확인표에서 눌리던 것).
             # 시장가(토스가 상한가로 잡는다)·달러(원화 자동 환전이 있을 수 있다)는 토스가 다시 재므로 알리기만.
             if market == "kr" and kind == "limit":
-                problems.append(f"매수 가능 금액 {money(cash, cur)} 으로는 모자라요 — 필요한 돈 {money(total, cur)}")
+                problems.append(f"매수 가능 금액({money(cash, cur)})이 모자라요 — 예상 필요 금액 {money(total, cur)}. 수량을 줄여 주세요")
             else:
                 notes.append(f"매수 가능 금액 {money(cash, cur)}보다 커요 — 토스가 받지 않을 수 있어요")
     else:
@@ -348,7 +350,7 @@ async def preview(provider: str, symbol: str, side: str, kind: str, quantity: An
             problems.append(f"판매 가능 수량 {qty_word(Decimal(str(sellable)))}보다 많아요")
     other = "sell" if side == "buy" else "buy"
     if any(o["symbol"] == symbol and o["side"] == other for o in ((opened or {}).get("orders") or [])):
-        problems.append(f"같은 종목에 {SIDE_WORD[other]} 체결 대기 주문이 있어요 — 토스는 반대쪽 대기 주문이 있으면 받지 않아요(그 주문을 먼저 취소)")
+        problems.append(f"같은 종목에 {SIDE_WORD[other]} 체결 대기 주문이 있어요 — 토스는 반대쪽 대기 주문이 있으면 받지 않아요. 그 주문을 먼저 취소해 주세요")
 
     # 1억·30억
     won = _kr_won(total, cur, fx) if total is not None else None
@@ -437,7 +439,7 @@ async def preview_modify(ref: str, kind: str, price: Any = None, quantity: Any =
         if q <= 0 or q != q.to_integral_value():
             problems.append("국내 주식 정정 수량은 1주 이상 정수예요")
         elif q > left:
-            problems.append(f"남은 수량 {qty_word(left)}보다 늘릴 수 없어요 — 더 사려면 새 주문")
+            problems.append(f"남은 수량 {qty_word(left)}보다 늘릴 수 없어요 — 수량을 늘리려면 새 주문을 넣어 주세요")
         body["quantity"] = _plain(q)
     else:
         if q is not None:

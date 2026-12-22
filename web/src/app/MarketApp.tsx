@@ -101,7 +101,7 @@ export default function MarketApp() {
   const tab = route.page === "stock" ? "home" : route.page;
   return (
     <div className="mapp" data-page={route.page}>
-      {offline && <div className="mapp-offline" role="status">서버에 닿지 않아요 — 다시 잇는 중</div>}
+      {offline && <div className="mapp-offline" role="status">서버와 연결이 끊겼어요 — 다시 연결하는 중이에요. 오래 이러면 이 PC에서 서버 창(uvicorn)이 켜져 있는지 확인해 주세요.</div>}
       {acct?.virtual && <div className="mapp-virtual" role="status">가상 토스 — 보유·현금·주문이 실제 계좌가 아니에요</div>}
       <main className="mapp-body">
         {route.page === "home" && <Home watch={watch} acct={acct} />}
