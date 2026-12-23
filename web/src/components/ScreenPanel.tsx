@@ -70,9 +70,9 @@ function pct(value: number | null | undefined, digits = 1): string {
 // **숫자를 여기 박지 않는다.** 실측값(그 구간의 방향 적중)은 학습을 다시 돌리면
 // 바뀌는데 화면만 옛말을 하게 된다. 뜻은 `say.moveWords` 가 문장으로 말한다.
 const CONFIDENCE: Record<string, string> = {
-  high: "크게 움직인다고 봤어요",
+  high: "크게 움직일 것 같아요",
   mid: "평소만큼",
-  low: "거의 안 움직인다고 봤어요",
+  low: "거의 안 움직일 것 같아요",
 };
 
 interface Props {
@@ -132,7 +132,7 @@ export function ScreenPanel({ provider, onPick, names }: Props) {
   return (
     <>
       <section className="card">
-        <h2>오늘의 기대 순위</h2>
+        <h2>오늘의 추천</h2>
         <More style={{ marginTop: 0 }}>
           모델이 <b>앞으로</b>를 보고 낸 기대 수익률 순서예요. 지평마다 모델이 따로 있어
           칩을 바꾸면 그 지평 모델의 답이 나와요 — <b>다시 뽑는 게 아니에요.</b>{" "}
@@ -170,7 +170,7 @@ export function ScreenPanel({ provider, onPick, names }: Props) {
             </button>
           ))}
         </div>
-        {busy && !groups && <p className="note">불러오는 중…</p>}
+        {busy && !groups && <p className="note">받는 중…</p>}
         {error && <p className="error" style={{ marginTop: 10 }}>{error}</p>}
       </section>
 
@@ -188,8 +188,8 @@ export function ScreenPanel({ provider, onPick, names }: Props) {
           </More>
           <More className="plain">
             <b>"크게 움직인다" 는 "오른다" 가 아니에요.</b> 크게 움직인다고 본 종목에서는
-            방향도 제법 맞혔지만, 거의 안 움직인다고 본 종목에서는 동전던지기보다
-            못했어요. 그래도 순위를 그걸로 다시 세우지는 않아요.
+            방향도 반반보다 조금 더 맞혔지만, 거의 안 움직인다고 본 종목에서는 동전던지기보다
+            못했어요. 그래도 순위는 기대 수익으로 매기고, 움직임 크기로 바꾸지 않아요.
           </More>
         </section>
       )}
@@ -455,7 +455,7 @@ function BuyForm({ item, days, provider, onDone }: {
       </div>
       <More style={{ marginTop: 4, marginBottom: 0 }}>
         {krw
-          ? `업비트 ${krw.symbol} 로 적어요 — 실제로 치른 값이 그쪽이에요.`
+          ? `업비트 ${krw.symbol} 로 적어요 — 원화로 산 값이 업비트 원화 가격이라서요.`
           : "손절·목표는 이 추천의 80% 밴드에서 나와요."}
       </More>
       {note && <p className="note" style={{ marginTop: 6 }}>{note}</p>}
@@ -559,7 +559,7 @@ function RecordCard({ groups, days }: { groups: RecommendGroup[]; days: number }
             })}
           </Numbers>
           <More style={{ marginTop: 8, marginBottom: 0 }}>
-            <b>이건 실전 성적이 아니에요.</b> 과거 아침에 서서 같은 추천을 뽑고 지평이
+            <b>이건 실전 성적이 아니에요.</b> 지난 날짜마다 그날 아침 자료로 같은 추천을 다시 뽑고, 1~3일이
             지난 뒤 실제와 맞춘 것이에요 — 그날의 자료만 보고 뽑았지만, 실전과 달리
             어느 날들을 볼지 고를 수 있고 몇 번이든 다시 돌릴 수 있어요. 그래서 위
             문장은 <b>규칙을 만질 때 안 본 구간</b>에서 잰 것만 읽어요.
@@ -568,9 +568,9 @@ function RecordCard({ groups, days }: { groups: RecommendGroup[]; days: number }
       )}
 
       <More style={{ marginTop: 10, marginBottom: 0 }}>
-        견주는 상대는 <b>그 묶음 후보 전체를 그냥 다 산 경우</b>예요. 그냥 "올랐나" 로
+        견주는 상대는 <b>그 묶음 후보 종목을 모두 똑같이 산 경우</b>예요. 그냥 "올랐나" 로
         보면 고르는 실력이 아니라 시장을 재게 돼요 — 시장이 다 오른 날 추천도 올랐다는
-        건 아무 말도 아니에요. <b>묶음끼리 견주는 것도 안 돼요</b>: 코인과 국내주식은
+        것만으로는 고르는 실력을 알 수 없어요. <b>묶음끼리 견주는 것도 안 돼요</b>: 코인과 국내주식은
         움직이는 크기가 자릿수로 달라요.
         {trustWords(measured) && (
           <>
@@ -611,7 +611,7 @@ function WatchCard({ provider, names }: { provider: string; names: SymbolNames }
         <summary style={{ cursor: "pointer", color: "var(--text-dim)", fontSize: 12 }}>
           관심있게 볼 종목 (변동 순 — 사라는 뜻이 아니에요)
         </summary>
-        {open && !found && <p className="note">불러오는 중…</p>}
+        {open && !found && <p className="note">받는 중…</p>}
         {found?.available && (
           <>
             <div className="rows" style={{ marginTop: 8 }}>

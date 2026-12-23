@@ -52,7 +52,7 @@ async function reach(path: string, init?: RequestInit): Promise<Response> {
   try {
     return await fetch(path, init);
   } catch {
-    throw new Error("서버에 닿지 않아요 — 이 PC에서 서버 창(uvicorn)이 켜져 있는지 확인해 주세요");
+    throw new Error("서버와 연결이 끊겼어요 — 이 PC에서 서버 창(uvicorn)이 켜져 있는지 확인해 주세요");
   }
 }
 

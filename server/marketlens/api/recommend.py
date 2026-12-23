@@ -86,7 +86,10 @@ def _merged() -> dict:
 def _scores(name: str = SCORES) -> list[dict]:
     rows: list[dict] = []
     seen: set[tuple] = set()
-    for folder in reversed(_dirs()):
+    # **겹치면 로컬이 이긴다 — 추천(`_merged`)과 같은 쪽.** 두 곳이 같은 날 각자 얼린 추천을 각자 채점하므로
+    # 같은 (날짜, 시장, 일수)라도 값이 다르다. 예전엔 여기만 거꾸로 돌아 화면에 보이는 추천(로컬)의 성적에
+    # Actions 쪽 채점이 섞였다(2026-12-24 지시 21-4, scripts/honesty_check.py 로 찾음). 먼저 읽은 것이 이기므로 차례대로 돈다.
+    for folder in _dirs():
         path = folder / name
         if not path.is_file():
             continue
@@ -107,14 +110,27 @@ def _scores(name: str = SCORES) -> list[dict]:
     return rows
 
 
+def _once(rows: list[dict]) -> list[dict]:
+    """같은 봉(`basedOn`)에 선 채점은 한 번만 센다 — 가장 이른 날짜 파일 것.
+
+    주말·휴일에 얼린 파일은 금요일 종가에 서서 같은 예측을 다시 낸다. 날짜가 달라 채점 중복 막기
+    (`(날짜, 시장, 일수)`)를 지나가, 같은 판이 두세 번 세어졌다 — 화면 기록 903줄 중 172줄, 야후는 340줄 중 114줄
+    (2026-12-24 지시 21-4, `scripts/honesty_check.py`). 그만큼 판 수가 부풀고 주말 앞 금요일이 평균에 세 배로 들어간다.
+    """
+    out: dict[tuple, dict] = {}
+    for r in sorted(rows, key=lambda r: r.get("date") or ""):
+        out.setdefault((r.get("provider"), r.get("days"), r.get("basedOn") or r.get("date")), r)
+    return list(out.values())
+
+
 def record(provider: str, days: int) -> dict:
     """지난 추천이 실제로 어땠나.
 
     **기준선은 후보 전체 평균이다.** 0 과 견주면 고르는 실력이 아니라 시장을 잰다 —
     시장이 다 오른 날 추천도 올랐다는 건 아무 말도 아니다.
     """
-    part = [r for r in _scores()
-            if r.get("provider") == provider and r.get("days") == days]
+    part = _once([r for r in _scores()
+                  if r.get("provider") == provider and r.get("days") == days])
     if not part:
         return {"n": 0, "enough": False}
     return {

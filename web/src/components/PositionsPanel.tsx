@@ -228,8 +228,8 @@ function OpenForm({ provider, symbol, onDone }: {
     <section className="card">
       <h2>보유에 적기 <span style={{ color: "var(--text-dim)", fontSize: 12, fontWeight: 400 }}>장부에만 적어요 — 주문이 아니에요</span></h2>
       <p className="formula" style={{ marginTop: 0 }}>
-        <b>{symbol}</b> 을 얼마에 몇 주 샀는지. 손절·목표는 이 종목의 변동성(ATR)에서
-        뽑아요 — 추천에서 열면 그날 밴드를 그대로 써요.
+        <b>{symbol}</b> 을 얼마에 몇 주 샀는지 적어 주세요. 손절가·목표가는 이 종목의 변동성(ATR)으로
+        정해요 — 추천에서 적으면 그날 추천의 예상 범위(80%)로 정해요.
       </p>
       <div className="ask-form" style={{ marginTop: 8 }}>
         <input inputMode="decimal" placeholder="진입가"

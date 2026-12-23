@@ -14,7 +14,7 @@ check("S2", "흔들림 세 갈래가 서로 다른 말", new Set(["high", "mid",
 
 const tight = groupWords(0.4, [0.5, 0.51], "현대차");
 const wide = groupWords(3.2, [0.5, 0.5], "셀트리온");
-check("S3", "순위 차이가 작으면 첫 줄이 할 일 — 「뚜렷하게 살 것이 없어요 … 참고만」", /뚜렷하게 살 것이 없어요.*참고만/.test(tight), tight);
+check("S3", "순위 차이가 작으면 첫 줄이 할 일 — 「뚜렷하게 앞선 종목이 없어요 … 참고만」", /뚜렷하게 앞선 종목이 없어요.*참고만/.test(tight), tight);
 check("S4", "차이가 있으면 1위 이름 + 맞는 조사(셀트리온이·현대차가)",
   wide.startsWith("셀트리온이 가장 앞서요") && groupWords(3, [], "현대차").startsWith("현대차가 가장 앞서요"), wide);
 check("S5", "추천 말에 매매 명령형 없음", ![tight, wide, hi, directionWords(0.7), directionWords(0.3)].some((t) => ORDER.test(t)));
@@ -37,6 +37,24 @@ const d5 = dayWords("2026-12-31", at("2027-01-01T00:05:00"));   // 해 넘김
 check("S8", "추천 날짜: 오늘이면 말 없음, 자정 넘으면 「어제(12/23) 추천 — 오늘 것은 아직」, 며칠 전이면 그 날짜, 해 넘김도 어제",
   d1 === null && /^어제\(12\/23\)/.test(d2 ?? "") && d3 === null && /^12\/20 추천/.test(d4 ?? "") && /^어제\(12\/31\)/.test(d5 ?? ""),
   JSON.stringify({ d1, d2, d3, d4, d5 }));
+
+// S9 — 낱말표(docs/WORDS.md, 지시 22-1): 버린 말이 화면 글에 다시 나오지 않게. 주석 줄은 뺀다.
+{
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const BANNED = ["산 것 적기", "살 만한", "살 것이", "오늘의 기대 순위", "외인", "섹터", "허락", "못 불러왔", "못 읽었", "불러오는 중", "1개월", "3개월", "매매를 세웠", "사려는 ", "팔려는 ", "가진 종목 없음", "가진 종목이 없어요"];
+  const files = [];
+  const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.tsx?$/.test(e.name)) files.push(p); } };
+  walk(new URL("../src", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"));
+  const hits = [];
+  for (const f of files) readFileSync(f, "utf8").split("\n").forEach((line, i) => {
+    const t = line.trim();
+    if (t.startsWith("//") || t.startsWith("*") || t.startsWith("/*") || t.startsWith("{/*")) return;
+    const code = line.replace(/\/\/.*$/, "");
+    for (const w of BANNED) if (code.includes(w)) hits.push(`${f.split(/[\\/]src[\\/]/)[1]}:${i + 1} 「${w}」`);
+  });
+  check("S9", `낱말표의 버린 말이 화면 글에 없음 (${files.length}개 파일)`, hits.length === 0, hits.slice(0, 10).join("\n    "));
+}
 
 console.log(fails ? `✗ ${fails}개 실패` : "✓ 전부 통과");
 process.exit(fails ? 1 : 0);

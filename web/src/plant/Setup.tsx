@@ -5,12 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { setup as api, type SetupView } from "../api";
 
 const PROBLEM: Record<NonNullable<SetupView["problem"]>, (ip: string | null) => string> = {
-  keys: () => "토스 API 키 없음 — 아래 두 칸을 채우면 계좌가 연결돼요.",
+  keys: () => "토스 API 키가 없어요 — 아래 두 칸을 채우면 계좌가 연결돼요.",
   format: () => "키 모양이 아니에요 — 앞뒤 빈칸이나 줄바꿈이 섞여 들어갔을 수 있어요. 토스 화면에서 다시 복사해 붙여 주세요.",
   auth: () => "토스가 이 키를 받지 않았어요 — client_id와 client_secret이 서로 바뀌었거나, 키를 다시 발급해 옛 키가 무효가 됐을 수 있어요.",
   ip: (ip) => `토스가 이 PC의 IP${ip ? `(${ip})` : ""}를 막았어요 — 「허용 IP 관리」에 이 IP가 들어가면 풀려요. 집 인터넷은 IP가 가끔 바뀌어, 잘 되다가 이렇게 막히기도 해요.`,
-  network: () => "토스에 연결되지 않음 — 인터넷이 끊겼거나 토스 서버가 잠시 멈춤. 조금 뒤 다시 확인.",
-  "no-account": () => "키는 맞지만 주식 계좌 없음 — 토스증권 종합(주식) 계좌만 지원. 연금저축·해외선물 계좌는 미지원.",
+  network: () => "토스에 연결되지 않았어요 — 인터넷이 끊겼거나 토스 서버가 잠시 멈췄을 수 있어요. 조금 뒤 다시 확인해 주세요.",
+  "no-account": () => "키는 맞지만 주식 계좌가 없어요 — 토스증권 종합(주식) 계좌만 연결돼요. 연금저축·해외선물 계좌는 안 돼요.",
 };
 
 const ORD = ["첫째", "둘째", "셋째", "넷째", "다섯째", "여섯째"];
@@ -102,10 +102,10 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
           <li>
             <em>2</em>
             <div>
-              <b>이 PC의 IP 허락하기</b>
-              <span>같은 화면 아래 <q>허용 IP 관리</q> 에 이 IP를 넣어 주세요. 토스는 허락한 IP에서 온 요청만 받아요.</span>
+              <b>이 PC의 IP 허용하기</b>
+              <span>같은 화면 아래 <q>허용 IP 관리</q> 에 이 IP를 넣어 주세요. 토스는 허용한 IP에서 온 요청만 받아요.</span>
               <span className="sx-ip">
-                <code>{ip === undefined ? "주소 찾는 중…" : ip ?? "못 찾았어요"}</code>
+                <code>{ip === undefined ? "이 PC의 IP 찾는 중…" : ip ?? "IP를 찾지 못했어요"}</code>
                 <button onClick={copy} disabled={!ip}>{copied ? "복사됨" : "복사"}</button>
               </span>
             </div>
@@ -125,9 +125,9 @@ export function Setup({ onClose, onConnected, first }: { onClose: () => void; on
         </ol>
 
         <footer className="sx-foot">
-          <span>주문은 확인표를 본 뒤 한 번 더 눌러야 나가요. 토스 약관상 키는 본인 것만, 본인 PC 에서만 사용(타인에게 빌려주지 않음).</span>
+          <span>주문은 확인표를 본 뒤 한 번 더 눌러야 나가요. 토스 약관상 키는 본인 것만, 본인 PC에서만 써야 해요(남에게 빌려주면 안 돼요).</span>
           {ok && (sure
-            ? <span className="sx-sure">이 PC에서 키를 지울까요? <button onClick={forget} disabled={busy}>지우기</button><button onClick={() => setSure(false)}>그만</button></span>
+            ? <span className="sx-sure">이 PC에서 키를 지울까요? <button onClick={forget} disabled={busy}>지우기</button><button onClick={() => setSure(false)}>취소</button></span>
             : <button className="sx-cut" onClick={() => setSure(true)}>키 지우기</button>)}
         </footer>
       </section>

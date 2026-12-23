@@ -115,7 +115,7 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
         이건 <b>어느 쪽인가</b>에 대한 규칙들의 투표예요. 그런데 이 도구가 방향을 맞히는
         비율은 동전던지기를 조금 넘는 정도예요 — 위 문장들을 <b>왜 그렇게 봤는지 읽는
         용도</b>지 이대로 따르라는 뜻이 아니에요.
-        <b> 이 화면에서 믿을 만한 쪽은 위 칸의 '얼마나 움직일까' 다.</b>
+        <b> 이 화면에서 믿을 만한 쪽은 위 칸의 '얼마나 움직일까'예요.</b>
       </More>
     </section>
   );
@@ -191,7 +191,7 @@ export function ForecastCard({ forecast }: { forecast: Forecast | null }) {
             </div>
             <p style={{ margin: "6px 0 0" }}>
               구간은 로그수익률 표준편차를 √N 으로 늘린 것이에요. 변동성이 뭉치는 실제
-              시장에서는 낙관적인 하한이라 ATR 범위와 같이 봐요.
+              시장에서는 실제 움직임이 이 구간보다 넓을 때가 많아요 — ATR 범위와 같이 보는 게 좋아요.
             </p>
           </Numbers>
         </>

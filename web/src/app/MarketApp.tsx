@@ -175,9 +175,9 @@ function Home({ watch, acct, offline }: { watch: string[]; acct: AccountView | n
       </section>
       <section className="mapp-card" data-account>
         <h2>내 계좌 <span className="dim small">토스증권{acct?.accountType ? ` ${acct.accountType}` : ""} · 「내 계좌 그림」과 같은 보유</span></h2>
-        {acct === null ? <p className="dim">{offline ? "서버와 연결이 끊겨 계좌를 못 읽었어요 — 다시 연결되면 채워져요" : "계좌를 읽는 중…"}</p>
-          : !acct.available ? <p className="dim">{acct.reason ?? "토스 계좌를 못 읽었어요"}</p>
-          : held.length === 0 ? <p className="dim">가진 종목이 없어요. 종목 화면에서 토스로 사면 여기와 공장에 표시돼요.</p>
+        {acct === null ? <p className="dim">{offline ? "서버와 연결이 끊겨 계좌를 못 받았어요 — 다시 연결되면 채워져요" : "계좌를 받는 중…"}</p>
+          : !acct.available ? <p className="dim">{acct.reason ?? "토스 계좌를 못 받았어요"}</p>
+          : held.length === 0 ? <p className="dim">보유 종목이 없어요. 종목 화면에서 토스로 사면 여기와 공장에 표시돼요.</p>
           : held.map((h) => (
             <Row key={key(h)} pair={h} q={quotes[key(h)]} sub={`${qtyWords({ shares: h.quantity, market: h.market })} 보유`} />
           ))}
@@ -196,10 +196,10 @@ function Home({ watch, acct, offline }: { watch: string[]; acct: AccountView | n
 
 function IndexTile({ o, down }: { o: OutsideIndex | undefined; down: boolean }) {
   // 서버가 꺼져 있으면 「불러오는 중」이 끝없이 남는다 — 못 불러왔다고 말한다(지시 12, 오류 상태 그림).
-  if (!o) return <div className="mapp-index" data-wait="true"><span className="dim">{down ? "못 불러왔어요" : "불러오는 중"}</span></div>;
+  if (!o) return <div className="mapp-index" data-wait="true"><span className="dim">{down ? "못 받았어요" : "받는 중"}</span></div>;
   const when = sessionOf(o);
   return (
-    <div className="mapp-index" data-weather={o.weather ?? "none"} data-index={o.key} title={o.proxy ? `${o.proxy}로 봄` : undefined}>
+    <div className="mapp-index" data-weather={o.weather ?? "none"} data-index={o.key} title={o.proxy ? `${o.proxy} 값으로 봐요` : undefined}>
       <span className="name">{o.name}</span>
       {o.weather && <span className="icon" aria-hidden>{ICON[o.weather]}</span>}
       <b className={tone(o.change)}>{pct(o.change)}</b>
@@ -256,7 +256,7 @@ function Search() {
     <>
       <header className="mapp-head"><b>찾기</b><span className="dim">토스증권 국내·미국 종목</span></header>
       <input className="mapp-search" autoFocus value={q} onChange={(e) => setQ(e.target.value)}
-             placeholder="종목 이름이나 번호 (삼성전자 · 005930 · AAPL)" aria-label="종목 찾기" />
+             placeholder="종목 이름이나 종목 코드 (삼성전자 · 005930 · AAPL)" aria-label="종목 찾기" />
       <section className="mapp-card">
         {rows === null && <p className="dim">이름·번호·티커로 찾아요. 일본 주식과 코인은 아직 찾을 수 없어요.</p>}
         {rows?.length === 0 && <p className="dim">토스 종목 중에 맞는 게 없어요.</p>}

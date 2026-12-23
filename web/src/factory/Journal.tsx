@@ -19,7 +19,7 @@ function journalWords(p: JournalPage): string {
   const h = Math.floor(p.minutes / 60), m = p.minutes % 60;
   const ran = h ? `${h}시간${m ? ` ${m}분` : ""}` : `${m}분`;
   const parts = [
-    `${ran} 기록, 거래 활발도 평균 ${p.avgWorkers.toFixed(1)}/5, 가장 활발한 때 ${hm(p.busiest.at)}(${p.busiest.workers}/5).`,
+    `${ran} 동안 기록했어요. 거래 활발도는 평균 ${p.avgWorkers.toFixed(1)}/5, 가장 활발한 때는 ${hm(p.busiest.at)}(${p.busiest.workers}/5)예요.`,
     `매수 우세 ${p.inMinutes}분 · 매도 우세 ${p.outMinutes}분 · 비슷 ${p.evenMinutes}분(추정).`,
   ];
   if (p.alarms) parts.push(`급변동 ${p.alarms}번.`);
@@ -37,7 +37,7 @@ function weekWords(w: JournalWeek): string {
   const h = Math.floor(w.minutes / 60), m = w.minutes % 60;
   const d = new Date(`${w.busiestDay.day}T00:00:00`);
   const parts = [
-    `${h}시간${m ? ` ${m}분` : ""} 기록, 거래 활발도 평균 ${w.avgWorkers.toFixed(1)}/5, 가장 활발한 날 ${md(w.busiestDay.day)}(${WEEK[d.getDay()]}, 평균 ${w.busiestDay.avgWorkers.toFixed(1)}/5).`,
+    `${h}시간${m ? ` ${m}분` : ""} 동안 기록했어요. 거래 활발도는 평균 ${w.avgWorkers.toFixed(1)}/5, 가장 활발한 날은 ${md(w.busiestDay.day)}(${WEEK[d.getDay()]}, 평균 ${w.busiestDay.avgWorkers.toFixed(1)}/5)예요.`,
     `매수 우세 ${w.inMinutes}분 · 매도 우세 ${w.outMinutes}분 · 비슷 ${w.evenMinutes}분(추정).`,
   ];
   if (w.alarms) parts.push(`급변동 ${w.alarms}번.`);
@@ -102,8 +102,8 @@ export function Journal({ provider, symbol }: { provider: string; symbol: string
         )}
       </div>
       {!data && !failed && <p className="dim">기록 만드는 중…</p>}
-      {failed && !data && <p className="dim">1분봉을 받지 못해 기록 없음 — 잠시 뒤 다시.</p>}
-      {data && !cur && <p className="dim">아직 기록 없음.</p>}
+      {failed && !data && <p className="dim">1분봉을 받지 못해 기록이 없어요. 잠시 뒤 다시 열어 주세요.</p>}
+      {data && !cur && <p className="dim">아직 기록이 없어요.</p>}
       {span === "week" && wk && (
         <>
           <div className="journal-bars week" role="img" aria-label={`요일별 거래 활발도 평균 — ${weekSlots(wk).map((x) => `${x.label} ${x.page ? `${x.page.avgWorkers}/5` : "기록 없음"}`).join(", ")}`}>
@@ -116,7 +116,7 @@ export function Journal({ provider, symbol }: { provider: string; symbol: string
             ))}
           </div>
           <p>{weekWords(wk)}</p>
-          <p className="dim">기록이 있는 날만 합산 — 화면을 안 연 날과 휴장일은 빈 칸.</p>
+          <p className="dim">기록이 있는 날만 더했어요. 화면을 열지 않은 날과 휴장일은 빈 칸이에요.</p>
         </>
       )}
       {span === "day" && cur && (

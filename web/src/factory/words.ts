@@ -109,15 +109,15 @@ const OUTSIDE: Record<string, string> = { pre: "프리마켓", after: "애프터
 
 /** 라인의 '지금' 을 문장으로(1분봉 맥박). **명령하지 않는다** — 일어난 일만. */
 export function liveWords(p: FactoryPulse): string[] {
-  if (p.error) return ["1분봉을 받지 못함 — 마지막으로 받은 값 그대로."];
+  if (p.error) return ["1분봉을 받지 못했어요 — 마지막으로 받은 값을 보여 줘요."];
   if (!p.open) return [`${closedWords(p.nextOpen, p.holiday)}.`];
   const out: string[] = [];
-  out.push(p.rvol === null ? `거래 활발도 ${p.workers}/5 — 거래량 아직 모름.`
-    : `거래 활발도 ${p.workers}/5 — 최근 15분 거래량이 평소의 ${p.rvol.toFixed(1)}배.`);
-  const share = p.buyShare === null ? "" : ` (사는 쪽 ${Math.round(p.buyShare * 100)}%, 추정)`;
-  out.push(p.flow === "in" ? `매수 우세${share}.`
-    : p.flow === "out" ? `매도 우세${share}.`
-    : `매수·매도 비슷${share}.`);
-  if (p.change15 !== null) out.push(`최근 15분 ${pct(p.change15)}${p.alarm ? " — 평소보다 큰 움직임(급변동)." : "."}`);
+  out.push(p.rvol === null ? `거래 활발도 ${p.workers}/5 — 거래량은 아직 몰라요.`
+    : `거래 활발도 ${p.workers}/5 — 최근 15분 거래량이 평소의 ${p.rvol.toFixed(1)}배예요.`);
+  const share = p.buyShare === null ? "" : ` (매수 ${Math.round(p.buyShare * 100)}%, 추정)`;
+  out.push(p.flow === "in" ? `매수 우세예요${share}.`
+    : p.flow === "out" ? `매도 우세예요${share}.`
+    : `매수·매도가 비슷해요${share}.`);
+  if (p.change15 !== null) out.push(`최근 15분 ${pct(p.change15)}${p.alarm ? " — 평소보다 크게 움직였어요(급변동)." : "."}`);
   return out;
 }

@@ -278,6 +278,44 @@ def test_reading_merges_both_folders(tmp_path, monkeypatch):
     assert set(layer._merged()) == {"toss_kr", "binance"}
 
 
+def test_a_score_on_both_folders_comes_from_the_same_side_as_the_pick(tmp_path, monkeypatch):
+    """같은 날 두 곳이 각자 얼린 추천을 각자 채점한다 — 화면 추천이 로컬이면 성적도 로컬 줄이어야 한다(지시 21-4).
+    예전엔 `_scores` 만 거꾸로 돌아 Actions 줄이 이겼다. 실제 기록에서 65건이 서로 달랐다."""
+    import json as _json
+
+    from marketlens.api import recommend as layer
+
+    local, repo = tmp_path / "local" / "recommend", tmp_path / "repo" / "recommend"
+    for folder, edge in ((local, -1.0), (repo, 2.0)):
+        folder.mkdir(parents=True)
+        (folder / "scores.jsonl").write_text(_json.dumps({
+            "date": "2026-08-29", "provider": "yahoo", "days": 1, "buyPct": edge, "universePct": 0.0,
+            "edgePct": edge, "bandHit": 0.5, "scoredAt": "x"}) + "\n", encoding="utf-8")
+    _write(local, "2026-08-29", {"yahoo": _body()})
+    _write(repo, "2026-08-29", {"yahoo": _body("BBB")})
+    monkeypatch.setattr(layer, "_dirs", lambda: [local, repo])
+    assert layer._merged()["yahoo"]["candidates"][0]["symbol"] == "AAA"        # 추천은 로컬
+    assert layer.record("yahoo", 1)["edgePct"] == -1.0                         # 성적도 로컬
+
+
+def test_a_weekend_file_on_the_same_close_is_counted_once(tmp_path, monkeypatch):
+    """토·일 파일이 금요일 종가(`basedOn`)에 서면 같은 판이다 — 세 번 세면 판 수가 부푼다(지시 21-4)."""
+    import json as _json
+
+    from marketlens.api import recommend as layer
+
+    folder = tmp_path / "repo" / "recommend"
+    folder.mkdir(parents=True)
+    rows = [{"date": d, "provider": "yahoo", "days": 1, "basedOn": b, "buyPct": e, "universePct": 0.0,
+             "edgePct": e, "bandHit": 1.0, "scoredAt": "x"}
+            for d, b, e in (("2026-08-29", "2026-08-28", 3.0), ("2026-08-30", "2026-08-28", 3.0),
+                            ("2026-08-31", "2026-08-28", 3.0), ("2026-09-01", "2026-08-31", 0.0))]
+    (folder / "scores.jsonl").write_text("\n".join(_json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    monkeypatch.setattr(layer, "_dirs", lambda: [folder])
+    got = layer.record("yahoo", 1)
+    assert got["n"] == 2 and got["edgePct"] == 1.5
+
+
 def test_a_stale_market_keeps_its_own_date(tmp_path, monkeypatch):
     """PC 가 일주일 꺼져 있었으면 그 날짜가 보여야 한다 — 오늘 것인 척하면 안 된다."""
     from marketlens.api import recommend as layer

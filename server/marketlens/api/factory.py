@@ -436,7 +436,7 @@ async def _order_call(request, fn):
         return {"ok": False, "problems": ["토스 종합매매 계좌를 찾지 못했어요 — 토스증권 앱에서 종합매매 계좌가 열려 있는지 확인해 주세요"], "notes": [], "message": "토스 종합매매 계좌를 찾지 못했어요 — 토스증권 앱에서 종합매매 계좌가 열려 있는지 확인해 주세요"}
     except Exception:  # noqa: BLE001 — 원문(계좌 정보가 섞일 수 있다)은 내보내지 않는다
         log.exception("주문 처리 실패")
-        return {"ok": False, "problems": ["토스에 묻다가 막혔어요 — 잠시 뒤 다시 시도해 주세요"], "notes": [], "message": "토스에 묻다가 막혔어요 — 잠시 뒤 다시 시도해 주세요"}
+        return {"ok": False, "problems": ["토스의 답을 받지 못했어요 — 잠시 뒤 다시 시도해 주세요"], "notes": [], "message": "토스의 답을 받지 못했어요 — 잠시 뒤 다시 시도해 주세요"}
 
 
 

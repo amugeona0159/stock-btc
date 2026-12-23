@@ -143,7 +143,7 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
                   {" "}이 모델은 지금까지 {bandWords(coverage)}
                   {coverage >= 0.75
                     ? " — 목표만큼 맞고 있어요."
-                    : " — 목표보다 덜 맞고 있어 그만큼 덜 믿을 값이에요."}
+                    : " — 목표보다 덜 맞고 있어, 이 범위는 그만큼 덜 믿어야 해요."}
                 </>
               )}
             </p>
@@ -153,7 +153,7 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
           <p className="plain">
             {directionWords(learned.probUp)}.
             {learned.abstain
-              ? " 그래서 방향은 말하지 않아요."
+              ? " 그래서 오를지 내릴지는 보여 주지 않아요."
               : learned.directionBeatsBaseline === false
                 ? " 다만 이 모델의 방향은 기준선을 못 넘어 참고만 할 값이에요."
                 : ""}
@@ -198,7 +198,7 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
           </Numbers>
           {learned.abstain && (
             <p className="note warn">
-              <b>방향은 말하지 않아요.</b> {learned.abstainReason}
+              <b>오를지 내릴지는 보여 주지 않아요.</b> {learned.abstainReason}
             </p>
           )}
           {learned.verdict && <p className="note warn">{learned.verdict}</p>}
@@ -226,8 +226,8 @@ function AutoLearnCard({ state }: { state: LearningState | null }) {
       {/* **말이 먼저.** 이 카드는 원래 skill 숫자 표였는데, 그 값이 무슨 뜻인지
           아는 사람에게만 읽히는 화면이었다. 무슨 일이 있었는지를 문장으로 먼저 낸다. */}
       <p className="plain" style={{ marginTop: 0 }}>
-        매일 한 번, 지금 쓰는 모델을 새 자료로 다시 굽고 설정을 <b>하나만</b> 바꾼
-        모델과 겨뤄요. 뚜렷하게 이겼을 때만 갈아 끼워요 — 아니면 잡음만으로 매일
+        매일 한 번, 지금 쓰는 모델을 새 자료로 다시 학습하고, 설정을 <b>하나만</b> 바꾼
+        모델과 성적을 견줘요. 뚜렷하게 이겼을 때만 갈아 끼워요 — 아니면 잡음만으로 매일
         모델이 바뀌어요.
       </p>
       <p className="plain">
@@ -235,9 +235,9 @@ function AutoLearnCard({ state }: { state: LearningState | null }) {
         쓸모가 있었어요.
         {/* 남는 자리가 없을 때 "나머지는" 이라고 쓰면 없는 것을 있다고 말하게 된다. */}
         {state.tracked > state.learned
-          ? <> 나머지는 <b>배운 걸 쓰지 않고</b> 기본값으로 답해요 — 못 이긴 모델을
+          ? <> 나머지는 <b>학습 모델 대신</b> 기본값(평소 변동 폭)을 써요 — 못 이긴 모델을
               쓰면 더 나쁜 답이 나오기 때문이에요.</>
-          : <> 못 이긴 자리가 생기면 그 자리는 배운 걸 쓰지 않고 기본값으로 답해요.</>}
+          : <> 못 이긴 자리가 생기면 그 자리는 학습 모델 대신 기본값(평소 변동 폭)을 써요.</>}
         {state.updated && <> 마지막으로 돈 것은 {state.updated.slice(0, 10)}이에요.</>}
       </p>
       <Numbers>
@@ -357,7 +357,7 @@ function ReportCard({ report }: { report: TrainReport }) {
           <b>{report.symbols?.join(", ") ?? "—"}</b>
         </div>
         <div className="row">
-          <span>변동성 스케일링이 준 것</span>
+          <span>변동성으로 폭을 맞춰 나아진 정도</span>
           <b style={{ color: (volSkill ?? 0) > 0 ? "var(--good)" : "var(--text-dim)" }}>
             {signed(volSkill)}
           </b>
@@ -398,7 +398,7 @@ function ReportCard({ report }: { report: TrainReport }) {
       <p className="formula" style={{ marginTop: 10 }}>
         점수는 <b>기준선 대비 개선율</b>이에요. 0이면 기준선과 같고, 음수면 더 나빠요.
         모델 단독이 지더라도 기준선과 섞으면 이기는 일이 흔해요 — 섞는 비중은 앞 구간에서
-        고른 뒤 다음 구간에 쓰므로, 이 점수는 실제로 배포 가능한 절차의 성적이에요.
+        고른 뒤 다음 구간에 쓰므로, 이 점수는 실제로 쓸 때와 같은 방법으로 잰 성적이에요.
         <br />
         <b>수치는 작아요.</b> +0.005 는 "변동성으로 폭을 잡는 것보다 0.5% 낫다" 는 뜻이지
         방향을 맞힌다는 뜻이 아니에요. 짧은 지평의 방향 예측은 문헌에서도 잡음에 가까워요.
@@ -427,11 +427,11 @@ function GateCard({ state }: { state: GateStatus | null }) {
 
   return (
     <section className="card">
-      <h2>못 맞히는 자리에서는 말을 안 해요</h2>
+      <h2>잘 안 맞는 상황에서는 예측을 내지 않아요</h2>
       <p className="formula" style={{ marginTop: 0 }}>
         과거 판을 쌓아 <b>맞은 판과 틀린 판을 조건별로 갈라</b> 보고, 거기서 나온 규칙을
         <b> 한 번도 안 본 구간</b>에서 확인한 것만 써요. 짧은 지평의 방향은 문헌에서도
-        잡음에 가까워, 더 잘 맞히는 것보다 못 맞히는 자리에서 안 맞히는 쪽이 확실해요.
+        잡음에 가까워요. 그래서 더 잘 맞히려 하기보다, 틀리기 쉬운 때 예측을 내지 않는 쪽을 택했어요.
       </p>
       <div className="rows">
         <div className="row">
@@ -461,7 +461,7 @@ function GateCard({ state }: { state: GateStatus | null }) {
       </div>
       <p className="formula" style={{ marginTop: 10 }}>
         가설 수와 최종 구간을 열어 본 횟수를 같이 적어요. 수백 개를 세우면 그중 하나는
-        반드시 이기고, 최종 구간도 볼 때마다 조금씩 닳아요 — 그걸 숨기면 이 표가
+        반드시 이기고, 마지막 확인 구간도 자주 열어 볼수록 성적이 실제보다 좋게 나와요 — 그걸 숨기면 이 표가
         실제보다 좋아 보여요.
       </p>
     </section>

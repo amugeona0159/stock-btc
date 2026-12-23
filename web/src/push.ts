@@ -43,27 +43,27 @@ export async function register(): Promise<ServiceWorkerRegistration | null> {
 }
 
 export async function subscribe(publicKey: string): Promise<PushState> {
-  if (!publicKey) return { ok: false, reason: "서버에 푸시 키가 설정돼 있지 않다" };
+  if (!publicKey) return { ok: false, reason: "서버에 푸시 키가 설정돼 있지 않아요" };
   if (!("Notification" in window) || !("PushManager" in window)) {
     // iOS 에서 이 분기에 오는 건 대개 홈 화면에 추가를 안 한 경우다.
     return isIos() && !installed()
       ? { ok: false, needsHomeScreen: true,
-          reason: "홈 화면에 추가해야 알림을 받을 수 있다" }
-      : { ok: false, reason: "이 브라우저는 웹푸시를 지원하지 않는다" };
+          reason: "홈 화면에 추가해야 알림을 받을 수 있어요" }
+      : { ok: false, reason: "이 브라우저는 웹푸시를 지원하지 않아요" };
   }
   if (isIos() && !installed()) {
     return { ok: false, needsHomeScreen: true,
-             reason: "홈 화면에 추가해야 알림을 받을 수 있다" };
+             reason: "홈 화면에 추가해야 알림을 받을 수 있어요" };
   }
 
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
-    return { ok: false, reason: "알림 권한이 거부됐다 — 설정에서 다시 켤 수 있다" };
+    return { ok: false, reason: "알림 권한이 꺼져 있어요 — 브라우저 설정에서 다시 켤 수 있어요" };
   }
 
   const registration = (await navigator.serviceWorker.getRegistration())
     ?? (await register());
-  if (!registration) return { ok: false, reason: "서비스 워커를 등록하지 못했다" };
+  if (!registration) return { ok: false, reason: "알림을 받을 준비(서비스 워커 등록)를 하지 못했어요" };
 
   const subscription = await registration.pushManager.subscribe({
     userVisibleOnly: true,
@@ -76,5 +76,5 @@ export async function subscribe(publicKey: string): Promise<PushState> {
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ endpoint: raw.endpoint, keys: raw.keys ?? {} }),
   });
-  return res.ok ? { ok: true } : { ok: false, reason: "서버가 구독을 받지 못했다" };
+  return res.ok ? { ok: true } : { ok: false, reason: "서버가 알림 신청을 받지 못했어요" };
 }

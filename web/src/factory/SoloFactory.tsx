@@ -135,13 +135,13 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
     try {
       const data = await factory.replay(provider, symbol);
       const f = data.frames;
-      if (!f.length) { setReplayNote("다시 볼 봉 없음."); return; }
+      if (!f.length) { setReplayNote("다시 볼 봉이 없어요."); return; }
       // 보고서의 "제일 붐빈 때" 에서 왔으면 그 10분 앞부터. 받은 구간 밖이면 처음부터 틀고 그렇다고 말한다.
       const k = at === undefined ? 0 : f.findIndex((x) => x.at >= at);
       const inside = at === undefined || (k >= 0 && at >= f[0].at);
       setReplayNote(inside ? null : `${clock(at!)}은 다시 볼 수 있는 구간(${clock(f[0].at)}~${clock(f[f.length - 1].at)}) 밖이라 처음부터 틀어요.`);
       setReplay({ data, i: inside ? Math.max(0, k - 10) : 0, speed: 4, playing: true });
-    } catch { setReplayNote("1분봉을 받지 못함 — 잠시 뒤 다시."); }
+    } catch { setReplayNote("1분봉을 받지 못했어요. 잠시 뒤 다시 눌러 주세요."); }
   };
   useEffect(() => {
     setReplay(null); setReplayNote(null);
@@ -285,7 +285,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
   };
   // 정규장이 닫혀도 장 밖(애프터·프리·NXT)에 실제 체결이 나면 라인이 돈다 — 글도 그림과 같은 근거(floor.active)를 본다.
   const offHours = !frame && !!f?.active && !!pulse && !pulse.open;
-  const summary = pulse?.error ? "1분봉 없음" : !pulse ? "…" : offHours ? "장 밖 체결 중" : !pulse.open ? "휴무"
+  const summary = pulse?.error ? "1분봉 없음" : !pulse ? "…" : offHours ? "정규장 밖 체결 중" : !pulse.open ? "휴무"
     : `활발도 ${pulse.workers}/5 · ${pulse.flow === "in" ? "매수 우세" : pulse.flow === "out" ? "매도 우세" : "비슷"}`;
 
   return (
@@ -327,7 +327,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
         )}
         {pops.map((p) => (
           <span key={p.id} className="pop" data-up={p.up} data-big={p.big ? "true" : "false"} style={pos(30 + (p.x / 110) * 55, 64)}>
-            {p.big ? "대량 체결!" : p.up ? "▲" : "▼"}</span>
+            {p.big ? "큰 체결" : p.up ? "▲" : "▼"}</span>
         ))}
         </LineStage>
       </div>
@@ -355,8 +355,8 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
           {!replay && <button className="replay-start" onClick={() => void startReplay()}>▶ {replayWord}</button>}
           {replayNote && <p className="dim">{replayNote}</p>}
           {held && <p className="dim">{qty} ({held.from}) — {crateWords({ shares: held.shares, market })}</p>}
-          {!held && <p className="dim">보유하지 않은 종목 — 시세만 표시.</p>}
-          <p className="dim">체결마다 ▲·▼ 표시. 매수·매도 우세는 1분봉으로 추정한 값.</p>
+          {!held && <p className="dim">보유하지 않은 종목이라 시세만 보여 줘요.</p>}
+          <p className="dim">체결마다 ▲·▼로 보여 줘요. 매수·매도 우세는 1분봉으로 추정한 값이에요.</p>
           <a href="#factory">내 공장 전체 보기 →</a>
         </div>
       )}

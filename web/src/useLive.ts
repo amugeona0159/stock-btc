@@ -73,7 +73,7 @@ export function useLive({ provider, symbol, timeframe, indicators, enabled }: Op
       if (socket.readyState !== WebSocket.OPEN) return;
       if (Date.now() - heard > STALE_MS) {
         window.clearInterval(beat);
-        setState((s) => ({ ...s, status: "error", error: "서버에서 40초째 소식이 없어요 — 다시 연결하는 중이에요" }));
+        setState((s) => ({ ...s, status: "error", error: "서버에서 40초째 시세가 오지 않아요 — 다시 연결하는 중이에요" }));
         socket.onclose = null;
         socket.onmessage = null;
         socket.close();

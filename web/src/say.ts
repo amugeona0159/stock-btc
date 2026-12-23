@@ -50,7 +50,7 @@ export function moveWords(confidence?: string | null, band?: [number, number] | 
  *  확률도 같이 적는다 — "기울었다" 만으로는 얼마나 기울었는지 알 수 없다. */
 export function directionWords(probUp?: number | null): string {
   if (probUp === null || probUp === undefined || !Number.isFinite(probUp)) {
-    return "어느 쪽인지는 말하지 않았어요";
+    return "오를지 내릴지는 숫자가 없어 적지 않았어요";
   }
   const size = ` (오를 확률 ${Math.round(probUp * 100)}%)`;
   if (probUp >= 0.58) return `오르는 쪽으로 기울었어요${size}`;
@@ -76,8 +76,8 @@ export function groupWords(spread: number | null, probs: (number | null | undefi
   // **첫 줄은 오늘 할 일로**(2026-12-23 물어볼것 14 — 「순위 차이는 크지 않아요… 반반이에요」로는 사라는 건지 말라는 건지 몰랐다).
   // 같은 결과를 알아듣게 말할 뿐 — 순위·숫자는 그대로 아래에 있다(숨기지 않기).
   const rank = tight
-    ? "오늘은 뚜렷하게 살 것이 없어요 — 순위 차이가 작아 아래 순서는 참고만 하세요"
-    : top ? `${top}${josaIGa(top)} 가장 앞서요 — 다른 후보와 기대 차이가 제법 있어요`
+    ? "오늘은 뚜렷하게 앞선 종목이 없어요 — 순위 차이가 작아 아래 순서는 참고만 하세요"
+    : top ? `${top}${josaIGa(top)} 가장 앞서요 — 다른 종목과 기대 수익 차이가 제법 있어요`
     : "후보들 사이에 기대 차이가 제법 있어요";
   const way = sure.length === 0
     ? "오를지 내릴지는 어느 쪽으로도 기울지 않았어요"
@@ -102,9 +102,9 @@ export function edgeWords(edge?: number | null): string {
   }
   // **짧게 끝낸다.** "판이 적다" 같은 단서는 묶음마다 같은 말이라 목록 밑에 한 번만
   // 쓴다 — 줄마다 붙이면 세 줄이 통째로 같아져 정작 다른 부분이 안 읽힌다.
-  if (edge > 0.3) return "그냥 다 산 것보다 나았어요";
-  if (edge < -0.3) return "그냥 다 산 것보다 못했어요";
-  return "그냥 다 산 것과 별 차이가 없었어요";
+  if (edge > 0.3) return "후보 종목을 모두 똑같이 산 것보다 나았어요";
+  if (edge < -0.3) return "후보 종목을 모두 똑같이 산 것보다 못했어요";
+  return "후보 종목을 모두 똑같이 산 것과 별 차이가 없었어요";
 }
 
 /** 판이 모자랄 때 붙이는 단서. **목록 밑에 한 번만.** */
@@ -134,12 +134,12 @@ export function verdictWords(direction: number, confidence: number): string {
   const size = ` (쏠림 ${Math.round(confidence * 100)}%, 문턱 24%)`;
   if (direction === 0) {
     return (confidence < 0.2
-      ? "규칙들이 서로 엇갈려 어느 쪽도 아니라고 봤어요"
+      ? "규칙 신호가 서로 엇갈려 매수·매도 어느 쪽도 아니에요"
       : "한쪽으로 기울긴 했지만 판단을 내릴 만큼은 아니었어요") + size;
   }
   const side = direction > 0 ? "사는" : "파는";
-  const strength = confidence >= 0.7 ? `규칙 대부분이 ${side} 쪽을 가리켰어요`
-    : confidence >= 0.4 ? `규칙 다수가 ${side} 쪽을 가리켰어요`
+  const strength = confidence >= 0.7 ? `규칙 대부분이 ${side} 쪽 신호예요`
+    : confidence >= 0.4 ? `규칙 다수가 ${side} 쪽 신호예요`
     : `${side} 쪽이 조금 우세했지만 아슬아슬했어요`;
   return strength + size;
 }
@@ -188,15 +188,15 @@ export function whenWords(plan?: SymbolPlan | null): string[] {
     // 쓰면 없던 매수 신호가 생긴다.
     out.push(
       `**며칠을 보느냐에 따라 답이 달라요.** ${buys.map((r) => `${r.day}일 뒤`).join("·")}로 볼 때만 ` +
-      "살 만한 쪽에 들었어요 — 어느 쪽을 따를지는 얼마나 들고 있을 생각인지에 달렸어요.",
+      "기대가 높은 셋에 들었어요 — 어느 쪽을 따를지는 얼마나 보유할 생각인지에 달렸어요.",
     );
   } else if (sides.size > 1) {
     out.push(
-      "**며칠을 보느냐에 따라 답이 달라요.** 다만 어느 지평으로도 살 만한 셋에는 " +
+      "**며칠을 보느냐에 따라 답이 달라요.** 다만 1·2·3일 어느 기준으로도 기대가 높은 셋에는 " +
       "들지 않았어요.",
     );
   } else if (rows.every((r) => r.side === "buy")) {
-    out.push("1·2·3일 어느 쪽으로 봐도 살 만한 쪽이었어요.");
+    out.push("1·2·3일 어느 기준으로 봐도 기대가 높은 셋에 들었어요.");
   } else if (rows.every((r) => r.side === "avoid")) {
     out.push("1·2·3일 어느 쪽으로 봐도 그 묶음에서 기대가 낮은 쪽이었어요.");
   }
@@ -266,7 +266,7 @@ export function ledgerWords(n: number, wins: number): string {
  */
 export function ruleBandWords(days: number, band: [number, number]): string {
   const half = ((band[1] - band[0]) / 2).toFixed(1);
-  return `이 값은 ${days}일 예측 폭(대개 ±${half}%)의 끝에서 잡은 것이에요`;
+  return `이 값은 ${days}일 예상 변동 폭(대개 ±${half}%)의 끝으로 잡았어요`;
 }
 
 /**
@@ -311,7 +311,7 @@ export function analogWords(count: number, distance: number,
   // **믿을 자리인지 먼저 말한다.** 이 도구가 제일 조심해야 하는 자리다 —
   // 사례 셋짜리 60%와 스물짜리 60%는 다른 말이다.
   out.push(reliable
-    ? "사례가 충분히 모였고 서로 비슷해서, 위 답의 **폭**은 읽을 만해요."
+    ? "사례가 충분히 모였고 서로 비슷해서, 위 답의 **폭**은 믿을 만해요."
     : "**다만 사례가 적거나 서로 흩어져 있어요.** 폭이 실제를 못 담고 있을 수 있으니 방향보다 폭을 보는 데만 쓰는 게 맞아요.");
   return out;
 }
@@ -323,7 +323,7 @@ export function coverageWords(coverage: number | null, target: number,
   const hit = outOfTen(coverage);
   const goal = Math.round(target * 100);
   const wide = widen > 1.01 ? ` 모자란 만큼 폭을 ${widen.toFixed(2)}배로 넓혔어요.` : "";
-  return `사례 하나를 빼고 만든 폭이 그 사례를 ${hit} 덮었어요 (목표 ${goal}%).${wide}`;
+  return `지난 사례로 시험하니 실제 값이 예상 폭 안에 든 비율이 ${hit}이었어요 (목표 ${goal}%).${wide}`;
 }
 
 /**
@@ -340,13 +340,13 @@ export function eventStudyWords(count: number, after: number, carPct: number | n
                                 overlapping: boolean): string[] {
   const car = carPct ?? 0;
   const where = Math.abs(car) < 0.3 ? "평소와 별로 다르지 않았어요"
-    : car > 0 ? `평소보다 ${car.toFixed(1)}% 더 갔어요`
-    : `평소보다 ${Math.abs(car).toFixed(1)}% 덜 갔어요`;
+    : car > 0 ? `평소 움직임보다 ${car.toFixed(1)}%p 높았어요`
+    : `평소 움직임보다 ${Math.abs(car).toFixed(1)}%p 낮았어요`;
   const out = [`같은 종류의 사건이 과거에 ${count}건 있었고, 그 뒤 ${after}봉 동안 ${where}.`];
 
   if (overlapping) {
     // **겹치면 판정을 믿을 수 없다.** 유의/유의하지 않음보다 이 말이 먼저다.
-    out.push("**다만 사건 창이 서로 겹쳐요.** 그러면 사건들이 서로 독립이 아니어서 " +
+    out.push("**다만 사건 뒤 살펴본 기간이 서로 겹쳐요.** 그러면 사건들이 서로 독립이 아니어서 " +
              "이 차이가 실제보다 커 보여요 — 우연인지 아닌지는 판단하지 않는 게 맞아요.");
   } else {
     out.push(significant
@@ -368,8 +368,8 @@ export function sizeWords(size: { shares: number; risk: number; loss: number; st
   const shares = size.whole && size.shares >= 1 || size.shares >= 10
     ? Math.floor(size.shares).toLocaleString("ko-KR")
     : (Math.floor(size.shares * 1e4) / 1e4).toString();
-  const head = `손절(${size.stopPct.toFixed(1)}%)에 닿아도 계좌의 ${(size.risk * 100).toFixed(0)}%(${money})만 잃는 수량은 ${shares}주예요.`;
-  return size.capped ? `${head} 이 종목은 움직임이 작아 계좌 전부로 잘랐어요.` : head;
+  const head = `손절(${size.stopPct.toFixed(1)}%)에서 팔면 계좌의 약 ${(size.risk * 100).toFixed(0)}%(${money})를 잃는 수량은 ${shares}주예요. 값이 갑자기 크게 떨어지면 더 잃을 수 있어요.`;
+  return size.capped ? `${head} 이 종목은 움직임이 작아 계산한 수량이 계좌 전체를 넘어서, 계좌 전체로 살 수 있는 만큼으로 줄였어요.` : head;
 }
 
 /** 봉 이름을 말로 — 「1m」 이 앱 기간 단추 「1달」 처럼 읽혔다(2026-12-23 물어볼것 13-②). 모르는 이름은 그대로. */

@@ -28,7 +28,7 @@ export function Visits({ provider, symbol, onPick }: {
   return (
     <div className="card visits">
       <h3>본 종목</h3>
-      <p className="dim">공장 화면에서 5초 넘게 본 종목, 처음 본 순서. 산 종목이 아니라 본 종목.</p>
+      <p className="dim">공장 화면에서 5초 넘게 본 종목이에요(처음 본 순서). 보유 종목이 아니라 구경한 종목이에요.</p>
       <ul className="visit-list">
         {rows.map((v) => {
           const here = v.provider === provider && v.symbol === symbol;

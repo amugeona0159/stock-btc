@@ -239,7 +239,7 @@ function RulesCard({ view, provider, symbol, onChange, onPick }: {
   const fromToday = () => {
     setBusy(true);
     alerts.fromRecommendation(provider, 1)
-      .then((r) => { setNote(`오늘 추천에서 ${r.made.length}개 만들었어요`); onChange(); })
+      .then((r) => { setNote(`오늘 추천 종목으로 알림 규칙 ${r.made.length}개를 만들었어요`); onChange(); })
       .catch((e) => setNote(String(e.message ?? e)))
       .finally(() => setBusy(false));
   };
@@ -249,8 +249,8 @@ function RulesCard({ view, provider, symbol, onChange, onPick }: {
     <section className="card">
       <h2>규칙</h2>
       <p className="formula" style={{ marginTop: 0 }}>
-        걸어 둔 값에 닿으면 알려요. <b>한 규칙은 한 번만 울려요</b> — 경계에서 가격이
-        떨 때 알림이 쏟아지지 않게. 다시 받으려면 <b>되살리기</b>를 눌러 주세요.
+        걸어 둔 값에 닿으면 알려요. <b>한 규칙은 한 번만 울려요</b> — 가격이 그 값 근처에서
+        오르내릴 때 알림이 쏟아지지 않게 하려는 거예요. 다시 받으려면 <b>되살리기</b>를 눌러 주세요.
       </p>
 
       <div className="ask-form" style={{ marginTop: 8 }}>

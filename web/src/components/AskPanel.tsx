@@ -10,7 +10,7 @@ const PRESETS: Array<{ label: string; hours: number }> = [
   { label: "3일", hours: 72 },
   { label: "1주일", hours: 168 },
   { label: "2주일", hours: 336 },
-  { label: "1개월", hours: 720 },
+  { label: "1달", hours: 720 },
 ];
 
 const EXAMPLES = [
@@ -366,7 +366,7 @@ function ProjectionCard({ projection }: { projection: Projection }) {
       </Numbers>
       <p className="formula" style={{ marginBottom: 0 }}>
         차트의 회색 얇은 선이 과거 사례의 실제 경로, 파란 점선이 그 중앙값, 옅은 파란
-        선이 10·25·75·90% 구간이에요. 노란 점선은 같은 종류의 사건 이후 평균 경로.
+        선이 10·25·75·90% 구간이에요. 노란 점선은 같은 종류의 사건 이후 평균 경로예요.
       </p>
     </section>
   );

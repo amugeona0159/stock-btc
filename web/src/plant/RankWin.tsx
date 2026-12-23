@@ -43,7 +43,7 @@ export function RankWin({ market, markets, boards, kind, at, onKind, onMarket, o
               <li key={i} data-mine={r.mine || undefined}><span className="rk-n">{i + 1}</span><b>{r.name}{r.mine ? <small> 보유</small> : null}{r.sub ? <small className="rk-sub">{r.sub}</small> : null}</b><em className={r.tone}>{r.value}</em></li>
             ))}
           </ol>
-        ) : <p className="rk-none">오늘 순위 없음 — 장이 열리면 표시.</p>}
+        ) : <p className="rk-none">오늘 순위는 아직 없어요 — 장이 열리면 보여요.</p>}
       </section>
     </div>
   );

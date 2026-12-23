@@ -16,7 +16,7 @@ type Side = "buy" | "sell";
 const TYPE_WORD: Record<CType, string> = { SINGLE: "한 조건", OCO: "익절·손절", OTO: "산 뒤 팔기" };
 const TYPE_HINT: Record<CType, string> = {
   SINGLE: "감시 가격에 닿으면 주문 하나를 내요.",
-  OCO: "매도 둘을 같이 걸고, 하나가 발동하면 나머지는 취소돼요. 익절 감시가 > 현재가 > 손절 감시가.",
+  OCO: "매도 둘을 같이 걸고, 하나가 발동하면 나머지는 취소돼요. 익절 감시 가격은 현재가보다 높게, 손절 감시 가격은 낮게 정해 주세요.",
   OTO: "매수가 체결되면 그때부터 매도 조건을 감시해요.",
 };
 const SIDE_WORD: Record<Side, string> = { buy: "매수", sell: "매도" };
@@ -126,7 +126,7 @@ export default function CondPanel({ t, edit, skin, onDone, onClose }: {
   return (
     <div className="ord ord-cond" data-skin={skin}>
       {result && <p key={result.msg} ref={(el) => el?.scrollIntoView({ block: "center" })} className="ord-result" data-ok={result.ok} role="status">{result.msg}</p>}
-      {edit && <p className="ord-new-head"><b>조건주문 고치기</b>{onClose && <button type="button" className="ord-new-back" onClick={onClose}>닫기</button>}</p>}
+      {edit && <p className="ord-new-head"><b>조건주문 정정</b>{onClose && <button type="button" className="ord-new-back" onClick={onClose}>닫기</button>}</p>}
       <div className="ord-seg" role="group" aria-label="조건주문 종류">
         {(["SINGLE", "OCO", "OTO"] as const).map((k) => (
           <button key={k} type="button" aria-pressed={type === k} onClick={() => pickType(k)}>{TYPE_WORD[k]}</button>
@@ -149,11 +149,11 @@ export default function CondPanel({ t, edit, skin, onDone, onClose }: {
         <span className="ord-step"><input type="date" value={expire} min={dayPlus(0)} max={dayPlus(365)} onChange={(e) => setExpire(e.target.value)} aria-label="만료일" /></span>
       </label>
       <p className="ord-hint">{cur === "KRW" ? "국내는 KRX 정규장에서만 발동해요." : "미국은 프리·애프터까지 거래되는 모든 시간에 발동해요."}
-        {t.last != null ? ` 현재가 ${moneyOf(t.last, cur)}.` : ""}{held ? ` 보유 ${shareNum(t.held ?? 0, 6)}주.` : ""}</p>
+        {t.last != null ? ` 현재가 ${moneyOf(t.last, cur)}.` : ""}{held ? ` 보유 수량 ${shareNum(t.held ?? 0, 6)}주.` : ""}</p>
       <button type="button" className="ord-ask" disabled={busy || !ready} onClick={ask}>
-        {busy ? "토스에 묻는 중…" : edit ? "고치기 확인표 받기" : "조건주문 확인표 받기"}
+        {busy ? "토스에 묻는 중…" : edit ? "정정 확인표 받기" : "조건주문 확인표 받기"}
       </button>
-      <p className="ord-hint dim">확인표를 받아도 아무것도 안 걸려요 — 확인표에서 한 번 더 누를 때만 토스에 걸려요.</p>
+      <p className="ord-hint dim">확인표를 받는 것만으로는 조건주문이 걸리지 않아요. 확인표에서 한 번 더 눌러야 토스에 걸려요.</p>
     </div>
   );
 }
@@ -178,11 +178,11 @@ export function CondList({ conds, t, skin, onDone }: { conds: Array<Cond & { ref
         <div key={c.ref} className="ord-po" data-side={c.legs[0]?.side}>
           <span className="ord-po-what">
             <b>{TYPE_WORD[(c.type as CType)] ?? "조건주문"}</b> {legWord(c)} · {c.quantity ?? "—"}주{c.expire ? ` · ${c.expire}까지` : ""}
-            {c.status === "PAUSED" ? " · 쉬는 중" : c.status === "ORDERED" || c.status === "ORDERING" ? " · 발동함" : ""}
+            {c.status === "PAUSED" ? " · 감시 멈춤" : c.status === "ORDERED" || c.status === "ORDERING" ? " · 발동함" : ""}
           </span>
           <span className="ord-po-act">
             <button type="button" disabled={busy || c.legs.some((l) => l.kind === "rate")} title={c.legs.some((l) => l.kind === "rate") ? "수익률 조건은 토스 앱에서 고칠 수 있어요" : undefined}
-              onClick={() => setOpen(open === c.ref ? null : c.ref)}>고치기</button>
+              onClick={() => setOpen(open === c.ref ? null : c.ref)}>정정</button>
             <button type="button" disabled={busy} onClick={() => {
               setBusy(true); setResult(null);
               factory.order.conditional.cancel(c.ref).then(setSheet)

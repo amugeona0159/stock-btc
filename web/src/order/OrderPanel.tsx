@@ -38,7 +38,7 @@ const qtyText = (q: number | null | undefined) => (q == null ? "—" : `${shareN
 
 const goWord = (sh: OrderSheet) => {
   const s = sh.summary;
-  if (s?.legs) return s.before ? "토스에 조건주문 고치기 넣기" : "토스에 조건주문 걸기";
+  if (s?.legs) return s.before ? "토스에 조건주문 정정 넣기" : "토스에 조건주문 걸기";
   if (s?.conditional) return "토스에 조건주문 취소 넣기";
   return `토스에 ${s?.before ? "정정" : s?.left != null ? "취소" : "주문"} 넣기`;
 };
@@ -75,13 +75,13 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
     if (s.last != null) rows.push(["현재가", moneyOf(s.last, cur)]);
     if (e?.won != null) rows.push(["원화 환산(예상)", moneyOf(e.won, "KRW")]);
   } else if (e) {
-    if (s?.kind === "market" && s.amount == null) rows.push(["예상 단가", `${moneyOf(e.price, cur)} (현재가 — 체결가는 시장이 정해요)`]);
+    if (s?.kind === "market" && s.amount == null) rows.push(["예상 단가", `${moneyOf(e.price, cur)} (현재가 기준 — 시장가는 이보다 비싸거나 싸게 체결될 수 있어요)`]);
     rows.push([s?.side === "buy" ? "주문 금액" : "예상 판매 금액", moneyOf(e.gross, cur)]);
     rows.push(["매매 수수료", e.fee == null ? "—" : `${moneyOf(e.fee, cur)}${e.feeRate != null ? ` (${(e.feeRate * 100).toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}%)` : ""}`]);
     rows.push([s?.side === "buy" ? "예상 필요 금액" : "예상 받을 금액(세전)", moneyOf(e.total, cur)]);
     if (e.won != null) rows.push(["원화 환산(예상)", moneyOf(e.won, "KRW")]);
   }
-  if (s?.before) rows.push(["지금", s.before], ["바꿀 것", s.after ?? "—"]);
+  if (s?.before) rows.push(["정정 전", s.before], ["정정 후", s.after ?? "—"]);
   if (s?.side === "buy" && s.cash != null) rows.push(["매수 가능 금액", moneyOf(s.cash, cur)]);
   if (s?.side === "sell" && s.sellable != null) rows.push(["판매 가능 수량", qtyText(s.sellable)]);
   if (s?.limits && (s.limits.upper != null || s.limits.lower != null)) rows.push(["오늘 상·하한가", `${moneyOf(s.limits.upper, cur)} · ${moneyOf(s.limits.lower, cur)}`]);
@@ -90,14 +90,14 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
     if (!sheet.ticket) return;
     setBusy(true);
     factory.order.confirm(sheet.ticket, high).then((r) => onDone(r.ok, r.message))
-      .catch(() => onDone(false, "토스에 묻다가 막혔어요 — 주문이 들어갔는지는 대기 주문 목록에서 확인할 수 있어요")).finally(() => setBusy(false));
+      .catch(() => onDone(false, "토스의 답을 받지 못했어요 — 주문이 들어갔을 수 있으니, 다시 넣기 전에 체결 대기 목록을 꼭 확인해 주세요")).finally(() => setBusy(false));
   };
   return (
     <div ref={box} className="ord-sheet" data-skin={skin} data-side={s?.side} role="dialog" aria-label="주문 확인표" tabIndex={-1}>
       <b className="ord-what">{s?.what ?? sheet.message ?? "확인표"}</b>
       {rows.length > 0 && <dl className="ord-rows">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {sheet.problems.length > 0 && (
-        <ul className="ord-problems" aria-label="막히는 것">{sheet.problems.map((p) => <li key={p}>{p}</li>)}</ul>
+        <ul className="ord-problems" aria-label="주문할 수 없는 까닭">{sheet.problems.map((p) => <li key={p}>{p}</li>)}</ul>
       )}
       {(sheet.notes.length > 0 || s?.tax) && (
         <ul className="ord-notes" aria-label="알아 둘 것">{[...sheet.notes, ...(s?.tax ? [s.tax] : [])].map((n) => <li key={n}>{n}</li>)}</ul>
@@ -114,7 +114,7 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
           </button>
         )}
       </div>
-      {sheet.ok && sheet.ticket && <p className="ord-clock">{left > 0 ? `확인표 ${left}초 남음 — 지나면 다시 받아요` : "2분이 지나 확인표가 닫혔어요 — 고치기에서 다시 받아요"}</p>}
+      {sheet.ok && sheet.ticket && <p className="ord-clock">{left > 0 ? `확인표가 ${left}초 뒤에 닫혀요 — 닫히면 다시 받아야 해요` : "2분이 지나 확인표가 닫혔어요 — 고치기에서 다시 받아요"}</p>}
     </div>
   );
 }
@@ -187,7 +187,7 @@ export default function OrderPanel({ t, skin, side0 = "buy", onDone }: { t: Orde
       {kind === "amount" ? (
         <label className="ord-field"><span>금액($)</span>
           <span className="ord-step"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(num(e.target.value))} aria-label="주문 금액(달러)" /></span>
-          <em>정규장에만 · 수량은 체결가로 정해져요</em>
+          <em>금액 주문은 정규장에서만 돼요 · 수량은 체결 가격에 따라 정해져요</em>
         </label>
       ) : (
         <label className="ord-field"><span>수량</span>
