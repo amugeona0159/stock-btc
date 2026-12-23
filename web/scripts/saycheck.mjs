@@ -24,7 +24,7 @@ const bad = Object.entries(TF).filter(([k, v]) => tfWord(k) !== v);
 check("S6", "봉 단추 이름 1분…1주(물어볼것 13-②), 모르는 봉은 그대로", bad.length === 0 && tfWord("7x") === "7x" && tfWord(undefined) === "", JSON.stringify(bad));
 
 const lean = groupWords(3.2, [0.56, 0.5], "셀트리온");
-check("S7", "기운 종목이 있어도 「지난 기록에서 반반과 거의 같았어요」로 낮춘다(docs/NUMBERS.md — 53~58% 실제 50.5%)",
+check("S7", "기운 종목이 있어도 「지난 기록에서 반반과 거의 같았어요」로 낮춘다(docs/NUMBERS.md — 53~58% 실제 48.4%)",
   /반반과 거의 같았어요/.test(lean) && !/종목만 한쪽으로 기울었어요/.test(lean), lean);
 
 // 시계를 돌린다 — 자정 전·후, 아침 추천 전·후(지시 19-3 「긴 시간 뒤」)

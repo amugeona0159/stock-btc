@@ -18,13 +18,16 @@ BINS = ((0, .47, "≤47%"), (.47, .53, "47~53%"), (.53, .58, "53~58%"), (.58, 1.
 
 
 def rows() -> list[tuple]:
-    out = []
+    # 같은 봉(lastTs)에 선 같은 예측은 한 번만 — 주말·휴일 파일이 금요일 종가로 같은 예측을 다시 낸다(2026-12-24 지시 21-4).
+    out, seen = [], set()
     for f in sorted(glob.glob(str(ROOT / "learning/recommend/20*.json"))):
         d = json.loads(Path(f).read_text(encoding="utf-8"))
         for prov in ("upbit", "yahoo"):
             for c in d["providers"].get(prov, {}).get("candidates", []):
                 for day, v in c["byDay"].items():
-                    if v.get("probUp") is not None and v.get("band"):
+                    key = (prov, c["symbol"], int(day), v.get("lastTs"))
+                    if v.get("probUp") is not None and v.get("band") and key not in seen:
+                        seen.add(key)
                         out.append((prov, c["symbol"], int(day), v["lastTs"], v["last"], v["probUp"], v["band"]))
     return out
 

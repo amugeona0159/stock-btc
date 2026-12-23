@@ -366,13 +366,13 @@ function Row({
           </div>
           {item.band && (
             <div className="row">
-              <span title="10번 중 8번은 이 안에서 끝날 거라고 본 범위예요. 지난 추천 6,750건 중 80.6% 가 실제로 이 안이었어요">{days ?? 1}일 뒤 범위 (80%)</span>
+              <span title="10번 중 8번은 이 안에서 끝날 거라고 본 범위예요. 지난 추천 5,634건 중 81.2% 가 실제로 이 안이었어요">{days ?? 1}일 뒤 범위 (80%)</span>
               <b>{signed(item.band[0], 1)}% ~ {signed(item.band[1], 1)}%</b>
             </div>
           )}
           {item.probUp !== null && item.probUp !== undefined && (
             <div className="row">
-              <span title="모델이 그린 n일 뒤 값의 분포에서 지금 값보다 위에 놓인 몫이에요. 지난 추천 6,750건: 53~58% 라고 본 날 실제로 오른 건 50.5% — 순서는 맞지만 값은 높게 나와요(docs/NUMBERS.md)">오를 확률 (모델 추정, 높게 나오는 편)</span>
+              <span title="모델이 그린 n일 뒤 값의 분포에서 지금 값보다 위에 놓인 몫이에요. 지난 추천 5,634건: 53~58% 라고 본 날 실제로 오른 건 48.4% — 순서는 맞지만 값은 높게 나와요(docs/NUMBERS.md)">오를 확률 (모델 추정, 높게 나오는 편)</span>
               <b>{pct(item.probUp, 0)}</b>
             </div>
           )}
