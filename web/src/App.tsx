@@ -108,6 +108,7 @@ export default function App() {
   const [moreTabs, setMoreTabs] = useState(false);
   const [moreTf, setMoreTf] = useState(false);
   const [viewMenu, setViewMenu] = useState(false);
+  const [menuLeft, setMenuLeft] = useState(false);
   useEffect(() => {
     if (!viewMenu) return;
     const close = (e: MouseEvent) => { if (!(e.target as Element).closest?.(".view-more")) setViewMenu(false); };
@@ -443,11 +444,15 @@ export default function App() {
               그래서 하나로 — 단추가 지금 보는 방식을 말하고, 열면 셋 중에 고른다. */}
           <div className="view-more">
             <button aria-expanded={viewMenu} aria-haspopup="menu" data-active={screen === "factory" || (mini && screen === "chart")}
-                    onClick={() => setViewMenu((v) => !v)} title="화면을 차트로 볼지, 체결 그림으로 볼지 고르기">
+                    onClick={(e) => {
+                      // 단추가 왼쪽에 있으면(가로 모드에서 둘째 줄로 내려감) 메뉴를 오른쪽으로 편다 — 오른쪽 맞춤이면 화면 왼쪽 밖으로 나갔다.
+                      setMenuLeft(e.currentTarget.getBoundingClientRect().right < 420);
+                      setViewMenu((v) => !v);
+                    }} title="화면을 차트로 볼지, 체결 그림으로 볼지 고르기">
               보기: {screen === "factory" ? "체결 그림" : mini ? "차트 + 작은 그림" : "차트"} ▾
             </button>
             {viewMenu && (
-              <div className="view-menu" role="menu">
+              <div className="view-menu" role="menu" data-left={menuLeft}>
                 <button role="menuitem" data-active={screen === "chart" && !mini} onClick={() => { setScreen("chart"); setMini(false); setViewMenu(false); }}
                         title="차트로 보기">▤ 차트</button>
                 <button role="menuitem" data-active={screen === "factory"} onClick={() => { setScreen("factory"); setViewMenu(false); }}

@@ -70,7 +70,7 @@
 .venv/Scripts/python scripts/screen.py --dry-run             # 추천 팩터 측정
 cd web; npx tsc -b
 cd web; npm run shot     # 가상 토스(8100) + TOSS_VIRTUAL 서버(8000) + vite(5173) — 가상이 아니면 멈춘다(그림이 커밋되므로)
-cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
+cd web; npm run phone    # 360(탭 아홉 다)·네 폭 + 가로 모드에서 가로 넘침이 0 인지, 「보기: 차트 ▾」 메뉴가 화면 안·눌리는지
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V13 (V9 는 옛 공장과 함께 은퇴)
 cd web; npm run appcheck   # 앱 화면 #app A1~A10 (아이폰 12 — A9 장 밖 체결이면 휴무라 안 쓴다, A10 프리마켓이면 「장이 닫혀 있다」라 안 쓴다)
 cd web; npm run virtualcheck # 가상 토스(8100) + TOSS_VIRTUAL 서버로 주문 길 끝까지 V0~V14(매도·잔고 부족·판매 초과·수량 0·장 닫힘·두 번 누르기·기록·가상 빈 차트 안내 포함) — 가상이 아니면 첫 줄에서 멈춘다
