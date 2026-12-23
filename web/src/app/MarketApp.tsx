@@ -115,7 +115,7 @@ export default function MarketApp() {
       <nav className="mapp-tabs" aria-label="앱 탭">
         <a href="#app" data-on={tab === "home"}>홈</a>
         <a href="#app/search" data-on={tab === "search"}>찾기</a>
-        <a href="#factory">공장</a>
+        <a href="#factory" title="내 계좌를 공장 그림으로">내 계좌 그림</a>
         <a href="#chart">차트</a>
       </nav>
     </div>

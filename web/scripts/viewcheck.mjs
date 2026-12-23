@@ -48,7 +48,7 @@ try {
   await check("V1", async () => {
     const n = await page.locator(".view-toggle button").count();
     const before = await chartWidth(page);
-    await page.locator(".view-toggle button", { hasText: "공장" }).click();
+    await page.locator(".view-toggle button", { hasText: "체결 그림" }).click();
     await page.locator(".solo-full canvas[role=img]").waitFor({ timeout: 10000 });
     const hidden = await page.locator(".charts").isHidden();
     await page.locator(".view-toggle button", { hasText: "차트" }).click();
@@ -59,7 +59,7 @@ try {
   });
   await check("V2", async () => {
     const chartName = (await page.locator(".topbar > button").first().innerText()).split(" ")[0];
-    await page.locator(".view-toggle button", { hasText: "공장" }).click();
+    await page.locator(".view-toggle button", { hasText: "체결 그림" }).click();
     const plate = page.locator(".solo-full .lab.line .name");
     await page.waitForFunction((n) => document.querySelector(".solo-full .lab.line .name")?.textContent?.includes(n), chartName, { timeout: 15000 });
     const t = await plate.innerText();

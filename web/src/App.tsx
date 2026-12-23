@@ -387,7 +387,7 @@ export default function App() {
             내 공장 전체(`#factory`)는 공장 화면 안에서 간다. */}
         <div className="view-toggle" role="group" aria-label="보는 방식">
           <button data-active={screen === "chart"} onClick={() => setScreen("chart")} title="차트로 보기">▤ 차트</button>
-          <button data-active={screen === "factory"} onClick={() => setScreen("factory")} title="이 종목을 공장으로 보기">⚙ 공장</button>
+          <button data-active={screen === "factory"} onClick={() => setScreen("factory")} title="이 종목의 체결·보유를 공장 그림으로 보기">⚙ 체결 그림</button>
           <button data-active={mini && screen === "chart"} onClick={() => { setScreen("chart"); setMini((v) => !(v && screen === "chart")); }}
                   title="차트 위에 작은 공장 띄우기">▣ 미니</button>
         </div>
