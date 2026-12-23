@@ -4,6 +4,12 @@
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 
+/** 「더 보기」 안의 탭(기록·예측 적중률·판단·지표, 지시 17-1)이면 먼저 연다. */
+async function openTab(page, btn) {
+  if (!(await btn.isVisible())) await page.locator(".tabs .tabs-more").click();
+  await btn.click();
+}
+
 // 차트는 바이낸스 BTC 1시간봉으로 연다 — 첫 화면 기본값(토스 삼성전자)으로 찍으면 토스 시세가 그림째 커밋된다(약관 제5조 ③).
 const URL = process.env.SHOT_URL ?? "http://localhost:5173/#chart?provider=binance&symbol=BTCUSDT&tf=1h";
 const API = process.env.SHOT_API ?? "http://127.0.0.1:8000";
@@ -108,10 +114,10 @@ for (const shot of SHOTS.filter((s) => !ONLY || s.name === ONLY)) {
   );
 
   if (shot.tab) {
-    await page.locator(".tabs button", { hasText: shot.tab }).first().click();
+    await openTab(page, page.locator(".tabs button", { hasText: shot.tab }).first());
   }
   if (shot.indicators.length || shot.solo) {
-    await page.locator(".tabs button", { hasText: "지표" }).first().click();
+    await openTab(page, page.locator(".tabs button", { hasText: "지표" }).first());
   }
   if (shot.solo) {
     // 기본으로 켜져 있는 것들을 끄고 볼 것만 남긴다.
@@ -122,7 +128,7 @@ for (const shot of SHOTS.filter((s) => !ONLY || s.name === ONLY)) {
     await page.locator(".indicator-row", { hasText: label }).first().locator("input").check();
   }
   if (shot.ask) {
-    await page.locator(".tabs button", { hasText: "질문하기" }).first().click();
+    await openTab(page, page.locator(".tabs button", { hasText: "질문하기" }).first());
     await page.fill(".ask-form input", shot.ask);
     await page.locator(".ask-form button").click();
     // 유사구간 검색은 몇 초 걸린다. 답이 뜰 때까지 기다린다.

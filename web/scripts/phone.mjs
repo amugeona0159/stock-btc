@@ -12,6 +12,12 @@
  *      cd web; npm run phone      # uvicorn(8000) 과 vite(5173) 가 떠 있어야 한다
  */
 import { chromium } from "playwright";
+
+/** 「더 보기」 안의 탭(기록·예측 적중률·판단·지표, 지시 17-1)이면 먼저 연다. */
+async function openTab(page, btn) {
+  if (!(await btn.isVisible())) await page.locator(".tabs .tabs-more").click();
+  await btn.click();
+}
 const URL = "http://localhost:5173/#chart";   // 폰 폭으로 빈 주소를 열면 앱 홈으로 간다(물어볼것 8)
 const SIZES = [
   { name: "SE", w: 375, h: 667 },
@@ -30,7 +36,7 @@ for (const s of SIZES) {
   await page.waitForFunction(() => document.querySelectorAll(".topbar b").length > 0,
                              { timeout: 30000 }).catch(() => {});
   for (const tab of TABS) {
-    await page.locator(".tabs button", { hasText: new RegExp(`^${tab}$`) }).first().click();
+    await openTab(page, page.locator(".tabs button", { hasText: new RegExp(`^${tab}$`) }).first());
     await page.waitForTimeout(1200);
     const over = await page.evaluate(() => {
       const d = document.documentElement;

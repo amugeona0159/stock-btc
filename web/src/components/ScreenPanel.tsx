@@ -261,6 +261,10 @@ function GroupCard({ group, days, onPick }: {
         {groupWords(spread, [...group.buy, ...group.avoid].map((r) => r.probUp), group.buy[0]?.name ?? group.buy[0]?.ticker ?? group.buy[0]?.symbol)}
       </p>
 
+      {/* 단추마다 「(주문 아님)」을 붙였더니 세 번 되풀이돼 빽빽하다고 했다(지시 17-1) — 목록 위에 한 번. */}
+      <p style={{ marginTop: 0, marginBottom: 6, color: "var(--text-dim)", fontSize: 12 }}>
+        「산 것 적기」는 이미 산 종목을 보유에 적어 두는 단추예요. 주문은 나가지 않아요.
+      </p>
       <div className="rows">
         {group.buy.map((item, i) => (
           <Row key={item.symbol} item={item} rank={i + 1} days={days} money={money}
@@ -365,7 +369,7 @@ function Row({
         <button className="chip" style={{ flex: "none", alignSelf: "flex-start" }}
                 title="이미 산 것을 장부에 적어요 — 주문이 나가지 않아요"
                 onClick={() => setBuying((v) => !v)}>
-          {buying ? "접기" : "이미 산 것 적기 (주문 아님)"}
+          {buying ? "접기" : "산 것 적기"}
         </button>
       )}
     </div>

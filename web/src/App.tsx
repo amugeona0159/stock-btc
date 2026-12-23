@@ -55,15 +55,17 @@ const TABS: Array<{ key: Tab; label: string; hint: string }> = [
   { key: "hold", label: "보유", hint: "산 종목을 적어 두고 손절가·목표가까지 따라가기" },
   // 알림은 폰에서 제일 자주 여는 화면이라 앞에 둔다.
   { key: "alerts", label: "알림", hint: "정해 둔 값에 닿으면 오는 알림" },
-  // 기록은 알림 바로 옆이다. 알림함에서 보관하면 사라지는데, 뒤에 세어 볼 것이
-  // 그것들이라 찾아가는 길이 짧아야 한다.
-  { key: "log", label: "기록", hint: "지금까지 온 알림 기록" },
   { key: "predict", label: "질문하기", hint: "비슷했던 과거 구간으로 앞으로를 묻기" },
+  { key: "research", label: "뉴스·자료", hint: "이 구간의 뉴스·일정과 이 도구가 기대는 연구 자료" },
+  // ↓ 여기부터는 「더 보기」 안(지시 17-1 — 처음 쓰는 사람 셋이 모두 이 넷을 「뭘 하는지 모르겠다」고 했다).
+  //   기록은 알림함에서 보관한 것을 다시 찾는 곳이라 알림 화면 안에도 길이 있다.
+  { key: "log", label: "기록", hint: "지금까지 온 알림 기록" },
   { key: "learn", label: "예측 적중률", hint: "학습 모델의 예측 범위와 지금까지 얼마나 맞았는지" },
   { key: "signal", label: "판단", hint: "지표 규칙 투표와 앞으로 움직일 폭" },
   { key: "indicators", label: "지표", hint: "차트에 얹을 보조지표 고르기" },
-  { key: "research", label: "뉴스·자료", hint: "이 구간의 뉴스·일정과 이 도구가 기대는 연구 자료" },
 ];
+/** 늘 보이는 탭. 나머지는 「더 보기」를 눌러야 보인다 — 지우지 않고 접는다. */
+const MAIN_TABS: readonly Tab[] = ["screen", "hold", "alerts", "predict", "research"];
 
 export default function App() {
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
@@ -99,6 +101,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem("chart.mini", mini ? "1" : "0"); }, [mini]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("screen");
+  const [moreTabs, setMoreTabs] = useState(false);
 
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [patterns, setPatterns] = useState<PatternHit[]>([]);
@@ -453,7 +456,7 @@ export default function App() {
 
       <aside className="side">
         <nav className="tabs">
-          {TABS.map((item) => (
+          {TABS.filter((item) => moreTabs || MAIN_TABS.includes(item.key)).map((item) => (
             <button
               key={item.key}
               data-active={tab === item.key}
@@ -463,6 +466,12 @@ export default function App() {
               {item.label}
             </button>
           ))}
+          <button className="tabs-more" aria-expanded={moreTabs}
+                  data-active={!moreTabs && !MAIN_TABS.includes(tab)}
+                  title="기록 · 예측 적중률 · 판단 · 지표"
+                  onClick={() => setMoreTabs((v) => !v)}>
+            {moreTabs ? "접기" : "더 보기"}
+          </button>
         </nav>
 
         {tab === "predict" && (
