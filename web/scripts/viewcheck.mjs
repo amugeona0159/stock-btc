@@ -223,6 +223,22 @@ try {
     await ctx.close();
     return [shown && blink === 1 && gone && back === 0, `띠 "${text.replace(/\s+/g, " ").slice(0, 30)}" · 깜빡임 ${blink} · 확인 뒤 사라짐 ${gone} · 새로고침 뒤 다시 ${back}`];
   });
+  // V14 — 켜 둔 채 날짜가 넘어가도 추천을 다시 읽는다(지시 19-3). 시계를 자정 뒤로 두고 11분 감는다.
+  await check("V14", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    await page.clock.install({ time: new Date("2026-12-24T00:05:00") });
+    let n = 0;
+    page.on("request", (r) => r.url().includes("/api/recommend/groups") && n++);
+    await page.goto(PAGE, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.waitForTimeout(4000);
+    const first = n;
+    const note = await page.locator(".card .note", { hasText: "추천이에요" }).first().textContent().catch(() => "");
+    await page.clock.fastForward("11:00");
+    await page.waitForTimeout(1500);
+    await ctx.close();
+    return [first >= 1 && n > first, `처음 ${first}번 · 11분 뒤 ${n}번 · 날짜 말 "${note ?? ""}"`];
+  });
 } finally {
   await browser.close();
   restore();

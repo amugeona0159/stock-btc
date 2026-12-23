@@ -1,7 +1,7 @@
 // 화면 글 검사(지시 17-8) — 처음 쓰는 사람 점검으로 고친 말이 다시 틀어지지 않게. 서버·브라우저 없이 바로 돈다.
 //   cd web; npm run saycheck
 // Node 24 가 .ts 의 타입을 지우고 불러온다(say.ts 는 타입만 들인다).
-import { moveWords, groupWords, tfWord, directionWords } from "../src/say.ts";
+import { moveWords, groupWords, tfWord, directionWords, dayWords } from "../src/say.ts";
 
 let fails = 0;
 const check = (id, what, ok, note = "") => { if (!ok) fails++; console.log(`${ok ? "✓" : "✗"} ${id} ${what}${ok ? "" : `\n    ${note}`}`); };
@@ -26,6 +26,17 @@ check("S6", "봉 단추 이름 1분…1주(물어볼것 13-②), 모르는 봉�
 const lean = groupWords(3.2, [0.56, 0.5], "셀트리온");
 check("S7", "기운 종목이 있어도 「지난 기록에서 반반과 거의 같았어요」로 낮춘다(docs/NUMBERS.md — 53~58% 실제 50.5%)",
   /반반과 거의 같았어요/.test(lean) && !/종목만 한쪽으로 기울었어요/.test(lean), lean);
+
+// 시계를 돌린다 — 자정 전·후, 아침 추천 전·후(지시 19-3 「긴 시간 뒤」)
+const at = (s) => new Date(s);
+const d1 = dayWords("2026-12-23", at("2026-12-23T23:59:00"));   // 자정 1분 전
+const d2 = dayWords("2026-12-23", at("2026-12-24T00:01:00"));   // 자정 1분 뒤 — 아직 새 추천 없음
+const d3 = dayWords("2026-12-24", at("2026-12-24T10:30:00"));   // 아침 추천이 나온 뒤
+const d4 = dayWords("2026-12-20", at("2026-12-24T09:00:00"));   // PC 가 며칠 꺼져 있었음
+const d5 = dayWords("2026-12-31", at("2027-01-01T00:05:00"));   // 해 넘김
+check("S8", "추천 날짜: 오늘이면 말 없음, 자정 넘으면 「어제(12/23) 추천 — 오늘 것은 아직」, 며칠 전이면 그 날짜, 해 넘김도 어제",
+  d1 === null && /^어제\(12\/23\)/.test(d2 ?? "") && d3 === null && /^12\/20 추천/.test(d4 ?? "") && /^어제\(12\/31\)/.test(d5 ?? ""),
+  JSON.stringify({ d1, d2, d3, d4, d5 }));
 
 console.log(fails ? `✗ ${fails}개 실패` : "✓ 전부 통과");
 process.exit(fails ? 1 : 0);

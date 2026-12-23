@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { positions, recommend, screen } from "../api";
 import {
-  avoidWords, bandWords, edgeWords, fewHandsWords, groupWords, moveWords, trustWords,
+  avoidWords, bandWords, dayWords, edgeWords, fewHandsWords, groupWords, moveWords, trustWords,
 } from "../say";
+import { useVisible } from "../factory/words";
 import { More, Numbers } from "./Numbers";
 import { CardTabs, useCardTab } from "./Tabs";
 import type {
@@ -101,15 +102,25 @@ export function ScreenPanel({ provider, onPick, names }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // **켜 둔 채 날짜가 넘어가도 새 추천을 읽는다**(지시 19-3). 예전엔 처음 한 번만 읽어서, 밤새 켜 두면 아침 추천이 나와도
+  // 어제 것이 「오늘의 기대 순위」로 남았다. 보이는 동안 10분마다, 다시 보일 때 한 번. 숨은 동안은 묻지 않는다(useVisible 규칙).
+  const visible = useVisible();
+  const [tick, setTick] = useState(0);
   useEffect(() => {
-    setBusy(true);
+    if (!visible) return;
+    const id = window.setInterval(() => setTick((n) => n + 1), 10 * 60 * 1000);
+    return () => window.clearInterval(id);
+  }, [visible]);
+  useEffect(() => {
+    if (!visible) return;
+    setBusy(tick === 0);
     setError(null);
     recommend
       .groups(days)
       .then((r) => setGroups(r.groups))
       .catch((e) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setBusy(false));
-  }, [days]);
+  }, [days, visible, tick]);
 
   // **있는 묶음을 먼저 연다.** 못 돈 시장이 첫 칸이면 추천 탭을 열자마자 사유 문장부터
   // 보게 되는데, 그건 이 화면이 답해야 할 것("오늘 뭘 살까")이 아니다.
@@ -226,6 +237,7 @@ function GroupCard({ group, days, onPick }: {
             전 것인데, 오늘 것인 척하면 그게 제일 위험한 거짓말이다. */}
         <span style={{ color: "var(--text-dim)", fontSize: 12 }}>{group.date}</span>
       </div>
+      {dayWords(group.date, new Date()) && <p className="note" style={{ marginTop: 0 }}>{dayWords(group.date, new Date())}</p>}
 
       {/* 모델을 하나도 안 쓴 날이 있다. 그때 순위는 사실상 변동성 순서라
           "사라"가 아니다 — 목록보다 먼저 말해야 한다. */}

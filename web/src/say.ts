@@ -388,3 +388,20 @@ function josaIGa(word: string): string {
   if (c < 0xac00 || c > 0xd7a3) return "가";
   return (c - 0xac00) % 28 ? "이" : "가";
 }
+
+/**
+ * 추천 날짜가 오늘이 아니면 그 사실을 말한다(지시 19-3 「긴 시간 뒤」). 화면을 밤새 켜 두면
+ * 어제 추천이 「오늘의 기대 순위」로 남아 있었다. `date` 는 추천을 뽑은 날(이 PC 의 날짜), `now` 는 지금.
+ * 오늘 것이면 `null`(덧붙일 말 없음).
+ */
+export function dayWords(date: string | null | undefined, now: Date): string | null {
+  if (!date) return null;
+  const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  if (date === ymd(now)) return null;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  const [, m, d] = date.split("-");
+  const md = `${Number(m)}/${Number(d)}`;
+  return date === ymd(y)
+    ? `어제(${md}) 추천이에요 — 오늘 추천은 아직 안 나왔어요`
+    : `${md} 추천이에요 — 그 뒤로 새 추천이 없어요`;
+}
