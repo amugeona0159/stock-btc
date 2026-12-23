@@ -398,6 +398,14 @@ button:disabled { opacity: 0.4; cursor: default; }
 .event-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-row em { flex: none; font-style: normal; font-size: 10px; color: var(--text-dim); }
 
+/* 가상 토스 빈 차트 안내 — 차트 위 가운데 한 줄(남은것 11). */
+.chart-thin {
+  position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%); z-index: 4;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  max-width: min(90%, 560px); padding: 10px 14px;
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font-size: 13px;
+}
+
 /* 차트 위 범례. 무슨 선인지 사이드 패널을 스크롤해서 찾게 하면 안 된다. */
 .chart-legend {
   position: absolute; top: 6px; right: 76px; z-index: 3;

@@ -317,6 +317,18 @@ export default function App() {
     selectSymbol(key, info?.defaultSymbols[0] ?? "");
   };
 
+  const thinVirtual = Boolean(acct?.virtual) && provider.startsWith("toss") && live.candles.length > 0 && live.candles.length < 30;
+  const yahooOk = Boolean(providers.find((x) => x.key === "yahoo")?.available);
+  const toYahoo = useCallback(async () => {
+    // 국내는 시장을 알아야 야후 기호가 된다(KOSPI .KS · KOSDAQ .KQ). 미국은 기호 그대로.
+    if (provider === "toss_kr") {
+      const found = await api.search(symbol, provider).catch(() => null);
+      const item = found?.groups.flatMap((g) => g.items).find((x) => x.symbol === symbol);
+      selectSymbol("yahoo", `${symbol}.${item?.market === "KOSDAQ" ? "KQ" : "KS"}`, "1d");
+    } else {
+      selectSymbol("yahoo", symbol, "1d");
+    }
+  }, [provider, symbol, selectSymbol]);
   const named = symbolNames[symbol];
   const last = live.candles.at(-1);
   const precision = useMemo(() => pricePrecision(live.candles.map((c) => c.close)), [live.candles]);
@@ -455,6 +467,18 @@ export default function App() {
             eventPath={ask?.eventPath ?? null}
             events={showEvents ? events : []}
           />
+          {/* 가상 토스는 지난 시세를 지어내지 않는다(vtoss 일봉 = 어제·오늘 두 개) — 처음 여는 사람이 빈 차트를 고장으로 읽었다
+              (지시 17-6 따라 하기, 남은것 11). 까닭을 말하고, 같은 종목의 실제 지난 시세(야후·늦게 옴)로 가는 길을 준다. */}
+          {screen === "chart" && thinVirtual && (
+            <div className="chart-thin" role="note">
+              가상 토스에는 지난 시세가 없어요 — 봉이 {live.candles.length}개뿐이에요.
+              {yahooOk && (
+                <button onClick={toYahoo} title="야후 시세는 실제 값이고 늦게 와요. 계좌·주문은 그대로 가상이에요">
+                  같은 종목의 지난 시세를 야후로 보기
+                </button>
+              )}
+            </div>
+          )}
           {screen === "factory" && (
             <Suspense fallback={null}>
             <SoloFactory provider={provider} symbol={symbol} price={last?.close ?? null} volume={last?.volume ?? null} variant="full"

@@ -232,6 +232,17 @@ await page.screenshot({ path: shot("double-click") });
 await check("V13", "화면에서 주문 단추를 빠르게 두 번 → 가상 장부에 주문 하나, 결과 한 줄은 넣었어요", async () =>
   [n69 === 1 && r13.includes("넣었어요"), JSON.stringify({ n69, r13 })]);
 
+// V14 — 남은것 11: 가상 토스는 지난 시세를 지어내지 않아 첫 차트가 봉 두 개다. 빈 차트로 두지 않고 까닭 + 야후로 가는 길.
+await page.goto(`${WEB}/#chart?provider=toss_kr&symbol=005930&tf=1d`);
+await page.waitForSelector(".chart-thin", { timeout: 20000 }).catch(() => {});
+const thin = (await page.locator(".chart-thin").textContent().catch(() => "")) ?? "";
+await page.screenshot({ path: shot("thin-chart") });
+await page.locator(".chart-thin button").click().catch(() => {});
+await page.waitForFunction(() => document.querySelector(".topbar > select")?.value === "yahoo", null, { timeout: 15000 }).catch(() => {});
+const after = await page.evaluate(() => ({ p: document.querySelector(".topbar > select")?.value, thin: document.querySelectorAll(".chart-thin").length }));
+await check("V14", "가상 토스 첫 차트 → 「지난 시세가 없어요」 띠, 누르면 같은 종목 야후(005930.KS)로", async () =>
+  [/지난 시세가 없어요/.test(thin) && after.p === "yahoo" && after.thin === 0, JSON.stringify({ thin, after })]);
+
 await browser.close();
 console.log(fails ? `✗ ${fails}개 실패` : "✓ 전부 통과");
 process.exit(fails ? 1 : 0);
