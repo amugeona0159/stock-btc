@@ -365,7 +365,7 @@ function PositionCard({ item, onChange, onPick }: {
               <span>
                 {target.label} · {Math.round(target.portion * 100)}%
               </span>
-              <b style={{ opacity: target.settledAt ? 0.5 : 1 }}>
+              <b style={{ opacity: target.settledAt ? 0.8 : 1 }}>
                 {money(target.price, item.currency)}
                 {` (${pct((target.price / item.entry - 1) * 100)})`}
                 {target.settledAt ? " · 정함" : target.hitAt ? " · 닿음" : ""}

@@ -272,7 +272,7 @@ export function FormulaCard({ specs, selected }: { specs: IndicatorSpec[]; selec
               {spec.formula}
             </p>
             {spec.source && (
-              <p className="formula" style={{ margin: "2px 0 0", opacity: 0.7 }}>
+              <p className="formula" style={{ margin: "2px 0 0" }}>
                 {spec.source}
               </p>
             )}
@@ -355,7 +355,7 @@ function EventsCard({
       <div className="indicator-list">
         {events.slice(0, 60).map((event) => (
           <div className="event-row" key={event.id}>
-            <b style={{ opacity: 0.4 + event.severity * 0.6 }}>
+            <b style={{ opacity: 0.8 + event.severity * 0.2 }}>{/* 바닥 0.8 — 흐린 회색 글 대비 4.5 위(지시 14-2) */}
               {new Date(event.ts).toISOString().slice(0, 10)}
             </b>
             <span>{event.title}</span>

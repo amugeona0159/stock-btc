@@ -4,7 +4,7 @@
  *  이 저장소의 색(`theme.css`)과 공장 기능을 얹는다. 시세·장 운영·이름은 전부 서버가 토스로 받은 것이다.
  *  27단계부터 **실제 계좌·실제 주문**이다(사용자 2026-12-15: "게임 지갑은 실제 지갑으로 대체돼야 하고, 실제 주문 기능도").
  *  보유·현금은 토스 계좌(`/api/factory/account`), 주문은 확인표 → 확인 두 걸음(`order/OrderPanel`). 게임 지갑은 걷었다. */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, Suspense, lazy } from "react";
 
 import { api, factory } from "../api";
 import { formatPrice, pricePrecision } from "../price";
@@ -14,7 +14,8 @@ import { PendingOrders, type OrderTarget } from "../order/OrderPanel";
 import TradeBox from "../order/TradeBox";
 import { CondList } from "../order/CondPanel";
 import { WEATHER_WORDS, closedWords, qtyWords, sessionOf, useVisible } from "../factory/words";
-import SoloFactory from "../factory/SoloFactory";
+// 공장(Phaser)은 열 때만 불러온다(지시 14-1).
+const SoloFactory = lazy(() => import("../factory/SoloFactory"));
 import "./app.css";
 
 type Pair = { provider: string; symbol: string };
@@ -310,8 +311,10 @@ function Stock({ pair, acct, onOrder, watched, onWatch }: {
         : <section className="mapp-card"><p className="dim">토스 종목이 아니라 주문할 수 없어요 — 주문은 토스 국내·미국 종목만 돼요.</p></section>}
       <section className="mapp-card mapp-factory">
         <h2>이 종목의 공장 <span className="dim small">1분봉으로 움직여요</span></h2>
+        <Suspense fallback={null}>
         <SoloFactory provider={pair.provider} symbol={pair.symbol} price={q?.price ?? null} variant="full"
                      onPick={(p, s) => { window.location.hash = stockHref({ provider: p, symbol: s }); }} />
+        </Suspense>
       </section>
     </>
   );

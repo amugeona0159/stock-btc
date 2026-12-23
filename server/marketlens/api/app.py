@@ -17,6 +17,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 
 load_dotenv()  # 라우터가 환경변수를 읽기 전에 .env 를 올린다
 
@@ -68,6 +69,9 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="market-lens", version="0.1.0", lifespan=lifespan)
+# 화면 묶음(JS·CSS)을 줄여 보낸다(지시 14-1) — 압축 없이 2.1MB 라 폰 4G 에서 첫 화면이 10초 넘게 걸렸다.
+# 맨 안쪽(먼저 단 것)이라 웹소켓·토큰 검사와 상관없다.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ORIGINS,

@@ -181,7 +181,7 @@ function FiredRow({ item, onChange, onPick }: {
   item: AlertFired; onChange: () => void; onPick: (s: string) => void;
 }) {
   return (
-    <div className="row" style={{ alignItems: "flex-start", opacity: item.read ? 0.6 : 1 }}>
+    <div className="row" style={{ alignItems: "flex-start", opacity: item.read ? 0.8 : 1 }}>
       <span style={{ flex: 1 }}>
         <button className="linky" onClick={() => item.symbol && onPick(item.symbol)}>
           {item.title}
@@ -283,7 +283,7 @@ function RuleRow({ rule, onChange, onPick }: {
   const done = Boolean(rule.fired_at);
   return (
     <div className="row" style={{ alignItems: "flex-start",
-                                  opacity: rule.active && !done ? 1 : 0.55 }}>
+                                  opacity: rule.active && !done ? 1 : 0.8 }}>
       <span style={{ flex: 1 }}>
         <button className="linky" onClick={() => onPick(rule.symbol)}>
           {rule.label}

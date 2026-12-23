@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, Suspense, lazy } from "react";
 
 import { api, factory, learn, predict, research } from "./api";
 import { AskPanel } from "./components/AskPanel";
@@ -20,7 +20,8 @@ import { RECOMMEND_TIMEFRAME, ScreenPanel } from "./components/ScreenPanel";
 import { SymbolPicker } from "./components/SymbolPicker";
 import type { SymbolPlan } from "./say";
 import { useLive } from "./useLive";
-import SoloFactory from "./factory/SoloFactory";
+// 공장(Phaser)은 열 때만 불러온다(지시 14-1).
+const SoloFactory = lazy(() => import("./factory/SoloFactory"));
 import { formatPrice, pricePrecision } from "./price";
 import type {
   AskResult,
@@ -329,14 +330,20 @@ export default function App() {
       <header className="topbar">
         <span className="brand">마켓렌즈</span>
         {/* 처음 보는 사람이 「토스 계좌와 이어진 프로그램」인 걸 첫 화면에서 알게(지시 8-1 — 시장 이름의 「토스증권」은 시세 출처로만 읽혔다). */}
-        <a className="acct-link" href="#app" title="토스증권 계좌의 보유·현금·주문 — 앱 화면으로">
-          {acct?.virtual ? "가상 토스 계좌" : "내 토스 계좌"}{acct ? ` · 보유 ${acct.n}종목` : ""}
+        {/* 가상인지·주문이 나가는지를 글로 말한다(지시 14-3 — 「가상 토스 계좌」는 「토스증권」·「실시간」과 섞여 진짜로도 읽혔다).
+            보유 수까지 붙이면 1440 에서 머리줄이 두 줄이 돼, 가상일 때는 풀이(title)로 옮겼다. */}
+        <a className="acct-link" href="#app"
+           title={acct?.virtual
+             ? `가상 토스(연습) — 보유·현금·주문이 실제 계좌가 아니에요${acct ? ` · 보유 ${acct.n}종목` : ""} · 앱 화면으로`
+             : "토스증권 계좌의 보유·현금·주문 — 주문은 확인표에서 한 번 더 눌러야 토스로 나가요 · 앱 화면으로"}>
+          {acct?.virtual ? "가상 계좌 · 주문 안 나가요" : `실제 토스 계좌${acct ? ` · 보유 ${acct.n}종목` : ""}`}
         </a>
 
-        <select value={provider} onChange={(e) => switchProvider(e.target.value)}>
+        {/* 「국내주식 (토스증권)」이 계좌처럼 읽혀 가상 단추와 부딪혔다 — 시세 출처라고 붙인다(지시 14-3). */}
+        <select value={provider} onChange={(e) => switchProvider(e.target.value)} aria-label="시세 출처" title="차트 시세를 받아 오는 곳 — 계좌가 아니에요">
           {providers.map((p) => (
             <option key={p.key} value={p.key} disabled={!p.available}>
-              {p.name}
+              {p.name} 시세
               {p.available ? "" : " (키 필요)"}
             </option>
           ))}
@@ -425,13 +432,17 @@ export default function App() {
             events={showEvents ? events : []}
           />
           {screen === "factory" && (
+            <Suspense fallback={null}>
             <SoloFactory provider={provider} symbol={symbol} price={last?.close ?? null} volume={last?.volume ?? null} variant="full"
                          onPick={(p, s) => selectSymbol(p, s)} />
+            </Suspense>
           )}
           {screen === "chart" && mini && (
             <div className="mini-dock">
+              <Suspense fallback={null}>
               <SoloFactory provider={provider} symbol={symbol} price={last?.close ?? null} volume={last?.volume ?? null} variant="mini"
                            onBig={() => setScreen("factory")} onClose={() => setMini(false)} />
+              </Suspense>
             </div>
           )}
         </div>
