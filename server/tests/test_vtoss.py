@@ -241,6 +241,28 @@ def test_clock_closed_puts_both_markets_in_a_gap(virtual, monkeypatch):
     assert (us["phase"], us["source"]) == ("closed", "toss")
 
 
+def test_clock_at_walks_a_day_of_phases(virtual, monkeypatch):
+    """`at:HH:MM` 시계(지시 21-3) — 예시 시간표의 그 시각에 선다. 국내 장중·장 마감 뒤, 미국 정규장(한국 밤)이 그 시각대로 나온다."""
+    import importlib
+    from marketlens.factory import sessions
+    real = importlib.reload(sessions)
+    monkeypatch.setattr(real, "_bodies", {})
+    at = int(vtoss.now().timestamp() * 1000)
+
+    async def go(mode, market):
+        vtoss.CLOCK["mode"] = mode
+        real._bodies.clear()
+        return (await real.phase(market, at))["phase"]
+    try:
+        assert run(go("at:10:00", "kr")) == "regular"
+        assert run(go("at:07:00", "kr")) == "closed"
+        assert run(go("at:00:30", "us")) == "regular"
+        bad = run(vtoss.set_clock(_req({"mode": "at:25:00"})))
+        assert getattr(bad, "status_code", 200) == 400
+    finally:
+        vtoss.CLOCK["mode"] = "open"
+
+
 def test_warnings_handle_clears_vi_for_one_symbol_only(virtual):
     """유의사항 손잡이(39단계 뒤) — 명세 예시는 늘 「단기과열 + VI」라 라인이 선다. 끈 종목만 빈 목록이고, 기본·다른 종목·다시 켠 뒤는 예시 그대로."""
     async def go():

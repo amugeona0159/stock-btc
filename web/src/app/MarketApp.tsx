@@ -171,6 +171,8 @@ function Home({ watch, acct, offline }: { watch: string[]; acct: AccountView | n
         <div className="mapp-indexes">
           {INDEXES.map((k) => <IndexTile key={k} o={outside?.indexes[k]} down={offline} />)}
         </div>
+        {/* 칸마다 「못 받았어요」만 넷이면 왜인지·무엇을 할지가 없었다(지시 21-3 하루 시계, daycheck 고장 「서버 꺼짐」). */}
+        {offline && !outside && <p className="dim small">서버와 연결이 끊겨 지수를 못 받았어요 — 다시 연결되면 채워져요.</p>}
         <p className="dim small">지수가 ±0.5% 넘게 오르면 맑음, 내리면 비. 미국은 토스에 지수가 없어 <span className="nowrap">ETF(QQQ·SPY)로</span> 봐요.</p>
       </section>
       <section className="mapp-card" data-account>
@@ -323,7 +325,7 @@ function Stock({ pair, acct, onOrder, watched, onWatch }: {
 function LineChart({ candles, cur }: { candles: Candle[] | null; cur: string }) {
   if (candles === null) return <div className="mapp-chart" data-wait="true" />;
   const closes = candles.map((k) => k.close);
-  if (closes.length < 2) return <div className="mapp-chart"><span className="dim">일봉을 못 받았어요</span></div>;
+  if (closes.length < 2) return <div className="mapp-chart"><span className="dim">일봉을 못 받았어요 — 잠시 뒤 다시 열어 주세요</span></div>;
   const W = 320, H = 140, lo = Math.min(...closes), hi = Math.max(...closes), span = hi - lo || 1;
   const pts = closes.map((v, i) => [(i / (closes.length - 1)) * W, 8 + (1 - (v - lo) / span) * (H - 16)]);
   const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");

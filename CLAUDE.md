@@ -62,7 +62,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 723개 — test_public_repo(공개 전 점검: .env 값·alerts/·토스 캡처·주인 보유 종목)·test_hostguard(쓰기 길 주소·출처) 포함
+.venv/Scripts/python -m pytest server/tests -q      # 724개 — test_public_repo(공개 전 점검: .env 값·alerts/·토스 캡처·주인 보유 종목)·test_hostguard(쓰기 길 주소·출처) 포함
 .venv/Scripts/python scripts/owner_private.py       # 주인 보유 목록을 alerts/owner-private.txt(git 무시)에 — 서버(8000) 떠 있을 때, 종목이 바뀌면 다시
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적
@@ -74,6 +74,7 @@ cd web; npm run phone    # 360(탭 아홉 다)·네 폭 + 가로 모드에서 �
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V14 (V9 는 옛 공장과 함께 은퇴, V14 = 켜 둔 채 날짜가 넘어가면 추천 다시 읽기)
 cd web; npm run appcheck   # 앱 화면 #app A1~A10 (아이폰 12 — A9 장 밖 체결이면 휴무라 안 쓴다, A10 프리마켓이면 「장이 닫혀 있다」라 안 쓴다)
 cd web; npm run virtualcheck # 가상 토스(8100) + TOSS_VIRTUAL 서버로 주문 길 끝까지 V0~V14(매도·잔고 부족·판매 초과·수량 0·장 닫힘·두 번 누르기·기록·가상 빈 차트 안내 포함) — 가상이 아니면 첫 줄에서 멈춘다
+cd web; npm run daycheck  # 하루 시계(지시 21-3) — 가상 토스 시계를 07:00·08:30·10:00·15:25·16:30·22:00·00:30·06:30(`at:HH:MM`)으로 옮기며 차트 탭 아홉·앱·공장을 열어 오류 0·빈 화면 0, 고장 둘(열쇠 틀림·서버 꺼짐)에서 「못 받」 말마다 까닭·할 일 — 가상이 아니면 멈춘다
 cd web; npm run saycheck  # 화면 글 S1~S9 (say.ts — 흔들림·추천 첫 줄·조사·명령형 없음·봉 이름·기울기 말 낮춤·추천 날짜 시계, S9 = 낱말표 docs/WORDS.md 의 버린 말이 web/src 에 없음) — 서버 없이 바로
 cd web; npm run plantcheck # 내 주식 공장 #factory P1~P63(P32 는 창 크기 일곱 — 360·320 폰 포함) (국내동·미국동 나누기·라인 상세 다가가기·견학 공장 포함, 호가 막대·결제 봉투·기송관·거래정지 사슬·장외 종목·공장 출입증 포함, 응답을 끼운다 — 라인=보유·맨 위 띠 합계·배당·금고·근무 단계·VI(전화)·상하한가·유의·끊김·숨김·폰·더미·체결 들고남·한국식 색·딱지·「?」 범례·지난번 본 뒤로·전광판 지수·넓은 공장 끌어 넘기기·장 단계 종(동 이름판)·대기 주문·조건주문·현금 금고·전광판 넘김·라인 상세·라인 창 주문(확인표 두 걸음)·사무실 새 종목 사기·조건주문(익절·손절)·창 크기별 스크롤 0·서킷브레이커 추정·꽉 찬 계좌의 공사 현장·넓은 화면 3배 + 옆으로·기업 행사 팻말·보기 설정·라인 자리 붙잡기·아래 줄 배치·환전 통로·창밖 날씨·하역장 트럭·사무실 서류함). 다른 엔진: BROWSER=firefox|webkit
 ```

@@ -341,9 +341,11 @@ async def calendar(market: str) -> Any:
         target = n.replace(second=0, microsecond=0) - timedelta(hours=1)        # 한 시간 전에 정규장이 열렸다
         delta = target - reg
         days = (target.date() - reg.date()).days
-    elif CLOCK["mode"] == "closed":
+    elif CLOCK["mode"] == "closed" or CLOCK["mode"].startswith("at:"):
         # 예시 시간표의 빈틈에 '지금' 을 놓는다 — 국내 07:00(시간외 20:00 ~ 프리 08:00), 미국 08:00(애프터 07:00 ~ 데이 09:00)
-        gap = datetime.fromisoformat(f"{today['date']}T{'07' if market.upper() == 'KR' else '08'}:00:00+09:00")
+        # `at:HH:MM` 이면 예시 시간표의 그 시각(KST)에 선다 — 하루 시계 돌리기(지시 21-3, web/scripts/daycheck.mjs).
+        hm = CLOCK["mode"][3:] if CLOCK["mode"].startswith("at:") else ("07:00" if market.upper() == "KR" else "08:00")
+        gap = datetime.fromisoformat(f"{today['date']}T{hm}:00+09:00")
         delta = n.replace(second=0, microsecond=0) - gap
         days = (n.date() - gap.date()).days
     else:
@@ -821,8 +823,8 @@ async def set_warnings(request: Request) -> Any:
 @app.post("/__virtual/clock")
 async def set_clock(request: Request) -> Any:
     mode = (await request.json()).get("mode")
-    if mode not in ("open", "closed", "real"):
-        return fail("invalid-request", 400, {"field": "mode", "allowedValues": ["open", "closed", "real"]})
+    if mode not in ("open", "closed", "real") and not (isinstance(mode, str) and re.fullmatch(r"at:([01]\d|2[0-3]):[0-5]\d", mode)):
+        return fail("invalid-request", 400, {"field": "mode", "allowedValues": ["open", "closed", "real", "at:HH:MM"]})
     CLOCK["mode"] = mode
     return {"clock": mode}
 
