@@ -10,7 +10,7 @@ const acc = await (await fetch("http://127.0.0.1:8000/api/factory/account")).jso
 if (acc.virtual !== true) { console.error("가상 토스가 아니라 멈춰요 — TOSS_VIRTUAL 서버(8000)를 켜 주세요"); process.exit(1); }
 
 const py = join(ROOT, ".venv", "Scripts", "python");
-const tick = (out) => ({ pass: (out.match(/^\s*✓/gm) ?? []).length, fail: (out.match(/^\s*✗/gm) ?? []).length });
+const tick = (out) => ({ pass: (out.match(/^\s*[✓✔]/gm) ?? []).length, fail: (out.match(/^\s*[✗✘]/gm) ?? []).length });
 const STEPS = [
   ["pytest", py, ["-m", "pytest", "server/tests", "-q"], ROOT,
     (out) => ({ pass: +(out.match(/(\d+) passed/)?.[1] ?? 0), fail: +(out.match(/(\d+) failed/)?.[1] ?? 0) + +(out.match(/(\d+) error/)?.[1] ?? 0) })],
