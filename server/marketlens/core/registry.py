@@ -92,9 +92,6 @@ class IndicatorSpec:
             raise ValueError(f"{self.key}: 모르는 파라미터 {sorted(unknown)}")
         return {p.key: p.coerce(given.get(p.key)) for p in self.params}
 
-    def min_bars(self, params: dict | None = None) -> int:
-        return int(self.warmup(self.resolve(params)))
-
     def to_dict(self) -> dict:
         """프론트로 나가는 형태. warmup 같은 함수는 빼고 값만."""
         return {

@@ -139,8 +139,6 @@ CONDITIONS = (
     "event_recency", "event_severity", "attention_z",
     "volume_ratio", "cmf", "clv", "pressure",
 )
-# 예측 자체에서 나오는 조건. "모델이 자신 있다고 했나" 를 재는 축이라 따로 만든다.
-FORECAST_CONDITIONS = ("band_atr", "move_atr", "prob_up")
 
 # **부호 있는 축은 절댓값도 같이 본다.**
 #

@@ -27,17 +27,16 @@ SESSIONS = {
 class CalendarAxis:
     key: str
     label: str
-    cyclical: bool  # 원형 축(23시와 0시는 이웃)인지
 
 
 AXES = (
-    CalendarAxis("hour", "시각(UTC)", True),
-    CalendarAxis("weekday", "요일", True),
-    CalendarAxis("month_progress", "월 중 위치", False),
-    CalendarAxis("quarter_progress", "분기 중 위치", False),
-    CalendarAxis("month", "월", True),
-    CalendarAxis("quarter", "분기", True),
-    CalendarAxis("year_progress", "연중 위치", False),
+    CalendarAxis("hour", "시각(UTC)"),
+    CalendarAxis("weekday", "요일"),
+    CalendarAxis("month_progress", "월 중 위치"),
+    CalendarAxis("quarter_progress", "분기 중 위치"),
+    CalendarAxis("month", "월"),
+    CalendarAxis("quarter", "분기"),
+    CalendarAxis("year_progress", "연중 위치"),
 )
 
 

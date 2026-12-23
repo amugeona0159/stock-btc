@@ -100,7 +100,6 @@ async def state(market: str | None, now_ms: int) -> dict:
 #   day           미국 데이마켓(토스 주간거래 — 한국 낮, 미국 밤) — 야간조처럼
 #   closed        그 밖 — 소등·셔터·경비 순찰
 #   holiday       오늘이 평일 휴장일 — 정문에 휴무 표지
-PHASES = ("pre", "open_auction", "regular", "close_auction", "after", "day", "closed", "holiday")
 
 
 def _span(seg: dict | None, start_key="startTime", end_key="endTime") -> tuple[int, int] | None:

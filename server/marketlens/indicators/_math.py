@@ -114,11 +114,3 @@ def rolling_max(s: pd.Series, period: int) -> pd.Series:
 def rolling_min(s: pd.Series, period: int) -> pd.Series:
     return s.rolling(period, min_periods=period).min()
 
-
-def crossover(a: pd.Series, b: pd.Series) -> pd.Series:
-    """a 가 b 를 아래에서 위로 뚫은 봉에 True."""
-    return (a > b) & (a.shift(1) <= b.shift(1))
-
-
-def crossunder(a: pd.Series, b: pd.Series) -> pd.Series:
-    return (a < b) & (a.shift(1) >= b.shift(1))

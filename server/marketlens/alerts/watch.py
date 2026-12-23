@@ -23,7 +23,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from ..providers import get as get_provider
@@ -36,7 +36,6 @@ log = logging.getLogger("marketlens.alerts")
 SEOUL = ZoneInfo("Asia/Seoul")
 # 암호화폐는 24시간 돈다. 주식은 장중에만 움직이니 덜 자주 봐도 된다.
 PERIOD = {"crypto": 30.0, "kr": 60.0, "us": 60.0, "jp": 60.0}
-DEFAULT_PERIOD = 60.0
 # 조용한 시간(KST). 이 사이에는 손절 말고는 모아 둔다.
 QUIET = (23, 7)
 # 한 종목이 연달아 실패하면 이만큼 쉬었다 다시 본다.
@@ -224,7 +223,3 @@ def as_dict(rule: Rule) -> dict:
     out = asdict(rule)
     out["label"] = names.label(rule.symbol)
     return out
-
-
-def _utc_hour() -> int:
-    return datetime.now(timezone.utc).hour

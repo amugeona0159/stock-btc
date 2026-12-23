@@ -99,11 +99,6 @@ def rules() -> list[Rule]:
     return out
 
 
-def save_rules(items: list[Rule]) -> None:
-    with _lock:
-        _write(RULES, [asdict(r) for r in items])
-
-
 def add(rule: Rule) -> Rule:
     """같은 종목·같은 종류·같은 가격이 이미 있으면 새로 만들지 않는다.
 

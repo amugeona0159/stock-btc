@@ -23,15 +23,6 @@ function token(): string {
   }
 }
 
-export function setToken(value: string): void {
-  try {
-    if (value) localStorage.setItem(TOKEN_KEY, value);
-    else localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    /* 못 저장해도 이번 세션은 돈다 */
-  }
-}
-
 export function authHeaders(): Record<string, string> {
   const value = token();
   return value ? { Authorization: `Bearer ${value}` } : {};

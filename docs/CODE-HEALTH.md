@@ -31,9 +31,11 @@ knip 이 「안 쓰는 export」로 잡은 46개(값 26·타입 20) 중 43개는
 
 knip 이 잘못 잡은 것: `ModelInfo`·`TrainResult`(`import("./types").X` 꼴로 쓰임), `public/sw.js`(주소로 등록하는 서비스 워커).
 
-## 안 쓰는 것 — 목록만(지우기는 삭제라 사장님 답 뒤)
+## 안 쓰는 것 — 지움(2026-12-23 지시 11-2, 사장님 「일단 해 봐」)
 
-정의 한 곳에만 나오고 어디서도 안 부르는 것. 지우면 되돌리기는 git 에서.
+정의 한 곳에만 나오고 어디서도 안 부르던 것. 지우기 직전에 `git grep -w` 로 다시 세어 열둘 모두 정의 한 곳뿐이었고,
+지운 뒤 pytest·tsc·pyflakes 가 통과했다. **열둘을 한 커밋에 묶었다 — 되돌리려면 그 커밋을 `git revert` 한 번.**
+`calendar.py` 의 `cyclical` 은 칸이라 `AXES` 일곱 줄의 세 번째 값도 함께 뗐다. `watch.py` 는 `_utc_hour` 가 쓰던 `timezone` import 도 뗐다.
 
 | 자리 | 이름 | 무엇 |
 |---|---|---|
@@ -48,6 +50,9 @@ knip 이 잘못 잡은 것: `ModelInfo`·`TrainResult`(`import("./types").X` 꼴
 | `server/marketlens/context/calendar.py:30` | `cyclical` | |
 | `server/marketlens/factory/sessions.py:103` | `PHASES` | 상수 |
 | `scripts/study.py:143` | `FORECAST_CONDITIONS` | 상수 |
+
+지우고 나니 새로 홀로 남은 것(이번엔 안 지움 — 열둘 밖이라 목록만): `events/sources/gdelt.py` 의 `headlines`(`annotate` 만 부르던 함수),
+`context/calendar.py` 의 `CalendarAxis`·`AXES`(어디서도 안 읽는 표 — `features.AXES` 는 다른 것).
 
 vulture 가 잘못 잡은 것: FastAPI 경로 함수(`@router.get`)·지표 함수(`@indicator`) 전부, `providers/base.py` 의
 `raise` 뒤 `yield`(함수를 비동기 생성기로 만들려고 일부러 둔 줄), `toss_map.H`(상태 「보류」 이름표).

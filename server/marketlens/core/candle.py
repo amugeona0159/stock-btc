@@ -128,13 +128,6 @@ def validate(df: pd.DataFrame, timeframe: str | None = None) -> list[str]:
     return problems
 
 
-def assert_valid(df: pd.DataFrame, timeframe: str | None = None) -> pd.DataFrame:
-    problems = validate(df, timeframe)
-    if problems:
-        raise ValueError("캔들 계약 위반: " + "; ".join(problems))
-    return df
-
-
 def resample(df: pd.DataFrame, timeframe: str) -> pd.DataFrame:
     """더 잘게 쪼개진 봉을 굵은 봉으로 접는다.
 

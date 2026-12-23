@@ -139,22 +139,3 @@ async def spikes(
         ))
         index = end + 1
     return out
-
-
-async def annotate(events: list[Event], query: str, window_hours: int = 12) -> list[Event]:
-    """보도량 사건에 대표 기사 제목을 붙인다. 숫자만 있으면 무슨 일인지 알 수 없다."""
-    annotated: list[Event] = []
-    for event in events:
-        span = window_hours * 3_600_000
-        articles = await headlines(query, event.ts - span // 2, event.ts + span // 2, limit=5)
-        if not articles:
-            annotated.append(event)
-            continue
-        best = articles[0]
-        annotated.append(Event(
-            ts=event.ts, kind=event.kind, title=best["title"][:180], source=event.source,
-            scope=event.scope, severity=event.severity, scheduled=event.scheduled,
-            url=best["url"], tags=event.tags + ("headline",),
-            note=f"{event.title} · {best['domain']}",
-        ))
-    return annotated
