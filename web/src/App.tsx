@@ -47,20 +47,20 @@ type Tab = "signal" | "predict" | "screen" | "hold" | "alerts" | "log" | "learn"
 // **되는 것부터 보이게 둔다.** 이 도구가 실제로 잘하는 건 "얼마나 움직일까"(밴드
 // 적중 82.2%, 추천의 변동 점수)지 "어느 쪽으로 갈까"(방향 55%)가 아니다.
 // 8시간 · 27,664판으로 잰 결과다 — docs/STUDY.md.
-const TABS: Array<{ key: Tab; label: string }> = [
-  { key: "screen", label: "추천" },
+const TABS: Array<{ key: Tab; label: string; hint: string }> = [
+  { key: "screen", label: "추천", hint: "오늘 아침에 뽑은 국내·해외·코인 종목 순위" },
   // 들고 있는 것이 추천 바로 뒤다. 추천에서 사고 여기서 따라가는 순서 그대로.
-  { key: "hold", label: "보유" },
+  { key: "hold", label: "보유", hint: "산 종목을 적어 두고 손절가·목표가까지 따라가기" },
   // 알림은 폰에서 제일 자주 여는 화면이라 앞에 둔다.
-  { key: "alerts", label: "알림" },
+  { key: "alerts", label: "알림", hint: "정해 둔 값에 닿으면 오는 알림" },
   // 기록은 알림 바로 옆이다. 알림함에서 보관하면 사라지는데, 뒤에 세어 볼 것이
   // 그것들이라 찾아가는 길이 짧아야 한다.
-  { key: "log", label: "기록" },
-  { key: "predict", label: "예측" },
-  { key: "learn", label: "학습" },
-  { key: "signal", label: "판단" },
-  { key: "indicators", label: "지표" },
-  { key: "research", label: "근거" },
+  { key: "log", label: "기록", hint: "지금까지 온 알림 기록" },
+  { key: "predict", label: "예측", hint: "비슷했던 과거 구간으로 앞으로를 묻기" },
+  { key: "learn", label: "학습", hint: "학습 모델의 예측 범위와 성적" },
+  { key: "signal", label: "판단", hint: "지표 규칙 투표와 앞으로 움직일 폭" },
+  { key: "indicators", label: "지표", hint: "차트에 얹을 보조지표 고르기" },
+  { key: "research", label: "근거", hint: "이 구간의 사건과 이 도구가 기대는 연구" },
 ];
 
 export default function App() {
@@ -423,6 +423,7 @@ export default function App() {
             <button
               key={item.key}
               data-active={tab === item.key}
+              title={item.hint}
               onClick={() => setTab(item.key)}
             >
               {item.label}

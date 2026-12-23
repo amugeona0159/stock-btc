@@ -11,7 +11,7 @@ const WEEKDAYS = "일월화수목금토";
 const pct = (v: number | null) => (v === null ? "—" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
 
 const BEFORE: Record<string, string> = { pre: "프리마켓", open_auction: "시가 단일가", day: "데이마켓" };
-/** 몇 일 장의 날씨인가. 장중이면 말하지 않는다(그게 기본). 닫혔으면 "오늘 마감" 이나 "12/11 장". */
+/** 몇 일 장의 날씨인가. 장중이면 말하지 않는다(그게 기본). 닫혔으면 "오늘 마감" 이나 "12월 11일 장". */
 export function sessionOf(o: OutsideIndex): string {
   if (o.open && o.isToday) return "";
   // 정규장 전인데 오늘 봉이 이미 있다(미국 일봉은 프리마켓부터 선다) — 끝난 장이 아니라 장 전 값이다.
@@ -19,7 +19,7 @@ export function sessionOf(o: OutsideIndex): string {
   if (o.isToday) return "오늘 마감";
   if (!o.day) return "";
   const [, m, d] = o.day.split("-").map(Number);
-  return `${m}/${d} 장`;
+  return `${m}월 ${d}일 장`;
 }
 /** "코스닥 비(−3.53%)" — 지수 이름이 앞에 와서 내 종목 % 와 헷갈리지 않는다. 미국은 ETF 로 본다("QQQ 로 봄"). */
 export function outsideWords(o: OutsideIndex): string {

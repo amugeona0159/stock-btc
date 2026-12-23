@@ -71,6 +71,19 @@ FRAMES = {
         "AAPPPPPAA",
         ".AAAAAAA.",
     ],
+    # 가상 토스 도장(2026-12-23) — 노란 단추 + 아래 띠에 검정·노랑 사선 공사 테이프. 「작은 단추뿐」이라 다른 단추와 섞였다.
+    # 아래 띠 가운데 3칸("yyA"/"Ayy")이 한 무늬라 CSS 에서 round 로 되풀이한다(stretch 면 사선이 뭉개진다).
+    "btn-warn": [
+        ".AAAAAAA.",
+        "AAYYYYYAA",
+        "AYQQQQQQA",
+        "AYQQQQQQA",
+        "AYQQQQQQA",
+        "AQQQQQQQA",
+        "AyAyyAyyA",
+        "AAyAyyAAA",
+        ".AAAAAAA.",
+    ],
     # 철판 — 진열장 이름판·작은 딱지
     "steel": [
         ".AAAAAAA.",

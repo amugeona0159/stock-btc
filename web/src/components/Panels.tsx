@@ -45,8 +45,11 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
         종합 판단
         {timeframe && <span className="scope">{timeframe} 기준</span>}
       </h2>
+      {/* 큰 「매수」 한 낱말은 명령처럼 읽힌다(처음 쓰는 사람 셋 모두, 2026-12-23) — 바로 아래 「반반」과 부딪힌다.
+          그래서 「규칙 투표」의 결과라는 것과 참고라는 것을 같은 줄에 붙이고 글자를 줄인다. */}
       <div className="verdict" data-dir={signal.direction}>
-        <strong>{signal.label}</strong>
+        <strong>{signal.direction === 0 ? signal.label : `${signal.label} 쪽`}</strong>
+        <span>지표 규칙 투표 · 참고</span>
       </div>
       {/* **신뢰도 % 를 그대로 내보내지 않는다.** `signals/engine.py` 의 주석대로
           관망일 때의 신뢰도는 "관망이라는 판단"의 신뢰도가 아니라 **쏠림의 크기**다.

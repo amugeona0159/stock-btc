@@ -43,7 +43,10 @@
 
 /* 앱 — 테마 판 위 */
 .ord[data-skin="app"] button, .ord-sheet[data-skin="app"] button, .ord-pending[data-skin="app"] button { padding: 9px 12px; }
-.ord[data-skin="app"] .ord-seg button[aria-pressed="true"] { background: var(--line); font-weight: 600; }
+/* 고른 단추가 한눈에 보이게 — 바탕만 조금 밝히면 셋 다 「뭐가 골라졌는지 모르겠다」고 했다(2026-12-23).
+   안 고른 쪽은 글자를 흐리게, 고른 쪽은 밝은 테 + 굵게. 매수·매도는 아래에서 색으로 덮는다. */
+.ord[data-skin="app"] .ord-seg button[aria-pressed="false"], .ord-box[data-skin="app"] .ord-mode button[aria-pressed="false"] { color: var(--text-dim); }
+.ord[data-skin="app"] .ord-seg button[aria-pressed="true"] { background: var(--line); font-weight: 700; color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
 .ord[data-skin="app"] .ord-seg button[data-side="buy"][aria-pressed="true"] { background: var(--up); color: var(--bg); }
 .ord[data-skin="app"] .ord-seg button[data-side="sell"][aria-pressed="true"] { background: var(--down); color: var(--bg); }
 .ord[data-skin="app"] .ord-step { background: var(--panel-2); border-radius: 10px; }
@@ -105,7 +108,7 @@ span.ord-new-watch { font-size: 11px; color: #e0b23a; }
 .ord-leg[data-side="sell"] legend { color: #6fa3ff; }
 .ord-step input[type="date"] { text-align: left; padding: 4px 6px; color-scheme: dark; }
 .ord-box[data-skin="app"] .ord-mode button { padding: 9px 12px; }
-.ord-box[data-skin="app"] .ord-mode button[aria-pressed="true"] { background: var(--line); }
+.ord-box[data-skin="app"] .ord-mode button[aria-pressed="true"] { background: var(--line); font-weight: 700; color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
 .ord-cond[data-skin="app"] .ord-leg { border-radius: 10px; border-color: var(--line); }
 [data-skin="plant"] .ord-leg { border: calc(3 * var(--u)) solid transparent; border-image: url(/sprites/ui/plate.png) 3 fill / calc(3 * var(--u)) stretch; }
 .ord-leg .ord-field, .ord-cond > .ord-field { grid-template-columns: 5.2em 1fr; }

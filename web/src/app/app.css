@@ -69,7 +69,8 @@
 .mapp button:disabled { opacity: 0.4; cursor: default; }
 .mapp-seg { display: flex; gap: 6px; margin-top: 8px; }
 .mapp-seg button { flex: 1; }
-.mapp-seg button[aria-pressed="true"] { background: var(--line); font-weight: 600; }
+.mapp-seg button[aria-pressed="false"] { color: var(--text-dim); }
+.mapp-seg button[aria-pressed="true"] { background: var(--line); font-weight: 700; color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
 
 /* 주문(27단계) — 짜임은 order/order.css, 여기는 카드 안 소제목만 */
 .mapp-trade .mapp-sub { margin-top: 16px; }
@@ -79,6 +80,8 @@
 
 /* 가상 토스(29단계) — 늘 위에 붙는다. 오름·내림 색을 쓰지 않는다 */
 .mapp-virtual { position: sticky; top: 0; z-index: 5; padding: 4px 12px; background: #fdbe53; color: #33302e; font-size: 12px; text-align: center; }
+/* 확인표로 내려갈 때 첫 줄(무엇을 얼마에)이 위 띠 밑에 숨지 않게 — 2026-12-23 처음 쓰는 사람 점검 때 찍다 봤다. */
+.mapp .ord-sheet { scroll-margin-top: 44px; }
 .mapp-offline { position: sticky; top: 0; z-index: 5; background: var(--down); color: var(--bg);
   text-align: center; padding: 6px; font-size: 13px; }
 

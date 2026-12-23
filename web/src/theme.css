@@ -172,7 +172,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 
 .verdict { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
-.verdict strong { font-size: 22px; }
+.verdict strong { font-size: 17px; }
 .verdict[data-dir="1"] strong { color: var(--up); }
 .verdict[data-dir="-1"] strong { color: var(--down); }
 .verdict[data-dir="0"] strong { color: var(--neutral); }

@@ -409,6 +409,9 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
 .plant-pages button:hover, .plant-pages button:focus-visible, .plant-help:hover, .plant-help:focus-visible,
 .plant-pass:hover, .plant-pass:focus-visible { background: none; filter: brightness(1.06); }
 .plant-pages button:active, .plant-help:active, .plant-pass:active { translate: 0 var(--u); border-bottom-width: calc(2 * var(--u)); }
+/* 가상 토스 도장 — 노란 판 + 아래 공사 테이프 틀(gen_frames btn-warn). 다른 베이지 단추와 섞여 「작은 단추뿐」이라 했다
+   (처음 쓰는 사람 셋, 2026-12-23). 폭은 그대로 — 틀만 바꾼다. */
+span.plant-pass[data-on="virtual"] { border-image: url(/sprites/ui/btn-warn.png) 3 fill / calc(3 * var(--u)) round; font-weight: bold; }
 .plant-key { border-style: solid; border-color: transparent; border-width: calc(4 * var(--u));
   border-image: url(/sprites/ui/wood.png) 4 fill / calc(4 * var(--u)) stretch;
   border-radius: 0; box-shadow: none; background: none; image-rendering: pixelated; }
