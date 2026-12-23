@@ -72,7 +72,7 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
   return (
     <>
       <section className="card">
-        <h2>학습</h2>
+        <h2>예측 적중률</h2>
         <p className="formula" style={{ marginTop: 0 }}>
           지금 상황(지표 28가지)·비슷했던 과거 구간·지난 사건·관심도(위키백과 조회수)를 넣고,
           그 뒤 실제로 어떻게 움직였는지를 배워요. 과거 사례를 그대로 답으로 쓰지 않고 <b>그 사례를

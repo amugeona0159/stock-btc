@@ -327,7 +327,7 @@ export default function App() {
       )}
 
       <header className="topbar">
-        <span className="brand">market-lens</span>
+        <span className="brand">마켓렌즈</span>
         {/* 처음 보는 사람이 「토스 계좌와 이어진 프로그램」인 걸 첫 화면에서 알게(지시 8-1 — 시장 이름의 「토스증권」은 시세 출처로만 읽혔다). */}
         <a className="acct-link" href="#app" title="토스증권 계좌의 보유·현금·주문 — 앱 화면으로">
           {acct?.virtual ? "가상 토스 계좌" : "내 토스 계좌"}{acct ? ` · 보유 ${acct.n}종목` : ""}
@@ -412,7 +412,7 @@ export default function App() {
 
       {bootError ? (
         <div className="error" style={{ gridColumn: "1 / -1" }}>
-          서버에 연결하지 못했어요: {bootError}
+          {bootError}
         </div>
       ) : (
         <div className="chart-swap" data-view={screen}>

@@ -122,7 +122,7 @@ export function AskPanel({ result, busy, error, onAsk, onClear }: Props) {
             disabled={busy}
           />
           <button type="submit" disabled={busy || !question.trim()}>
-            {busy ? "찾는 중" : "예측"}
+            {busy ? "찾는 중" : "물어보기"}
           </button>
         </form>
         <div className="chips">

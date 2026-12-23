@@ -458,7 +458,7 @@ export function ResearchTabs({ events, sources, entries }: {
   return (
     <>
       <section className="card">
-        <h2>근거</h2>
+        <h2>뉴스·자료</h2>
         <p className="formula" style={{ marginTop: 0 }}>
           차트가 보여주는 구간에서 잡힌 <b>사건</b>과, 이 도구가 기대고 있는 <b>방법론</b>.
         </p>

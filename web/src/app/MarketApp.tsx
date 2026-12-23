@@ -105,7 +105,7 @@ export default function MarketApp() {
       {offline && <div className="mapp-offline" role="status">서버와 연결이 끊겼어요 — 다시 연결하는 중이에요. 오래 이러면 이 PC에서 서버 창(uvicorn)이 켜져 있는지 확인해 주세요.</div>}
       {acct?.virtual && <div className="mapp-virtual" role="status">가상 토스 — 보유·현금·주문이 실제 계좌가 아니에요</div>}
       <main className="mapp-body">
-        {route.page === "home" && <Home watch={watch} acct={acct} />}
+        {route.page === "home" && <Home watch={watch} acct={acct} offline={offline} />}
         {route.page === "search" && <Search />}
         {route.page === "stock" && (
           <Stock pair={{ provider: route.provider, symbol: route.symbol }} acct={acct} onOrder={reload}
@@ -141,7 +141,7 @@ function useQuotes(pairs: Pair[]): Record<string, FactoryQuote> {
   return quotes;
 }
 
-function Home({ watch, acct }: { watch: string[]; acct: AccountView | null }) {
+function Home({ watch, acct, offline }: { watch: string[]; acct: AccountView | null; offline: boolean }) {
   const visible = useVisible();
   const [outside, setOutside] = useState<FactoryOutside | null>(null);
   useEffect(() => {
@@ -168,13 +168,13 @@ function Home({ watch, acct }: { watch: string[]; acct: AccountView | null }) {
       <section className="mapp-card">
         <h2>오늘 시장 날씨</h2>
         <div className="mapp-indexes">
-          {INDEXES.map((k) => <IndexTile key={k} o={outside?.indexes[k]} />)}
+          {INDEXES.map((k) => <IndexTile key={k} o={outside?.indexes[k]} down={offline} />)}
         </div>
         <p className="dim small">지수가 ±0.5% 넘게 오르면 맑음, 내리면 비. 미국은 토스에 지수가 없어 <span className="nowrap">ETF(QQQ·SPY)로</span> 봐요.</p>
       </section>
       <section className="mapp-card" data-account>
         <h2>내 계좌 <span className="dim small">토스증권{acct?.accountType ? ` ${acct.accountType}` : ""} · 「내 계좌 그림」과 같은 보유</span></h2>
-        {acct === null ? <p className="dim">계좌를 읽는 중…</p>
+        {acct === null ? <p className="dim">{offline ? "서버와 연결이 끊겨 계좌를 못 읽었어요 — 다시 연결되면 채워져요" : "계좌를 읽는 중…"}</p>
           : !acct.available ? <p className="dim">{acct.reason ?? "토스 계좌를 못 읽었어요"}</p>
           : held.length === 0 ? <p className="dim">가진 종목이 없어요. 종목 화면에서 토스로 사면 여기와 공장에 표시돼요.</p>
           : held.map((h) => (
@@ -193,8 +193,9 @@ function Home({ watch, acct }: { watch: string[]; acct: AccountView | null }) {
   );
 }
 
-function IndexTile({ o }: { o: OutsideIndex | undefined }) {
-  if (!o) return <div className="mapp-index" data-wait="true"><span className="dim">불러오는 중</span></div>;
+function IndexTile({ o, down }: { o: OutsideIndex | undefined; down: boolean }) {
+  // 서버가 꺼져 있으면 「불러오는 중」이 끝없이 남는다 — 못 불러왔다고 말한다(지시 12, 오류 상태 그림).
+  if (!o) return <div className="mapp-index" data-wait="true"><span className="dim">{down ? "못 불러왔어요" : "불러오는 중"}</span></div>;
   const when = sessionOf(o);
   return (
     <div className="mapp-index" data-weather={o.weather ?? "none"} data-index={o.key} title={o.proxy ? `${o.proxy}로 봄` : undefined}>
