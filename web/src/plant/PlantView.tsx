@@ -1222,6 +1222,9 @@ export default function PlantView() {
               const f = lineOf(it);
               return (
                 <div key={l.i} className="plant-card" data-line={l.i} data-watch={it.watch ? "1" : undefined} data-open={state.lines[l.i]?.open ?? false} data-hat={hatOf(l.i)}
+                  // 마우스는 그림(캔버스)을 눌러 라인 창을 연다 — 키보드는 이 이름판에 Tab 으로 닿아 Enter 로 같은 창을 연다(지시 10-2).
+                  role="button" tabIndex={0} aria-label={`${it.name} 라인 창 열기 — 시세·주문`}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setTalk(`line:${l.i}`); } }}
                   title={`${it.name} · ${money(it.value, it.currency)} · ${qty(it.quantity)} · 산 값 대비 ${rate(it.pnlRate)} · 오늘 ${rate(it.dailyRate)}`}
                   style={at(l.card.x, l.card.y, l.card.w, CARD.h)}>
                   <Badge it={it} z={z} />

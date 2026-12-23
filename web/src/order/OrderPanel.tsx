@@ -57,7 +57,12 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
   }, [sheet]);
   // 확인표가 대화창 안에서 위로 밀려 첫 줄(무엇을 하나)이 가리지 않게 — 나타날 때 첫 줄이 보이게 당긴다.
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { scrollInPanel(box.current, "start"); }, [sheet]);   // 그 판 안에서만 — 공장 옆 판에선 그림 무대까지 밀었다
+  useEffect(() => {
+    scrollInPanel(box.current, "start");
+    // 확인표를 받은 단추가 사라지며 초점이 화면 밖(body)으로 빠졌다 — 표 자체에 둔다(지시 10-2).
+    // 보내기 단추가 아니라 표에 두므로 Enter 한 번으로 주문이 나가지 않는다.
+    box.current?.focus({ preventScroll: true });
+  }, [sheet]);   // 그 판 안에서만 — 공장 옆 판에선 그림 무대까지 밀었다
   const s = sheet.summary;
   const cur = s?.currency ?? "KRW";
   const e = s?.estimate;
@@ -88,7 +93,7 @@ export function SheetView({ sheet, skin, onBack, onDone }: { sheet: OrderSheet; 
       .catch(() => onDone(false, "토스에 묻다가 막혔어요 — 주문이 들어갔는지는 대기 주문 목록에서 확인할 수 있어요")).finally(() => setBusy(false));
   };
   return (
-    <div ref={box} className="ord-sheet" data-skin={skin} data-side={s?.side} role="dialog" aria-label="주문 확인표">
+    <div ref={box} className="ord-sheet" data-skin={skin} data-side={s?.side} role="dialog" aria-label="주문 확인표" tabIndex={-1}>
       <b className="ord-what">{s?.what ?? sheet.message ?? "확인표"}</b>
       {rows.length > 0 && <dl className="ord-rows">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {sheet.problems.length > 0 && (
