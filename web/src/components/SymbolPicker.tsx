@@ -256,7 +256,8 @@ function SearchResults({
       )}
       {missing.length > 0 && (
         <p className="note">
-          {missing.map(([key, s]) => `${key}: ${s.error}`).join(" · ")}
+          {/* 같은 사유는 한 번만(지시 26-3 첫 3분 — 「yahoo: … · yahoo_jp: … · us_stock: …」가 같은 말 세 번, 시장 키 이름 그대로였다). 사유 글이 어느 시장인지 말한다. */}
+          {[...new Set(missing.map(([, s]) => s.error))].join(" · ")}
         </p>
       )}
     </>

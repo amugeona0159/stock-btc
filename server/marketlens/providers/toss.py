@@ -674,7 +674,7 @@ class TossProvider(Provider):
 
         self._native(timeframe)                 # 지원 여부를 먼저 거절한다
         if virtual():
-            raise ProviderUnavailable("가상 토스는 실시간 시세를 주지 않아요 — 시세는 가상 토스의 손잡이로만 움직여요")
+            raise ProviderUnavailable("가상 토스는 실시간 시세를 주지 않아요 — 차트 값은 연습용 가상 값이에요")
         access = await client.token()
         aggregator = CandleAggregator(timeframe)
         # 구독은 **선언형 전체 교체**다. 배열 하나가 곧 지금의 구독 전부고,
