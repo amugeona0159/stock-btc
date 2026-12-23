@@ -311,6 +311,8 @@ button:disabled { opacity: 0.4; cursor: default; }
    글자가 서는 것보다 두 줄로 눕는 게 읽힌다. */
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .tabs button { flex: 1 1 auto; min-width: 46px; padding: 6px 4px; white-space: nowrap; }
+/* 1280·1366 에서 「더 보기」 하나만 둘째 줄로 떨어져 한 줄을 통째로 먹었다(2026-12-24 지시 21-1 한 장) — 옆 여백만 줄여 한 줄로. */
+@media (min-width: 821px) and (max-width: 1439px) { .side .tabs button { min-width: 40px; padding-left: 2px; padding-right: 2px; } }
 
 /* --- 질문 --- */
 .ask-form { display: flex; gap: 6px; }
@@ -536,7 +538,9 @@ button:disabled { opacity: 0.4; cursor: default; }
     -webkit-overflow-scrolling: touch;
   }
   .tabs::-webkit-scrollbar { display: none; }
-  .tabs button { flex: 0 0 auto; padding: 7px 11px; }
+  /* 탭 여섯이 390·360·320 에서 한 줄에 들어가게 옆 여백을 폭에 맞춘다(2026-12-24 지시 21-1 — 「더 보기」만 둘째 줄로 떨어졌다). */
+  .tabs button { flex: 0 0 auto; min-width: 0; padding: 7px clamp(4px, 1.4vw, 11px); }
+  @media (max-width: 340px) { .tabs { gap: 2px; } .tabs button { padding-left: 3px; padding-right: 3px; } }
 
   /* 손가락으로 누를 수 있는 크기 — 다만 헤더는 낮게 눌러 자리를 아낀다. */
   button, select, input { min-height: 36px; }
