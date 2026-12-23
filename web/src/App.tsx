@@ -112,8 +112,11 @@ export default function App() {
   useEffect(() => {
     if (!viewMenu) return;
     const close = (e: MouseEvent) => { if (!(e.target as Element).closest?.(".view-more")) setViewMenu(false); };
+    // Esc 로도 닫고 단추로 손을 돌려준다(지시 26-5 — 키보드로 열면 닫을 길이 없었다).
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setViewMenu(false); document.querySelector<HTMLButtonElement>(".view-more > button")?.focus(); } };
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, [viewMenu]);
 
   const [forecast, setForecast] = useState<Forecast | null>(null);
