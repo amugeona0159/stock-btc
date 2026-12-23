@@ -122,18 +122,23 @@ export function AlertLog({ onPick }: Props) {
   const [outcomes, setOutcomes] = useState<AlertOutcomes | null>(null);
   const [measuring, setMeasuring] = useState(false);
 
+  const [retry, setRetry] = useState(0);
   const load = useCallback(() => {
     setError(null);
-    alerts.log({ days, symbol: symbol || undefined, kind: kind || undefined, archived })
+    return alerts.log({ days, symbol: symbol || undefined, kind: kind || undefined, archived })
       .then(setView)
-      .catch((e) => setError(String(e.message ?? e)));
+      .then(() => true, (e) => { setError(String(e.message ?? e)); return false; });
   }, [days, symbol, kind, archived]);
 
   useEffect(() => {
     // 필터가 바뀌면 뒷값은 다른 목록의 것이 된다. 남겨 두면 엉뚱한 줄에 붙는다.
     setOutcomes(null);
-    load();
-  }, [load]);
+    // 못 받으면 5초 뒤 다시 — 처음 한 번만 읽어, 서버가 꺼진 채 열면 돌아와도 고장 글이 남았다(남은것 35).
+    let timer: number | undefined;
+    let stop = false;
+    load().then((ok) => { if (!ok && !stop) timer = window.setTimeout(() => setRetry((n) => n + 1), 5000); });
+    return () => { stop = true; window.clearTimeout(timer); };
+  }, [load, retry]);
 
   const entries = view?.entries ?? [];
   const summary = view?.summary;

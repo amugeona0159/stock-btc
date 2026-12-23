@@ -72,7 +72,8 @@ export function PositionsPanel({ provider, symbol, onPick }: Props) {
   const [showClosed, setShowClosed] = useState(false);
 
   const load = useCallback(() => {
-    api.list().then(setView).catch((e) => setError(String(e.message ?? e)));
+    // 받으면 고장 글을 지운다 — 30초마다 다시 읽어도 글이 안 지워져, 서버가 돌아와도 고장 글이 남았다(남은것 35).
+    api.list().then((v) => { setView(v); setError(null); }).catch((e) => setError(String(e.message ?? e)));
   }, []);
 
   useEffect(() => {
