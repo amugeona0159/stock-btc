@@ -1,0 +1,27 @@
+// 화면 글 검사(지시 17-8) — 처음 쓰는 사람 점검으로 고친 말이 다시 틀어지지 않게. 서버·브라우저 없이 바로 돈다.
+//   cd web; npm run saycheck
+// Node 24 가 .ts 의 타입을 지우고 불러온다(say.ts 는 타입만 들인다).
+import { moveWords, groupWords, tfWord, directionWords } from "../src/say.ts";
+
+let fails = 0;
+const check = (id, what, ok, note = "") => { if (!ok) fails++; console.log(`${ok ? "✓" : "✗"} ${id} ${what}${ok ? "" : `\n    ${note}`}`); };
+const ORDER = /사세요|파세요|매수하세요|매도하세요|사라\b|팔아라/;
+
+const hi = moveWords("high", [95, 105]);
+check("S1", "흔들림 말에 「±」 없이 「오르든 내리든 대개 N% 안쪽」(±가 오른다로 읽혔다 — 지시 16)",
+  /오르든 내리든 대개 5\.0% 안쪽/.test(hi) && !hi.includes("±"), hi);
+check("S2", "흔들림 세 갈래가 서로 다른 말", new Set(["high", "mid", "low"].map((c) => moveWords(c, null))).size === 3);
+
+const tight = groupWords(0.4, [0.5, 0.51], "현대차");
+const wide = groupWords(3.2, [0.5, 0.5], "셀트리온");
+check("S3", "순위 차이가 작으면 첫 줄이 할 일 — 「뚜렷하게 살 것이 없어요 … 참고만」", /뚜렷하게 살 것이 없어요.*참고만/.test(tight), tight);
+check("S4", "차이가 있으면 1위 이름 + 맞는 조사(셀트리온이·현대차가)",
+  wide.startsWith("셀트리온이 가장 앞서요") && groupWords(3, [], "현대차").startsWith("현대차가 가장 앞서요"), wide);
+check("S5", "추천 말에 매매 명령형 없음", ![tight, wide, hi, directionWords(0.7), directionWords(0.3)].some((t) => ORDER.test(t)));
+
+const TF = { "1m": "1분", "3m": "3분", "5m": "5분", "15m": "15분", "30m": "30분", "1h": "1시간", "4h": "4시간", "1d": "1일", "1w": "1주" };
+const bad = Object.entries(TF).filter(([k, v]) => tfWord(k) !== v);
+check("S6", "봉 단추 이름 1분…1주(물어볼것 13-②), 모르는 봉은 그대로", bad.length === 0 && tfWord("7x") === "7x" && tfWord(undefined) === "", JSON.stringify(bad));
+
+console.log(fails ? `✗ ${fails}개 실패` : "✓ 전부 통과");
+process.exit(fails ? 1 : 0);

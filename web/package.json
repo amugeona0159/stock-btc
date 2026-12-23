@@ -12,7 +12,8 @@
     "viewcheck": "node scripts/viewcheck.mjs",
     "appcheck": "node scripts/appcheck.mjs",
     "plantcheck": "node scripts/plantcheck.mjs",
-    "virtualcheck": "node scripts/virtualcheck.mjs"
+    "virtualcheck": "node scripts/virtualcheck.mjs",
+    "saycheck": "node scripts/saycheck.mjs"
   },
   "dependencies": {
     "galmuri": "^2.40.3",
