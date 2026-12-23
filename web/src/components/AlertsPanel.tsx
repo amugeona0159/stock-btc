@@ -77,6 +77,9 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
   // **두 목록이 세로로 쌓여 있었다.** 알림함이 길면 규칙은 화면 아래 어딘가고,
   // 규칙을 고치려면 매번 온 알림을 지나쳐 내려가야 한다 — 둘은 서로 다른 일이다.
   const [side, setSide] = useCardTab(["box", "rules"]);
+  // 알림도 규칙도 없으면 처음부터 「규칙」(값을 거는 칸)을 연다 — 빈 알림함만 보고 거는 곳을 못 찾았다(하루 써 보기 d10, 두 사람).
+  const empty = view !== null && (view?.fired ?? []).length === 0 && (view?.rules ?? []).length === 0;
+  useEffect(() => { if (empty) setSide("rules"); }, [empty]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { learn } from "../api";
-import type { GateStatus, Learned, LearningState, TrainReport } from "../types";
+import { learn, recommend } from "../api";
+import type { GateStatus, Learned, LearningState, RecommendGroup, TrainReport } from "../types";
 import { bandWords, directionWords } from "../say";
 import { More, Numbers } from "./Numbers";
 import { CardTabs, useCardTab } from "./Tabs";
@@ -110,10 +110,12 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
 
         {/* 「얼마나 맞았나」를 보러 왔는데 숫자가 없었다(하루 써 보기 d12) — 이 종목은 모델이 없어서다. 까닭과 갈 곳을 말한다. */}
         {!report && (
-          <p className="note">
-            이 종목·봉으로 학습한 모델이 없어 성적표가 없어요. 아침 추천이 지난번에 얼마나 맞았는지는 「추천」 탭 맨 아래
-            「이 추천이 과거에 맞았나」에서 볼 수 있어요.
-          </p>
+          <>
+            <p className="note">
+              이 종목·봉으로 학습한 모델은 없어요. 대신 아침 추천이 실제로 얼마나 맞았는지예요(자세한 표는 「추천」 탭 맨 아래).
+            </p>
+            <RecommendRecord />
+          </>
         )}
         {cards.length > 1 && <div className="group-label">무엇을 볼지</div>}
         <CardTabs label="학습 화면에서 무엇을 볼지" items={cards}
@@ -301,6 +303,25 @@ function AutoLearnCard({ state }: { state: LearningState | null }) {
 
       <p className="formula" style={{ marginTop: 10 }}>{state.note}</p>
     </section>
+  );
+}
+
+/** 모델이 없는 종목에서도 「얼마나 맞았나」에 숫자로 답한다(하루 써 보기 d12 — 두 사람 다 숫자를 못 봤다).
+ *  추천 탭의 「이 추천이 과거에 맞았나」와 같은 값(`record`)·같은 말(`bandWords`)이다 — 따로 세지 않는다. */
+function RecommendRecord() {
+  const [rows, setRows] = useState<RecommendGroup[] | null>(null);
+  useEffect(() => { recommend.groups(1).then((r) => setRows(r.groups)).catch(() => setRows([])); }, []);
+  const live = (rows ?? []).filter((g) => (g.record?.n ?? 0) > 0 && bandWords(g.record?.bandHit));
+  if (!rows) return null;
+  if (!live.length) return <p className="plain">아직 채점할 추천이 없어요.</p>;
+  return (
+    <div className="rows">
+      {live.map((g) => (
+        <p className="plain" key={g.key} style={{ margin: "4px 0" }}>
+          <b>{g.label}</b> — {bandWords(g.record?.bandHit)} ({g.record?.n}번 채점)
+        </p>
+      ))}
+    </div>
   );
 }
 
