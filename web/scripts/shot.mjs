@@ -92,7 +92,11 @@ for (const shot of SHOTS.filter((s) => !ONLY || s.name === ONLY)) {
     await r.fulfill({ json: j });
   });
   const errors = [];
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  // 「Failed to load resource」 만으로는 어느 주소인지 몰라 진짜 오류가 묻혔다(차트 17장 전부에 찍혔다 — 남은것 12).
+  // 실패한 응답은 주소로 적고, 정해진 답인 「이 봉으로 학습된 모델이 없어요」(POST /api/learned 404)만 뺀다.
+  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text()));
+  page.on("response", (r) => r.status() >= 400 && !(r.status() === 404 && r.url().includes("/api/learned"))
+    && errors.push(`${r.status()} ${r.url()}`));
   page.on("pageerror", (e) => errors.push(String(e)));
 
   // 서버를 막 띄운 직후 첫 접속은 목록 적재(토스 등)로 30초를 넘긴다 — 기본 30초면 매번 첫 판만
