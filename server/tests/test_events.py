@@ -198,3 +198,28 @@ async def test_collect_drops_out_of_range_events(monkeypatch):
     titles = [e.title for e in found.events]
     assert titles == ["구간 안"]
     assert status["builtin"]["count"] == 1
+
+
+def test_fred_series_is_kept_on_disk_so_a_restart_does_not_ask_again(tmp_path, monkeypatch):
+    """FRED 가 느린 날(시리즈 하나 4~11초) 서버를 다시 켜도 다시 받지 않는다 — 디스크에서 읽는다."""
+    import asyncio
+    import httpx
+    from marketlens.events.sources import fred
+    monkeypatch.setattr(fred, "DISK", tmp_path)
+    monkeypatch.setattr(fred, "_CACHE", {})
+    calls = []
+
+    class Fake:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def get(self, url, params=None):
+            calls.append(params["id"])
+            return httpx.Response(200, text="observation_date,DFF\n2026-12-01,4.33\n2026-12-02,4.08\n",
+                                  request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(httpx, "AsyncClient", Fake)
+    first = asyncio.run(fred.series("DFF", 1_764_547_200_000, 1_764_720_000_000))
+    monkeypatch.setattr(fred, "_CACHE", {})                     # 서버를 다시 켠 것처럼
+    again = asyncio.run(fred.series("DFF", 1_764_547_200_000, 1_764_720_000_000))
+    assert calls == ["DFF"] and again.equals(first) and list(again["value"]) == [4.33, 4.08]

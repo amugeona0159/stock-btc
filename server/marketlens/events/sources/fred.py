@@ -9,7 +9,9 @@
 from __future__ import annotations
 
 import io
+import os
 import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -36,6 +38,10 @@ SERIES = {
 # 시리즈를 다시 받으면 그 왕복이 응답 시간의 대부분을 차지한다.
 _CACHE: dict[tuple, tuple[float, pd.DataFrame]] = {}
 CACHE_TTL = 3600.0
+# 디스크에도 남긴다(git 무시 `.cache/`). FRED 는 시리즈 하나에 4~11초가 걸리는 날이 있어(2026-12-23 실측)
+# 서버를 다시 켤 때마다 첫 사건·학습 카드가 30초 넘게 비었다. 하루 한 번 바뀌는 값이라 반나절은 그대로 쓴다.
+DISK = Path(os.environ.get("MARKET_LENS_CACHE", ".cache")) / "fred"
+DISK_TTL = 12 * 3600.0
 
 
 async def series(series_id: str, start_ts: int, end_ts: int) -> pd.DataFrame:
@@ -46,6 +52,11 @@ async def series(series_id: str, start_ts: int, end_ts: int) -> pd.DataFrame:
     hit = _CACHE.get(cache_key)
     if hit and time.time() - hit[0] < CACHE_TTL:
         return hit[1].copy()
+    disk = DISK / f"{series_id}_{cache_key[1]}_{cache_key[2]}.csv"
+    if disk.is_file() and time.time() - disk.stat().st_mtime < DISK_TTL:
+        result = pd.read_csv(disk, dtype={"ts": "int64", "value": "float64"})
+        _CACHE[cache_key] = (disk.stat().st_mtime, result)
+        return result.copy()
 
     params = {
         "id": series_id,
@@ -70,6 +81,11 @@ async def series(series_id: str, start_ts: int, end_ts: int) -> pd.DataFrame:
     frame["value"] = pd.to_numeric(frame[value_column], errors="coerce")
     result = frame[["ts", "value"]].dropna().reset_index(drop=True)
     _CACHE[cache_key] = (time.time(), result)
+    try:
+        DISK.mkdir(parents=True, exist_ok=True)
+        result.to_csv(disk, index=False)
+    except OSError:
+        pass                      # 못 남겨도 이번 답은 그대로 나간다
     return result.copy()
 
 

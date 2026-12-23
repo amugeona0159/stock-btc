@@ -611,6 +611,11 @@ class LearnedBody(BaseModel):
     event_sources: list[str] | None = None
 
 
+# 학습 예측은 한 번에 30초쯤 든다(3,000봉 학습 표를 매번 새로 만든다, 2026-12-23 실측). 그런데 답은 **새 봉이 닫힐 때만**
+# 바뀐다 — 같은 마지막 확정봉이면 지난 답을 다시 쓴다. 모델 파일이 바뀌면(밤 학습) 그 시각도 열쇠에 들어가 새로 만든다.
+_LEARNED: dict[tuple, dict] = {}
+
+
 @router.post("/learned")
 async def learned(body: LearnedBody) -> dict:
     """학습 모델(없으면 변동성 기준선)의 분위수 곡선."""
@@ -624,10 +629,19 @@ async def learned(body: LearnedBody) -> dict:
         )
     provider_info = _provider(body.provider).info
     sources = tuple(body.event_sources) if body.event_sources else events.DEFAULT_SOURCES
+    closed = closed_only(await load_candles(body.provider, body.symbol, body.timeframe, body.limit))
+    model_file = ml_model.MODEL_DIR / f"{name}.json"
+    key = (name, body.limit, sources, int(closed["ts"].iloc[-1]) if len(closed) else None,
+           model_file.stat().st_mtime if model_file.is_file() else None)
+    if key in _LEARNED:
+        return dict(_LEARNED[key])
     data, _ = await _symbol_data(body.provider, body.symbol, body.timeframe, body.limit,
                                  provider_info.market, sources, True)
     result = await asyncio.to_thread(
         ml_model.predict, data.df, name, data.events, body.timeframe, data.attention
     )
     result["symbol"] = body.symbol
+    if len(_LEARNED) >= 64:
+        _LEARNED.pop(next(iter(_LEARNED)))
+    _LEARNED[key] = dict(result)
     return result

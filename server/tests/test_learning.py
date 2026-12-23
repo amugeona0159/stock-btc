@@ -230,3 +230,38 @@ def test_prob_up_reads_the_quantile_curve():
     assert ml._prob_up({0.1: -0.03, 0.5: -0.02, 0.9: -0.01}) == 0.0
     # 중앙값이 0이면 절반.
     assert ml._prob_up({0.1: -0.02, 0.5: 0.0, 0.9: 0.02}) == pytest.approx(0.5, abs=0.01)
+
+
+def test_learned_route_reuses_the_answer_until_a_new_bar_closes(monkeypatch, tmp_path):
+    """학습 예측은 한 번에 30초쯤 든다 — 같은 마지막 확정봉이면 지난 답을 다시 쓰고, 새 봉이 닫히면 새로 만든다."""
+    import asyncio
+    from types import SimpleNamespace
+    from marketlens.api import routes
+    from marketlens.forecast.ml import model as m
+    bars = {"n": 600}
+
+    def frame():
+        n = bars["n"]
+        return pd.DataFrame({"ts": [i * 3_600_000 for i in range(n)], "open": 1.0, "high": 1.0, "low": 1.0,
+                             "close": 1.0, "volume": 1.0, "closed": True})
+
+    async def candles(*a, **k):
+        return frame()
+
+    async def symbol_data(*a, **k):
+        return SimpleNamespace(df=frame(), events=[], attention=None), {}
+
+    calls = []
+    monkeypatch.setattr(routes, "load_candles", candles)
+    monkeypatch.setattr(routes, "_symbol_data", symbol_data)
+    monkeypatch.setattr(routes, "_LEARNED", {})
+    monkeypatch.setattr(m, "MODEL_DIR", tmp_path)
+    monkeypatch.setattr(m, "load", lambda name: {"ok": True})
+    monkeypatch.setattr(m, "predict", lambda *a: calls.append(1) or {"available": True, "n": len(calls)})
+    monkeypatch.setattr(routes, "_provider", lambda key: SimpleNamespace(info=SimpleNamespace(market="crypto")))
+    body = routes.LearnedBody(provider="binance", symbol="BTCUSDT", timeframe="1h")
+    first = asyncio.run(routes.learned(body))
+    again = asyncio.run(routes.learned(body))
+    assert len(calls) == 1 and again == first
+    bars["n"] += 1                                   # 새 봉이 닫혔다
+    assert asyncio.run(routes.learned(body))["n"] == 2 and len(calls) == 2
