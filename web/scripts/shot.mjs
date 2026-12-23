@@ -4,7 +4,9 @@
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 
-const URL = process.env.SHOT_URL ?? "http://localhost:5173/";
+// 차트는 바이낸스 BTC 1시간봉으로 연다 — 첫 화면 기본값(토스 삼성전자)으로 찍으면 토스 시세가 그림째 커밋된다(약관 제5조 ③).
+const URL = process.env.SHOT_URL ?? "http://localhost:5173/#chart?provider=binance&symbol=BTCUSDT&tf=1h";
+const API = process.env.SHOT_API ?? "http://127.0.0.1:8000";
 const OUT = "../screenshots";
 
 const SHOTS = [
@@ -61,6 +63,14 @@ const SHOTS = [
 // 한 장만 다시 찍고 싶을 때. 전부 찍으면 시세를 열세 번 받아 오느라 오래 걸린다.
 const ONLY = process.env.SHOT_ONLY;
 
+// **가상 토스 서버에서만 찍는다**(지시 9-2) — 머리줄·보유 탭에 계좌가 실리므로 실계좌로 찍으면 주인 계좌가 공개 저장소에 올라간다.
+// 띄우는 법은 virtualcheck 와 같다: 가상 토스(8100) + TOSS_VIRTUAL=http://127.0.0.1:8100 으로 서버(8000).
+const acct = await fetch(`${API}/api/factory/account`).then((r) => r.json()).catch(() => null);
+if (acct?.virtual !== true) {
+  console.error("서버가 가상 토스가 아니에요 — TOSS_VIRTUAL=http://127.0.0.1:8100 으로 띄운 서버에서만 찍어요(실계좌가 그림에 실리지 않게).");
+  process.exit(1);
+}
+
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
 
@@ -68,6 +78,12 @@ for (const shot of SHOTS.filter((s) => !ONLY || s.name === ONLY)) {
   const page = await browser.newPage({
     viewport: { width: shot.width, height: shot.height },
     deviceScaleFactor: 1,
+  });
+  // 아침 추천의 국내·미국 줄 값은 토스 종가다 — 그림째 커밋되지 않게 값만 비운다(이름·변동 폭은 그대로, 지시 9-2).
+  await page.route("**/api/recommend/groups**", async (r) => {
+    const j = await (await r.fetch()).json();
+    for (const g of j.groups ?? []) if (String(g.provider).startsWith("toss")) for (const it of [...(g.buy ?? []), ...(g.avoid ?? [])]) it.last = null;
+    await r.fulfill({ json: j });
   });
   const errors = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -116,7 +132,10 @@ for (const shot of SHOTS.filter((s) => !ONLY || s.name === ONLY)) {
     // 눌러야 값이 오는 화면이 있다(기록의 뒷값), 눌러야 열리는 안쪽 탭도 있다.
     // 안 누르면 빈 자리만 찍어 놓고 "안 나온다"고 오해하게 된다.
     for (const label of [].concat(shot.click)) {
-      await page.locator(".chip", { hasText: label }).first().click();
+      const chip = page.locator(".chip", { hasText: label }).first();
+      // 기록이 하나도 없는 PC 에서는 「그 뒤 값 보기」가 꺼져 있다 — 그때는 빈 기록 그대로 찍는다(멈추지 않게).
+      if (!(await chip.isEnabled())) { console.log(`  ${shot.name}: 「${label}」 꺼짐 — 누르지 않고 찍어요`); continue; }
+      await chip.click();
       await page.waitForTimeout(400);
     }
   }
