@@ -124,11 +124,10 @@ export function ScreenPanel({ provider, onPick, names }: Props) {
         <h2>오늘 살 만한 것</h2>
         <More style={{ marginTop: 0 }}>
           모델이 <b>앞으로</b>를 보고 낸 기대 수익률 순서예요. 지평마다 모델이 따로 있어
-          칩을 바꾸면 그 지평 모델의 답이 나와요 — <b>다시 뽑는 게 아니에요.</b>
+          칩을 바꾸면 그 지평 모델의 답이 나와요 — <b>다시 뽑는 게 아니에요.</b>{" "}
+          {/* 따로 있던 안내 줄을 합쳐 접는다(지시 13 — 처음 보이는 것을 결론 위주로). */}
+          국내주식·해외주식·코인을 따로 내요 · 아침에 한 번 뽑아 그날은 고정돼요.
         </More>
-        <p className="note" style={{ marginTop: 0 }}>
-          국내주식·해외주식·코인을 따로 내요 · 아침에 한 번 뽑아 그날은 고정돼요
-        </p>
 
         {/* **두 줄이 다른 것을 고른다.** 칩 두 줄을 이름 없이 붙여 두면 한 줄이 접힌
             것처럼 읽혀, 지평을 고르려다 시장을 바꾸게 된다. */}
@@ -225,7 +224,7 @@ function GroupCard({ group, days, onPick }: {
         <h2 style={{ margin: 0 }}>{group.label} · 살 만한 셋</h2>
         {/* **묶음마다 자기 날짜를 들고 온다.** PC 가 꺼져 있으면 국내주식만 며칠
             전 것인데, 오늘 것인 척하면 그게 제일 위험한 거짓말이다. */}
-        <span style={{ color: "var(--text-dim)", fontSize: 11 }}>{group.date}</span>
+        <span style={{ color: "var(--text-dim)", fontSize: 12 }}>{group.date}</span>
       </div>
 
       {/* 모델을 하나도 안 쓴 날이 있다. 그때 순위는 사실상 변동성 순서라
@@ -329,7 +328,7 @@ function Row({
         </button>
         {/* 값은 접지 않는다. 얼마짜리인지는 % 를 몰라도 바로 읽히는 유일한 숫자다. */}
         {price(item, money) && (
-          <span style={{ display: "block", color: "var(--text-dim)", fontSize: 11 }}>
+          <span style={{ display: "block", color: "var(--text-dim)", fontSize: 12 }}>
             {price(item, money)}
           </span>
         )}

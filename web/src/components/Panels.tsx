@@ -73,12 +73,15 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
             위 판단은 <b>지표 규칙 투표</b>, 아침 추천은 <b>학습 모델이 1~3일 뒤</b>를 본 것이라 어긋날 수 있어요 —
             둘 중 하나가 틀린 게 아니라 다른 질문의 답이에요.
           </p>
-          {when.map((line, i) => (
-            <p className="plain" key={i} style={{ marginTop: 4 }}>
-              {line.split("**").map((part, j) =>
-                j % 2 === 1 ? <b key={j}>{part}</b> : part)}
-            </p>
-          ))}
+          {/* 날짜별 줄은 첫 줄만 보이고 접는다(지시 13). 위 까닭 한 줄은 접지 않는다(지시 10-1). */}
+          <More className="plain" style={{ marginTop: 4 }}>
+            {when.map((line, i) => (
+              <span key={i}>{i > 0 && " "}
+                {line.split("**").map((part, j) =>
+                  j % 2 === 1 ? <b key={j}>{part}</b> : part)}
+              </span>
+            ))}
+          </More>
         </div>
       )}
 
