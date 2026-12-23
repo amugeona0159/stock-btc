@@ -19,6 +19,7 @@ import { PositionsPanel } from "./components/PositionsPanel";
 import { RECOMMEND_TIMEFRAME, ScreenPanel } from "./components/ScreenPanel";
 import { SymbolPicker } from "./components/SymbolPicker";
 import type { SymbolPlan } from "./say";
+import { tfWord } from "./say";
 import { useLive } from "./useLive";
 // 공장(Phaser)은 열 때만 불러온다(지시 14-1).
 const SoloFactory = lazy(() => import("./factory/SoloFactory"));
@@ -362,10 +363,12 @@ export default function App() {
 
         {/* 봉 아홉 개를 그냥 늘어놓으면 폰에서 두 줄로 접히면서 헤더가 화면의
             4분의 1을 먹는다(아이폰 12 에서 178px). 한 줄짜리 가로 스크롤로 묶는다. */}
-        <div className="tf-strip">
+        {/* 봉 하나의 길이다 — 앱의 기간 단추(1달·3달·1년)와 헷갈린다는 말을 들었다(지시 16-2). */}
+        <div className="tf-strip" role="group" aria-label="봉 하나의 길이">
           {timeframes.map((tf) => (
-            <button key={tf} data-active={tf === timeframe} onClick={() => setTimeframe(tf)}>
-              {tf}
+            <button key={tf} data-active={tf === timeframe} onClick={() => setTimeframe(tf)}
+                    title={`봉 하나 = ${tfWord(tf)} — 화면에 보이는 기간이 아니에요`}>
+              {tfWord(tf)}
             </button>
           ))}
         </div>

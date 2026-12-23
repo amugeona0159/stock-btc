@@ -34,14 +34,16 @@ function outOfTen(ratio: number | null | undefined): string | null {
  * 화면에서 지어낸 문턱이 아니라 서버가 잰 것이다.
  */
 export function moveWords(confidence?: string | null, band?: [number, number] | null): string {
-  const word = confidence === "high" ? "평소보다 크게"
-    : confidence === "low" ? "거의 안"
-    : "평소만큼";
+  // 「±」도 오른다로 읽혀 「오르든 내리든」으로 풀었다(지시 16 5초 점검).
+  // 「흔들림」이라 말한다 — 「크게 움직일 것 같아요 (±4.9%)」가 오른다는 말로 읽혔다(2026-12-23 물어볼것 14).
+  const word = confidence === "high" ? "흔들림이 평소보다 클"
+    : confidence === "low" ? "거의 안 흔들릴"
+    : "평소만큼 흔들릴";
   // **얼마나인지 같이 적는다.** "크게" 만으로는 3% 인지 30% 인지 알 수 없다.
   // 밴드 반폭이 "대개 이만큼" 이다.
   const half = band && band.length === 2 ? (band[1] - band[0]) / 2 : null;
-  const size = half !== null && Number.isFinite(half) ? ` (대개 ±${half.toFixed(1)}%)` : "";
-  return `${word} 움직일 것 같아요${size}`;
+  const size = half !== null && Number.isFinite(half) ? ` (오르든 내리든 대개 ${half.toFixed(1)}% 안쪽)` : "";
+  return `${word} 것 같아요${size}`;
 }
 
 /** 어느 쪽으로. **이 도구가 약한 쪽**이라 늘 뒤에 오고 단정하지 않는다.
@@ -67,15 +69,18 @@ export function directionWords(probUp?: number | null): string {
  *
  * `spread` 는 1위와 꼴찌의 기대 차이(%p), `probs` 는 후보들의 오를 확률이다.
  */
-export function groupWords(spread: number | null, probs: (number | null | undefined)[]): string {
+export function groupWords(spread: number | null, probs: (number | null | undefined)[], top?: string | null): string {
   const tight = spread !== null && Number.isFinite(spread) && spread < 1.0;
   const sure = probs.filter((p): p is number =>
     p !== null && p !== undefined && Number.isFinite(p) && (p >= 0.55 || p <= 0.45));
+  // **첫 줄은 오늘 할 일로**(2026-12-23 물어볼것 14 — 「순위 차이는 크지 않아요… 반반이에요」로는 사라는 건지 말라는 건지 몰랐다).
+  // 같은 결과를 알아듣게 말할 뿐 — 순위·숫자는 그대로 아래에 있다(숨기지 않기).
   const rank = tight
-    ? "후보들의 기대가 거의 붙어 있어 순위 차이는 크지 않아요"
+    ? "오늘은 뚜렷하게 살 것이 없어요 — 순위 차이가 작아 아래 순서는 참고만 하세요"
+    : top ? `${top}${josaIGa(top)} 가장 앞서요 — 다른 후보와 기대 차이가 제법 있어요`
     : "후보들 사이에 기대 차이가 제법 있어요";
   const way = sure.length === 0
-    ? "오를지 내릴지는 대체로 반반이에요"
+    ? "오를지 내릴지는 어느 쪽으로도 기울지 않았어요"
     : `${sure.length}종목만 한쪽으로 기울었어요`;
   return `${rank}. ${way}.`;
 }
@@ -149,7 +154,7 @@ export interface SymbolPlan {
   }>;
 }
 
-const SIDE: Record<string, string> = { buy: "살 만한 셋", avoid: "기대가 낮은 셋", mid: "중간" };
+const SIDE: Record<string, string> = { buy: "기대가 높은 셋", avoid: "기대가 낮은 셋", mid: "중간" };
 
 /**
  * **"언제" 에 답한다.** 추천과 판단이 어긋나 보이는 가장 흔한 이유가 지평이다.
@@ -363,4 +368,21 @@ export function sizeWords(size: { shares: number; risk: number; loss: number; st
     : (Math.floor(size.shares * 1e4) / 1e4).toString();
   const head = `손절(${size.stopPct.toFixed(1)}%)에 닿아도 계좌의 ${(size.risk * 100).toFixed(0)}%(${money})만 잃는 수량은 ${shares}주예요.`;
   return size.capped ? `${head} 이 종목은 움직임이 작아 계좌 전부로 잘랐어요.` : head;
+}
+
+/** 봉 이름을 말로 — 「1m」 이 앱 기간 단추 「1달」 처럼 읽혔다(2026-12-23 물어볼것 13-②). 모르는 이름은 그대로. */
+const TF_WORD: Record<string, string> = {
+  "1m": "1분", "3m": "3분", "5m": "5분", "15m": "15분", "30m": "30분",
+  "1h": "1시간", "2h": "2시간", "4h": "4시간", "6h": "6시간", "12h": "12시간",
+  "1d": "1일", "1w": "1주", "1M": "1달",
+};
+export function tfWord(tf: string | undefined): string {
+  return tf ? TF_WORD[tf] ?? tf : "";
+}
+
+/** 이름 뒤 「이/가」 — 받침이 있으면 「이」. 한글이 아닌 끝(영문·숫자)은 「가」로 둔다. */
+function josaIGa(word: string): string {
+  const c = word.charCodeAt(word.length - 1);
+  if (c < 0xac00 || c > 0xd7a3) return "가";
+  return (c - 0xac00) % 28 ? "이" : "가";
 }

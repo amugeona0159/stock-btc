@@ -126,7 +126,7 @@ export function PositionsPanel({ provider, symbol, onPick }: Props) {
           <p className="note" style={{ marginTop: 0 }}>
             {showClosed
               ? "아직 매도 완료한 종목이 없어요."
-              : "보유 중인 종목이 없어요. 추천에서 「산 것 적기」를 누르거나 위에 직접 적어 주세요."}
+              : "보유 중인 종목이 없어요. 추천에서 「이미 산 것 적기」를 누르거나 위에 직접 적어 주세요."}
           </p>
         </section>
       )}

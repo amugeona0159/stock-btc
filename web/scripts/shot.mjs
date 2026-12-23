@@ -32,14 +32,14 @@ const SHOTS = [
   // 추천 목록은 "순위를 오를 순서로 읽게 만드는가" 를 보는 화면이다. 문구가
   // 순위 바로 위에 붙어 있는지는 그림으로만 확인된다.
   { name: "screen", width: 1600, height: 950, indicators: [], tab: "추천",
-    timeframe: "1d", waitFor: "text=· 살 만한 셋" },
+    timeframe: "1d", waitFor: "text=· 기대가 높은 셋" },
   // **묶음 탭이 실제로 갈아 끼우는지.** 셋을 한 번에 쏟지 않고 이름만 남긴 화면이라,
   // 눌러서 코인이 나오는지가 이 기능의 전부다.
   { name: "screen-coin", width: 1600, height: 950, indicators: [], tab: "추천",
-    timeframe: "1d", click: "코인", waitFor: "text=코인 · 살 만한 셋" },
+    timeframe: "1d", click: "코인", waitFor: "text=코인 · 기대가 높은 셋" },
   // 추천 줄의 「샀다」를 눌러 진입가·주수 칸이 열리는지. 여기서 장부로 넘어간다.
   { name: "screen-buy", width: 1600, height: 950, indicators: [], tab: "추천",
-    timeframe: "1d", waitFor: "text=· 살 만한 셋", click: "산 것 적기" },
+    timeframe: "1d", waitFor: "text=· 기대가 높은 셋", click: "산 것 적기" },
   // 성적 칸은 오른쪽 띠 맨 아래라 안 내리면 안 찍힌다. **실전과 되돌려 본 것이
   // 한 숫자로 읽히지 않는지**가 이 그림의 전부다 — 합쳐 보이면 그 순간 거짓말이 된다.
   { name: "screen-record", width: 1600, height: 950, indicators: [], tab: "추천",
@@ -94,7 +94,9 @@ for (const shot of SHOTS.filter((s) => !ONLY || s.name === ONLY)) {
   await page.goto(URL, { waitUntil: "networkidle", timeout: 120000 });
   await page.waitForSelector(".pane.main canvas", { timeout: 20000 });
   if (shot.timeframe) {
-    await page.locator(".topbar button", { hasText: new RegExp(`^${shot.timeframe}$`) })
+    // 봉 단추 글은 말이다(1d → 1일, 물어볼것 13-②)
+    const TFW = { "1m": "1분", "3m": "3분", "5m": "5분", "15m": "15분", "30m": "30분", "1h": "1시간", "4h": "4시간", "1d": "1일", "1w": "1주" };
+    await page.locator(".tf-strip button", { hasText: new RegExp(`^${TFW[shot.timeframe] ?? shot.timeframe}$`) })
       .first().click();
     await page.waitForTimeout(2500);
   }

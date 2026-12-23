@@ -121,7 +121,7 @@ export function ScreenPanel({ provider, onPick, names }: Props) {
   return (
     <>
       <section className="card">
-        <h2>오늘 살 만한 것</h2>
+        <h2>오늘의 기대 순위</h2>
         <More style={{ marginTop: 0 }}>
           모델이 <b>앞으로</b>를 보고 낸 기대 수익률 순서예요. 지평마다 모델이 따로 있어
           칩을 바꾸면 그 지평 모델의 답이 나와요 — <b>다시 뽑는 게 아니에요.</b>{" "}
@@ -221,7 +221,7 @@ function GroupCard({ group, days, onPick }: {
   return (
     <section className="card">
       <div className="row" style={{ marginBottom: 6 }}>
-        <h2 style={{ margin: 0 }}>{group.label} · 살 만한 셋</h2>
+        <h2 style={{ margin: 0 }}>{group.label} · 기대가 높은 셋</h2>
         {/* **묶음마다 자기 날짜를 들고 온다.** PC 가 꺼져 있으면 국내주식만 며칠
             전 것인데, 오늘 것인 척하면 그게 제일 위험한 거짓말이다. */}
         <span style={{ color: "var(--text-dim)", fontSize: 12 }}>{group.date}</span>
@@ -258,7 +258,7 @@ function GroupCard({ group, days, onPick }: {
       {/* **묶음 공통 이야기는 여기 한 번만.** 줄마다 되풀이하면 여섯 줄이 똑같아져
           정작 줄마다 다른 것(얼마나 움직일까)이 안 읽힌다. */}
       <p className="plain" style={{ marginBottom: 8 }}>
-        {groupWords(spread, [...group.buy, ...group.avoid].map((r) => r.probUp))}
+        {groupWords(spread, [...group.buy, ...group.avoid].map((r) => r.probUp), group.buy[0]?.name ?? group.buy[0]?.ticker ?? group.buy[0]?.symbol)}
       </p>
 
       <div className="rows">
@@ -365,7 +365,7 @@ function Row({
         <button className="chip" style={{ flex: "none", alignSelf: "flex-start" }}
                 title="이미 산 것을 장부에 적어요 — 주문이 나가지 않아요"
                 onClick={() => setBuying((v) => !v)}>
-          {buying ? "접기" : "산 것 적기"}
+          {buying ? "접기" : "이미 산 것 적기 (주문 아님)"}
         </button>
       )}
     </div>

@@ -82,7 +82,7 @@
 .mapp-virtual { position: sticky; top: 0; z-index: 5; padding: 4px 12px; background: #fdbe53; color: #33302e; font-size: 12px; text-align: center; }
 /* 확인표로 내려갈 때 첫 줄(무엇을 얼마에)이 위 띠 밑에 숨지 않게 — 2026-12-23 처음 쓰는 사람 점검 때 찍다 봤다. */
 .mapp .ord-sheet { scroll-margin-top: 44px; }
-.mapp-offline { position: sticky; top: 0; z-index: 5; background: var(--down); color: var(--bg);
+.mapp-offline { position: sticky; top: 0; z-index: 5; background: var(--warn); color: var(--bg);   /* 끊김 = 경고 노랑(물어볼것 13) */
   text-align: center; padding: 6px; font-size: 13px; }
 
 /* 초점·스크롤로 맞춘 칸이 아래 탭 줄 밑으로 들어가지 않게(지시 10-1 — 주문 가격·수량·확인표 단추가 가려졌다). */
