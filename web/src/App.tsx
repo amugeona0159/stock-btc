@@ -141,8 +141,14 @@ export default function App() {
   const [showEvents, setShowEvents] = useState(true);
 
   useEffect(() => {
-    Promise.all([api.providers(), api.catalog(), research.library(), api.names()])
+    // 서버가 꺼진 채 화면을 열면 여기서 한 번 실패하고 끝나, 서버를 켜도 차트가 「대기」로 남았다(지시 27-2).
+    // 실시간 연결(useLive)처럼 4초마다 다시 묻고, 받으면 고장 글을 지운다.
+    let stop = false;
+    let timer: number | undefined;
+    const boot = () => Promise.all([api.providers(), api.catalog(), research.library(), api.names()])
       .then(([p, c, r, n]) => {
+        if (stop) return;
+        setBootError(null);
         setProviders(p.providers);
         // 실시간·분석은 catalog 가 온 뒤에야 켜진다(useLive enabled) — 같은 묶음에서 바꾸면 못 쓰는 시장으로 한 번도 묻지 않는다.
         if (!p.providers.find((x) => x.key === "toss_kr")?.available) {
@@ -156,7 +162,13 @@ export default function App() {
         setEvidence(r.entries);
         setSymbolNames(n.names);
       })
-      .catch((err) => setBootError(String(err.message ?? err)));
+      .catch((err) => {
+        if (stop) return;
+        setBootError(String(err.message ?? err));
+        timer = window.setTimeout(boot, 4000);
+      });
+    boot();
+    return () => { stop = true; window.clearTimeout(timer); };
   }, []);
 
   const current = providers.find((p) => p.key === provider);
@@ -502,7 +514,7 @@ export default function App() {
 
       {bootError ? (
         <div className="error" style={{ gridColumn: "1 / -1" }}>
-          {bootError}
+          {bootError} · 4초마다 다시 물어요 — 서버가 켜지면 새로 고치지 않아도 이어져요.
         </div>
       ) : (
         <div className="chart-swap" data-view={screen}>

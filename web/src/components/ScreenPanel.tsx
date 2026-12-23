@@ -115,11 +115,17 @@ export function ScreenPanel({ provider, onPick, names }: Props) {
     if (!visible) return;
     setBusy(tick === 0);
     setError(null);
+    // 못 받으면 10분이 아니라 5초 뒤 다시 — 서버가 꺼진 채 열었다가 켜도 고장 글이 10분 남았다(지시 27-2).
+    let retry: number | undefined;
     recommend
       .groups(days)
       .then((r) => setGroups(r.groups))
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
+      .catch((e) => {
+        setError(e instanceof Error ? e.message : String(e));
+        retry = window.setTimeout(() => setTick((n) => n + 1), 5000);
+      })
       .finally(() => setBusy(false));
+    return () => window.clearTimeout(retry);
   }, [days, visible, tick]);
 
   // **있는 묶음을 먼저 연다.** 못 돈 시장이 첫 칸이면 추천 탭을 열자마자 사유 문장부터
