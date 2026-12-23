@@ -566,7 +566,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .view-toggle button:last-child { border-radius: 0 6px 6px 0; }
 .view-toggle button[data-active="true"] { color: var(--warn); border-color: var(--warn); position: relative; }
 .view-more { position: relative; display: flex; }
-.view-toggle .view-more > button { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.view-toggle .view-more > button { border-radius: 6px; margin-left: 0; }
 .view-menu {
   position: absolute; top: calc(100% + 4px); right: 0; z-index: 30;
   display: flex; flex-direction: column; min-width: 260px;

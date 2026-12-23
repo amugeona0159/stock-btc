@@ -37,10 +37,11 @@ const open = async ({ w = 1600, h = 950, screen = "chart", mini = "0" } = {}) =>
   await page.waitForSelector(".topbar b", { timeout: 60000 });
   return { ctx, page, errors };
 };
-// 「체결 그림」·「작게 띄우기」는 「보기 ▾」 안에 있다(지시 18-2) — 열고 누른다.
+// 차트·체결 그림·작은 그림은 「보기: … ▾」 메뉴 안에 있다(지시 18-2·18-3) — 열고 누른다.
 const pickView = async (page, name) => {
   if (!(await page.locator(".view-menu").isVisible().catch(() => false))) await page.locator(".view-more > button").click();
-  await page.locator(".view-menu button", { hasText: name }).click();
+  const esc = name.replace(/[+]/g, "\\+");
+  await page.locator(".view-menu button", { hasText: new RegExp(`^\\S+ ${esc}( —|$)`) }).first().click();
 };
 const chartWidth = (page) => page.evaluate(() => {
   const c = document.querySelector(".charts canvas");
@@ -51,15 +52,15 @@ try {
   const { ctx, page, errors } = await open();
   await page.waitForTimeout(2500);
   await check("V1", async () => {
-    const n = await page.locator(".view-toggle button").count();  // 차트 + 보기 ▾ (메뉴 닫힘)
+    const n = await page.locator(".view-toggle button").count();  // 「보기: 차트 ▾」 하나 (메뉴 닫힘, 지시 18-3)
     const before = await chartWidth(page);
     await pickView(page, "체결 그림");
     await page.locator(".solo-full canvas[role=img]").waitFor({ timeout: 10000 });
     const hidden = await page.locator(".charts").isHidden();
-    await page.locator(".view-toggle > button", { hasText: "차트" }).click();
+    await pickView(page, "차트");
     await page.waitForTimeout(800);
     const after = await chartWidth(page);
-    return [n === 2 && hidden && before > 300 && Math.abs(after - before) < 2,
+    return [n === 1 && hidden && before > 300 && Math.abs(after - before) < 2,
       `버튼 ${n} · 공장일 때 차트 숨김 ${hidden} · 차트 폭 ${Math.round(before)} → ${Math.round(after)}`];
   });
   await check("V2", async () => {
@@ -122,7 +123,7 @@ try {
     return [t1 !== t2 && head.includes("다시 보기") && back, `시계 ${t1} → ${t2} · 제목 "${head}" · 지금으로 ${back}`];
   });
   await check("V3", async () => {
-    await pickView(page, "작게 띄우기");
+    await pickView(page, "차트 + 작은 그림");
     const mini = page.locator(".mini-dock .solo-mini");
     await mini.waitFor({ timeout: 10000 });
     const box = await mini.boundingBox();

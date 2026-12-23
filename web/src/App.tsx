@@ -436,22 +436,25 @@ export default function App() {
 
         {/* 보는 방식 전환(증권 앱 툴바의 토글처럼). 공장 = 지금 이 종목의 공장, 미니 = 차트 위 작은 공장.
             내 공장 전체(`#factory`)는 공장 화면 안에서 간다. */}
-        {/* 「체결 그림」·「작게 띄우기」를 「보기 ▾」 하나로(지시 18-2, 물어볼것 15) — 처음 쓰는 사람 셋이 둘 다 뭘 하는지 몰랐고,
-            머리줄을 한 줄로 두려면 자리도 필요했다. 고른 것이 있으면 단추가 그 이름을 말한다. */}
+        {/* 「체결 그림」·「작게 띄우기」를 메뉴 하나로(지시 18-2, 물어볼것 15) — 처음 쓰는 사람 셋이 둘 다 뭘 하는지 몰랐고,
+            머리줄을 한 줄로 두려면 자리도 필요했다. */}
         <div className="view-toggle" role="group" aria-label="보는 방식">
-          <button data-active={screen === "chart"} onClick={() => { setScreen("chart"); setViewMenu(false); }} title="차트로 보기">▤ 차트</button>
+          {/* 처음 쓰는 사람 셋: 「차트」 단추는 「이미 차트인데 왜 있나」, 「보기 ▾」는 지표 켜고 끄기로 짐작(지시 18-3).
+              그래서 하나로 — 단추가 지금 보는 방식을 말하고, 열면 셋 중에 고른다. */}
           <div className="view-more">
             <button aria-expanded={viewMenu} aria-haspopup="menu" data-active={screen === "factory" || (mini && screen === "chart")}
-                    onClick={() => setViewMenu((v) => !v)} title="다른 보기 — 체결 그림 · 작게 띄우기">
-              {screen === "factory" ? "⚙ 체결 그림" : "보기"} ▾
+                    onClick={() => setViewMenu((v) => !v)} title="화면을 차트로 볼지, 체결 그림으로 볼지 고르기">
+              보기: {screen === "factory" ? "체결 그림" : mini ? "차트 + 작은 그림" : "차트"} ▾
             </button>
             {viewMenu && (
               <div className="view-menu" role="menu">
+                <button role="menuitem" data-active={screen === "chart" && !mini} onClick={() => { setScreen("chart"); setMini(false); setViewMenu(false); }}
+                        title="차트로 보기">▤ 차트</button>
                 <button role="menuitem" data-active={screen === "factory"} onClick={() => { setScreen("factory"); setViewMenu(false); }}
-                        title="이 종목의 체결·보유를 공장 그림으로 보기">⚙ 체결 그림 — 이 종목의 체결을 그림으로</button>
+                        title="이 종목의 체결·보유를 공장 그림으로 보기">⚙ 체결 그림 — 지금 사고팔리는 거래를 움직이는 공장 그림으로</button>
                 <button role="menuitem" data-active={mini && screen === "chart"}
-                        onClick={() => { setScreen("chart"); setMini((v) => !(v && screen === "chart")); setViewMenu(false); }}
-                        title="차트 위에 작은 공장 띄우기">▣ 작게 띄우기 — 차트 위에 작은 그림{mini && screen === "chart" ? " (켜짐 · 누르면 끔)" : ""}</button>
+                        onClick={() => { setScreen("chart"); setMini(true); setViewMenu(false); }}
+                        title="차트 위에 작은 공장 띄우기">▣ 차트 + 작은 그림 — 차트 구석에 그 공장 그림을 작게</button>
               </div>
             )}
           </div>
