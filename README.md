@@ -8,7 +8,7 @@
 
 | 차트 | 내 계좌 그림 | 앱(폰) |
 |---|---|---|
-| <img src="screenshots/chart-wide.png" width="300" alt="차트 화면"> | <img src="screenshots/plant-fit-1366.png" width="300" alt="공장 화면"> | <img src="screenshots/app-home.png" width="140" alt="앱 화면"> |
+| <img src="screenshots/chart-wide.png" width="300" alt="차트 화면"> | <img src="screenshots/plant-fit-1366.png" width="300" alt="공장 화면"> | <img src="screenshots/readme-app.png" width="150" alt="앱 화면"> |
 
 그림은 전부 **가상 계좌**로 찍었다(`npm run shot` 은 가상 토스 서버가 아니면 멈춘다). 실제 계좌·토스 시세는 저장소에 올리지 않는다.
 

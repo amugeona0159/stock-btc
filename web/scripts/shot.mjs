@@ -196,4 +196,16 @@ for (const shot of SHOTS.filter((s) => !ONLY || s.name === ONLY)) {
   await page.close();
 }
 
+// README 의 앱 그림(지시 9-3). appcheck 의 app-*.png 는 실계좌 서버에서도 찍혀 git 이 무시한다 — 이건 가상일 때만 찍힌다.
+if (!ONLY || ONLY === "readme-app") {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  await page.goto("http://localhost:5173/#app", { waitUntil: "networkidle", timeout: 120000 });
+  await page.waitForSelector("[data-account]", { timeout: 30000 });
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: `${OUT}/readme-app.png` });
+  console.log(`${OUT}/readme-app.png ok`);
+  await ctx.close();
+}
+
 await browser.close();
