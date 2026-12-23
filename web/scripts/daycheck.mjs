@@ -71,7 +71,8 @@ await fetch(`${V}/__virtual/clock`, { method: "POST", headers: { "content-type":
 // 고장 둘 — 토스 열쇠 틀림(가상 토스 401)·서버 꺼짐(브라우저에서 /api 끊음). 「못 받」 말마다 까닭이나 할 일이 같이 있는지.
 for (const [name, fault, broken] of [["토스 열쇠 틀림", "auth", false], ["서버 꺼짐", "none", true]]) {
   await fetch(`${V}/__virtual/fault`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: fault }) });
-  if (!broken) await new Promise((r) => setTimeout(r, 15000));   // 서버가 묵혀 둔 계좌(성공 값)가 지나가게
+  // 서버가 묵혀 둔 보유(성공 값, factory/account.py HOLD_TTL 20초)가 지나가게 — 15초였을 때 다른 창(하룻밤 켜 두기)이 바로 전에 읽어 두면 묵힌 값이 남아 「아무 말도 안 뜸」으로 걸렸다(12-24).
+  if (!broken) await new Promise((r) => setTimeout(r, 22000));
   const ctx = await b.newContext({ viewport: { width: 1366, height: 800 } });
   await ctx.addInitScript(() => localStorage.setItem("plant-first-seen", "1"));
   const p = await ctx.newPage();
