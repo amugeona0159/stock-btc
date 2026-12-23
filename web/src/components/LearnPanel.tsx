@@ -134,30 +134,22 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
           <h2>학습 예측</h2>
           {/* **폭이 먼저다.** 채점해 보면 밴드는 잘 맞고 방향은 반반에 가깝다.
               방향을 위에 두면 이 화면이 실제보다 잘하는 것처럼 읽힌다. */}
-          {band !== null && (
-            <p className="plain" style={{ marginTop: 0 }}>
-              배운 대로라면 {learned.horizon}봉 뒤에 <b>지금 값에서 ±{band.toFixed(1)}%</b>
-              {" "}안에 있을 가능성이 커요.
-              {coverage !== undefined && bandWords(coverage) && (
-                <>
-                  {" "}이 모델은 지금까지 {bandWords(coverage)}
-                  {coverage >= 0.75
-                    ? " — 목표만큼 맞고 있어요."
-                    : " — 목표보다 덜 맞고 있어, 이 범위는 그만큼 덜 믿어야 해요."}
-                </>
-              )}
-            </p>
-          )}
-          {/* 방향은 이 도구가 약한 쪽이다. **말로 한 줄만 내고 숫자는 접는다** —
-              표로 늘어놓으면 폭과 같은 무게로 읽힌다. */}
-          <p className="plain">
-            {directionWords(learned.probUp)}.
+          {/* 폭 한 줄만 보이고 적중·방향은 「자세히」(지시 26-2 — 폰 첫 화면이 글로 찼다). 덜 맞는 모델이면 그 한계는 접지 않는다. */}
+          <More className="plain" style={{ marginTop: 0 }}
+                lead={band !== null ? <>배운 대로라면 {learned.horizon}봉 뒤에 <b>지금 값에서 ±{band.toFixed(1)}%</b> 안에 있을 가능성이 커요.
+                  {coverage !== undefined && coverage < 0.75 && bandWords(coverage) && <> 이 모델은 지금까지 {bandWords(coverage)} — 목표보다 덜 맞고 있어, 이 범위는 그만큼 덜 믿어야 해요.</>}</>
+                  : <>{directionWords(learned.probUp)}.</>}>
+            {band !== null && coverage !== undefined && coverage >= 0.75 && bandWords(coverage) && (
+              <>이 모델은 지금까지 {bandWords(coverage)} — 목표만큼 맞고 있어요.{" "}</>
+            )}
+            {/* 방향은 이 도구가 약한 쪽이다. 숫자는 접는다 — 표로 늘어놓으면 폭과 같은 무게로 읽힌다. */}
+            {band !== null && <>{directionWords(learned.probUp)}.</>}
             {learned.abstain
               ? " 그래서 오를지 내릴지는 보여 주지 않아요."
               : learned.directionBeatsBaseline === false
                 ? " 다만 이 모델의 방향은 기준선을 못 넘어 참고만 할 값이에요."
                 : ""}
-          </p>
+          </More>
           <Numbers>
             <div className="rows">
               <div className="row">

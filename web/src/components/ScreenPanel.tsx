@@ -272,9 +272,8 @@ function GroupCard({ group, days, onPick }: {
 
       {/* **묶음 공통 이야기는 여기 한 번만.** 줄마다 되풀이하면 여섯 줄이 똑같아져
           정작 줄마다 다른 것(얼마나 움직일까)이 안 읽힌다. */}
-      <p className="plain" style={{ marginBottom: 8 }}>
-        {groupWords(spread, [...group.buy, ...group.avoid].map((r) => r.probUp), group.buy[0]?.name ?? group.buy[0]?.ticker ?? group.buy[0]?.symbol)}
-      </p>
+      {/* 첫 문장만 보이고 나머지는 「자세히」(지시 26-2 — 폰 첫 화면에서 세 줄이 목록을 밀어냈다). */}
+      <GroupSay text={groupWords(spread, [...group.buy, ...group.avoid].map((r) => r.probUp), group.buy[0]?.name ?? group.buy[0]?.ticker ?? group.buy[0]?.symbol)} />
 
       {/* 단추마다 「(주문 아님)」을 붙였더니 세 번 되풀이돼 빽빽하다고 했다(지시 17-1) — 목록 위에 한 번. */}
       <p style={{ marginTop: 0, marginBottom: 6, color: "var(--text-dim)", fontSize: 12 }}>
@@ -310,6 +309,12 @@ function GroupCard({ group, days, onPick }: {
  * 않은 사람에게 그건 좋다는 뜻인지 나쁘다는 뜻인지 알 수 없는 줄이다. 문장은
  * `say.ts` 한 곳에서 만든다 — 화면마다 적으면 같은 상황이 다르게 읽힌다.
  */
+function GroupSay({ text }: { text: string }) {
+  const cut = text.indexOf(". ");
+  if (cut < 0) return <p className="plain" style={{ marginBottom: 8 }}>{text}</p>;
+  return <More className="plain" style={{ marginBottom: 8 }} lead={text.slice(0, cut + 1)}>{text.slice(cut + 2)}</More>;
+}
+
 function Row({
   item,
   rank,
