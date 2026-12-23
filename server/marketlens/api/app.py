@@ -136,6 +136,11 @@ async def live(socket: WebSocket) -> None:
             """구독 중에도 클라이언트가 지표를 껐다 켠다. 그때 소켓을 다시 열지는 않는다."""
             while True:
                 message = await socket.receive_json()
+                if message.get("action") == "ping":
+                    # 화면이 15초마다 묻는다 — 반쯤 열린 채 죽은 연결(와이파이 끊김)에서 낡은 값이
+                    # 「실시간」으로 남지 않게, 답이 40초 안 오면 화면이 다시 붙는다(지시 10-4).
+                    await send({"type": "pong"})
+                    continue
                 if message.get("action") != "indicators":
                     continue
                 selection[0] = _parse_requests(message.get("indicators"))

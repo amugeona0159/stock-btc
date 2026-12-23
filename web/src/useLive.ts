@@ -21,6 +21,11 @@ interface State {
   error: string | null;
 }
 
+// 반쯤 열린 채 죽은 연결(와이파이 끊김)은 onclose 가 안 온다 — 15초마다 묻고 40초 동안 아무것도 못 받으면
+// 다시 붙는다(지시 10-4: 세 시간 켜 두기에서 차트가 멈춘 값을 「실시간」 불과 함께 2분간 보였다).
+const PING_MS = 15_000;
+const STALE_MS = 40_000;
+
 const EMPTY: State = {
   candles: [],
   indicators: [],
@@ -59,6 +64,22 @@ export function useLive({ provider, symbol, timeframe, indicators, enabled }: Op
     const socket = new WebSocket(withToken(`${scheme}//${host}/ws`));
     socketRef.current = socket;
     setState((s) => ({ ...s, status: "connecting", error: null }));
+    let heard = Date.now();
+    const beat = window.setInterval(() => {
+      if (socketRef.current !== socket) { window.clearInterval(beat); return; }   // 종목을 바꿔 닫힌 소켓
+      if (socket.readyState !== WebSocket.OPEN) return;
+      if (Date.now() - heard > STALE_MS) {
+        window.clearInterval(beat);
+        setState((s) => ({ ...s, status: "error", error: "서버에서 40초째 소식이 없어요 — 다시 연결하는 중이에요" }));
+        socket.onclose = null;
+        socket.onmessage = null;
+        socket.close();
+        socketRef.current = null;
+        retryRef.current = window.setTimeout(connect, 1000);
+        return;
+      }
+      socket.send(JSON.stringify({ action: "ping" }));
+    }, PING_MS);
 
     socket.onopen = () => {
       const { provider: p, symbol: s, timeframe: t, indicators: ind } = requestRef.current;
@@ -75,6 +96,7 @@ export function useLive({ provider, symbol, timeframe, indicators, enabled }: Op
     };
 
     socket.onmessage = (event) => {
+      heard = Date.now();
       const message = JSON.parse(event.data);
       switch (message.type) {
         case "snapshot":
@@ -112,6 +134,7 @@ export function useLive({ provider, symbol, timeframe, indicators, enabled }: Op
     };
 
     socket.onclose = () => {
+      window.clearInterval(beat);
       socketRef.current = null;
       if (!enabled) return;
       // 조용히 멈추는 대신 다시 붙는다. 밤새 켜 둔 화면이 죽어 있으면 안 된다.
