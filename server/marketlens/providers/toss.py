@@ -170,7 +170,7 @@ class TossClient:
                 except httpx.HTTPStatusError as exc:
                     if exc.response.status_code in (400, 401, 403):
                         raise ProviderUnavailable(
-                            "토스 인증에 실패했어요 — API 키와, 토스에 등록한 이 PC 의 IP 를 「공장 출입증」에서 확인해 주세요"
+                            "토스 인증에 실패했어요 — API 키와, 토스에 등록한 이 PC 의 IP 를 공장 화면의 「토스 연결」에서 확인해 주세요"
                         ) from exc
                     raise ProviderError(f"토스가 토큰을 주지 않았어요({exc.response.status_code}) — 잠시 뒤 다시 해 주세요") from exc
                 except httpx.TimeoutException as exc:

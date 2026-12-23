@@ -124,11 +124,11 @@ def test_view_says_what_went_wrong_and_what_to_do(monkeypatch):
     from marketlens.providers.base import ProviderUnavailable
 
     async def bad_key():
-        raise ProviderUnavailable("토스 인증에 실패했어요 — API 키와, 토스에 등록한 이 PC 의 IP 를 「공장 출입증」에서 확인해 주세요")
+        raise ProviderUnavailable("토스 인증에 실패했어요 — API 키와, 토스에 등록한 이 PC 의 IP 를 공장 화면의 「토스 연결」에서 확인해 주세요")
 
     async def slow():
         raise TimeoutError()
-    for fake, want in ((bad_key, "공장 출입증"), (slow, "토스 응답이 늦어요")):
+    for fake, want in ((bad_key, "「토스 연결」"), (slow, "토스 응답이 늦어요")):
         floor._cache.clear()
         monkeypatch.setattr(toss, "accounts", fake)
         out = asyncio.run(account.view())
