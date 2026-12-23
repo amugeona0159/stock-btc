@@ -45,7 +45,8 @@ function chartOptions(height: number, attribution = false) {
     },
     // 패널마다 가격축 폭이 다르면 같은 구간을 보여 줘도 세로선이 어긋난다.
     rightPriceScale: { borderColor: token("line"), minimumWidth: 64 },
-    timeScale: { borderColor: token("line"), timeVisible: true, secondsVisible: false },
+    // 오른쪽 끝 눈금 글(「2027」「18:00」)이 가격축에 반쯤 잘렸다 — 마지막 봉 뒤로 네 칸을 비워 글 반폭이 들어가게.
+    timeScale: { borderColor: token("line"), timeVisible: true, secondsVisible: false, rightOffset: 4 },
     crosshair: { mode: 0 as const },
     localization: { locale: "ko-KR" },
   };
