@@ -37,6 +37,8 @@ SIDE_WORD = {"buy": "매수", "sell": "매도"}
 KIND_WORD = {"limit": "지정가", "market": "시장가", "loc": "장마감 지정가"}
 
 _tickets: dict[str, dict] = {}
+# 쓴 확인표 번호(언제 썼나). 단추를 두 번 누르면 두 번째는 「2분이 지났어요」가 아니라 이 말을 해야 한다(지시 17-3).
+_used: dict[str, float] = {}
 
 
 class OrderProblem(Exception):
@@ -500,11 +502,17 @@ def _log(row: dict) -> None:
 async def confirm(ticket: str, high_ok: bool = False) -> dict:
     """확인표 그대로 토스에 보낸다. 확인표는 한 번만 쓴다."""
     t = _tickets.pop(ticket or "", None)
+    if not t and ticket in _used:
+        raise OrderProblem("이 확인표는 이미 썼어요 — 같은 확인표로 두 번 보내지 않아요. 결과는 바로 위 한 줄과 체결 대기에서 봐 주세요")
     if not t or t["expires"] < time.time():
         raise OrderProblem("확인표 시간(2분)이 지났어요 — 새 확인표를 받아 주세요")
     if t["high"] and not high_ok:
         _tickets[ticket] = t      # 표시만 빠졌으니 그대로 돌려 둔다
         raise OrderProblem("1억 원 이상 주문은 금액 확인 표시가 있어야 해요")
+    now = time.time()
+    for k in [k for k, at in _used.items() if at < now - 3600]:
+        _used.pop(k, None)
+    _used[ticket] = now
     seq = await account._seq()
     body = dict(t["body"])
     if t["high"] and t["kind"] not in ("cancel", "ccancel"):

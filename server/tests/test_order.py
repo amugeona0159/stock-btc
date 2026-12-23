@@ -145,7 +145,8 @@ def test_confirm_sends_ticket_once_and_gives_ref(fake_toss):
     assert done["ok"] and "토스에 주문을 넣었어요" in done["message"] and done["ref"] and done["ref"] != "TOSS-ORDER-1"
     assert sent == [("create", 7, body)]                         # 확인표 그대로
     assert desk.order_id_of(done["ref"]) == "TOSS-ORDER-1"
-    with pytest.raises(order.OrderProblem):                      # 두 번 눌러도 주문은 하나
+    # 두 번 눌러도 주문은 하나 — 그리고 「2분이 지났어요」가 아니라 이미 썼다고 말한다(지시 17-3)
+    with pytest.raises(order.OrderProblem, match="이미 썼어요"):
         run(order.confirm(r["ticket"]))
     assert len(sent) == 1
 
@@ -349,7 +350,7 @@ def test_order_routes_are_local_and_two_step(fake_toss, monkeypatch):
     done = c.post("/api/factory/order/confirm", json={"ticket": r["ticket"]}).json()
     assert done["ok"] and len(sent) == 1 and "TOSS" not in str(done)
     again = c.post("/api/factory/order/confirm", json={"ticket": r["ticket"]}).json()
-    assert not again["ok"] and "지났어요" in again["message"] and len(sent) == 1
+    assert not again["ok"] and "이미 썼어요" in again["message"] and len(sent) == 1
     # 조건주문도 같은 두 걸음 — 확인표는 안 보내고, 확인(같은 /confirm)만 보낸다
     import datetime as _dt
     exp = (_dt.date.today() + _dt.timedelta(days=30)).isoformat()

@@ -165,6 +165,73 @@ const band = await page.$eval(".mapp-virtual", (e) => e.textContent).catch(() =>
 await page.screenshot({ path: shot("app") });
 await check("V7", "앱 화면 맨 위에 「가상 토스」 띠", async () => [band.includes("가상 토스"), band]);
 
+// V8~V13 — 지시 17-3: 경우마다 화면 글과 기록이 맞는지. 확인표는 API 로 받고(화면이 보이는 글과 같은 칸), 두 번 누르기는 화면에서.
+const H = { "content-type": "application/json", Origin: API };
+const opost = async (p, b) => (await fetch(`${API}/api/factory/order/${p}`, { method: "POST", headers: H, body: JSON.stringify(b) })).json();
+const pv = (b) => opost("preview", { provider: "toss_kr", symbol: "005930", ...b });
+const LOGF = new URL(`file:///${process.cwd().replace(/\\/g, "/")}/../alerts/orders.virtual.jsonl`);
+const { readFileSync } = await import("node:fs");
+const logLines = () => { try { return readFileSync(LOGF, "utf-8").trim().split("\n").filter(Boolean); } catch { return []; } };
+const said = (r) => [...(r.problems ?? []), ...(r.notes ?? []), r.message ?? ""].join(" / ");
+
+const sell = await pv({ side: "sell", kind: "limit", quantity: "1", price: "80000" });
+const before8 = logLines().length;
+const sold = sell.ticket ? await opost("confirm", { ticket: sell.ticket }) : {};
+const st8 = await vstate(), log8 = logLines();
+await check("V8", "지정가 매도 1주 → 확인표 → 넣었어요 → 가상 장부에 SELL 대기, 기록 한 줄(ok·같은 문장)", async () =>
+  [sell.ok && sold.ok && st8.orders.some((o) => o.side === "SELL" && o.status === "PENDING" && o.price === "80000")
+    && log8.length === before8 + 1 && JSON.parse(log8.at(-1)).ok === true && sold.message.includes(JSON.parse(log8.at(-1)).what),
+    JSON.stringify({ sold: sold.message, last: log8.at(-1) })]);
+// 반대쪽 대기가 있으면 토스가 안 받는다 — 다음 경우를 깨끗하게 보려고 그 매도를 취소해 둔다
+const ref8 = sold.ref; if (ref8) { const c8 = await opost("cancel", { ref: ref8 }); if (c8.ticket) await opost("confirm", { ticket: c8.ticket }); }
+
+const poor = await pv({ side: "buy", kind: "limit", quantity: "1000", price: "72000" });
+const over = await pv({ side: "sell", kind: "limit", quantity: "500", price: "80000" });
+const zero = await pv({ side: "buy", kind: "limit", quantity: "0", price: "72000" });
+await check("V9", "잔고 부족·판매 가능 초과·수량 0 → 확인표 없음, 무엇이 모자라고 어떻게 하면 되는지 한 줄", async () =>
+  [!poor.ok && !poor.ticket && /매수 가능 금액.*모자라요.*수량을 줄여/.test(said(poor))
+    && !over.ok && !over.ticket && /판매 가능 수량 \d+주보다 많아요/.test(said(over))
+    && !zero.ok && !zero.ticket && /0보다 커야/.test(said(zero)),
+    JSON.stringify({ poor: said(poor), over: said(over), zero: said(zero) })]);
+
+await fetch(`${VT}/__virtual/clock`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "closed" }) });
+const shut = await pv({ side: "buy", kind: "limit", quantity: "1", price: "71000" });
+await fetch(`${VT}/__virtual/clock`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "open" }) });
+await check("V10", "장 닫힘 → 확인표는 주되 「장이 닫힌 때예요 — 토스가 받지 않거나 다음 장까지」를 적는다", async () =>
+  [shut.ok && /장이 닫힌 때/.test(said(shut)), said(shut)]);
+
+const mk = await pv({ side: "sell", kind: "market", quantity: "1" });
+const q0 = (await vstate()).holdings["005930"].qty;
+const mkDone = mk.ticket ? await opost("confirm", { ticket: mk.ticket }) : {};
+const q1 = (await vstate()).holdings["005930"].qty;
+await check("V11", "시장가 매도 1주 → 바로 체결 → 보유가 한 주 준다", async () =>
+  [mk.ok && mkDone.ok && Number(q1) === Number(q0) - 1, JSON.stringify({ q0, q1, m: mkDone.message })]);
+
+const twice = await pv({ side: "buy", kind: "limit", quantity: "1", price: "70000" });
+const once = await opost("confirm", { ticket: twice.ticket });
+const again = await opost("confirm", { ticket: twice.ticket });
+const n70 = (await vstate()).orders.filter((o) => o.price === "70000" && o.status === "PENDING").length;
+await check("V12", "같은 확인표 두 번 → 주문은 하나, 두 번째는 「이미 썼어요」(「2분이 지났어요」가 아니라)", async () =>
+  [once.ok && !again.ok && /이미 썼어요/.test(again.message) && n70 === 1, JSON.stringify({ again: again.message, n70 })]);
+
+// 화면에서 「가상 토스에 주문 넣기」를 빠르게 두 번 — 주문은 하나
+await page.goto(`${WEB}/#factory`);
+await page.waitForFunction(() => window.__plant?.snapshot?.().lines?.length >= 1, null, { timeout: 30000 });
+await page.waitForTimeout(800);
+await openLine("삼성전자");
+await page.click('.plant-order .ord-kinds button:has-text("지정가")').catch(() => {});
+await page.fill('.plant-order input[aria-label^="주문 가격"]', "69000");
+await page.fill('.plant-order input[aria-label="주문 수량"]', "1");
+await page.click(".plant-order .ord-ask");
+await page.waitForSelector(".plant-order .ord-sheet .ord-go", { timeout: 6000 });
+await page.dblclick(".plant-order .ord-sheet .ord-go").catch(() => {});
+await page.waitForTimeout(2500);
+const n69 = (await vstate()).orders.filter((o) => o.price === "69000" && o.status === "PENDING").length;
+const r13 = await lastResult();
+await page.screenshot({ path: shot("double-click") });
+await check("V13", "화면에서 주문 단추를 빠르게 두 번 → 가상 장부에 주문 하나, 결과 한 줄은 넣었어요", async () =>
+  [n69 === 1 && r13.includes("넣었어요"), JSON.stringify({ n69, r13 })]);
+
 await browser.close();
 console.log(fails ? `✗ ${fails}개 실패` : "✓ 전부 통과");
 process.exit(fails ? 1 : 0);
