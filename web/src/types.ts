@@ -20,7 +20,7 @@ export interface Point {
   value?: number;
 }
 
-export type Draw =
+type Draw =
   | "line" | "area" | "histogram" | "band" | "cloud" | "marker" | "level" | "step";
 
 export interface OutputSpec {
@@ -523,7 +523,7 @@ export interface RecommendItem {
   abstain: boolean | null;
 }
 
-export interface RecommendRecord {
+interface RecommendRecord {
   n: number;
   enough: boolean;
   buyPct?: number;
@@ -544,7 +544,7 @@ export interface RecommendRecord {
  * **읽을 값은 `holdout` 이다.** 규칙 튜닝에 안 쓴 마지막 구간이라, 튜닝 구간에서
  * 잰 값과 달리 자기 답을 보고 만든 성적이 아니다.
  */
-export interface RecommendBackfill {
+interface RecommendBackfill {
   n: number;
   buyPct?: number;
   universePct?: number;
@@ -572,7 +572,7 @@ export interface RecommendGroup extends Recommend {
   label: string;
 }
 
-export interface Recommend {
+interface Recommend {
   available: boolean;
   reason?: string;
   providers?: string[];
@@ -665,7 +665,7 @@ export interface AlertLogView {
 }
 
 /** 알림 뒤의 값 하나. **맞았다는 판정이 아니라 변화율이다.** */
-export interface AlertOutcomePoint {
+interface AlertOutcomePoint {
   at: string;
   price: number;
   changePct: number;

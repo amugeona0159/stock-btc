@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 export type RankKind = "up" | "down" | "hot" | "foreign" | "foreignSell";
-export type RankMarket = "kr" | "us";
+type RankMarket = "kr" | "us";
 export interface RankRow { name: string; value: string; tone?: string; mine?: boolean; sub?: string }
 export interface RankBoard { kind: RankKind; label: string; rows: RankRow[] }
 

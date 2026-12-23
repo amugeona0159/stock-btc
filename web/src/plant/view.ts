@@ -5,10 +5,10 @@
  *  이 브라우저의 localStorage(`plant.view`)에만 적는다 — 계좌·서버와 상관없다. 기본값은 설계가 정한 값. */
 import { useCallback, useEffect, useState } from "react";
 
-export type Tf = "1m" | "1d" | "1w";
-export type Order = "sector-value" | "sector-rate" | "sector-name" | "value" | "toss";
-export type DayKey = "투자자별" | "외국인 보유" | "프로그램" | "공매도" | "신용" | "대차";
-export interface ViewPrefs {
+type Tf = "1m" | "1d" | "1w";
+type Order = "sector-value" | "sector-rate" | "sector-name" | "value" | "toss";
+type DayKey = "투자자별" | "외국인 보유" | "프로그램" | "공매도" | "신용" | "대차";
+interface ViewPrefs {
   /** 생산 일지 기본 봉 — 일지의 꼬리표로 그 자리에서 바꿀 수도 있다. */
   tf: Tf;
   /** 생산 일지 봉 개수. */
@@ -33,7 +33,7 @@ export const CHOICES = {
 
 const KEY = "plant.view";
 const EVT = "plant-view";
-export function readView(): ViewPrefs {
+function readView(): ViewPrefs {
   let v: Partial<ViewPrefs> = {};
   try { v = JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {}; } catch { v = {}; }
   const pick = <T,>(x: unknown, ok: readonly T[], d: T): T => (ok.includes(x as T) ? (x as T) : d);

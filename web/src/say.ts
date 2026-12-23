@@ -19,7 +19,7 @@
  */
 
 /** 비율을 `열에 여덟` 로. 퍼센트를 안 읽는 사람에게는 이쪽이 훨씬 빨리 들어온다. */
-export function outOfTen(ratio: number | null | undefined): string | null {
+function outOfTen(ratio: number | null | undefined): string | null {
   if (ratio === null || ratio === undefined || !Number.isFinite(ratio)) return null;
   const n = Math.round(ratio * 10);
   const words = ["한 번도 못", "열에 하나", "열에 둘", "열에 셋", "열에 넷", "열에 다섯",

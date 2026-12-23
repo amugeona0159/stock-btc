@@ -218,7 +218,7 @@ export default function OrderPanel({ t, skin, side0 = "buy", onDone }: { t: Orde
 }
 
 /** 대기 주문 목록 — 정정·취소(둘 다 확인표를 거친다). */
-export interface PendingOrder {
+interface PendingOrder {
   ref?: string | null; symbol: string; name?: string | null; side: Side; kind: string; price: number | null; quantity: number | null;
   filled: number; currency: "KRW" | "USD"; status: string;
 }

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Candle, IndicatorResult, Requested, Signal } from "./types";
 import { withToken } from "./api";
 
-export type Status = "idle" | "connecting" | "live" | "error" | "static";
+type Status = "idle" | "connecting" | "live" | "error" | "static";
 
 interface Options {
   provider: string;

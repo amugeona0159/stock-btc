@@ -6,7 +6,7 @@
  */
 import { authHeaders } from "./api";
 
-export type PushState =
+type PushState =
   | { ok: true }
   | { ok: false; reason: string; needsHomeScreen?: boolean };
 

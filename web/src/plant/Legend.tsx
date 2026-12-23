@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { ATLAS } from "./atlas.gen";
 
 type Sheet = keyof typeof ATLAS;
-export function Sprite({ sheet, frame, scale = 3, title }: { sheet: Sheet; frame: string; scale?: number; title?: string }) {
+function Sprite({ sheet, frame, scale = 3, title }: { sheet: Sheet; frame: string; scale?: number; title?: string }) {
   const a = ATLAS[sheet];
   const i = Math.max(0, (a.frames as readonly string[]).indexOf(frame));
   return (

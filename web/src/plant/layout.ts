@@ -11,7 +11,7 @@
  *  한 화면에 들어가는 라인 수가 `cap` 이고, 그보다 많으면 1창고·2창고로 나눈다. */
 
 export const FRAME = 6;          // 바깥 나무 틀 두께
-export const BAND = 46;          // 위 벽돌 벽(동 이름판·전광판)의 아래 끝 = 안쪽의 위
+const BAND = 46;          // 위 벽돌 벽(동 이름판·전광판)의 아래 끝 = 안쪽의 위
 export const TOP = 52;           // 첫 라인 줄의 위
 export const ROW_H = 48;         // 라인 한 줄(최소): 명판 13 + 기계 18 + 벨트 + 틈 — 남으면 줄 간격을 늘린다(60까지)
 export const COL_W = 110;
@@ -26,16 +26,16 @@ export const TRUNK_W = 10;
 /** 첫 열 기계의 왼쪽(넓은 배치). */
 export const HALL_X = FRAME + 8;
 /** 사무실 최소 폭 — 칠판 둘(84×2)과 진열장 둘(64×2)이 나란히 들어가는 폭. */
-export const OFFICE_MIN = 174;
+const OFFICE_MIN = 174;
 /** 오늘 시장 게시판(23단계) — 사무실 벽 코르크 판(2026-12-17 위 벽에서 내림). 쪽지 셋(26×28)이 들어가는 폭. */
-export const NOTICE = { w: 92, h: 34 };
+const NOTICE = { w: 92, h: 34 };
 /** 넓은 배치의 최소 크기 — 라인 한 열 + 사무실. 이보다 좁으면 세운다. */
 export const LAND_MIN = { w: FRAME * 2 + 8 + COL_W - 2 + 8 + OFFICE_MIN, h: 212 };   // 낮으면 책상 줄을 뺀다(landscape flat)
 /** 세운 배치의 최소 크기 — 라인 한 열·한 줄 + 아래 사무실. */
-export const PORT_MIN = { w: FRAME * 2 + 84 * 2 + 4, h: TOP + ROW_H + 26 + 8 + 144 + FRAME };
+const PORT_MIN = { w: FRAME * 2 + 84 * 2 + 4, h: TOP + ROW_H + 26 + 8 + 144 + FRAME };
 /** 옛 고정 크기(차트 옆 한 라인 자르기·검사 기본값). */
-export const W = 420;
-export const MIN_H = 276;
+const W = 420;
+const MIN_H = 276;
 
 export interface LineBox {
   i: number;
@@ -124,7 +124,7 @@ export interface Plan {
 const trayOf = (desk: { x: number; y: number } | undefined, roomX: number) => (desk && desk.x - 28 >= roomX + 2 ? { x: desk.x - 28, y: desk.y - 13 } : null);
 
 /** 환전 통로가 먹는 폭 — 통로 24 + 미국동 첫 열 앞 여백 4. */
-export const FX_GAP = 28;
+const FX_GAP = 28;
 
 /** 위 벽돌 벽 — 전광판은 가운데(좁으면 오른쪽), 동 이름판 둘은 양옆(좁으면 왼쪽에 위아래로). */
 function band(W: number) {

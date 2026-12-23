@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
  * 들고 있는 것/닫은 판이 같은 모양이었으므로, 새 모양을 만들면 한 화면에 비슷하지만
  * 다른 것이 둘 생긴다.
  */
-export interface TabItem {
+interface TabItem {
   key: string;
   label: string;
   /** 지금은 볼 게 없는 칸. 흐리게 두되 **지우지 않는다.** */

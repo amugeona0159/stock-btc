@@ -9,7 +9,7 @@ import type { AccountItem, AccountView } from "./PlantView";
 const KEY = "plant.seen";
 const MIN_GAP_MS = 10 * 60_000;
 interface Seen { at: number; lines: Record<string, { name: string; pile: number }>; markets: Record<string, { value: number | null; currency: string }>; div: Record<string, number> }
-export interface AwayView { since: number; bits: string[] }
+interface AwayView { since: number; bits: string[] }
 
 const moneyOf = (v: number, cur: string) => (cur === "KRW" ? `₩${Math.round(Math.abs(v)).toLocaleString("ko-KR")}`
   : `$${Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
@@ -24,7 +24,7 @@ function snapshot(a: AccountView, items: AccountItem[], pile: (it: AccountItem) 
   };
 }
 
-export function diff(prev: Seen, now: Seen): string[] {
+function diff(prev: Seen, now: Seen): string[] {
   const bits: string[] = [];
   for (const [m, s] of Object.entries(now.markets)) {
     const p = prev.markets[m];

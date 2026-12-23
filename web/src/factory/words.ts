@@ -77,7 +77,7 @@ export function shareNum(q: number, sig = 3): string {
   return f.toLocaleString("ko-KR", { maximumFractionDigits: 12 });
 }
 /** 랙의 상자 — 상자 하나 단위(1·10·100…)와 꽉 찬 상자 수, 덜 찬 상자의 비율. 그림과 문장이 같은 함수로 센다. */
-export function crates(shares: number): { unit: number; full: number; part: number } {
+function crates(shares: number): { unit: number; full: number; part: number } {
   if (!(shares > 0)) return { unit: 1, full: 0, part: 0 };
   let unit = 1;
   while (shares / unit > 9) unit *= 10;

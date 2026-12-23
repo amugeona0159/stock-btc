@@ -15,7 +15,7 @@ import type {
  */
 const TOKEN_KEY = "market-lens-token";
 
-export function token(): string {
+function token(): string {
   try {
     return localStorage.getItem(TOKEN_KEY) ?? "";
   } catch {
@@ -353,7 +353,7 @@ export const factory = {
 };
 
 /** 호가 한 장 요약 — 잔량 합(5호가까지)·1호가·1호가부터 잔량. */
-export interface BookView {
+interface BookView {
   bid: number; ask: number;
   bidTop: { price: number; volume: number } | null; askTop: { price: number; volume: number } | null;
   bids: number[]; asks: number[]; spread: number | null;
@@ -362,7 +362,7 @@ export interface BookView {
 }
 
 /** 계좌를 드나든 돈·주식(24단계). */
-export interface FlowView {
+interface FlowView {
   unsettled: Array<{ side: "buy" | "sell"; symbol: string | null; quantity: number | null; amount: number; currency: string; date: string | null }>;
   recent: Record<string, Record<string, number>>;
   last: Array<{ id: string; kind: string; dir: 1 | -1; amount: number; currency: string; symbol: string | null; quantity: number | null; at: string; fx?: number | null }>;

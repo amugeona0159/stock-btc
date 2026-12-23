@@ -9,13 +9,13 @@ const POLL_MS = 5 * 60_000;
 const hm = (ms: number) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
-export function journalTitle(p: JournalPage, done: boolean): string {
+function journalTitle(p: JournalPage, done: boolean): string {
   if (p.session === "recent") return `최근 6시간 (${hm(p.from)}~${hm(p.to)})`;
   const d = new Date(`${p.day}T00:00:00`);
   return `${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]}) 장${done ? "" : " — 지금까지"}`;
 }
 
-export function journalWords(p: JournalPage): string {
+function journalWords(p: JournalPage): string {
   const h = Math.floor(p.minutes / 60), m = p.minutes % 60;
   const ran = h ? `${h}시간${m ? ` ${m}분` : ""}` : `${m}분`;
   const parts = [
@@ -29,11 +29,11 @@ export function journalWords(p: JournalPage): string {
 
 const md = (day: string) => { const d = new Date(`${day}T00:00:00`); return `${d.getMonth() + 1}/${d.getDate()}`; };
 
-export function weekTitle(w: JournalWeek): string {
+function weekTitle(w: JournalWeek): string {
   return `${md(w.week)} 주 — 기록 ${w.days}일`;
 }
 
-export function weekWords(w: JournalWeek): string {
+function weekWords(w: JournalWeek): string {
   const h = Math.floor(w.minutes / 60), m = w.minutes % 60;
   const d = new Date(`${w.busiestDay.day}T00:00:00`);
   const parts = [

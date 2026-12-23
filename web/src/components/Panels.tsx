@@ -321,7 +321,7 @@ const SOURCE_NAME: Record<string, string> = {
   gdelt: "GDELT 뉴스", fred: "FRED 경제지표", finnhub: "Finnhub 뉴스",
 };
 
-export function EventsCard({
+function EventsCard({
   events,
   sources,
 }: {
@@ -372,7 +372,7 @@ const CONFIDENCE_COLOR: Record<Evidence["confidence"], string> = {
   contested: "var(--bad)",
 };
 
-export function EvidenceLibrary({ entries }: { entries: Evidence[] }) {
+function EvidenceLibrary({ entries }: { entries: Evidence[] }) {
   const fields = Array.from(new Set(entries.map((e) => e.field)));
   return (
     <section className="card">

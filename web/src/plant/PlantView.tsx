@@ -183,7 +183,7 @@ interface FloorLine {
 }
 interface FloorView { lanes: FloorLine[]; phases: Record<string, { phase: Phase; next: { phase: Phase; at: number } | null }> }
 
-export const PHASE_WORDS: Record<Phase, string> = {
+const PHASE_WORDS: Record<Phase, string> = {
   pre: "프리마켓 — 체결이 난 종목만 움직임",
   open_auction: "시가 단일가 — 주문 접수 중, 체결 없음",
   regular: "정규장",
@@ -198,8 +198,8 @@ const MARKET_NAME: Record<Market, string> = { kr: "국내", us: "미국" };   //
  *  (사용자: "스크롤 없애고 … 한 화면에 전부"). 2배로도 다 안 들어가면 2배에서 창고를 나눈다. 넓은 배치가 들어가면 그것, 아니면 세운 배치(폰).
  *  배율은 정수만(docs/WORLD.md) — 1배는 글자가 안 읽혀 아주 좁은 창에서만. */
 /** 한 화면에 꼭 넣는 라인 수 — 이보다 많으면 생산동을 옆으로 늘린다. */
-export const ONE_SCREEN = 15;
-export function fitOf(aw: number, ah: number, n: number): { zoom: number; w: number; h: number; ww: number } {
+const ONE_SCREEN = 15;
+function fitOf(aw: number, ah: number, n: number): { zoom: number; w: number; h: number; ww: number } {
   let best: { zoom: number; w: number; h: number; ww: number } | null = null;
   // 한 화면이 기본 — 15개까지는 늘 다 들어가는 가장 큰 배율. 15개를 넘으면 첫 화면에 15개가 들어가는 배율로 두고 나머지는 옆으로(사용자 2026-12-17:
   //   "한 창에 들어가는 게 기본이고, 15칸 초과하면 좌우로"). 그 전의 「빈 구획 1/3 넘으면 큰 배율 + 옆으로」(33단계)는 이걸로 바꿨다.
@@ -226,7 +226,7 @@ export function fitOf(aw: number, ah: number, n: number): { zoom: number; w: num
  *  5.9px·7.2px 같은 소수 크기가 되어 글자가 번진다. 글자 한 칸 `t` 를 배율에서 정하고(2·3배 → 1px, 4·5배 → 2px), 역할마다 그 칸으로 만들 수 있는
  *  크기 중 예전 크기에 가장 가까운 것을 고른다. 작은 글(수량·꼬리표·쪽지) < 보통 글(이름·값) 순서는 지킨다. 큰 수익률만 갈무리11 굵게. */
 const GALMURI: [string, number][] = [["Galmuri7", 8], ["Galmuri9", 10], ["Galmuri11", 12], ["Galmuri14", 15]];
-export function typeOf(z: number): Record<string, string> {
+function typeOf(z: number): Record<string, string> {
   const t = Math.max(1, Math.floor(z / 2)), base = 4.6 * z;
   const pick = (target: number, above: number) => {
     const all = GALMURI.map(([f, n]) => ({ f, px: n * t })).filter((o) => o.px > above);

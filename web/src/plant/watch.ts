@@ -3,11 +3,11 @@
  *  견학 라인은 내 것이 아니라 더미·원금선·창고가 없다(없는 손익을 그리지 않는다). 움직임은 그 종목의 실제 체결만. */
 import { useCallback, useEffect, useState } from "react";
 
-export interface WatchItem { provider: "toss_kr" | "toss_us"; symbol: string; name: string }
+interface WatchItem { provider: "toss_kr" | "toss_us"; symbol: string; name: string }
 const KEY = "plant.watch";
 const MAX = 12;
 
-export function readWatch(): WatchItem[] {
+function readWatch(): WatchItem[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     return Array.isArray(v) ? v.filter((w) => w && (w.provider === "toss_kr" || w.provider === "toss_us") && typeof w.symbol === "string").slice(0, MAX) : [];

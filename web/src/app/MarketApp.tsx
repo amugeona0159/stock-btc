@@ -37,7 +37,7 @@ function parse(hash: string): Route {
   if (parts[0] === "s" && parts[1] && parts[2]) return { page: "stock", provider: parts[1], symbol: parts[2] };
   return { page: "home" };
 }
-export const stockHref = (p: Pair) => `#app/s/${encodeURIComponent(p.provider)}/${encodeURIComponent(p.symbol)}`;
+const stockHref = (p: Pair) => `#app/s/${encodeURIComponent(p.provider)}/${encodeURIComponent(p.symbol)}`;
 const key = (p: Pair) => `${p.provider}:${p.symbol}`;
 const unkey = (k: string): Pair => { const [provider, symbol] = k.split(":"); return { provider, symbol }; };
 
