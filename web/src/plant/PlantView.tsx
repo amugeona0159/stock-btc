@@ -749,7 +749,7 @@ export default function PlantView() {
     if (talk === "vault") {
       const lines: string[] = [];
       if (!inc) {
-        lines.push(account?.incomeLoading ? "토스 거래내역 받는 중…" : "토스 거래내역을 받지 못했어요.");
+        lines.push(account?.incomeLoading ? "토스 거래내역 받는 중…" : "토스 거래내역을 받지 못했어요 — 잠시 뒤 다시 열어 주세요.");
         return { who: "수익 · 입출금", face: { sheet: "p_seated", frame: "c" }, lines };
       }
       const earn: Row[] = [], money1: Row[] = [];

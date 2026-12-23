@@ -898,7 +898,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   const sent = [];
   let state = { ok: false, problem: "keys", accounts: 0, chosen: null };
   const { ctx, page } = await open({
-    account: { available: false, setup: "keys", reason: "토스 API 키가 없어 계좌를 연결하지 못했어요." },
+    account: { available: false, setup: "keys", reason: "토스 API 키가 없어 계좌를 연결하지 못했어요 — 공장 화면의 「토스 연결」에서 넣어 주세요." },
     setup: (url, req) => {
       if (url.endsWith("/api/setup/ip")) return { ip: "203.0.113.7" };
       if (url.endsWith("/api/setup/keys") && req.method() === "POST") {

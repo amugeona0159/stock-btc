@@ -101,7 +101,7 @@ async def search(query: str, provider: str | None = None) -> dict:
         key, items, error = task.result()
         results[key] = (items, error)
     for task in pending:
-        results[tasks[task].info.key] = ([], f"{TIMEOUT}초 안에 못 받았어요")
+        results[tasks[task].info.key] = ([], f"{TIMEOUT}초 안에 못 받았어요 — 다시 찾아 주세요")
 
     groups, sources = [], {}
     for found in targets:

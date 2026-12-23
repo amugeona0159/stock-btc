@@ -325,7 +325,7 @@ def _on_change(what: str, seq: int, sig: tuple) -> None:
 async def view(now: dt.datetime | None = None) -> dict:
     """공장 한 장 — {available, reason?, markets, all, items, income, orders, conditional, cash, fees}. 실패는 사람 말 한 줄로."""
     if not toss.client.configured:
-        return {"available": False, "setup": "keys", "reason": "토스 API 키가 없어 계좌를 연결하지 못했어요."}
+        return {"available": False, "setup": "keys", "reason": "토스 API 키가 없어 계좌를 연결하지 못했어요 — 공장 화면의 「토스 연결」에서 넣어 주세요."}
     now = now or dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
     try:
         seq = await _seq()

@@ -63,7 +63,7 @@ export async function subscribe(publicKey: string): Promise<PushState> {
 
   const registration = (await navigator.serviceWorker.getRegistration())
     ?? (await register());
-  if (!registration) return { ok: false, reason: "알림을 받을 준비(서비스 워커 등록)를 하지 못했어요" };
+  if (!registration) return { ok: false, reason: "알림을 받을 준비(서비스 워커 등록)를 하지 못했어요 — 페이지를 새로 고친 뒤 다시 눌러 주세요" };
 
   const subscription = await registration.pushManager.subscribe({
     userVisibleOnly: true,
@@ -76,5 +76,5 @@ export async function subscribe(publicKey: string): Promise<PushState> {
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ endpoint: raw.endpoint, keys: raw.keys ?? {} }),
   });
-  return res.ok ? { ok: true } : { ok: false, reason: "서버가 알림 신청을 받지 못했어요" };
+  return res.ok ? { ok: true } : { ok: false, reason: "서버가 알림 신청을 받지 못했어요 — 잠시 뒤 다시 눌러 주세요" };
 }

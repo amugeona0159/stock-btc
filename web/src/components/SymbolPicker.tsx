@@ -41,7 +41,7 @@ export function SymbolPicker({ providers, provider, onPick, onClose }: Props) {
         setLists((have) => ({
           ...have,
           [key]: { provider: key, listed: false, count: 0, items: [],
-                   reason: "목록을 못 받았어요" },
+                   reason: "목록을 못 받았어요 — 잠시 뒤 다시 열어 주세요" },
         })),
       );
   }, []);
