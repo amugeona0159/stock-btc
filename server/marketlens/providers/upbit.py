@@ -16,7 +16,7 @@ import pandas as pd
 from . import base
 from ..core.candle import Candle, to_frame
 from ..core.timeframe import bar_closed, to_ms
-from .base import (CandleAggregator, Provider, ProviderError, ProviderInfo,
+from .base import (net_fail, CandleAggregator, Provider, ProviderError, ProviderInfo,
                    SymbolCatalog, SymbolNotFound, register)
 
 REST = "https://api.upbit.com/v1"
@@ -92,10 +92,10 @@ class UpbitProvider(Provider):
                         await asyncio.sleep(RETRY_WAIT * tries)
                         continue
                     raise ProviderError(
-                        f"Upbit 응답 오류 ({exc.response.status_code})"
+                        f"Upbit 이 오류({exc.response.status_code})로 답했어요 — 잠시 뒤 다시 해 주세요"
                     ) from exc
                 except httpx.HTTPError as exc:
-                    raise ProviderError(f"Upbit 에 연결하지 못했어요: {exc}") from exc
+                    raise ProviderError(net_fail("Upbit 에 연결하지 못했어요", exc)) from exc
                 if not batch:
                     break
                 tries = 0
@@ -155,7 +155,7 @@ class UpbitProvider(Provider):
                                            params={"isDetails": "false"})
                     res.raise_for_status()
                 except httpx.HTTPError as exc:
-                    raise ProviderError(f"Upbit 종목 목록 실패: {exc}") from exc
+                    raise ProviderError(net_fail("Upbit 종목 목록을 못 받았어요", exc)) from exc
             rows = sorted(res.json(),
                           key=lambda m: (not m["market"].startswith("KRW-"),
                                          len(m["market"])))

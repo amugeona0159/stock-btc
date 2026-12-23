@@ -13,7 +13,7 @@ import httpx
 import pandas as pd
 
 from ..core.candle import Candle
-from .base import (CandleAggregator, Provider, ProviderError, ProviderInfo,
+from .base import (net_fail, CandleAggregator, Provider, ProviderError, ProviderInfo,
                    ProviderUnavailable)
 
 REST = "https://finnhub.io/api/v1"
@@ -75,7 +75,7 @@ class FinnhubProvider(Provider):
                                        params={"symbol": symbol.upper(), "token": self._token})
                 res.raise_for_status()
             except httpx.HTTPError as exc:
-                raise ProviderError(f"Finnhub 시세 요청 실패: {exc}") from exc
+                raise ProviderError(net_fail("Finnhub 시세를 못 받았어요", exc)) from exc
         return res.json()
 
     async def search(self, query: str) -> list[dict]:
@@ -86,7 +86,7 @@ class FinnhubProvider(Provider):
                                        params={"q": query, "token": self._token})
                 res.raise_for_status()
             except httpx.HTTPError as exc:
-                raise ProviderError(f"Finnhub 종목 검색 실패: {exc}") from exc
+                raise ProviderError(net_fail("Finnhub 종목 검색을 못 했어요", exc)) from exc
         return [
             {"symbol": item["symbol"], "label": f"{item['description']} ({item['symbol']})"}
             for item in res.json().get("result", [])[:30]

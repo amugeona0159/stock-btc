@@ -19,7 +19,7 @@ import pandas as pd
 from ..core.candle import to_frame
 from ..core.timeframe import bar_closed, floor_ts, to_ms
 from . import base
-from .base import (Provider, ProviderError, ProviderInfo, ProviderUnavailable,
+from .base import (net_fail, Provider, ProviderError, ProviderInfo, ProviderUnavailable,
                    SymbolNotFound,
                    register)
 
@@ -76,16 +76,16 @@ class YahooProvider(Provider):
                 body = res.json()
             except httpx.HTTPStatusError as exc:
                 if exc.response.status_code in (400, 404):
-                    raise SymbolNotFound(f"야후에 '{symbol}' 종목이 없어요") from exc
-                raise ProviderError(f"야후 요청 실패 ({exc.response.status_code})") from exc
+                    raise SymbolNotFound(f"야후에 '{symbol}' 종목이 없어요 — 기호(AAPL·005930.KS)를 확인해 주세요") from exc
+                raise ProviderError(f"야후가 오류({exc.response.status_code})로 답했어요 — 잠시 뒤 다시 해 주세요") from exc
             except httpx.HTTPError as exc:
-                raise ProviderError(f"야후에 연결하지 못했어요: {exc}") from exc
+                raise ProviderError(net_fail("야후에 연결하지 못했어요", exc)) from exc
             except ValueError as exc:
-                raise ProviderError("야후 응답을 읽지 못했어요") from exc
+                raise ProviderError("야후 응답을 읽지 못했어요 — 잠시 뒤 다시 해 주세요") from exc
 
         chart = body.get("chart") or {}
         if chart.get("error"):
-            raise ProviderError(f"야후: {chart['error'].get('description', '알 수 없는 오류')}")
+            raise ProviderError("야후가 이 종목을 거절했어요 — 기호(AAPL·005930.KS)를 확인해 주세요")
         results = chart.get("result") or []
         if not results:
             raise SymbolNotFound(f"야후에 '{symbol}' 캔들이 없어요")
@@ -129,7 +129,7 @@ class YahooProvider(Provider):
                 res.raise_for_status()
                 body = res.json()
             except (httpx.HTTPError, ValueError) as exc:
-                raise ProviderError(f"야후 종목 검색 실패: {exc}") from exc
+                raise ProviderError(net_fail("야후 종목 검색을 못 했어요", exc)) from exc
         # 야후는 **전체 목록을 안 준다** — `catalog()` 는 비어 있고 검색만 된다.
         # 그건 오류가 아니라 상태다. 화면이 "검색만 되는 시장"으로 표시한다.
         return [

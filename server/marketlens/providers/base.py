@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import abc
 import asyncio
+import logging
 import time
 from dataclasses import dataclass, field
 from typing import AsyncIterator
@@ -83,6 +84,12 @@ def match(items: list[dict], query: str, limit: int = SEARCH_LIMIT) -> list[dict
         scored.append((grade, order, entry))
     scored.sort(key=lambda row: row[:2])
     return [row[2] for row in scored[:limit]]
+
+
+def net_fail(what: str, exc: BaseException) -> str:
+    """바깥 연결 실패를 화면에 낼 사람 말로 — 원문(httpx 영어)은 서버 로그에만(지시 10-3)."""
+    logging.getLogger("marketlens.providers").warning("%s: %r", what, exc)
+    return f"{what} — 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요"
 
 
 class ProviderError(RuntimeError):

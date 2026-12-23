@@ -31,7 +31,7 @@ import pandas as pd
 from . import base
 from ..core.candle import Candle, resample, to_frame
 from ..core.timeframe import bar_closed, to_ms
-from .base import (CandleAggregator, Provider, ProviderError, ProviderInfo,
+from .base import (net_fail, CandleAggregator, Provider, ProviderError, ProviderInfo,
                    ProviderUnavailable, SymbolCatalog, SymbolNotFound, register)
 
 REST = "https://openapi.tossinvest.com"
@@ -169,16 +169,17 @@ class TossClient:
                 except httpx.HTTPStatusError as exc:
                     if exc.response.status_code in (400, 401, 403):
                         raise ProviderUnavailable(
-                            "토스 인증에 실패했어요 — client_id/secret 과 허용 IP 를 확인해 주세요"
+                            "토스 인증에 실패했어요 — API 키와, 토스에 등록한 이 PC 의 IP 를 「공장 출입증」에서 확인해 주세요"
                         ) from exc
-                    raise ProviderError(f"토스 토큰 발급 실패 ({exc.response.status_code})") from exc
+                    raise ProviderError(f"토스가 토큰을 주지 않았어요({exc.response.status_code}) — 잠시 뒤 다시 해 주세요") from exc
                 except httpx.HTTPError as exc:
-                    raise ProviderError(f"토스에 연결하지 못했어요: {exc}") from exc
+                    raise ProviderError(net_fail("토스에 연결하지 못했어요", exc)) from exc
 
             body = res.json()
             access = body.get("access_token")
             if not access:
-                raise ProviderError(f"토스 토큰 응답에 access_token 이 없어요: {body}")
+                # 응답 원문은 화면에 내지 않는다 — 토큰 응답이라 비밀값이 섞일 수 있다(지시 10-3).
+                raise ProviderError("토스가 보낸 토큰 응답을 읽지 못했어요 — 잠시 뒤 다시 해 주세요")
             expires = time.time() + float(body.get("expires_in", 3600))
             self._token = (access, expires)
             self._write_cache(access, expires)
@@ -212,10 +213,10 @@ class TossClient:
                     await asyncio.sleep(RETRY_WAIT * (attempt + 1))
                     continue
                 if code == 429:
-                    raise ProviderError("토스 호출 한도를 넘었어요 — 잠시 뒤 다시") from exc
-                raise ProviderError(f"토스 조회 실패 ({code})") from exc
+                    raise ProviderError("토스 호출 한도를 넘었어요 — 1분쯤 뒤 다시 해 주세요") from exc
+                raise ProviderError(f"토스가 조회에 오류({code})로 답했어요 — 잠시 뒤 다시 해 주세요") from exc
             except httpx.HTTPError as exc:
-                raise ProviderError(f"토스에 연결하지 못했어요: {exc}") from exc
+                raise ProviderError(net_fail("토스에 연결하지 못했어요", exc)) from exc
         raise ProviderError("토스 조회 실패 — 재시도를 다 썼어요")
 
     async def send(self, path: str, body: dict | None, extra: dict, retry_safe: bool, method: str = "POST") -> dict:
@@ -635,7 +636,7 @@ class TossProvider(Provider):
             await asyncio.sleep(PAGE_PAUSE)
 
         if not rows:
-            raise SymbolNotFound(f"토스에 '{symbol}' 캔들이 없어요")
+            raise SymbolNotFound(f"토스에 '{symbol}' 캔들이 없어요 — 종목 코드를 확인해 주세요")
         frame = to_frame(rows)
         if timeframe in DERIVED:
             frame = resample(frame, timeframe)

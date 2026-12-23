@@ -184,14 +184,14 @@ async def size(provider: str, symbol: str, capital: float, price: float | None =
         got = await quotes.last_prices([(provider, symbol)])
         price = got.get((provider, symbol))
     if not price:
-        raise HTTPException(503, "지금 시세를 못 받았어요")
+        raise HTTPException(503, "지금 시세를 못 받았어요 — 잠시 뒤 다시 해 주세요")
     atr = await quotes.atr_pct(provider, symbol)
     stopped = plan.from_atr(price, atr)
     if not stopped:
         raise HTTPException(503, "변동성(ATR)을 잴 일봉이 모자라요")
     sized = plan.risk_size(capital, price, stopped["stop"])
     if not sized:
-        raise HTTPException(400, "계좌 크기를 0보다 크게")
+        raise HTTPException(400, "계좌 크기를 0보다 크게 적어 주세요")
     # 주식은 1주 단위로 산다 — 화면이 문장과 버튼을 정수 주로 맞춘다. 코인만 소수.
     whole = get_provider(provider).info.market != "crypto"
     return {"price": price, "atrPct": atr, "capital": capital,

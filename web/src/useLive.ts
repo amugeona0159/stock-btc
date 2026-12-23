@@ -130,7 +130,7 @@ export function useLive({ provider, symbol, timeframe, indicators, enabled }: Op
     };
 
     socket.onerror = () => {
-      setState((s) => ({ ...s, status: "error", error: s.error ?? "연결이 끊겼다" }));
+      setState((s) => ({ ...s, status: "error", error: s.error ?? "서버와 실시간 연결이 끊겼어요 — 다시 연결하는 중이에요" }));
     };
 
     socket.onclose = () => {

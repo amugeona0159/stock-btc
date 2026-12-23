@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -33,6 +33,7 @@ from .auth import guard  # noqa: E402
 from .hostguard import host_guard, socket_refused  # noqa: E402
 from .routes import load_candles, router  # noqa: E402
 from .ws import hub  # noqa: E402
+from ..providers.base import ProviderError  # noqa: E402
 
 log = logging.getLogger("marketlens")
 WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
@@ -170,7 +171,10 @@ async def live(socket: WebSocket) -> None:
         await _safe_send(socket, {"type": "error", "reason": f"빠진 항목: {exc}"})
     except Exception as exc:  # noqa: BLE001
         log.exception("웹소켓 처리 실패")
-        await _safe_send(socket, {"type": "error", "reason": str(exc)})
+        # 원문 예외(영어·코드 이름)는 로그에만 — 화면에는 할 일(지시 10-3).
+        reason = (exc.detail if isinstance(exc, HTTPException) else str(exc) if isinstance(exc, ProviderError)
+                  else "실시간 연결을 처리하다 서버에서 막혔어요 — 잠시 뒤 다시 붙어요. 계속되면 서버 창(uvicorn)의 오류를 확인해 주세요")
+        await _safe_send(socket, {"type": "error", "reason": reason})
     finally:
         if reader is not None:
             reader.cancel()

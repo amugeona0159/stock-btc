@@ -426,14 +426,14 @@ async def _order_call(request, fn):
     from ..providers import toss
     _local_only(request)
     if not toss.client.configured:
-        raise HTTPException(400, "토스 API 키가 아직 없어요")
+        raise HTTPException(400, "토스 API 키가 아직 없어요 — 공장 화면의 「토스 연결」에서 키를 넣어 주세요")
     try:
         out = await fn(order)
         return _virtual_words(out) if toss.virtual() else out
     except order.OrderProblem as exc:
         return {"ok": False, "problems": [str(exc)], "notes": [], "message": str(exc)}
     except LookupError:
-        return {"ok": False, "problems": ["토스 종합매매 계좌를 찾지 못했어요"], "notes": [], "message": "토스 종합매매 계좌를 찾지 못했어요"}
+        return {"ok": False, "problems": ["토스 종합매매 계좌를 찾지 못했어요 — 토스증권 앱에서 종합매매 계좌가 열려 있는지 확인해 주세요"], "notes": [], "message": "토스 종합매매 계좌를 찾지 못했어요 — 토스증권 앱에서 종합매매 계좌가 열려 있는지 확인해 주세요"}
     except Exception:  # noqa: BLE001 — 원문(계좌 정보가 섞일 수 있다)은 내보내지 않는다
         log.exception("주문 처리 실패")
         return {"ok": False, "problems": ["토스에 묻다가 막혔어요 — 잠시 뒤 다시 시도해 주세요"], "notes": [], "message": "토스에 묻다가 막혔어요 — 잠시 뒤 다시 시도해 주세요"}

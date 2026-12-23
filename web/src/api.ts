@@ -44,22 +44,35 @@ export function withToken(url: string): string {
   return url + (url.includes("?") ? "&" : "?") + `token=${encodeURIComponent(value)}`;
 }
 
+/** 서버가 사람 말(`detail` 문자열)을 주면 그대로, 아니면 상태별 한 줄 — 「Internal Server Error」 같은
+ *  영어 상태 글이나 검증 오류 목록(422 의 배열)을 화면에 그대로 내지 않는다(지시 10-3). */
 async function fail(res: Response): Promise<never> {
   const detail = (await res.json().catch(() => null))?.detail;
-  if (res.status === 401) {
-    throw new Error(detail ?? "토큰이 필요하다 — 설정에서 넣을 것");
+  if (typeof detail === "string" && detail) throw new Error(detail);
+  if (res.status === 401) throw new Error("이 서버는 접속 토큰이 있어야 열려요 — 서버를 띄운 사람에게 토큰을 받아 주세요");
+  if (res.status === 403) throw new Error("이 PC 주소에서 연 화면만 받아요 — http://localhost:5173 으로 열어 주세요");
+  if (res.status === 404) throw new Error("서버에 그 자료가 없어요 — 서버를 새로 띄운 뒤 다시 해 주세요");
+  if (res.status === 422) throw new Error("보낸 값의 모양이 맞지 않아요 — 칸을 다시 확인해 주세요");
+  throw new Error(`서버에서 처리하다 막혔어요(${res.status}) — 잠시 뒤 다시 해 보고, 계속되면 서버 창(uvicorn)의 오류를 확인해 주세요`);
+}
+
+/** 서버에 아예 못 닿으면 브라우저는 「Failed to fetch」(TypeError)만 준다 — 사람 말로 바꾼다. */
+async function reach(path: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(path, init);
+  } catch {
+    throw new Error("서버에 닿지 않아요 — 이 PC에서 서버 창(uvicorn)이 켜져 있는지 확인해 주세요");
   }
-  throw new Error(detail ?? res.statusText);
 }
 
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(path, { headers: authHeaders() });
+  const res = await reach(path, { headers: authHeaders() });
   if (!res.ok) return fail(res);
   return res.json();
 }
 
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(path, {
+  const res = await reach(path, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),
@@ -69,7 +82,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 async function send<T>(path: string, method: string, body?: unknown): Promise<T> {
-  const res = await fetch(path, {
+  const res = await reach(path, {
     method,
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: body === undefined ? undefined : JSON.stringify(body),

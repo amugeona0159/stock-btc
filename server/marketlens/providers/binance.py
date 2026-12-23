@@ -15,7 +15,7 @@ import pandas as pd
 from . import base
 from ..core.candle import Candle, to_frame
 from ..core.timeframe import bar_closed, to_ms
-from .base import (Provider, ProviderError, ProviderInfo, SymbolCatalog,
+from .base import (net_fail, Provider, ProviderError, ProviderInfo, SymbolCatalog,
                    SymbolNotFound,
                    register)
 
@@ -75,10 +75,10 @@ class BinanceProvider(Provider):
                             f"Binance 에 '{symbol.upper()}' 종목이 없어요"
                         ) from exc
                     raise ProviderError(
-                        f"Binance 응답 오류 ({exc.response.status_code})"
+                        f"Binance 가 오류({exc.response.status_code})로 답했어요 — 잠시 뒤 다시 해 주세요"
                     ) from exc
                 except httpx.HTTPError as exc:
-                    raise ProviderError(f"Binance 에 연결하지 못했어요: {exc}") from exc
+                    raise ProviderError(net_fail("Binance 에 연결하지 못했어요", exc)) from exc
                 if not batch:
                     break
                 rows = [self._row(k, timeframe, now, self.info.market) for k in batch] + rows
@@ -134,7 +134,7 @@ class BinanceProvider(Provider):
                                            params={"permissions": "SPOT"})
                     res.raise_for_status()
                 except httpx.HTTPError as exc:
-                    raise ProviderError(f"Binance 종목 목록을 못 받았어요: {exc}") from exc
+                    raise ProviderError(net_fail("Binance 종목 목록을 못 받았어요", exc)) from exc
             rows = [s for s in res.json().get("symbols", []) if s.get("status") == "TRADING"]
             rows.sort(key=lambda s: (s["quoteAsset"] != "USDT", len(s["symbol"])))
             return base.prefer(

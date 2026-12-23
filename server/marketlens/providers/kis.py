@@ -17,7 +17,7 @@ import pandas as pd
 from ..core.candle import Candle, resample, to_frame
 from ..core.timeframe import bar_closed, to_ms
 from . import base
-from .base import (CandleAggregator, Provider, ProviderError, ProviderInfo,
+from .base import (net_fail, CandleAggregator, Provider, ProviderError, ProviderInfo,
                    ProviderUnavailable, register)
 
 HOSTS = {
@@ -84,11 +84,11 @@ class KisProvider(Provider):
                 })
                 res.raise_for_status()
             except httpx.HTTPError as exc:
-                raise ProviderError(f"KIS 토큰 발급 실패: {exc}") from exc
+                raise ProviderError(net_fail("KIS 토큰을 못 받았어요", exc)) from exc
         body = res.json()
         token = body.get("access_token")
         if not token:
-            raise ProviderError(f"KIS 토큰 응답에 access_token 이 없어요: {body}")
+            raise ProviderError("KIS 가 보낸 토큰 응답을 읽지 못했어요 — 잠시 뒤 다시 해 주세요")
         # 발급은 하루 몇 번으로 제한된다. 만료까지 들고 있는다.
         self._token = (token, time.time() + float(body.get("expires_in", 86400)))
         return token
@@ -108,7 +108,7 @@ class KisProvider(Provider):
                 })
                 res.raise_for_status()
             except httpx.HTTPError as exc:
-                raise ProviderError(f"KIS 승인키 발급 실패: {exc}") from exc
+                raise ProviderError(net_fail("KIS 승인키를 못 받았어요", exc)) from exc
         self._approval = res.json().get("approval_key")
         if not self._approval:
             raise ProviderError("KIS 승인키 응답이 비었어요")
@@ -128,10 +128,10 @@ class KisProvider(Provider):
                 res = await client.get(f"{rest}{path}", headers=headers, params=params)
                 res.raise_for_status()
             except httpx.HTTPError as exc:
-                raise ProviderError(f"KIS 조회 실패({tr_id}): {exc}") from exc
+                raise ProviderError(net_fail("KIS 조회를 못 했어요", exc)) from exc
         body = res.json()
         if body.get("rt_cd") not in (None, "0"):
-            raise ProviderError(f"KIS 오류({tr_id}): {body.get('msg1')}")
+            raise ProviderError(f"KIS 가 거절했어요: {body.get('msg1') or '사유 없음'}")
         return body
 
     # --- 히스토리 ---------------------------------------------------------
