@@ -69,7 +69,7 @@
 .venv/Scripts/python scripts/backfill.py --test               # 그 차이가 잡음과 갈리는지
 .venv/Scripts/python scripts/screen.py --dry-run             # 추천 팩터 측정
 cd web; npx tsc -b
-cd web; npm run shot     # uvicorn(8000) + vite(5173) 가 떠 있어야 한다
+cd web; npm run shot     # 가상 토스(8100) + TOSS_VIRTUAL 서버(8000) + vite(5173) — 가상이 아니면 멈춘다(그림이 커밋되므로)
 cd web; npm run phone    # 네 폭 + 가로 모드에서 가로 넘침이 0 인지
 cd web; npm run viewcheck  # 차트 옆 공장 V1~V13 (V9 는 옛 공장과 함께 은퇴)
 cd web; npm run appcheck   # 앱 화면 #app A1~A10 (아이폰 12 — A9 장 밖 체결이면 휴무라 안 쓴다, A10 프리마켓이면 「장이 닫혀 있다」라 안 쓴다)

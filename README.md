@@ -1,9 +1,32 @@
 # market-lens
 
-차트를 읽고, 지표로 분석하고, 이후 양상을 예측하는 도구. 암호화폐·미국주식·국내주식을
-같은 화면에서 본다.
+**토스증권 계좌에 이어 쓰는 개인 투자 화면.** 이 PC 에서만 돌고, 키는 자기 것을 넣는다.
 
-![차트](screenshots/chart-wide.png)
+- **차트** — 지금과 비슷했던 과거 구간을 찾아 그 뒤 실제로 간 경로와 변동 폭(80% 범위)을 그린다. 국내·미국 주식과 코인.
+- **내 계좌 그림(공장)** — 토스 계좌의 보유·체결·주문·배당을 픽셀 공장으로 보여 준다. 라인 하나가 종목 하나다.
+- **앱** — 폰 폭 화면. 시장 날씨·내 계좌·종목 화면에서 주문 확인표까지.
+
+| 차트 | 내 계좌 그림 | 앱(폰) |
+|---|---|---|
+| <img src="screenshots/chart-wide.png" width="300" alt="차트 화면"> | <img src="screenshots/plant-fit-1366.png" width="300" alt="공장 화면"> | <img src="screenshots/app-home.png" width="140" alt="앱 화면"> |
+
+그림은 전부 **가상 계좌**로 찍었다(`npm run shot` 은 가상 토스 서버가 아니면 멈춘다). 실제 계좌·토스 시세는 저장소에 올리지 않는다.
+
+### 1분 만에 가상 계좌로 띄워 보기
+
+토스 키 없이, 이 PC 안의 가상 토스(가짜 계좌)로 세 화면을 다 본다. 처음 한 번 설치는 [빠르게 띄우기](#빠르게-띄우기)의 「처음 한 번」. 그다음 창 셋(PowerShell):
+
+```powershell
+.venv\Scripts\python -m uvicorn marketlens.sandbox.vtoss:app --app-dir server --port 8100
+$env:TOSS_VIRTUAL="http://127.0.0.1:8100"; .venv\Scripts\python -m uvicorn marketlens.api.app:app --app-dir server --port 8000
+cd web; npm run dev
+```
+
+http://localhost:5173 을 연다(폰 폭이면 앱 화면부터). 머리줄에 「가상 토스 계좌」, 앱 맨 위에 「가상 토스」 띠가 보이면 가상이다. 자세한 것은 [가상 토스로 공장 써 보기](#가상-토스로-공장-써-보기).
+
+### 실제 주문은 어떻게 막혀 있나
+
+주문은 **두 걸음**으로만 나간다. 먼저 확인표(`/api/factory/order/preview` 등)가 호가 단위·상하한가·판매 가능 수량·매수 가능 금액을 검사해 표를 만들고 — 이때 토스에는 아무것도 안 보낸다 — 사람이 그 표에서 확인을 눌러야 `order/confirm` 이 **확인표 번호만** 받아 그 내용 그대로 보낸다(2분 안·한 번만). 1억 원 이상은 확인 칸을 한 번 더 눌러야 하고, 30억 원 이상은 막는다. 주문 길은 이 PC 에서 온 요청만 받는다 — `/api` 는 Host 가, 쓰기는 Origin 까지 이 PC 주소여야 하므로 브라우저에 열린 남의 사이트가 대신 부를 수 없다(`api/hostguard.py`). 토스 쓰기 호출을 부르는 곳은 `order.confirm` 하나뿐이고 시험이 그 문을 지킨다. 화면 검사는 주문 길을 늘 가짜 응답으로 끼우며, 끼우지 않는 검사(`virtualcheck`)는 서버가 가상이 아니면 첫 줄에서 멈춘다. 주문 길 아홉 개와 길마다 지키는 시험은 [docs/ORDER-PATHS.md](docs/ORDER-PATHS.md).
 
 ## 한눈에 보기
 
