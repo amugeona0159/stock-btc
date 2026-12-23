@@ -67,19 +67,18 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
           "추천은 사라는데 판단은 팔라네" 로만 읽힌다. */}
       {when.length > 0 && (
         <div className="when">
-          <div className="group-label" style={{ marginTop: 0 }}>며칠을 보느냐에 따라</div>
+          <div className="group-label" style={{ marginTop: 0 }}>아침 추천(학습 모델)은</div>
+          {/* 까닭을 먼저 — 「매도 쪽」 바로 밑에 「살 만한 쪽」이 나와 반대로 읽혔다(지시 10-1, 처음 쓰는 사람 둘). 접지 않는다. */}
+          <p className="plain" style={{ marginTop: 0 }}>
+            위 판단은 <b>지표 규칙 투표</b>, 아침 추천은 <b>학습 모델이 1~3일 뒤</b>를 본 것이라 어긋날 수 있어요 —
+            둘 중 하나가 틀린 게 아니라 다른 질문의 답이에요.
+          </p>
           {when.map((line, i) => (
-            <p className="plain" key={i} style={{ marginTop: i === 0 ? 0 : 4 }}>
+            <p className="plain" key={i} style={{ marginTop: 4 }}>
               {line.split("**").map((part, j) =>
                 j % 2 === 1 ? <b key={j}>{part}</b> : part)}
             </p>
           ))}
-          {/* 봉이 추천과 다르면 아래 안내(.mismatch)가 같은 말을 더 자세히 한다 — 두 번 쓰지 않는다. */}
-          {!mismatched && <More style={{ marginTop: 6, marginBottom: 0 }}>
-            추천은 <b>일봉으로 며칠 뒤</b>를 본 것이고, 위 판단은 <b>{timeframe ?? "지금 봉"}</b>
-            {" "}하나를 본 것이에요. 어긋나 보여도 둘 중 하나가 틀린 게 아니라
-            <b> 다른 질문의 답</b>이에요.
-          </More>}
         </div>
       )}
 

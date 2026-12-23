@@ -226,7 +226,7 @@ function OpenForm({ provider, symbol, onDone }: {
 
   return (
     <section className="card">
-      <h2>산 것 적기</h2>
+      <h2>산 것 적기 <span style={{ color: "var(--text-dim)", fontSize: 12, fontWeight: 400 }}>장부에만 적어요 — 주문이 아니에요</span></h2>
       <p className="formula" style={{ marginTop: 0 }}>
         <b>{symbol}</b> 을 얼마에 몇 주 샀는지. 손절·목표는 이 종목의 변동성(ATR)에서
         뽑아요 — 추천에서 열면 그날 밴드를 그대로 써요.

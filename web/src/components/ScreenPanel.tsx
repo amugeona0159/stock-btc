@@ -364,6 +364,7 @@ function Row({
       </span>
       {!down && provider && (
         <button className="chip" style={{ flex: "none", alignSelf: "flex-start" }}
+                title="이미 산 것을 장부에 적어요 — 주문이 나가지 않아요"
                 onClick={() => setBuying((v) => !v)}>
           {buying ? "접기" : "산 것 적기"}
         </button>

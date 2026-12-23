@@ -163,7 +163,7 @@ function Home({ watch, acct }: { watch: string[]; acct: AccountView | null }) {
     <>
       <header className="mapp-head">
         <b>마켓렌즈</b>
-        <span className="dim">토스증권 시세 · 공장이 붙은 투자 화면</span>
+        <span className="dim">내 토스증권 계좌 · 시세와 주문</span>
       </header>
       <section className="mapp-card">
         <h2>오늘 시장 날씨</h2>
@@ -173,7 +173,7 @@ function Home({ watch, acct }: { watch: string[]; acct: AccountView | null }) {
         <p className="dim small">지수가 ±0.5% 넘게 오르면 맑음, 내리면 비. 미국은 토스에 지수가 없어 <span className="nowrap">ETF(QQQ·SPY)로</span> 봐요.</p>
       </section>
       <section className="mapp-card" data-account>
-        <h2>내 계좌 <span className="dim small">토스증권{acct?.accountType ? ` ${acct.accountType}` : ""} — 공장과 같은 보유</span></h2>
+        <h2>내 계좌 <span className="dim small">토스증권{acct?.accountType ? ` ${acct.accountType}` : ""} · 「내 계좌 그림」과 같은 보유</span></h2>
         {acct === null ? <p className="dim">계좌를 읽는 중…</p>
           : !acct.available ? <p className="dim">{acct.reason ?? "토스 계좌를 못 읽었어요"}</p>
           : held.length === 0 ? <p className="dim">가진 종목이 없어요. 종목 화면에서 토스로 사면 여기와 공장에 표시돼요.</p>

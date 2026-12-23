@@ -85,6 +85,8 @@
 .mapp-offline { position: sticky; top: 0; z-index: 5; background: var(--down); color: var(--bg);
   text-align: center; padding: 6px; font-size: 13px; }
 
+/* 초점·스크롤로 맞춘 칸이 아래 탭 줄 밑으로 들어가지 않게(지시 10-1 — 주문 가격·수량·확인표 단추가 가려졌다). */
+html:has(.mapp-tabs) { scroll-padding-bottom: 64px; }
 .mapp-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center;
   background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .mapp-tabs a { flex: 1; max-width: 130px; text-align: center; padding: 14px 0; color: var(--text-dim); font-size: 14px; }
