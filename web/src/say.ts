@@ -46,6 +46,14 @@ export function moveWords(confidence?: string | null, band?: [number, number] | 
   return `${word} 것 같아요${size}`;
 }
 
+/** 추천 줄의 한마디(지시 25-2 — 줄마다 두 줄이라 셋이 한 화면에 안 들어왔다). 누르면 `moveWords` 문장이 펼쳐진다.
+ *  「±」는 오른다로 읽혀(지시 16) 쓰지 않는다. */
+export function moveShort(confidence?: string | null, band?: [number, number] | null): string {
+  const word = confidence === "high" ? "흔들림 큼" : confidence === "low" ? "잠잠" : "평소만큼";
+  const half = band && band.length === 2 ? (band[1] - band[0]) / 2 : null;
+  return half !== null && Number.isFinite(half) ? `${word} · 대개 ${half.toFixed(1)}% 안` : word;
+}
+
 /** 어느 쪽으로. **이 도구가 약한 쪽**이라 늘 뒤에 오고 단정하지 않는다.
  *  확률도 같이 적는다 — "기울었다" 만으로는 얼마나 기울었는지 알 수 없다. */
 export function directionWords(probUp?: number | null): string {

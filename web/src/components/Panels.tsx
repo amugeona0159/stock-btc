@@ -69,12 +69,9 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
         <div className="when">
           <div className="group-label" style={{ marginTop: 0 }}>아침 추천(학습 모델)은</div>
           {/* 까닭을 먼저 — 「매도 쪽」 바로 밑에 「살 만한 쪽」이 나와 반대로 읽혔다(지시 10-1, 처음 쓰는 사람 둘). 접지 않는다. */}
-          <p className="plain" style={{ marginTop: 0 }}>
-            위 판단은 <b>지표 규칙 투표</b>, 아침 추천은 <b>학습 모델이 1~3일 뒤</b>를 본 것이라 어긋날 수 있어요 —
-            둘 중 하나가 틀린 게 아니라 다른 질문의 답이에요.
-          </p>
-          {/* 날짜별 줄은 첫 줄만 보이고 접는다(지시 13). 위 까닭 한 줄은 접지 않는다(지시 10-1). */}
-          <More className="plain" style={{ marginTop: 4 }}>
+          {/* 까닭 한 줄은 접지 않는다(지시 10-1) — 날짜별 줄은 통째로 「자세히」(지시 25-1). */}
+          <More className="plain" style={{ marginTop: 0 }}
+                lead={<>위 판단은 <b>지표 규칙 투표</b>, 아침 추천은 <b>학습 모델</b>의 답이라 어긋날 수 있어요.</>}>
             {when.map((line, i) => (
               <span key={i}>{i > 0 && " "}
                 {line.split("**").map((part, j) =>
@@ -102,7 +99,9 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
           <b> 낮을수록 "약한 관망" 이 아니라 "신호가 없다"</b> 에 가까워요.
         </p>
       </Numbers>
-      <div className="group-label">그렇게 본 까닭</div>
+      {/* 까닭 목록은 접는다(지시 25-1 — 판단 탭만 길었다). 결론·한계 줄은 위아래에 그대로. */}
+      <details className="reasons-fold">
+        <summary className="group-label">그렇게 본 까닭 {Math.min(signal.reasons.length, 8)}가지</summary>
       <ul className="reasons">
         {signal.reasons.slice(0, 8).map((reason) => (
           <li key={reason.key} data-dir={reason.direction}>
@@ -111,10 +110,12 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
           </li>
         ))}
       </ul>
-      <More style={{ marginTop: 10, marginBottom: 0 }}>
-        이건 <b>어느 쪽인가</b>에 대한 규칙들의 투표예요. 그런데 이 도구가 방향을 맞히는
-        비율은 동전던지기를 조금 넘는 정도예요 — 위 문장들을 <b>왜 그렇게 봤는지 읽는
-        용도</b>지 이대로 따르라는 뜻이 아니에요.
+      </details>
+      {/* 한계 한 줄은 접지 않는다(지시 25-1). */}
+      <More style={{ marginTop: 10, marginBottom: 0 }}
+            lead={<>방향은 동전던지기를 조금 넘게 맞혀요 — <b>따르라는 뜻이 아니에요.</b></>}>
+        이건 <b>어느 쪽인가</b>에 대한 규칙들의 투표예요. 위 문장들은 <b>왜 그렇게 봤는지 읽는
+        용도</b>예요.
         <b> 이 화면에서 믿을 만한 쪽은 위 칸의 '얼마나 움직일까'예요.</b>
       </More>
     </section>
@@ -139,18 +140,19 @@ export function ForecastCard({ forecast }: { forecast: Forecast | null }) {
           {/* **폭을 맨 위에, 말로.** 이 도구가 실제로 맞히는 건 여기다. 방향은
               훨씬 덜 맞으므로 아래로 내리고 숫자와 함께 접는다. */}
           {band80 !== null && (
-            <p className="plain" style={{ marginTop: 0 }}>
-              앞으로 {forecast.horizon}봉 동안 <b>지금 값에서 ±{band80.toFixed(1)}%</b>
-              {" "}안에서 움직일 가능성이 커요. <b>이 도구가 실제로 맞히는 건 이
-              폭이에요</b> — 어느 쪽으로 갈지는 훨씬 덜 맞아요.
-            </p>
+            <More className="plain" style={{ marginTop: 0 }}
+                  lead={<>앞으로 {forecast.horizon}봉 동안 <b>지금 값에서 ±{band80.toFixed(1)}%</b> 안에서
+                    움직일 가능성이 커요 — 어느 쪽으로 갈지는 훨씬 덜 맞아요.</>}>
+              <b>이 도구가 실제로 맞히는 건 이 폭이에요.</b>{" "}
+              {directionWords(monteCarlo.available ? monteCarlo.probUp : null)}.
+              {ml.available
+                ? " 학습 모델도 같이 봤어요."
+                : " 이 종목·봉은 아직 학습을 안 했어요."}
+            </More>
           )}
-          <p className="plain">
-            {directionWords(monteCarlo.available ? monteCarlo.probUp : null)}.
-            {ml.available
-              ? " 학습 모델도 같이 봤어요."
-              : " 이 종목·봉은 아직 학습을 안 했어요."}
-          </p>
+          {band80 === null && (
+            <p className="plain" style={{ marginTop: 0 }}>{directionWords(monteCarlo.available ? monteCarlo.probUp : null)}.</p>
+          )}
           <Numbers>
             <div className="rows">
               {stat.bands &&

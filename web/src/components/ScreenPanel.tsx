@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { positions, recommend, screen } from "../api";
 import {
-  avoidWords, bandWords, dayWords, edgeWords, fewHandsWords, groupWords, moveWords, trustWords,
+  avoidWords, bandWords, dayWords, edgeWords, fewHandsWords, groupWords, moveShort, moveWords, trustWords,
 } from "../say";
 import { useVisible } from "../factory/words";
 import { More, Numbers } from "./Numbers";
@@ -133,8 +133,10 @@ export function ScreenPanel({ provider, onPick, names }: Props) {
     <>
       <section className="card">
         <h2>오늘의 추천</h2>
-        <More style={{ marginTop: 0 }}>
-          모델이 <b>앞으로</b>를 보고 낸 기대 수익률 순서예요. 지평마다 모델이 따로 있어
+        {/* 첫 문장 = 이 탭이 무엇인지 + 차트 종목과 따로라는 것(남은것 29·31 — 새 사람 셋이 첫 판 답부터 읽고 「뭘 하는 곳인지」 흐려졌고, 비트코인 차트 옆 국내주식에 둘이 물었다). */}
+        <More style={{ marginTop: 0 }}
+              lead={<>시장마다 아침에 한 번, 학습 모델이 1~3일 뒤를 보고 줄 세운 종목이에요 — <b>차트 종목과는 따로예요.</b></>}>
+          <b>앞으로</b>를 보고 낸 기대 수익률 순서예요. 지평마다 모델이 따로 있어
           칩을 바꾸면 그 지평 모델의 답이 나와요 — <b>다시 뽑는 게 아니에요.</b>{" "}
           {/* 따로 있던 안내 줄을 합쳐 접는다(지시 13 — 처음 보이는 것을 결론 위주로). */}
           국내주식·해외주식·코인을 따로 내요 · 아침에 한 번 뽑아 그날은 고정돼요.
@@ -330,6 +332,7 @@ function Row({
 }) {
   const good = (item.expected ?? 0) >= 0 && !down;
   const [buying, setBuying] = useState(false);
+  const [open, setOpen] = useState(false);
   // 행과 매수 칸은 **형제**다. 행 안에 넣으면 세 번째 flex 칸이 되어 종목 이름을
   // 짓누른다 — 실제로 "솔라/나 SOL" 로 쪼개졌다. `.rows` 가 격자라 형제가 제 줄을 갖는다.
   return (
@@ -351,13 +354,16 @@ function Row({
         </button>
         {/* 값은 접지 않는다. 얼마짜리인지는 % 를 몰라도 바로 읽히는 유일한 숫자다. */}
         {price(item, money) && (
-          <span style={{ display: "block", color: "var(--text-dim)", fontSize: 12 }}>
-            {price(item, money)}
-          </span>
+          <span className="rec-price">{price(item, money)}</span>
         )}
-        {/* **줄에는 그 종목만의 것.** 묶음 공통(순위 차이·방향)은 카드 위에 한 번 있다. */}
-        <p className="plain">{moveWords(item.confidence, item.band)}.</p>
-        <Numbers open={nums}>
+        {/* **줄에는 그 종목만의 것.** 묶음 공통(순위 차이·방향)은 카드 위에 한 번 있다.
+            한 줄 = 이름·값·한마디(지시 25-2), 한마디를 누르면 문장과 숫자가 펼쳐진다. */}
+        <button className="linky rec-short" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+                title="누르면 풀어 쓴 문장과 숫자가 나와요">
+          {open ? "▾" : "▸"} {moveShort(item.confidence, item.band)}
+        </button>
+        {open && <p className="plain" style={{ marginTop: 2 }}>{moveWords(item.confidence, item.band)}.</p>}
+        <Numbers open={nums || open}>
           <div className="row">
             <span>기대</span>
             <b style={{ color: good ? "var(--up)" : "var(--down)" }}>
