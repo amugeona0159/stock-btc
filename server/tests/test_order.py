@@ -449,3 +449,51 @@ def test_conditional_cancel_uses_delete_and_accepts_204(monkeypatch):
 
     assert run(_client_with(handler).send("/api/v1/conditional-orders/C-1", None, {}, retry_safe=False, method="DELETE")) == {}
     assert seen == [("DELETE", "/api/v1/conditional-orders/C-1")]
+
+
+def test_every_way_in_keeps_the_high_value_mark_and_the_30억_wall(fake_toss, monkeypatch):
+    """정정·조건주문 길도 새 주문과 같은 두 문을 지킨다 — 1억 이상은 확인 표시, 30억은 확인표를 안 준다(2026-12-23 주문 길 점검)."""
+    state, sent = fake_toss
+    monkeypatch.setattr(cond, "_today", lambda: __import__("datetime").date(2026, 12, 15))
+    state["cash"]["KRW"] = 5e9
+    state["sellable"] = 1e6
+    state["orders"] = [{"orderId": "TOSS-BIG-1", "symbol": "111110", "side": "BUY", "orderType": "LIMIT", "price": "1000", "quantity": "40000",
+                        "execution": {"filledQuantity": "0"}, "status": "PENDING", "orderedAt": "2026-12-15T09:00:00+09:00"}]
+    ref = run(desk.view(7))["orders"][0]["ref"]
+    # 정정: 값만 올려도 금액이 커진다
+    m = run(order.preview_modify(ref, "limit", price="99000"))                 # 4만 주 × 99,000 = 39.6억
+    assert not m["ok"] and "ticket" not in m and any("30억" in p for p in m["problems"])
+    m = run(order.preview_modify(ref, "limit", price="99000", quantity="1100"))   # 1.09억
+    assert m["ok"] and m["highValue"], m["problems"]
+    with pytest.raises(order.OrderProblem, match="1억"):
+        run(order.confirm(m["ticket"]))
+    # 조건주문
+    sell = lambda t, p: {"side": "sell", "trigger": t, "price": p}
+    big = run(cond.preview("toss_kr", "111110", "SINGLE", "limit", "30000", FAR, sell("120000", "119900"), None))
+    assert not big["ok"] and "ticket" not in big and any("30억" in p for p in big["problems"])
+    high = run(cond.preview("toss_kr", "111110", "SINGLE", "limit", "1000", FAR, sell("120000", "119900"), None))
+    assert high["ok"] and high["highValue"]
+    with pytest.raises(order.OrderProblem, match="1억"):
+        run(order.confirm(high["ticket"]))
+    assert sent == []
+
+
+def test_virtual_toss_is_written_on_every_sheet_and_result(fake_toss, monkeypatch):
+    """가상 토스로 띄우면 확인표·결과 말마다 가상이라고 적는다 — 「토스에 넣었어요」만 보면 실제로 들어간 줄 안다."""
+    from fastapi.testclient import TestClient
+    from marketlens.api.app import app
+    state, sent = fake_toss
+    monkeypatch.setattr(toss.TossClient, "configured", property(lambda self: True))
+    monkeypatch.setattr(toss, "virtual", lambda: True)
+    c = TestClient(app)
+    r = c.post("/api/factory/order/preview", json={"provider": "toss_kr", "symbol": "111110", "side": "buy", "kind": "limit",
+                                                    "quantity": "1", "price": "99000"}).json()
+    assert r["ok"] and r["virtual"] is True and "가상 토스" in r["notes"][0]
+    done = c.post("/api/factory/order/confirm", json={"ticket": r["ticket"]}).json()
+    assert done["ok"] and done["virtual"] is True
+    assert c.post("/api/factory/order/preview", json={"provider": "toss_kr", "symbol": "111110", "side": "buy", "kind": "limit",
+                                                       "quantity": "1", "price": "99001"}).json()["virtual"] is True   # 막힌 확인표도
+    monkeypatch.setattr(toss, "virtual", lambda: False)
+    real = c.post("/api/factory/order/preview", json={"provider": "toss_kr", "symbol": "111110", "side": "buy", "kind": "limit",
+                                                       "quantity": "1", "price": "99000"}).json()
+    assert "virtual" not in real and not any("가상" in n for n in real["notes"])
