@@ -23,5 +23,9 @@ const TF = { "1m": "1분", "3m": "3분", "5m": "5분", "15m": "15분", "30m": "3
 const bad = Object.entries(TF).filter(([k, v]) => tfWord(k) !== v);
 check("S6", "봉 단추 이름 1분…1주(물어볼것 13-②), 모르는 봉은 그대로", bad.length === 0 && tfWord("7x") === "7x" && tfWord(undefined) === "", JSON.stringify(bad));
 
+const lean = groupWords(3.2, [0.56, 0.5], "셀트리온");
+check("S7", "기운 종목이 있어도 「지난 기록에서 반반과 거의 같았어요」로 낮춘다(docs/NUMBERS.md — 53~58% 실제 50.5%)",
+  /반반과 거의 같았어요/.test(lean) && !/종목만 한쪽으로 기울었어요/.test(lean), lean);
+
 console.log(fails ? `✗ ${fails}개 실패` : "✓ 전부 통과");
 process.exit(fails ? 1 : 0);

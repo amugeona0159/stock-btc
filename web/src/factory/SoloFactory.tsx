@@ -348,7 +348,7 @@ export default function SoloFactory({ provider, symbol, price, volume = null, va
         <div className="solo-words card">
           <h3>{label} — {frame ? `다시 보기 ${clock(frame.at)}` : "지금"}</h3>
           {frame ? (
-            <p>거래 활발도 {frame.workers}/5 · {frame.flow === "in" ? "매수 우세" : frame.flow === "out" ? "매도 우세" : "매수·매도 비슷"}
+            <p title="거래 활발도 = 최근 15분 1분봉 거래량 평균 ÷ 그 앞 1분봉 거래량의 중앙값 → 0.5배 미만 1 · 0.9 미만 2 · 1.6 미만 3 · 3 미만 4 · 그 이상 5">거래 활발도 {frame.workers}/5 · {frame.flow === "in" ? "매수 우세" : frame.flow === "out" ? "매도 우세" : "매수·매도 비슷"}
               {frame.change15 !== null && ` · 그 15분 ${frame.change15 >= 0 ? "+" : ""}${frame.change15.toFixed(2)}%`}{frame.alarm && " · 급변동"} (추정)</p>
           ) : words.map((t) => <p key={t}>{t}</p>)}
           {outdoor?.weather && !frame && <p className="dim outside-words">시장 전체 — {outsideWords(outdoor)} · 토스 기준.</p>}
