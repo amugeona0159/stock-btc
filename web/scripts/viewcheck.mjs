@@ -1,5 +1,5 @@
 /** 목표 6 "차트 옆 공장" 평가표(V1~V7, `docs/FACTORY-SCORECARD.md`).
- *  차트 화면 툴바의 [차트][공장][미니] 전환 — 차트를 켜 둔 채 지금 그 종목을 공장으로 본다.
+ *  차트 화면 툴바의 [차트][체결 그림][작게 띄우기] 전환 — 차트를 켜 둔 채 지금 그 종목을 공장으로 본다.
  *
  *      cd web; npm run viewcheck      # uvicorn(8000) 과 vite(5173) 가 떠 있어야 한다
  */
@@ -117,7 +117,7 @@ try {
     return [t1 !== t2 && head.includes("다시 보기") && back, `시계 ${t1} → ${t2} · 제목 "${head}" · 지금으로 ${back}`];
   });
   await check("V3", async () => {
-    await page.locator(".view-toggle button", { hasText: "미니" }).click();
+    await page.locator(".view-toggle button", { hasText: "작게 띄우기" }).click();
     const mini = page.locator(".mini-dock .solo-mini");
     await mini.waitFor({ timeout: 10000 });
     const box = await mini.boundingBox();

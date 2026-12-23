@@ -20,7 +20,7 @@ const SIZES = [
   { name: "12ProMax", w: 428, h: 746 },
   { name: "landscape", w: 844, h: 390 },
 ];
-const TABS = ["추천", "알림", "학습", "근거", "보유"];
+const TABS = ["추천", "알림", "예측 적중률", "뉴스·자료", "보유"];
 const browser = await chromium.launch();
 for (const s of SIZES) {
   const page = await browser.newPage({ viewport: { width: s.w, height: s.h } });

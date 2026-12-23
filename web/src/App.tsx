@@ -56,11 +56,11 @@ const TABS: Array<{ key: Tab; label: string; hint: string }> = [
   // 기록은 알림 바로 옆이다. 알림함에서 보관하면 사라지는데, 뒤에 세어 볼 것이
   // 그것들이라 찾아가는 길이 짧아야 한다.
   { key: "log", label: "기록", hint: "지금까지 온 알림 기록" },
-  { key: "predict", label: "예측", hint: "비슷했던 과거 구간으로 앞으로를 묻기" },
-  { key: "learn", label: "학습", hint: "학습 모델의 예측 범위와 성적" },
+  { key: "predict", label: "질문하기", hint: "비슷했던 과거 구간으로 앞으로를 묻기" },
+  { key: "learn", label: "예측 적중률", hint: "학습 모델의 예측 범위와 지금까지 얼마나 맞았는지" },
   { key: "signal", label: "판단", hint: "지표 규칙 투표와 앞으로 움직일 폭" },
   { key: "indicators", label: "지표", hint: "차트에 얹을 보조지표 고르기" },
-  { key: "research", label: "근거", hint: "이 구간의 사건과 이 도구가 기대는 연구" },
+  { key: "research", label: "뉴스·자료", hint: "이 구간의 뉴스·일정과 이 도구가 기대는 연구 자료" },
 ];
 
 export default function App() {
@@ -389,11 +389,11 @@ export default function App() {
           <button data-active={screen === "chart"} onClick={() => setScreen("chart")} title="차트로 보기">▤ 차트</button>
           <button data-active={screen === "factory"} onClick={() => setScreen("factory")} title="이 종목의 체결·보유를 공장 그림으로 보기">⚙ 체결 그림</button>
           <button data-active={mini && screen === "chart"} onClick={() => { setScreen("chart"); setMini((v) => !(v && screen === "chart")); }}
-                  title="차트 위에 작은 공장 띄우기">▣ 미니</button>
+                  title="차트 위에 작은 공장 띄우기">▣ 작게 띄우기</button>
         </div>
 
         <button data-active={showEvents} onClick={() => setShowEvents((v) => !v)}>
-          사건 {events.length ? `(${events.length})` : ""}
+          차트에 뉴스 표시 {events.length ? `(${events.length})` : ""}
         </button>
 
         <div className="status">
