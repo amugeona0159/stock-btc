@@ -164,7 +164,7 @@ export default function OrderPanel({ t, skin, side0 = "buy", onDone }: { t: Orde
   const pOk = !(kind === "limit" || kind === "loc") || pNum > 0;
   return (
     <div className="ord" data-skin={skin} data-side={side}>
-      {result && <p className="ord-result" data-ok={result.ok} role="status">{result.msg}</p>}
+      {result && <p key={result.msg} ref={(el) => el?.scrollIntoView({ block: "center" })} className="ord-result" data-ok={result.ok} role="status">{result.msg}</p>}
       <div className="ord-seg" role="group" aria-label="사고팔기">
         {(["buy", "sell"] as const).map((s) => (
           <button key={s} type="button" aria-pressed={side === s} data-side={s} onClick={() => setSide(s)}
@@ -247,7 +247,7 @@ export function PendingOrders({ orders, skin, onDone }: { orders: PendingOrder[]
   };
   return (
     <div className="ord-pending" data-skin={skin}>
-      {result && <p className="ord-result" data-ok={result.ok} role="status">{result.msg}</p>}
+      {result && <p key={result.msg} ref={(el) => el?.scrollIntoView({ block: "center" })} className="ord-result" data-ok={result.ok} role="status">{result.msg}</p>}
       {live.map((o) => {
         const left = (o.quantity ?? 0) - o.filled;
         const kr = o.currency === "KRW";

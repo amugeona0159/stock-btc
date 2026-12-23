@@ -125,7 +125,7 @@ export default function CondPanel({ t, edit, skin, onDone, onClose }: {
   const ready = Number(qty) > 0 && !!expire && legs.slice(0, type === "SINGLE" ? 1 : 2).every((l) => Number(l.trigger) > 0 && (kind === "market" || Number(l.price) > 0));
   return (
     <div className="ord ord-cond" data-skin={skin}>
-      {result && <p className="ord-result" data-ok={result.ok} role="status">{result.msg}</p>}
+      {result && <p key={result.msg} ref={(el) => el?.scrollIntoView({ block: "center" })} className="ord-result" data-ok={result.ok} role="status">{result.msg}</p>}
       {edit && <p className="ord-new-head"><b>조건주문 고치기</b>{onClose && <button type="button" className="ord-new-back" onClick={onClose}>닫기</button>}</p>}
       <div className="ord-seg" role="group" aria-label="조건주문 종류">
         {(["SINGLE", "OCO", "OTO"] as const).map((k) => (
@@ -173,7 +173,7 @@ export function CondList({ conds, t, skin, onDone }: { conds: Array<Cond & { ref
   const legWord = (c: Cond) => c.legs.map((l) => `${l.trigger != null ? moneyOf(l.trigger, cur) : l.rate != null ? `${l.rate > 0 ? "+" : ""}${l.rate}%` : "—"}→${SIDE_WORD[l.side]}`).join(" · ");
   return (
     <div className="ord-pending" data-skin={skin}>
-      {result && <p className="ord-result" data-ok={result.ok} role="status">{result.msg}</p>}
+      {result && <p key={result.msg} ref={(el) => el?.scrollIntoView({ block: "center" })} className="ord-result" data-ok={result.ok} role="status">{result.msg}</p>}
       {live.map((c) => (
         <div key={c.ref} className="ord-po" data-side={c.legs[0]?.side}>
           <span className="ord-po-what">

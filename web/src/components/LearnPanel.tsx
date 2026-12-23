@@ -108,6 +108,13 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
         )}
         {error && <p className="error" style={{ marginTop: 10 }}>{error}</p>}
 
+        {/* 「얼마나 맞았나」를 보러 왔는데 숫자가 없었다(하루 써 보기 d12) — 이 종목은 모델이 없어서다. 까닭과 갈 곳을 말한다. */}
+        {!report && (
+          <p className="note">
+            이 종목·봉으로 학습한 모델이 없어 성적표가 없어요. 아침 추천이 지난번에 얼마나 맞았는지는 「추천」 탭 맨 아래
+            「이 추천이 과거에 맞았나」에서 볼 수 있어요.
+          </p>
+        )}
         {cards.length > 1 && <div className="group-label">무엇을 볼지</div>}
         <CardTabs label="학습 화면에서 무엇을 볼지" items={cards}
                   active={showing} onPick={setShowing} />
@@ -284,7 +291,7 @@ function AutoLearnCard({ state }: { state: LearningState | null }) {
                 </span>
                 <b style={{ color: trial.promoted ? "var(--good)" : "var(--text-dim)" }}>
                   {trial.promoted ? "승격" : "유지"}
-                  <span style={{ color: "var(--text-dim)" }}> · {trial.change}</span>
+                  <span style={{ color: "var(--text-dim)" }} title={trial.change}> · {changeWords(trial.change)}</span>
                 </b>
               </div>
             ))}
@@ -295,6 +302,15 @@ function AutoLearnCard({ state }: { state: LearningState | null }) {
       <p className="formula" style={{ marginTop: 10 }}>{state.note}</p>
     </section>
   );
+}
+
+/** 겨룬 설정 이름을 말로(「peer_count 11→4」가 그대로 나갔다 — 지시 19-3 하루 써 보기). 원문은 title 에 남긴다. */
+const SETTING: Record<string, string> = {
+  neighbours: "비슷한 구간 수", horizon: "몇 봉 뒤", window: "보는 봉 수", folds: "나눠 시험한 횟수", peer_count: "같이 배운 종목 수",
+};
+function changeWords(change?: string | null): string {
+  if (!change) return "";
+  return change.replace(/([a-z_]+)\s/g, (m, k: string) => (SETTING[k] ? `${SETTING[k]} ` : m));
 }
 
 function ReportCard({ report }: { report: TrainReport }) {

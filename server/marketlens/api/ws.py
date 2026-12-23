@@ -23,6 +23,18 @@ MAX_BARS = 1500
 MAX_FAILURES = 6
 
 
+def merge_fresh(kept: pd.DataFrame, fresh: pd.DataFrame) -> pd.DataFrame:
+    """방의 봉 + 방금 읽은 봉. 같은 시각이면 방금 읽은 것, 그 밖은 양쪽 다(시각순, 끝 MAX_BARS)."""
+    if not len(fresh):
+        return kept
+    if not len(kept):
+        return fresh.copy()
+    first, last = fresh["ts"].iloc[0], fresh["ts"].iloc[-1]
+    parts = [kept[kept["ts"] < first], fresh, kept[kept["ts"] > last]]
+    out = pd.concat([p for p in parts if len(p)], ignore_index=True)
+    return out.tail(MAX_BARS).reset_index(drop=True)
+
+
 @dataclass
 class Room:
     """하나의 (프로바이더, 심볼, 타임프레임)."""
@@ -55,6 +67,12 @@ class StreamHub:
                 room = Room(provider, symbol, timeframe, history.copy())
                 self._rooms[key] = room
                 room.task = asyncio.create_task(self._pump(room))
+            else:
+                # **방이 이미 있어도 방금 읽은 봉을 합친다.** 예전엔 새로 붙는 화면이 방의 옛 봉을 그대로 받았다 —
+                # 실시간이 없는 동안(가상 토스, 끊긴 스트림) 방은 처음 봉에 멈춰 있어, 자정을 넘긴 뒤에도 어제 봉
+                # 두 개(72,000)를 「실시간」으로 보였다(지시 19-3 하루 써 보기). 겹치는 봉은 새로 읽은 것,
+                # 그보다 새 봉(스트림이 만든 형성 중 봉)과 더 옛 봉은 방 것을 둔다.
+                room.df = merge_fresh(room.df, history)
             room.subscribers.add(queue)
         return room, queue
 

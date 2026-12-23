@@ -375,7 +375,7 @@ function Trade({ pair, q, acct, onOrder }: { pair: Pair; q: FactoryQuote | undef
   return (
     <section className="mapp-card mapp-trade" data-skin="app">
       <h2>주문 <span className="dim small">{acct?.virtual ? "가상 토스" : "토스증권 실제 계좌"} · 확인표를 거쳐야 나가요</span></h2>
-      {doneMsg && <p key={doneMsg} ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="ord-result" data-ok="true" role="status">{doneMsg}</p>}
+      {doneMsg && <p key={doneMsg} ref={(el) => el?.scrollIntoView({ block: "center" })} className="ord-result" data-ok="true" role="status">{doneMsg}</p>}
       <TradeBox key={key(pair)} skin="app" onDone={done} t={target} />
       {mine.length > 0 && <>
         <h2 className="mapp-sub">체결 대기 <span className="dim small">{mine.length}건</span></h2>

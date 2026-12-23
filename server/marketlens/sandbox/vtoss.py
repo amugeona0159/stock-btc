@@ -759,6 +759,18 @@ async def warnings(symbol: str) -> Any:
     return ok([]) if symbol in CALM else ex("GET /api/v1/stocks/{symbol}/warnings")
 
 
+@app.get("/api/v1/stocks/all")
+async def stocks_all(market: str = "", status: str = "") -> Any:
+    """전체 종목 — **그 시장 것만.** 명세 예시는 시장을 안 보고 늘 국내 두 종목이라, 미국 시장(NASDAQ)을 물어도
+    삼성전자가 나와 종목 찾기에 「미국주식 · 005930 삼성전자 NASDAQ」이 떴다(지시 19-3 하루 써 보기).
+    모양(키)은 예시 그대로, 줄은 장부 종목 표(META)의 시장으로 고른다."""
+    body = ex("GET /api/v1/stocks/all")
+    shape = (body.get("result") or [{}])[0]
+    body["result"] = [{k: m.get(k, shape.get(k)) for k in shape} | {"symbol": sym}
+                      for sym, m in META.items() if m.get("market") == market.upper()]
+    return body
+
+
 # 나머지 조회(순위·업종·수급·환율·…)는 명세 예시 그대로 — 장부와 무관하다.
 _TEMPLATES = sorted(((k.split(" ", 1)[1], k) for k in EXAMPLES if k.startswith("GET ")), key=lambda x: -x[0].count("/"))
 

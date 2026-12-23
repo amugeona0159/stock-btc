@@ -268,3 +268,19 @@ def test_fault_knob_auth_gives_401(virtual, monkeypatch):
         assert run(go()) == 401
     finally:
         vtoss.FAULT.update(mode="none", delay=0)
+
+
+def test_stock_list_is_per_market(virtual):
+    """지시 19-3 하루 써 보기: 미국 시장 목록에 삼성전자가 섞여 「미국주식 · 005930 삼성전자 NASDAQ」이 떴다.
+    전체 종목은 그 시장 것만 — 국내 시장 둘이 같은 종목을 두 번 주지도 않는다(종목 찾기 같은 key 경고)."""
+    async def go():
+        http = httpx.AsyncClient(transport=httpx.ASGITransport(app=vtoss.app))
+        out = {}
+        for m in ("KOSPI", "KOSDAQ", "NASDAQ", "NYSE", "AMEX"):
+            res = await http.get("http://vtoss/api/v1/stocks/all", params={"market": m, "status": "ACTIVE"})
+            out[m] = [r["symbol"] for r in res.json()["result"]]
+        await http.aclose()
+        return out
+    got = run(go())
+    assert "005930" in got["KOSPI"] and "005930" not in got["NASDAQ"] + got["KOSDAQ"]
+    assert got["NASDAQ"] == ["AAPL"] and not got["NYSE"] and not got["AMEX"]

@@ -159,7 +159,9 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
         <div className="rows" style={{ marginTop: 10 }}>
           {fired.length === 0 && (
             <p className="note" style={{ marginTop: 0 }}>
-              아직 온 알림이 없어요. 아래에서 규칙을 걸면 그 값에 닿을 때 와요.
+              {/* 「아래에서」라고 했는데 아래엔 거는 칸이 없었다 — 「규칙」 칸에 있다(하루 써 보기, 남은것 16). 바로 가는 단추. */}
+              아직 온 알림이 없어요. 「규칙」에서 값을 걸어 두면 그 값에 닿을 때 와요.{" "}
+              <button className="linky" onClick={() => setSide("rules")}>규칙 걸러 가기</button>
             </p>
           )}
           {fired.map((item, index) => (

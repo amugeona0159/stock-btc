@@ -76,7 +76,7 @@ class YahooProvider(Provider):
                 body = res.json()
             except httpx.HTTPStatusError as exc:
                 if exc.response.status_code in (400, 404):
-                    raise SymbolNotFound(f"야후에 '{symbol}' 종목이 없어요 — 기호(AAPL·005930.KS)를 확인해 주세요") from exc
+                    raise SymbolNotFound(f"야후에 '{symbol}' 종목이 없어요 — 기호(예: AAPL, 005930.KS)를 확인해 주세요") from exc
                 raise ProviderError(f"야후가 오류({exc.response.status_code})로 답했어요 — 잠시 뒤 다시 해 주세요") from exc
             except httpx.HTTPError as exc:
                 raise ProviderError(net_fail("야후에 연결하지 못했어요", exc)) from exc
@@ -85,7 +85,7 @@ class YahooProvider(Provider):
 
         chart = body.get("chart") or {}
         if chart.get("error"):
-            raise ProviderError("야후가 이 종목을 거절했어요 — 기호(AAPL·005930.KS)를 확인해 주세요")
+            raise ProviderError("야후가 이 종목을 거절했어요 — 기호(예: AAPL, 005930.KS)를 확인해 주세요")
         results = chart.get("result") or []
         if not results:
             raise SymbolNotFound(f"야후에 '{symbol}' 캔들이 없어요")
@@ -121,7 +121,7 @@ class YahooProvider(Provider):
         # 문자열만 화면에 남으므로 여기서 걸러 **사유를 사람 말로** 돌려준다.
         if not query.isascii():
             raise ProviderUnavailable(
-                "야후는 한글 검색을 받지 않아요 — 티커(AAPL·005930.KS)로 찾아 주세요")
+                "야후는 한글 검색을 받지 않아요 — 티커로 찾아 주세요(예: AAPL, 005930.KS)")
         async with httpx.AsyncClient(timeout=15.0, headers=HEADERS) as client:
             try:
                 res = await client.get(SEARCH, params={"q": query, "quotesCount": 20,
