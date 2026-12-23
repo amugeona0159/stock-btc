@@ -190,6 +190,8 @@ class Report:
             "volSkill": {k: round(v, 4) for k, v in self.vol_skill.items()},
             "weights": {k: round(v, 3) for k, v in self.weights.items()},
             "coverage": {k: round(v, 4) for k, v in self.coverage.items()},
+            # 이 키가 없는 옛 기록의 coverage 는 여유폭을 맞춘 자료로 센 값이다(늘 80% 쯤).
+            "coverageMethod": "walk-forward",
             "directionAccuracy": None if self.direction_accuracy is None
             else round(self.direction_accuracy, 4),
             "directionBaseline": None if self.direction_baseline is None
@@ -202,6 +204,12 @@ class Report:
                                        "analog_retrieval_forecast", "volatility_clustering",
                                        "triple_barrier_labeling"),
         }
+
+
+def _conformal_margin(conformity: np.ndarray, target: float) -> float:
+    """밴드 바깥으로 나간 정도(conformity)에서 목표 적중률을 맞출 여유폭."""
+    level = min(0.999, target * (1 + 1 / len(conformity)))
+    return float(max(0.0, np.quantile(conformity, level)))
 
 
 def assemble(datasets: list[SymbolData], window: int, horizon: int,
@@ -322,12 +330,20 @@ def train(
         for low_q, high_q, target in BAND_PAIRS:
             low, high = stacked[low_q], stacked[high_q]
             conformity = np.maximum(low - actual, actual - high)
-            level = min(0.999, target * (1 + 1 / len(conformity)))
-            margin = float(max(0.0, np.quantile(conformity, level)))
+            margin = _conformal_margin(conformity, target)
             margins[f"{h}:{low_q}"] = margin
-            report.coverage[f"{h}:{int(target * 100)}"] = float(
-                np.mean((actual >= low - margin) & (actual <= high + margin))
-            )
+            # **적중률은 여유폭을 맞춘 자료로 세지 않는다**(지시 17-2). 같은 자료로 세면
+            # 정의상 목표(80%)가 나온다 — 실제로 저장된 모델 42개가 전부 0.800~0.815 였다.
+            # 앞 폴드들로 여유폭을 정하고 다음 폴드에서 센다(배포 때와 같은 순서).
+            per_fold = [np.maximum(lo - y_, y_ - hi) for lo, hi, y_ in
+                        zip(oof_pred[low_q], oof_pred[high_q], oof_y)]
+            hits = seen = 0
+            for i in range(1, len(per_fold)):
+                past = _conformal_margin(np.concatenate(per_fold[:i]), target)
+                hits += int((per_fold[i] <= past).sum())
+                seen += len(per_fold[i])
+            if seen:
+                report.coverage[f"{h}:{int(target * 100)}"] = hits / seen
 
         for q in QUANTILES:
             learner = _regressor(q)

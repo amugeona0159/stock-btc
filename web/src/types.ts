@@ -327,6 +327,8 @@ export interface TrainReport {
   /** 지평별로 모델을 얼마나 섞는지. */
   weights: Record<string, number>;
   coverage: Record<string, number>;
+  /** "walk-forward" = 앞 구간으로 여유폭을 맞추고 다음 구간에서 센 값. 없으면 옛 기록 — 맞춘 자료 안에서 센 값(지시 17-2). */
+  coverageMethod?: string;
   directionAccuracy: number | null;
   directionBaseline: number | null;
   importance: Array<{ feature: string; score: number }>;

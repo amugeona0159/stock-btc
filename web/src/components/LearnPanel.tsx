@@ -339,7 +339,11 @@ function ReportCard({ report }: { report: TrainReport }) {
           </b>
         </div>
         <div className="row">
-          <span>80% 밴드 실제 적중</span>
+          <span title={report.coverageMethod
+                  ? "앞 구간으로 밴드 여유를 정하고, 그 뒤 구간에서 실제로 몇 %가 안에 들었는지 센 값이에요"
+                  : "밴드 여유를 정한 같은 자료로 센 값이에요 — 다시 학습하면 뒤 구간에서 따로 잰 값이 나와요"}>
+            80% 밴드 실제 적중{report.coverageMethod ? "" : " (학습 자료 안에서 잰 값)"}
+          </span>
           <b>{pct(coverage, 1)}</b>
         </div>
         <div className="row">

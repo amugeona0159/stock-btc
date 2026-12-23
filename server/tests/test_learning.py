@@ -163,10 +163,30 @@ def test_training_says_plainly_whether_it_learned(trained):
 
 
 def test_band_coverage_is_calibrated(trained):
-    """컨포멀 보정을 했으면 80% 밴드가 실제로 80%쯤 덮어야 한다."""
+    """컨포멀 보정을 했으면 80% 밴드가 실제로 80%쯤 덮어야 한다 — 단 **따로 남긴 구간에서**."""
     _, report, _ = trained
     h = str(report["horizon"])
-    assert report["coverage"][f"{h}:80"] == pytest.approx(0.8, abs=0.05)
+    assert report["coverageMethod"] == "walk-forward"
+    assert report["coverage"][f"{h}:80"] == pytest.approx(0.8, abs=0.1)
+
+
+def test_coverage_is_not_counted_on_the_data_that_set_the_margin():
+    """여유폭을 맞춘 자료로 적중을 세면 어떤 예측이든 목표가 나온다(지시 17-2).
+    엉터리 밴드(늘 0)라도 옛 계산은 80% 를 냈다 — 지금은 뒤 구간이 커지면 못 맞힌다."""
+    from marketlens.forecast.ml import model
+
+    rng = np.random.default_rng(7)
+    # 뒤로 갈수록 흔들림이 커지는 자료 — 앞에서 맞춘 여유폭이 뒤에서 모자란다.
+    folds = [rng.normal(0, 1 + i, 400) for i in range(4)]
+    conf = [np.abs(f) for f in folds]               # 밴드 = 0 한 점
+    margin_all = model._conformal_margin(np.concatenate(conf), 0.8)
+    in_sample = float(np.mean(np.concatenate(conf) <= margin_all))
+    hits = seen = 0
+    for i in range(1, len(conf)):
+        past = model._conformal_margin(np.concatenate(conf[:i]), 0.8)
+        hits += int((conf[i] <= past).sum()); seen += len(conf[i])
+    assert in_sample == pytest.approx(0.8, abs=0.01)
+    assert hits / seen < 0.7
 
 
 def test_prediction_band_is_ordered_and_starts_at_price(trained):
