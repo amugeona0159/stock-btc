@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, Suspense, lazy } from "react";
+import { useCallback, useEffect, useMemo, useState, Suspense, lazy, useRef } from "react";
 
 import { api, factory, learn, predict, research } from "./api";
 import { AskPanel } from "./components/AskPanel";
@@ -328,6 +328,18 @@ export default function App() {
     selectSymbol(key, info?.defaultSymbols[0] ?? "");
   };
 
+  // 가상 토스로 처음 열면 첫 차트가 봉 두 개였다(남은것 33, docs/FIRST-3MIN.md) — 가상 토스는 지난 시세를 지어내지 않는다.
+  // 첫 종목(삼성전자 일봉, 물어볼것 8)은 그대로 두고 **시세만** 야후로 한 번 옮긴다. 주소로 시장을 집어 연 때(검사·공장 라인)는 건드리지 않는다.
+  // 계좌·주문은 그대로 가상이다. 되돌리기: 이 효과를 지우면 예전처럼 가상 토스 차트 + 「야후로 보기」 띠.
+  const openedWithHash = useRef(window.location.hash.includes("provider="));
+  const virtualFirst = useRef(false);
+  useEffect(() => {
+    if (virtualFirst.current || openedWithHash.current || !acct?.virtual || !providers.length) return;
+    virtualFirst.current = true;
+    if (provider === "toss_kr" && symbol === "005930" && providers.find((x) => x.key === "yahoo")?.available) selectSymbol("yahoo", "005930.KS", "1d");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [acct, providers.length]);
+
   const thinVirtual = Boolean(acct?.virtual) && provider.startsWith("toss") && live.candles.length > 0 && live.candles.length < 30;
   const yahooOk = Boolean(providers.find((x) => x.key === "yahoo")?.available);
   const toYahoo = useCallback(async () => {
@@ -340,7 +352,8 @@ export default function App() {
       selectSymbol("yahoo", symbol, "1d");
     }
   }, [provider, symbol, selectSymbol]);
-  const named = symbolNames[symbol];
+  // 야후 국내 기호(005930.KS·.KQ)도 같은 이름표로 — 가상으로 처음 열면 야후 삼성전자라 머리줄이 「005930.KS」였다(남은것 33).
+  const named = symbolNames[symbol] ?? symbolNames[symbol.replace(/\.(KS|KQ)$/, "")];
   const last = live.candles.at(-1);
   const precision = useMemo(() => pricePrecision(live.candles.map((c) => c.close)), [live.candles]);
   const previous = live.candles.at(-2);
