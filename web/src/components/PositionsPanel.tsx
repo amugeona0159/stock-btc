@@ -14,7 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { positions as api } from "../api";
 import { ledgerWords, roomWords, sizeWords } from "../say";
-import { Numbers } from "./Numbers";
+import { More, Numbers } from "./Numbers";
 import { CardTabs } from "./Tabs";
 import type { Position, PositionAdvice, PositionsView, RiskSize } from "../types";
 
@@ -97,10 +97,11 @@ export function PositionsPanel({ provider, symbol, onPick }: Props) {
           )}
         </h2>
 
-        <p className="formula" style={{ marginTop: 0 }}>
+        {/* 처음 보이는 건 한 문장(지시 24-1) — 이 칸이 무엇인지와 토스 계좌가 어디 있는지(지시 23). 나머지는 「자세히」. */}
+        <More className="plain" style={{ marginTop: 0 }} lead="손절·목표 알림을 받으려고 직접 적는 장부예요. 토스 보유 종목은 맨 위 「계좌」에 있어요.">
           산 종목을 적어 두면 손절가·목표가에 닿을 때 알려 줘요. 실제로 팔았는지는 알 수 없어서{" "}
           <b>팔았으면 직접 눌러 주세요</b>. 손절가·목표가는 그날 추천의 <b>예상 범위(80%)</b>에서 정해요.
-        </p>
+        </More>
 
         {error && <p className="error" style={{ marginTop: 8 }}>{error}</p>}
 
@@ -123,10 +124,14 @@ export function PositionsPanel({ provider, symbol, onPick }: Props) {
 
       {shown.length === 0 && (
         <section className="card">
+          {/* 빈 상태는 한 줄 + 단추 하나(지시 24-2). 단추는 위 적는 칸으로 옮겨 진입가에 손을 둔다. */}
           <p className="note" style={{ marginTop: 0 }}>
-            {showClosed
-              ? "아직 매도 완료한 종목이 없어요."
-              : "보유 중인 종목이 없어요. 추천에서 「보유에 적기」를 누르거나 위에 직접 적어 주세요."}
+            {showClosed ? "아직 매도 완료한 종목이 없어요." : <>보유 중인 종목이 없어요.{" "}
+              <button className="linky go" onClick={() => {
+                const el = document.querySelector<HTMLInputElement>(".open-form input");
+                el?.scrollIntoView({ block: "center" });
+                el?.focus();
+              }}>보유에 적기</button></>}
           </p>
         </section>
       )}
@@ -142,10 +147,9 @@ function Record({ view }: { view: PositionsView | null }) {
   const record = view?.record;
   if (!record || record.n === 0) {
     return (
-      <p className="plain" style={{ marginTop: 10 }}>
-        아직 매도 완료한 종목이 없어 성적이 없어요. <b>다 팔고 나면 여기에 손익이 쌓여요</b> —
+      <More className="plain" style={{ marginTop: 10 }} lead="아직 성적이 없어요 — 다 팔고 나면 손익이 쌓여요.">
         이 장부의 성적이고, 추천의 성적은 아니에요.
-      </p>
+      </More>
     );
   }
   return (
@@ -208,7 +212,7 @@ function OpenForm({ provider, symbol, onDone }: {
     const price = num(entry);
     const count = num(shares);
     if (price === null || count === null) {
-      setNote("진입가와 주수를 숫자로 넣어 주세요");
+      setNote("매수가와 수량을 숫자로 넣어 주세요");
       return;
     }
     setBusy(true);
@@ -225,22 +229,22 @@ function OpenForm({ provider, symbol, onDone }: {
   };
 
   return (
-    <section className="card">
-      <h2>보유에 적기 <span style={{ color: "var(--text-dim)", fontSize: 12, fontWeight: 400 }}>장부에만 적어요 — 주문이 아니에요</span></h2>
-      <p className="formula" style={{ marginTop: 0 }}>
-        <b>{symbol}</b> 을 얼마에 몇 주 샀는지 적어 주세요. 손절가·목표가는 이 종목의 변동성(ATR)으로
+    <section className="card open-form">
+      <h2>보유에 적기 <span style={{ marginLeft: 6, color: "var(--text-dim)", fontSize: 12, fontWeight: 400 }}>장부에만 적어요 — 주문이 아니에요</span></h2>
+      <More style={{ marginTop: 0 }} lead={<><b>{symbol}</b> 을 얼마에 얼마나 샀는지 적어 주세요.</>}>
+        손절가·목표가는 이 종목의 변동성(ATR)으로
         정해요 — 추천에서 적으면 그날 추천의 예상 범위(80%)로 정해요.
-      </p>
+      </More>
       <div className="ask-form" style={{ marginTop: 8 }}>
-        <input inputMode="decimal" placeholder="진입가"
+        <input inputMode="decimal" placeholder="매수가"
                value={entry} onChange={(e) => setEntry(e.target.value)} />
-        <input inputMode="decimal" placeholder="주수"
+        <input inputMode="decimal" placeholder="수량"
                value={shares} onChange={(e) => setShares(e.target.value)} />
         <button onClick={submit} disabled={busy}>적기</button>
       </div>
       {/* 사기 전에 쓰는 칸. 전문가는 손절부터 정하고 수량을 거꾸로 뽑는다(docs/ANALYSIS.md). */}
       <div className="ask-form" style={{ marginTop: 8 }}>
-        <input inputMode="decimal" placeholder="내 계좌 크기 (몇 주 살지 계산)"
+        <input inputMode="decimal" placeholder="내 계좌 총액 (살 수량 계산용)"
                value={capital} onChange={(e) => setCapital(e.target.value)} />
         {size && (
           <button onClick={() => setShares(String(Math.floor(size.shares * 1e4) / 1e4))}>이 수량으로</button>
@@ -387,13 +391,13 @@ function PositionCard({ item, onChange, onPick }: {
           <div className="ask-form" style={{ marginTop: 8 }}>
             <input inputMode="decimal" placeholder="판 값"
                    value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} />
-            <input inputMode="decimal" placeholder={`주수 (최대 ${item.sharesLeft})`}
+            <input inputMode="decimal" placeholder={`수량 (최대 ${item.sharesLeft})`}
                    value={sellShares} onChange={(e) => setSellShares(e.target.value)} />
             <button disabled={busy} onClick={() => {
               const price = num(sellPrice);
               const count = num(sellShares);
               if (price === null || count === null) {
-                setNote("판 값과 주수를 숫자로 넣어 주세요");
+                setNote("판 값과 수량을 숫자로 넣어 주세요");
                 return;
               }
               setSellPrice("");

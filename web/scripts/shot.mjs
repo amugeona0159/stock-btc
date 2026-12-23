@@ -144,7 +144,7 @@ for (const shot of SHOTS.filter((s) => !ONLY || s.name === ONLY)) {
     // 눌러야 값이 오는 화면이 있다(기록의 뒷값), 눌러야 열리는 안쪽 탭도 있다.
     // 안 누르면 빈 자리만 찍어 놓고 "안 나온다"고 오해하게 된다.
     for (const label of [].concat(shot.click)) {
-      const chip = page.locator(".chip", { hasText: label }).first();
+      const chip = page.locator(".chip, .rec-hold", { hasText: label }).first();
       // 기록이 하나도 없는 PC 에서는 「그 뒤 값 보기」가 꺼져 있다 — 그때는 빈 기록 그대로 찍는다(멈추지 않게).
       if (!(await chip.isEnabled())) { console.log(`  ${shot.name}: 「${label}」 꺼짐 — 누르지 않고 찍어요`); continue; }
       await chip.click();

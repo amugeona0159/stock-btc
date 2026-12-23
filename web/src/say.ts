@@ -245,7 +245,7 @@ export function roomWords(price: number | null, entry: number,
   if (next) clauses.push(`다음 목표까지 ${((next.price / price - 1) * 100).toFixed(1)}% 남았`);
   else if (targets.length && targets.every((tg) => tg.settledAt)) clauses.push("목표는 다 정리했");
   if (clauses.length === 0) return null;
-  const side = price >= entry ? "진입가보다 위" : "진입가보다 아래";
+  const side = price >= entry ? "매수가보다 위" : "매수가보다 아래";
   return `${side}에 있고, ${clauses.join("고, ")}어요.`;
 }
 

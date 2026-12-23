@@ -264,7 +264,10 @@ export function FormulaCard({ specs, selected }: { specs: IndicatorSpec[]; selec
   return (
     <section className="card">
       <h2>공식</h2>
-      <div className="rows">
+      {/* 첫 화면에 수식이 다 펴져 있었다(지시 24-1) — 이름만 보이고 누르면 펼친다. 지우지 않는다. */}
+      <details>
+        <summary className="formula" style={{ cursor: "pointer" }}>{shown.map((s) => s.name).join(" · ")} — 공식 보기</summary>
+      <div className="rows" style={{ marginTop: 6 }}>
         {shown.map((spec) => (
           <div key={spec.key} style={{ marginBottom: 6 }}>
             <b>{spec.name}</b>
@@ -279,6 +282,7 @@ export function FormulaCard({ specs, selected }: { specs: IndicatorSpec[]; selec
           </div>
         ))}
       </div>
+      </details>
     </section>
   );
 }

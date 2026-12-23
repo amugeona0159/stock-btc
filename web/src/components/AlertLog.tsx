@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { alerts } from "../api";
 import { afterWords } from "../say";
+import { More } from "./Numbers";
 import type { AlertFired, AlertLogView, AlertOutcomes } from "../types";
 import { KIND } from "./AlertsPanel";
 
@@ -189,10 +190,10 @@ export function AlertLog({ onPick }: Props) {
           )}
         </h2>
 
-        <p className="formula" style={{ marginTop: 0 }}>
-          나간 알림은 <b>지우지 않아요.</b> 알림함에서 보관해도 여기에는 그대로 남아요 —
+        <More style={{ marginTop: 0 }} lead={<>지금까지 온 알림이에요 — <b>지우지 않아요.</b></>}>
+          알림함에서 보관해도 여기에는 그대로 남아요 —
           "그때 알림이 왔었나" 를 나중에 확인할 수 있어야 하기 때문이에요.
-        </p>
+        </More>
 
         {error && <p className="error" style={{ marginTop: 8 }}>{error}</p>}
 
@@ -248,12 +249,12 @@ export function AlertLog({ onPick }: Props) {
         )}
 
         {outcomes && (
-          <p className="note" style={{ marginTop: 8 }}>
+          <More className="note" style={{ marginTop: 8 }}>
             뒷값은 <b>알림 뒤 값이 어디로 갔는지</b>지 알림의 성적이 아니에요. 내려와 닿은
             알림과 목표가 알림은 부호를 반대로 읽어야 해서, 한 잣대로 더하면 없는 성적이
             생겨요. 기준은 <b>닿은 값</b>이고 <b>확정된 일봉 종가</b>로 세어요 — 주식은
             거래일이라 장 쉬는 날은 안 세어요.
-          </p>
+          </More>
         )}
         {failed.length > 0 && (
           <p className="note warn" style={{ marginTop: 8 }}>

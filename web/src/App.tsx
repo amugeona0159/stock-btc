@@ -529,7 +529,7 @@ export default function App() {
 
       <aside className="side">
         <nav className="tabs">
-          {TABS.filter((item) => moreTabs || MAIN_TABS.includes(item.key)).map((item) => (
+          {TABS.filter((item) => MAIN_TABS.includes(item.key)).map((item) => (
             <button
               key={item.key}
               data-active={tab === item.key}
@@ -546,6 +546,16 @@ export default function App() {
             {moreTabs ? "접기" : "더 보기"}
           </button>
         </nav>
+        {/* 펼친 넷은 따로 한 줄 — 첫 줄 사이에 섞이면 무엇에 딸린 것인지 몰랐다(지시 24-3). 들여 쓰고 왼쪽 테로 「더 보기」 안임을 보인다. */}
+        {moreTabs && (
+          <nav className="tabs tabs-sub" aria-label="더 보기">
+            {TABS.filter((item) => !MAIN_TABS.includes(item.key)).map((item) => (
+              <button key={item.key} data-active={tab === item.key} title={item.hint} onClick={() => setTab(item.key)}>
+                {item.label}
+              </button>
+            ))}
+          </nav>
+        )}
 
         {tab === "predict" && (
           <>

@@ -214,6 +214,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .linky:disabled { cursor: default; }
 .rec-hold { font-size: 12px; color: var(--text-dim); text-decoration: underline dotted; text-underline-offset: 3px; }
 .linky:disabled:hover { color: inherit; }
+/* 빈 상태의 한 단추(지시 24-2) — 글 사이에 있어도 누르는 것으로 보이게. */
+.linky.go { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .row span { color: var(--text-dim); }
 .row b { font-weight: 500; font-variant-numeric: tabular-nums; }
 
@@ -311,6 +313,9 @@ button:disabled { opacity: 0.4; cursor: default; }
    글자가 서는 것보다 두 줄로 눕는 게 읽힌다. */
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .tabs button { flex: 1 1 auto; min-width: 46px; padding: 6px 4px; white-space: nowrap; }
+/* 「더 보기」를 연 넷(지시 24-3) — 들여 쓰고 왼쪽 테 하나로 첫 줄에 딸린 줄임을 보인다. 단추는 조금 낮게. */
+.tabs-sub { margin: 4px 0 0 12px; padding-left: 8px; border-left: 2px solid var(--line); }
+.tabs-sub button { font-size: 12px; padding-top: 4px; padding-bottom: 4px; }
 /* 1280·1366 에서 「더 보기」 하나만 둘째 줄로 떨어져 한 줄을 통째로 먹었다(2026-12-24 지시 21-1 한 장) — 옆 여백만 줄여 한 줄로. */
 @media (min-width: 821px) and (max-width: 1439px) { .side .tabs button { min-width: 40px; padding-left: 2px; padding-right: 2px; } }
 

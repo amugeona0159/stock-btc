@@ -11,6 +11,7 @@ import { alerts } from "../api";
 import { ruleBandWords } from "../say";
 import { installed, isIos, register, subscribe } from "../push";
 import { CardTabs, useCardTab } from "./Tabs";
+import { More } from "./Numbers";
 import type { AlertFired, AlertRule, AlertsView } from "../types";
 
 /** 종류 이름표. **기록 화면도 이걸 쓴다** — 두 벌이 되면 같은 알림이 화면마다 달리 읽힌다. */
@@ -102,10 +103,10 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
           알림
           {unread > 0 && <span className="scope">안 읽음 {unread}</span>}
         </h2>
-        <p className="formula" style={{ marginTop: 0 }}>
-          정해 둔 값에 닿으면 알려 줘요. <b>「사세요·파세요」라고 하지 않아요</b> — 이 도구가 아는 건
+        <More style={{ marginTop: 0 }} lead={<>정해 둔 값에 닿으면 알려 줘요 — <b>「사세요·파세요」라고 하지 않아요.</b></>}>
+          이 도구가 아는 건
           「정한 값에 닿았다」까지고, 오를지 내릴지는 55% 정도만 맞혀요.
-        </p>
+        </More>
         <div className="chips">
           <button className="chip" onClick={turnOnPush}
                   disabled={!view?.push.available}>
@@ -121,7 +122,7 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
         {pushNote && <p className="note" style={{ marginTop: 8 }}>{pushNote}</p>}
         {view && !view.push.available && (
           <p className="note warn" style={{ marginTop: 8 }}>
-            폰 알림 설정(VAPID 키)이 없어 폰으로는 안 가요. 온 알림은 여기와 기록 탭에 그대로 쌓여요.
+            폰 알림은 지금 쓸 수 없어요(설정 없음) — 온 알림은 여기와 「더 보기 → 기록」에서 봐요.
           </p>
         )}
         {error && <p className="error" style={{ marginTop: 8 }}>{error}</p>}
@@ -164,7 +165,7 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
             <p className="note" style={{ marginTop: 0 }}>
               {/* 「아래에서」라고 했는데 아래엔 거는 칸이 없었다 — 「규칙」 칸에 있다(하루 써 보기, 남은것 16). 바로 가는 단추. */}
               아직 온 알림이 없어요. 「규칙」에서 값을 걸어 두면 그 값에 닿을 때 와요.{" "}
-              <button className="linky" onClick={() => setSide("rules")}>규칙 걸러 가기</button>
+              <button className="linky go" onClick={() => setSide("rules")}>규칙 걸러 가기</button>
             </p>
           )}
           {fired.map((item, index) => (
@@ -248,10 +249,10 @@ function RulesCard({ view, provider, symbol, onChange, onPick }: {
   return (
     <section className="card">
       <h2>규칙</h2>
-      <p className="formula" style={{ marginTop: 0 }}>
-        걸어 둔 값에 닿으면 알려요. <b>한 규칙은 한 번만 울려요</b> — 가격이 그 값 근처에서
+      <More style={{ marginTop: 0 }} lead={<>걸어 둔 값에 닿으면 <b>한 번</b> 알려요.</>}>
+        <b>한 규칙은 한 번만 울려요</b> — 가격이 그 값 근처에서
         오르내릴 때 알림이 쏟아지지 않게 하려는 거예요. 다시 받으려면 <b>되살리기</b>를 눌러 주세요.
-      </p>
+      </More>
 
       <div className="ask-form" style={{ marginTop: 8 }}>
         <select value={kind} onChange={(e) => setKind(e.target.value)}>

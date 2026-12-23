@@ -14,7 +14,8 @@
     "plantcheck": "node scripts/plantcheck.mjs",
     "virtualcheck": "node scripts/virtualcheck.mjs",
     "saycheck": "node scripts/saycheck.mjs",
-    "daycheck": "node scripts/daycheck.mjs"
+    "daycheck": "node scripts/daycheck.mjs",
+    "allcheck": "node scripts/allcheck.mjs"
   },
   "dependencies": {
     "galmuri": "^2.40.3",

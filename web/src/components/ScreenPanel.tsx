@@ -276,7 +276,7 @@ function GroupCard({ group, days, onPick }: {
 
       {/* 단추마다 「(주문 아님)」을 붙였더니 세 번 되풀이돼 빽빽하다고 했다(지시 17-1) — 목록 위에 한 번. */}
       <p style={{ marginTop: 0, marginBottom: 6, color: "var(--text-dim)", fontSize: 12 }}>
-        「보유에 적기」는 이미 산 종목을 보유 장부에 적어 두는 단추예요. 주문은 나가지 않아요.
+        「보유에 적기」는 이미 산 것을 장부에 적어요 — 주문은 나가지 않아요.
       </p>
       {/* 줄마다 「숫자 보기」면 단추가 줄 수만큼(여섯) — 남의 종목 화면보다 뚜렷이 많은 곳이었다(지시 22-2, docs/CLEAN-BASELINE.md). 한 단추로 모든 줄을 같이 연다 — 숫자는 제 줄 밑에 그대로. */}
       <button className="linky nums-all" aria-expanded={nums} onClick={() => setNums((v) => !v)}>
@@ -424,7 +424,7 @@ function BuyForm({ item, days, provider, onDone }: {
     const price = Number(entry.replace(/,/g, ""));
     const count = Number(shares.replace(/,/g, ""));
     if (!(price > 0) || !(count > 0)) {
-      setNote("진입가와 주수를 숫자로 넣어 주세요");
+      setNote("매수가와 수량을 숫자로 넣어 주세요");
       return;
     }
     setBusy(true);
@@ -447,9 +447,9 @@ function BuyForm({ item, days, provider, onDone }: {
   return (
     <div style={{ minWidth: 0 }}>
       <div className="ask-form">
-        <input inputMode="decimal" placeholder="진입가"
+        <input inputMode="decimal" placeholder="매수가"
                value={entry} onChange={(e) => setEntry(e.target.value)} />
-        <input inputMode="decimal" placeholder="주수"
+        <input inputMode="decimal" placeholder="수량"
                value={shares} onChange={(e) => setShares(e.target.value)} />
         <button onClick={submit} disabled={busy}>적기</button>
       </div>

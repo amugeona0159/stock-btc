@@ -32,11 +32,28 @@ export function Numbers({ children, label = "숫자 보기", open }: {
  * 「숨기지 않기」 규칙이 넣은 것이라 지우지 않는다 — 글은 화면에 그대로 있고, 한 줄로
  * 넘치면 그때만 「자세히」가 붙는다(한 줄에 들어가는 글에는 단추가 없다).
  */
-export function More({ children, className = "formula", style }: {
+export function More({ children, className = "formula", style, lead }: {
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
+  /** 늘 다 보이는 첫 문장(지시 24-5) — 있으면 줄 자르기 대신 이 문장만 보이고 나머지는 통째로 「자세히」 안.
+   *  처음 쓰는 사람 셋이 한 줄에서 「…」로 잘린 첫 문장을 「핵심 말이 가려진다」고 했다. */
+  lead?: ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
+  if (lead !== undefined) {
+    return (
+      <div className={`more ${className}`} data-open="true" style={style}>
+        <p>{lead}</p>
+        {open ? <p style={{ marginTop: 4 }}>{children}</p>
+          : <button type="button" className="more-btn" onClick={() => setOpen(true)}>자세히</button>}
+      </div>
+    );
+  }
+  return <Clamp className={className} style={style}>{children}</Clamp>;
+}
+
+function Clamp({ children, className, style }: { children: ReactNode; className: string; style?: CSSProperties }) {
   const [open, setOpen] = useState(false);
   const [long, setLong] = useState(false);
   const box = useRef<HTMLParagraphElement>(null);
