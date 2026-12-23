@@ -39,6 +39,9 @@ async def catalog(provider: str) -> dict:
     except ProviderError as exc:
         return {"provider": provider, "listed": False, "count": 0, "items": [],
                 "reason": str(exc)}
+    # 같은 심볼이 두 번 오면(가상 토스 목록에서 봤다) 화면 목록이 같은 줄을 두 번 그린다 — 첫 줄만 둔다.
+    seen: set[str] = set()
+    items = [x for x in items if not (x["symbol"] in seen or seen.add(x["symbol"]))]
     return {"provider": provider, "listed": True, "count": len(items),
             "items": items, "reason": ""}
 
