@@ -160,6 +160,9 @@ for (const shot of SHOTS.filter((s) => !ONLY || s.name === ONLY)) {
   }
 
   if (shot.zoom) {
+    // RSI·MACD 칸은 처음에 접혀 있다(지시 18-1) — 펴고 찍는다.
+    await page.locator('.pane-fold[aria-expanded="false"]').click().catch(() => {});
+    await page.waitForSelector(".pane.sub canvas", { timeout: 10000 }).catch(() => {});
     // 메인 차트를 확대한다. RSI·MACD 가 같은 구간으로 따라오는지는 그림으로만 보인다.
     const box = await page.locator(".pane.main").boundingBox();
     await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2);

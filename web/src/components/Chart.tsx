@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ColorType,
   LineStyle,
@@ -156,13 +156,18 @@ export function ChartStack({
     new Map(),
   );
   // 자기 패널을 쓰는 지표만 아래에 쌓는다.
-  const subPanes = useMemo(
+  const ownPanes = useMemo(
     () =>
       indicators
         .filter((r) => !r.error && outputsFor([r], "own").length > 0)
         .map((r) => ({ id: r.id, name: r.name ?? r.key })),
     [indicators],
   );
+  // **칸만 접는다**(지시 18-1, 물어볼것 15). 처음 쓰는 사람 셋이 다 「RSI·MACD 칸은 못 읽는다」고 했다.
+  // 계산·판단 탭의 규칙 투표는 그대로 — 지표 목록은 건드리지 않고 그리는 칸만 뺀다. 처음은 접힘, 펼친 것은 기억.
+  const [showSubs, setShowSubs] = useState(() => localStorage.getItem("ml.subPanes") === "1");
+  const toggleSubs = () => setShowSubs((v) => { localStorage.setItem("ml.subPanes", v ? "0" : "1"); return !v; });
+  const subPanes = useMemo(() => (showSubs ? ownPanes : []), [showSubs, ownPanes]);
   // **패널 목록의 정체성은 id 문자열이다.** `subPanes` 배열은 실시간 틱마다 새로
   // 만들어지므로 그걸 deps 에 쓰면 매 틱 구독을 끊었다 다시 걸고, 그때마다 범위를
   // 강제로 맞춰 사용자가 방금 스크롤한 자리가 되돌아간다.
@@ -530,6 +535,12 @@ export function ChartStack({
           </div>
         )}
       </div>
+      {ownPanes.length > 0 && (
+        <button className="pane-fold" aria-expanded={showSubs} onClick={toggleSubs}
+                title="보조 지표 칸 — 접어도 계산과 판단 탭은 그대로예요">
+          {showSubs ? "▾" : "▸"} {ownPanes.map((p) => p.name).join("·")} {showSubs ? "접기" : "보기"}
+        </button>
+      )}
       {subPanes.map((pane) => (
         <div className="pane sub" key={pane.id}>
           <span className="pane-label">{pane.name}</span>
