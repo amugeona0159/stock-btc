@@ -1061,7 +1061,7 @@ export default function PlantView() {
   return (
     <div className="plant">
       <header className="plant-top">
-        <h1 title="내 주식 공장"><i aria-hidden="true" /><span className="pt-long">내 주식 </span>공장</h1>
+        <h1 title="내 주식 공장 — 토스 계좌를 공장 그림으로 보여 줘요. 라인 하나가 가진 종목 하나예요."><i aria-hidden="true" /><span className="pt-long">내 주식 </span>공장</h1>
         <p className="plant-status" title={statusText}>
           {(["kr", "us"] as const).map((m) => {
             const ph = phaseOf(m);
@@ -1098,12 +1098,13 @@ export default function PlantView() {
         )}
         {account?.virtual ? (
           <span className="plant-pass" data-on="virtual" role="status"
-            title="가상 토스 — 이 PC 안의 가상 계좌. 보유·현금·주문이 실제 계좌가 아니고, 주문도 실제로 나가지 않아요.">
-            <i aria-hidden="true" /><span>가상 토스</span></span>
+            title="가상 토스 — 이 PC 안의 연습용 가상 계좌. 보유·현금·주문이 실제 계좌가 아니고, 주문도 실제로 나가지 않아요.">
+            {/* 「가상 토스」만으로는 지금 상태인지 누르면 바뀌는 단추인지, 진짜 돈인지 몰랐다(지시 17-4, 처음 보는 사람 셋) — 차트 머리줄과 같은 말 */}
+            <i aria-hidden="true" /><span>연습용 가상 계좌 · 실제 돈 아님</span></span>
         ) : (
         <button className="plant-pass" data-on={account?.available ?? false} onClick={() => setPass("open")} aria-haspopup="dialog"
           title={account?.available ? "토스 연결됨 — 키 바꾸기·연결 끊기" : "토스 연결 — 토스 API 키로 내 계좌 연결"}>
-          <i aria-hidden="true" /><span>{account?.available ? "토스 연결됨" : "토스 연결"}</span></button>
+          <i aria-hidden="true" /><span>{account?.available ? "토스 연결됨 · 실제 계좌" : "토스 연결"}</span></button>
         )}
         <button className="plant-cur" data-cur={showCur} onClick={nextCur} disabled={!news?.fx}
           title={!news?.fx ? "환율을 아직 못 받아 각자 통화로만 적어요"

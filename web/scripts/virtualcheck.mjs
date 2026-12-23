@@ -48,8 +48,8 @@ await page.waitForFunction(() => window.__plant?.snapshot?.().lines?.length >= 1
 await page.waitForTimeout(800);
 const stamp = await page.$eval(".plant-pass", (e) => [e.dataset.on, e.textContent]).catch(() => []);
 await page.screenshot({ path: shot("factory") });
-await check("V0", "머리줄에 「가상 토스」 도장(출입증 단추 자리) — 실제 계좌와 헷갈리지 않게", async () =>
-  [stamp[0] === "virtual" && stamp[1].includes("가상 토스"), JSON.stringify(stamp)]);
+await check("V0", "머리줄에 「연습용 가상 계좌 · 실제 돈 아님」 도장(출입증 단추 자리) — 실제 계좌와 헷갈리지 않게", async () =>
+  [stamp[0] === "virtual" && stamp[1].includes("연습용 가상 계좌 · 실제 돈 아님"), JSON.stringify(stamp)]);
 
 async function tapWorld(x, y) {
   const at = await page.evaluate(([x, y]) => {
