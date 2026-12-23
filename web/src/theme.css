@@ -134,6 +134,10 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* 봉 고르는 띠. 넓은 화면에서는 그냥 한 줄이고, 폰에서만 가로 스크롤이 된다. */
 .tf-strip { display: flex; gap: 4px; min-width: 0; }
+/* 시세 칸은 고른 이름만 보이면 된다 — 가장 긴 선택지 폭(265px)만큼 자리를 먹어 머리줄이 접혔다. */
+.topbar > select { max-width: 170px; }
+/* 1500 아래에서는 앱 이름을 접는다 — 창 제목과 아이콘이 이미 말한다. 이 53px 이 없으면 1440 에서 BTC 머리줄이 두 줄이 된다. */
+@media (max-width: 1500px) { .topbar > .brand { display: none; } }
 
 .status { display: flex; align-items: center; gap: 6px; color: var(--text-dim); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--neutral); }

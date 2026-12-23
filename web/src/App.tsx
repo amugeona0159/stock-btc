@@ -65,6 +65,8 @@ const TABS: Array<{ key: Tab; label: string; hint: string }> = [
   { key: "indicators", label: "지표", hint: "차트에 얹을 보조지표 고르기" },
 ];
 /** 늘 보이는 탭. 나머지는 「더 보기」를 눌러야 보인다 — 지우지 않고 접는다. */
+// 머리줄에 늘 펴 두는 봉 — 나머지는 「더」 뒤로(지시 17, 남은것 9).
+const MAIN_TFS: readonly string[] = ["15m", "1h", "4h", "1d"];
 const MAIN_TABS: readonly Tab[] = ["screen", "hold", "alerts", "predict", "research"];
 
 export default function App() {
@@ -104,6 +106,7 @@ export default function App() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("screen");
   const [moreTabs, setMoreTabs] = useState(false);
+  const [moreTf, setMoreTf] = useState(false);
 
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [patterns, setPatterns] = useState<PatternHit[]>([]);
@@ -373,13 +376,22 @@ export default function App() {
         {/* 봉 아홉 개를 그냥 늘어놓으면 폰에서 두 줄로 접히면서 헤더가 화면의
             4분의 1을 먹는다(아이폰 12 에서 178px). 한 줄짜리 가로 스크롤로 묶는다. */}
         {/* 봉 하나의 길이다 — 앱의 기간 단추(1달·3달·1년)와 헷갈린다는 말을 들었다(지시 16-2). */}
+        {/* 아홉 개를 다 펴면 PC 에서도 머리줄이 두 줄이었다(지시 17 — 1600 폭 BTC). 자주 쓰는 봉만 앞에,
+            나머지는 「더」 뒤로. 지금 고른 봉은 늘 보인다. 다섯 개 이하인 시장은 다 편다. */}
         <div className="tf-strip" role="group" aria-label="봉 하나의 길이">
-          {timeframes.map((tf) => (
+          {(moreTf || timeframes.length <= 5 ? timeframes
+            : timeframes.filter((tf) => MAIN_TFS.includes(tf) || tf === timeframe)).map((tf) => (
             <button key={tf} data-active={tf === timeframe} onClick={() => setTimeframe(tf)}
                     title={`봉 하나 = ${tfWord(tf)} — 화면에 보이는 기간이 아니에요`}>
               {tfWord(tf)}
             </button>
           ))}
+          {timeframes.length > 5 && (
+            <button className="tf-more" aria-expanded={moreTf} onClick={() => setMoreTf((v) => !v)}
+                    title={moreTf ? "자주 쓰는 봉만 보기" : `다른 봉 — ${timeframes.filter((tf) => !MAIN_TFS.includes(tf)).map(tfWord).join(" · ")}`}>
+              {moreTf ? "접기" : "더"}
+            </button>
+          )}
         </div>
 
         {/* 폰에서는 이 값이 **봉 목록보다 앞으로** 온다(`.price` 의 order). 헤더가
