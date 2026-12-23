@@ -140,7 +140,12 @@ export function verdictWords(direction: number, confidence: number): string {
   // 쏠림의 크기를 같이 적는다. 다만 **말이 먼저** 와야 한다 — 숫자만 있으면
   // `관망 · 5%` 가 "관망을 5%만 확신한다" 로 정반대로 읽힌다.
   // 「쏠림·문턱」만 적으면 처음 쓰는 사람이 못 읽었다(남은것 32) — 숫자 칸·NUMBERS 와 같은 낱말 「쏠림」은 두고 문턱은 풀어 쓴다.
-  const size = ` (규칙 쏠림 ${Math.round(confidence * 100)}% — 24%를 넘으면 한쪽으로 봐요)`;
+  // 두 숫자가 어떻게 이어지는지까지 말한다 — 「82% 와 24%」만 두면 관계를 못 읽었다(남은것 32 다시 본 셋).
+  const pct = Math.round(confidence * 100);
+  const side0 = direction > 0 ? "매수" : "매도";
+  const size = direction === 0
+    ? ` (규칙 쏠림 ${pct}% — 24%에 못 미쳐 관망이에요)`
+    : ` (규칙 쏠림 ${pct}% — 24%를 넘어 ${side0} 쪽으로 봤어요)`;
   if (direction === 0) {
     return (confidence < 0.2
       ? "규칙 신호가 서로 엇갈려 매수·매도 어느 쪽도 아니에요"

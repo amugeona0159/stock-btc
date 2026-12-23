@@ -61,7 +61,7 @@ const TABS: Array<{ key: Tab; label: string; hint: string }> = [
   //   기록은 알림함에서 보관한 것을 다시 찾는 곳이라 알림 화면 안에도 길이 있다.
   { key: "log", label: "기록", hint: "지금까지 온 알림 기록" },
   { key: "learn", label: "예측 적중률", hint: "학습 모델의 예측 범위와 지금까지 얼마나 맞았는지" },
-  { key: "signal", label: "판단", hint: "지표 규칙 투표와 앞으로 움직일 폭" },
+  { key: "signal", label: "판단", hint: "차트 지표들의 투표와 앞으로 움직일 폭" },
   { key: "indicators", label: "지표", hint: "차트에 얹을 보조지표 고르기" },
 ];
 /** 늘 보이는 탭. 나머지는 「더 보기」를 눌러야 보인다 — 지우지 않고 접는다. */

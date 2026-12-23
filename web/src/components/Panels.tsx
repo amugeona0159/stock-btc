@@ -49,7 +49,7 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
           그래서 「규칙 투표」의 결과라는 것과 참고라는 것을 같은 줄에 붙이고 글자를 줄인다. */}
       <div className="verdict" data-dir={signal.direction}>
         <strong>{signal.direction === 0 ? signal.label : `${signal.label} 쪽`}</strong>
-        <span>지표 규칙 투표 · 참고</span>
+        <span>차트 지표들의 투표 · 참고</span>
       </div>
       {/* **신뢰도 % 를 그대로 내보내지 않는다.** `signals/engine.py` 의 주석대로
           관망일 때의 신뢰도는 "관망이라는 판단"의 신뢰도가 아니라 **쏠림의 크기**다.
@@ -71,7 +71,7 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
           {/* 까닭을 먼저 — 「매도 쪽」 바로 밑에 「살 만한 쪽」이 나와 반대로 읽혔다(지시 10-1, 처음 쓰는 사람 둘). 접지 않는다. */}
           {/* 까닭 한 줄은 접지 않는다(지시 10-1) — 날짜별 줄은 통째로 「자세히」(지시 25-1). */}
           <More className="plain" style={{ marginTop: 0 }}
-                lead={<>위 판단은 <b>지표 규칙 투표</b>, 아침 추천은 <b>학습 모델</b>의 답이라 어긋날 수 있어요.</>}>
+                lead={<>위 판단은 <b>차트 지표들의 투표</b>, 아침 추천은 <b>지난 자료로 배운 모델</b>의 답이라 어긋날 수 있어요.</>}>
             {when.map((line, i) => (
               <span key={i}>{i > 0 && " "}
                 {line.split("**").map((part, j) =>
