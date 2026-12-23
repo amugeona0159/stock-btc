@@ -79,8 +79,10 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
   // 규칙을 고치려면 매번 온 알림을 지나쳐 내려가야 한다 — 둘은 서로 다른 일이다.
   const [side, setSide] = useCardTab(["box", "rules"]);
   // 알림도 규칙도 없으면 처음부터 「규칙」(값을 거는 칸)을 연다 — 빈 알림함만 보고 거는 곳을 못 찾았다(하루 써 보기 d10, 두 사람).
-  const empty = view !== null && (view?.fired ?? []).length === 0 && (view?.rules ?? []).length === 0;
-  useEffect(() => { if (empty) setSide("rules"); }, [empty]);  // eslint-disable-line react-hooks/exhaustive-deps
+  // 받은 알림이 하나도 없으면 칸 둘을 안 만든다 — 빈 칸 둘 + 같은 이름의 카드가 「같은 게 두 번」으로 읽혀 셋 중 둘이 차이를 몰랐다
+  // (남은것 30, 「비는 카드에는 칸을 만들지 않는다」). 첫 알림이 오면 「받은 알림 · 걸어 둔 값」 두 칸이 생긴다.
+  const noBox = view !== null && (view?.fired ?? []).length === 0;
+  useEffect(() => { if (noBox) setSide("rules"); }, [noBox]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
@@ -127,22 +129,25 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
         )}
         {error && <p className="error" style={{ marginTop: 8 }}>{error}</p>}
 
+        {/* 「알림함·규칙」 두 칸 차이를 셋 다 바로 몰랐고, 위에 풀이 한 줄을 달아도 셋 중 하나였다(FIRST-LOOK 열 번째 ③, 남은것 30) — 칸 이름 자체가 무엇이 들었는지 말한다. */}
+        {view !== null && !noBox && <>
         <div className="group-label">무엇을 볼지</div>
         <CardTabs
           label="알림함과 규칙 중 무엇을 볼지"
           items={[
-            { key: "box", label: `알림함 ${fired.length}` },
-            { key: "rules", label: `규칙 ${(view?.rules ?? []).length}` },
+            { key: "box", label: `받은 알림 ${fired.length}` },
+            { key: "rules", label: `걸어 둔 값 ${(view?.rules ?? []).length}` },
           ]}
           active={side}
           onPick={setSide}
         />
+        </>}
       </section>
 
       {side === "box" && (
       <section className="card">
         <h2>
-          알림함
+          받은 알림
           {unread > 0 && <span className="scope">안 읽음 {unread}</span>}
         </h2>
         {view?.quiet && (
@@ -164,8 +169,8 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
           {fired.length === 0 && (
             <p className="note" style={{ marginTop: 0 }}>
               {/* 「아래에서」라고 했는데 아래엔 거는 칸이 없었다 — 「규칙」 칸에 있다(하루 써 보기, 남은것 16). 바로 가는 단추. */}
-              아직 온 알림이 없어요. 「규칙」에서 값을 걸어 두면 그 값에 닿을 때 와요.{" "}
-              <button className="linky go" onClick={() => setSide("rules")}>규칙 걸러 가기</button>
+              아직 온 알림이 없어요. 「걸어 둔 값」에서 값을 걸어 두면 그 값에 닿을 때 와요.{" "}
+              <button className="linky go" onClick={() => setSide("rules")}>값 걸러 가기</button>
             </p>
           )}
           {fired.map((item, index) => (
@@ -248,7 +253,7 @@ function RulesCard({ view, provider, symbol, onChange, onPick }: {
   const rules = view?.rules ?? [];
   return (
     <section className="card">
-      <h2>규칙</h2>
+      <h2>걸어 둔 값</h2>
       <More style={{ marginTop: 0 }} lead={<>걸어 둔 값에 닿으면 <b>한 번</b> 알려요.</>}>
         <b>한 규칙은 한 번만 울려요</b> — 가격이 그 값 근처에서
         오르내릴 때 알림이 쏟아지지 않게 하려는 거예요. 다시 받으려면 <b>되살리기</b>를 눌러 주세요.
@@ -273,7 +278,7 @@ function RulesCard({ view, provider, symbol, onChange, onPick }: {
 
       <div className="rows" style={{ marginTop: 10 }}>
         {rules.length === 0 && (
-          <p className="note" style={{ marginTop: 0 }}>걸어 둔 규칙이 없어요.</p>
+          <p className="note" style={{ marginTop: 0 }}>걸어 둔 값이 없어요.</p>
         )}
         {rules.map((rule) => (
           <RuleRow key={rule.id} rule={rule} onChange={onChange} onPick={onPick} />

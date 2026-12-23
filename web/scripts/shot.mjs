@@ -59,7 +59,7 @@ const SHOTS = [
   // 알림은 폰에서 제일 자주 여는 화면이다. 규칙 줄이 "이 값이 어디서 나왔는지" 를
   // 말하는지, 명령형이 새어 들어가지 않았는지는 그림으로만 확인된다.
   { name: "alerts", width: 1600, height: 950, indicators: [], tab: "알림",
-    click: "규칙", waitFor: "text=한 규칙은 한 번만 울려요" },
+    click: "걸어 둔 값", waitFor: "text=한 규칙은 한 번만 울려요" },
   // 기록은 날짜별로 묶여 하루치가 한 눈에 내려가는지를 본다. 시각이 왼쪽에 자로
   // 서 있는지, 뒷값 부호가 읽히는지는 그림으로만 확인된다.
   { name: "log", width: 1600, height: 950, indicators: [], tab: "기록",
@@ -145,6 +145,8 @@ for (const shot of SHOTS.filter((s) => !ONLY || s.name === ONLY)) {
     // 안 누르면 빈 자리만 찍어 놓고 "안 나온다"고 오해하게 된다.
     for (const label of [].concat(shot.click)) {
       const chip = page.locator(".chip, .rec-hold", { hasText: label }).first();
+      // 받은 알림이 없으면 알림 탭은 칸 둘을 안 만든다(남은것 30) — 없는 칸은 누르지 않는다.
+      if ((await chip.count()) === 0) { console.log(`  ${shot.name}: 「${label}」 칸 없음 — 누르지 않고 찍어요`); continue; }
       // 기록이 하나도 없는 PC 에서는 「그 뒤 값 보기」가 꺼져 있다 — 그때는 빈 기록 그대로 찍는다(멈추지 않게).
       if (!(await chip.isEnabled())) { console.log(`  ${shot.name}: 「${label}」 꺼짐 — 누르지 않고 찍어요`); continue; }
       await chip.click();
