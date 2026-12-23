@@ -139,7 +139,8 @@ export function bandWords(hit?: number | null): string | null {
 export function verdictWords(direction: number, confidence: number): string {
   // 쏠림의 크기를 같이 적는다. 다만 **말이 먼저** 와야 한다 — 숫자만 있으면
   // `관망 · 5%` 가 "관망을 5%만 확신한다" 로 정반대로 읽힌다.
-  const size = ` (쏠림 ${Math.round(confidence * 100)}%, 문턱 24%)`;
+  // 「쏠림·문턱」만 적으면 처음 쓰는 사람이 못 읽었다(남은것 32) — 숫자 칸·NUMBERS 와 같은 낱말 「쏠림」은 두고 문턱은 풀어 쓴다.
+  const size = ` (규칙 쏠림 ${Math.round(confidence * 100)}% — 24%를 넘으면 한쪽으로 봐요)`;
   if (direction === 0) {
     return (confidence < 0.2
       ? "규칙 신호가 서로 엇갈려 매수·매도 어느 쪽도 아니에요"
@@ -386,6 +387,17 @@ const TF_WORD: Record<string, string> = {
   "1h": "1시간", "2h": "2시간", "4h": "4시간", "6h": "6시간", "12h": "12시간",
   "1d": "1일", "1w": "1주", "1M": "1달",
 };
+/** 「10봉」을 시간으로(남은것 32 — 「봉」을 모르는 사람이 둘). 일봉은 거래일로 센다(주식은 장 쉬는 날이 빠진다). */
+export function barsWord(n: number, tf: string | undefined): string {
+  const m = tf?.match(/^(\d+)([mhdwM])$/);
+  if (!m) return `${n}봉`;
+  const k = Number(m[1]) * n, u = m[2];
+  if (u === "m") return k % 60 === 0 ? `${k / 60}시간` : `${k}분`;
+  if (u === "h") return k % 24 === 0 && k >= 48 ? `${k}시간(${k / 24}일)` : `${k}시간`;
+  if (u === "d") return `${k}거래일`;
+  return u === "w" ? `${k}주` : `${k}달`;
+}
+
 export function tfWord(tf: string | undefined): string {
   return tf ? TF_WORD[tf] ?? tf : "";
 }

@@ -613,7 +613,7 @@ export default function App() {
           <>
             {/* 폭이 먼저, 방향 투표가 나중. 이 순서가 잰 결과와 같다 —
                 밴드 82.2%, 방향 55.0%. */}
-            <ForecastCard forecast={forecast} />
+            <ForecastCard forecast={forecast} timeframe={timeframe} />
             <SignalCard signal={live.signal} timeframe={timeframe}
                         basis={RECOMMEND_TIMEFRAME} plan={plan} />
             <PatternCard patterns={patterns} />

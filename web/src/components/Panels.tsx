@@ -8,7 +8,7 @@ import type {
   Signal,
   Situation,
 } from "../types";
-import { directionWords, tfWord, verdictWords, whenWords } from "../say";
+import { directionWords, barsWord, tfWord, verdictWords, whenWords } from "../say";
 import type { SymbolPlan } from "../say";
 import { More, Numbers } from "./Numbers";
 import { CardTabs, useCardTab } from "./Tabs";
@@ -43,7 +43,7 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
     <section className="card">
       <h2>
         종합 판단
-        {timeframe && <span className="scope">{tfWord(timeframe)}봉 기준</span>}
+        {timeframe && <span className="scope">{tfWord(timeframe)} 차트 기준</span>}
       </h2>
       {/* 큰 「매수」 한 낱말은 명령처럼 읽힌다(처음 쓰는 사람 셋 모두, 2026-12-23) — 바로 아래 「반반」과 부딪힌다.
           그래서 「규칙 투표」의 결과라는 것과 참고라는 것을 같은 줄에 붙이고 글자를 줄인다. */}
@@ -84,7 +84,7 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
 
       {mismatched && (
         <More className="mismatch">
-          이건 <b>{tfWord(timeframe)}봉</b>을 보고 한 판단이에요. 아침 추천은 <b>{tfWord(basis)}봉</b>으로
+          이건 <b>{tfWord(timeframe)} 차트</b>를 보고 한 판단이에요. 아침 추천은 <b>{tfWord(basis)} 차트</b>로
           1~3일을 본 것이라 <b>서로 다른 질문의 답</b>이에요 — 어긋나 보여도 둘 중 하나가
           틀린 게 아니에요. 추천과 맞춰 보려면 위에서 <b>{tfWord(basis)}</b>을 골라 보세요.
         </More>
@@ -122,7 +122,7 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
   );
 }
 
-export function ForecastCard({ forecast }: { forecast: Forecast | null }) {
+export function ForecastCard({ forecast, timeframe }: { forecast: Forecast | null; timeframe?: string }) {
   if (!forecast) return null;
   const { stat, monteCarlo, ml } = forecast.layers;
   // 80% 구간의 반폭을 현재가 대비 %로. "앞으로 이만큼 움직인다"를 한 숫자로 읽게.
@@ -132,7 +132,7 @@ export function ForecastCard({ forecast }: { forecast: Forecast | null }) {
 
   return (
     <section className="card">
-      <h2>{forecast.horizon}봉 뒤 예측</h2>
+      <h2 title={`${forecast.horizon}봉 뒤`}>{barsWord(forecast.horizon, timeframe)} 뒤 예측</h2>
       {!stat.available ? (
         <p className="formula">{stat.reason}</p>
       ) : (
@@ -141,7 +141,7 @@ export function ForecastCard({ forecast }: { forecast: Forecast | null }) {
               훨씬 덜 맞으므로 아래로 내리고 숫자와 함께 접는다. */}
           {band80 !== null && (
             <More className="plain" style={{ marginTop: 0 }}
-                  lead={<>앞으로 {forecast.horizon}봉 동안 <b>지금 값에서 ±{band80.toFixed(1)}%</b> 안에서
+                  lead={<>앞으로 {barsWord(forecast.horizon, timeframe)} 동안 <b>지금 값에서 ±{band80.toFixed(1)}%</b> 안에서
                     움직일 가능성이 커요 — 어느 쪽으로 갈지는 훨씬 덜 맞아요.</>}>
               <b>이 도구가 실제로 맞히는 건 이 폭이에요.</b>{" "}
               {directionWords(monteCarlo.available ? monteCarlo.probUp : null)}.
