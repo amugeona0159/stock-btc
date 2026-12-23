@@ -47,6 +47,7 @@ def virtual() -> str:
 
 def _rest() -> str:
     return virtual() or REST
+SLOW_WORDS = "토스 응답이 늦어요 — 조금 뒤 저절로 다시 읽어요. 계속 이러면 토스 앱이 열리는지 확인해 주세요"
 # 401(토큰 무효)·429(한도)에 물러설 횟수와 대기.
 MAX_RETRIES = 2
 RETRY_WAIT = 2.0
@@ -172,6 +173,9 @@ class TossClient:
                             "토스 인증에 실패했어요 — API 키와, 토스에 등록한 이 PC 의 IP 를 「공장 출입증」에서 확인해 주세요"
                         ) from exc
                     raise ProviderError(f"토스가 토큰을 주지 않았어요({exc.response.status_code}) — 잠시 뒤 다시 해 주세요") from exc
+                except httpx.TimeoutException as exc:
+                    net_fail("토스 응답이 늦어요", exc)
+                    raise ProviderError(SLOW_WORDS) from exc
                 except httpx.HTTPError as exc:
                     raise ProviderError(net_fail("토스에 연결하지 못했어요", exc)) from exc
 
@@ -215,6 +219,10 @@ class TossClient:
                 if code == 429:
                     raise ProviderError("토스 호출 한도를 넘었어요 — 1분쯤 뒤 다시 해 주세요") from exc
                 raise ProviderError(f"토스가 조회에 오류({code})로 답했어요 — 잠시 뒤 다시 해 주세요") from exc
+            except httpx.TimeoutException as exc:
+                # 「인터넷을 확인하라」가 아니다 — 토스가 늦은 것이다(지시 17-5)
+                net_fail("토스 응답이 늦어요", exc)
+                raise ProviderError(SLOW_WORDS) from exc
             except httpx.HTTPError as exc:
                 raise ProviderError(net_fail("토스에 연결하지 못했어요", exc)) from exc
         raise ProviderError("토스 조회 실패 — 재시도를 다 썼어요")

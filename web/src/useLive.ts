@@ -48,6 +48,8 @@ function applyCandle(list: Candle[], incoming: Candle): Candle[] {
   return list; // 늦게 도착한 봉. 과거를 되살리지 않는다.
 }
 
+const DOWN_WORDS = "서버와 연결이 끊겼어요 — 다시 연결하는 중이에요. 오래 이러면 이 PC에서 서버 창(uvicorn)이 켜져 있는지 확인해 주세요";
+
 export function useLive({ provider, symbol, timeframe, indicators, enabled }: Options) {
   const [state, setState] = useState<State>(EMPTY);
   const socketRef = useRef<WebSocket | null>(null);
@@ -63,7 +65,8 @@ export function useLive({ provider, symbol, timeframe, indicators, enabled }: Op
     // **웹소켓은 헤더를 못 붙인다.** 토큰을 쿼리로 실어야 배포판에서 붙는다.
     const socket = new WebSocket(withToken(`${scheme}//${host}/ws`));
     socketRef.current = socket;
-    setState((s) => ({ ...s, status: "connecting", error: null }));
+    // 끊겨서 다시 붙는 중이면 「끊겼어요」를 그대로 둔다 — 4초마다 「연결 중」과 번갈아 깜빡이지 않게(지시 17-5).
+    setState((s) => (s.status === "error" ? s : { ...s, status: "connecting", error: null }));
     let heard = Date.now();
     const beat = window.setInterval(() => {
       if (socketRef.current !== socket) { window.clearInterval(beat); return; }   // 종목을 바꿔 닫힌 소켓
@@ -130,7 +133,8 @@ export function useLive({ provider, symbol, timeframe, indicators, enabled }: Op
     };
 
     socket.onerror = () => {
-      setState((s) => ({ ...s, status: "error", error: s.error ?? "서버와 실시간 연결이 끊겼어요 — 다시 연결하는 중이에요" }));
+      // 앞의 상태 글(「가상 토스는 실시간 시세를 주지 않아요」 같은)을 남기지 않는다 — 끊긴 것이 지금 일이다.
+      setState((s) => ({ ...s, status: "error", error: DOWN_WORDS }));
     };
 
     socket.onclose = () => {

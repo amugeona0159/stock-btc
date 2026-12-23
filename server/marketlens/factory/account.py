@@ -16,6 +16,7 @@ import datetime as dt
 from typing import Any
 
 from ..providers import toss
+from ..providers.base import ProviderError
 from .floor import _cache, _cached
 
 SEQ_TTL = 3600.0
@@ -329,6 +330,13 @@ async def view(now: dt.datetime | None = None) -> dict:
     try:
         seq = await _seq()
         h = await _cached("account-hold", str(seq), HOLD_TTL, lambda: toss.holdings(seq))
+    except TimeoutError:
+        # 공장은 토스를 몇 초만 기다린다(`floor.TIMEOUT`) — 그 시간 초과도 「늦어요」다(지시 17-5).
+        return {"available": False, "reason": toss.SLOW_WORDS}
+    except ProviderError as exc:
+        # 토스 길이 만든 사람 말(인증 실패 → 출입증에서 키·IP, 늦음, 한도)은 그대로 낸다 — 무엇을 하면 되는지가 거기 있다(지시 17-5).
+        # 원문은 없다: 이 말들은 `providers/toss.py` 가 지어 낸 문장뿐이다.
+        return {"available": False, "reason": str(exc)}
     except Exception:  # noqa: BLE001 — 원문(계좌·토큰 정보가 섞일 수 있다)은 내보내지 않는다
         return {"available": False, "reason": "토스에 연결되지 않음 — 잠시 뒤 다시 시도해요."}
     _on_change("hold", seq, tuple(sorted((str(i.get("symbol")), str(i.get("quantity"))) for i in (h.get("items") or []) if isinstance(i, dict))))

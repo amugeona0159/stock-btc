@@ -254,3 +254,17 @@ def test_warnings_handle_clears_vi_for_one_symbol_only(virtual):
     run(vtoss.set_warnings(_req({"symbol": "005930", "on": False})))
     run(vtoss.reset())
     assert not vtoss.CALM
+
+
+def test_fault_knob_auth_gives_401(virtual, monkeypatch):
+    """지시 17-5: 가상 토스 고장 손잡이 — 열쇠 틀림(auth)이면 토스 API 가 401. (계좌 칸의 말은 test_account 가 본다.)"""
+    vtoss.FAULT.update(mode="auth", delay=0)
+    try:
+        async def go():
+            http = httpx.AsyncClient(transport=httpx.ASGITransport(app=vtoss.app))
+            res = await http.get("http://vtoss/api/v1/accounts")
+            await http.aclose()
+            return res.status_code
+        assert run(go()) == 401
+    finally:
+        vtoss.FAULT.update(mode="none", delay=0)

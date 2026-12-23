@@ -16,6 +16,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import copy
 import json
 import re
@@ -276,6 +277,22 @@ class Book:
 
 book = Book()
 app = FastAPI(title="가상 토스", docs_url=None, redoc_url=None)
+
+
+# 고장 손잡이(지시 17-5 — 고장 화면을 일부러 일으켜 찍는다): none · slow(토스 응답이 늦음) · auth(열쇠가 틀림 — 토큰·API 가 401).
+FAULT: dict[str, Any] = {"mode": "none", "delay": 0.0}
+
+
+@app.middleware("http")
+async def _fault(request: Request, call_next):
+    path = request.url.path
+    if FAULT["mode"] != "none" and (path.startswith("/api/") or path.startswith("/oauth2/")):
+        if FAULT["mode"] == "slow":
+            await asyncio.sleep(float(FAULT["delay"]))
+        elif FAULT["mode"] == "auth":
+            return JSONResponse({"error": {"requestId": uuid.uuid4().hex[:26].upper(), "code": "invalid-client",
+                                           "message": "invalid client"}}, status_code=401)
+    return await call_next(request)
 
 
 def ok(result: Any) -> dict:
@@ -796,6 +813,16 @@ async def set_clock(request: Request) -> Any:
         return fail("invalid-request", 400, {"field": "mode", "allowedValues": ["open", "closed", "real"]})
     CLOCK["mode"] = mode
     return {"clock": mode}
+
+
+@app.post("/__virtual/fault")
+async def set_fault(request: Request) -> Any:
+    body = await request.json()
+    mode = body.get("mode")
+    if mode not in ("none", "slow", "auth"):
+        return fail("invalid-request", 400, {"field": "mode", "allowedValues": ["none", "slow", "auth"]})
+    FAULT["mode"], FAULT["delay"] = mode, float(body.get("delay") or 0)
+    return dict(FAULT)
 
 
 @app.post("/__virtual/reset")

@@ -70,10 +70,12 @@ const MAIN_TABS: readonly Tab[] = ["screen", "hold", "alerts", "predict", "resea
 export default function App() {
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
   // 머리줄 「내 토스 계좌 · 보유 N종목」(지시 8-1). 금액은 싣지 않는다 — 화면 그림(screenshots/)이 커밋된다.
-  const [acct, setAcct] = useState<{ virtual: boolean; n: number } | null>(null);
+  // 못 읽어도 가상인지는 안다(서버가 실패에도 `virtual` 을 붙인다) — 빈 값을 「실제 토스 계좌」로 그리지 않는다(지시 17-5:
+  // 열쇠가 틀린 가상 토스에서 머리줄이 「실제 토스 계좌」라고 했다).
+  const [acct, setAcct] = useState<{ virtual: boolean; n: number; ok: boolean; reason?: string } | null>(null);
   useEffect(() => {
-    factory.account<{ available?: boolean; virtual?: boolean; items?: unknown[] }>()
-      .then((a) => { if (a.available) setAcct({ virtual: !!a.virtual, n: a.items?.length ?? 0 }); })
+    factory.account<{ available?: boolean; virtual?: boolean; items?: unknown[]; reason?: string }>()
+      .then((a) => setAcct({ virtual: !!a.virtual, n: a.items?.length ?? 0, ok: !!a.available, reason: a.reason }))
       .catch(() => {});
   }, []);
   const [catalog, setCatalog] = useState<IndicatorSpec[]>([]);
@@ -338,9 +340,13 @@ export default function App() {
             보유 수까지 붙이면 1440 에서 머리줄이 두 줄이 돼, 가상일 때는 풀이(title)로 옮겼다. */}
         <a className="acct-link" href="#app"
            title={acct?.virtual
-             ? `가상 토스(연습) — 보유·현금·주문이 실제 계좌가 아니에요${acct ? ` · 보유 ${acct.n}종목` : ""} · 앱 화면으로`
-             : "토스증권 계좌의 보유·현금·주문 — 주문은 확인표에서 한 번 더 눌러야 토스로 나가요 · 앱 화면으로"}>
-          {acct?.virtual ? "가상 계좌 · 주문 안 나가요" : `실제 토스 계좌${acct ? ` · 보유 ${acct.n}종목` : ""}`}
+             ? `가상 토스(연습) — 보유·현금·주문이 실제 계좌가 아니에요${acct.ok ? ` · 보유 ${acct.n}종목` : acct.reason ? ` · ${acct.reason}` : ""} · 앱 화면으로`
+             : acct && !acct.ok
+               ? `${acct.reason ?? "토스 계좌를 못 읽었어요"} · 앱 화면으로`
+               : "토스증권 계좌의 보유·현금·주문 — 주문은 확인표에서 한 번 더 눌러야 토스로 나가요 · 앱 화면으로"}>
+          {acct?.virtual ? "가상 계좌 · 주문 안 나가요"
+            : !acct ? "토스 계좌"
+            : acct.ok ? `실제 토스 계좌 · 보유 ${acct.n}종목` : "토스 계좌 · 연결 안 됨"}
         </a>
 
         {/* 「국내주식 (토스증권)」이 계좌처럼 읽혀 가상 단추와 부딪혔다 — 시세 출처라고 붙인다(지시 14-3). */}

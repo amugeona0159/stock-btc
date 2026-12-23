@@ -116,6 +116,25 @@ def test_view_hides_raw_errors_and_account_numbers(monkeypatch):
     assert "123-45-678" not in str(out) and "accountSeq" not in str(out)
 
 
+def test_view_says_what_went_wrong_and_what_to_do(monkeypatch):
+    """지시 17-5: 열쇠가 틀리면 출입증에서 키·IP 를, 토스가 늦으면 늦다고 — 「잠시 뒤 다시」 한마디로 뭉개지 않는다."""
+    monkeypatch.setenv("TOSS_CLIENT_ID", "x")
+    monkeypatch.setenv("TOSS_CLIENT_SECRET", "y")
+    from marketlens.factory import floor
+    from marketlens.providers.base import ProviderUnavailable
+
+    async def bad_key():
+        raise ProviderUnavailable("토스 인증에 실패했어요 — API 키와, 토스에 등록한 이 PC 의 IP 를 「공장 출입증」에서 확인해 주세요")
+
+    async def slow():
+        raise TimeoutError()
+    for fake, want in ((bad_key, "공장 출입증"), (slow, "토스 응답이 늦어요")):
+        floor._cache.clear()
+        monkeypatch.setattr(toss, "accounts", fake)
+        out = asyncio.run(account.view())
+        assert out["available"] is False and want in out["reason"], out
+
+
 def test_view_without_keys(monkeypatch):
     monkeypatch.delenv("TOSS_CLIENT_ID", raising=False)
     monkeypatch.delenv("TOSS_CLIENT_SECRET", raising=False)
