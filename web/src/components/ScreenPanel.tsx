@@ -209,6 +209,7 @@ function GroupCard({ group, days, onPick }: {
   group: RecommendGroup; days: number;
   onPick: (provider: string, symbol: string) => void;
 }) {
+  const [nums, setNums] = useState(false);
   if (!group.available) {
     return (
       <section className="card">
@@ -275,11 +276,15 @@ function GroupCard({ group, days, onPick }: {
 
       {/* 단추마다 「(주문 아님)」을 붙였더니 세 번 되풀이돼 빽빽하다고 했다(지시 17-1) — 목록 위에 한 번. */}
       <p style={{ marginTop: 0, marginBottom: 6, color: "var(--text-dim)", fontSize: 12 }}>
-        「산 것 적기」는 이미 산 종목을 보유에 적어 두는 단추예요. 주문은 나가지 않아요.
+        「보유에 적기」는 이미 산 종목을 보유 장부에 적어 두는 단추예요. 주문은 나가지 않아요.
       </p>
+      {/* 줄마다 「숫자 보기」면 단추가 줄 수만큼(여섯) — 남의 종목 화면보다 뚜렷이 많은 곳이었다(지시 22-2, docs/CLEAN-BASELINE.md). 한 단추로 모든 줄을 같이 연다 — 숫자는 제 줄 밑에 그대로. */}
+      <button className="linky nums-all" aria-expanded={nums} onClick={() => setNums((v) => !v)}>
+        {nums ? "▾ 숫자 접기" : "▸ 줄마다 숫자 보기"}
+      </button>
       <div className="rows">
         {group.buy.map((item, i) => (
-          <Row key={item.symbol} item={item} rank={i + 1} days={days} money={money}
+          <Row key={item.symbol} item={item} rank={i + 1} days={days} money={money} nums={nums}
                provider={market} onPick={() => onPick(market, item.symbol)} />
         ))}
       </div>
@@ -288,7 +293,7 @@ function GroupCard({ group, days, onPick }: {
       <p className="plain" style={{ marginTop: 0, marginBottom: 6 }}>{avoidWords}</p>
       <div className="rows">
         {group.avoid.map((item) => (
-          <Row key={item.symbol} item={item} down days={days} money={money}
+          <Row key={item.symbol} item={item} down days={days} money={money} nums={nums}
                onPick={() => onPick(market, item.symbol)} />
         ))}
       </div>
@@ -310,8 +315,10 @@ function Row({
   days,
   provider,
   money,
+  nums,
   onPick,
 }: {
+  nums: boolean;
   item: RecommendItem;
   rank?: number;
   down?: boolean;
@@ -350,7 +357,7 @@ function Row({
         )}
         {/* **줄에는 그 종목만의 것.** 묶음 공통(순위 차이·방향)은 카드 위에 한 번 있다. */}
         <p className="plain">{moveWords(item.confidence, item.band)}.</p>
-        <Numbers>
+        <Numbers open={nums}>
           <div className="row">
             <span>기대</span>
             <b style={{ color: good ? "var(--up)" : "var(--down)" }}>
@@ -378,10 +385,11 @@ function Row({
         </Numbers>
       </span>
       {!down && provider && (
-        <button className="chip" style={{ flex: "none", alignSelf: "flex-start" }}
-                title="이미 산 것을 장부에 적어요 — 주문이 나가지 않아요"
+        /* 지시 20-1(물어볼것 18): 테 있는 칩이면 줄마다 「누르라」로 읽혀 흐린 글자 단추로 낮춤. 되돌리기 = className "chip" · 글 「산 것 적기」 */
+        <button className="linky rec-hold" style={{ flex: "none", alignSelf: "flex-start" }}
+                title="이미 산 것을 보유 장부에 적어요 — 주문이 나가지 않아요"
                 onClick={() => setBuying((v) => !v)}>
-          {buying ? "접기" : "산 것 적기"}
+          {buying ? "접기" : "보유에 적기"}
         </button>
       )}
     </div>

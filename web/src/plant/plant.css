@@ -135,7 +135,7 @@
 .plant-help:active { translate: 0 2px; border-bottom-width: 2px; }
 @media (max-width: 560px) { .plant-help span, .plant-pages .pp-w, .plant-pages small { display: none; } .plant-help { padding: 0 3px; }
   .plant-top { gap: 6px; } .plant-top h1 { font-family: "Galmuri11", sans-serif; font-size: 12px; } .plant-pages button { padding: 5px 7px 4px; } }
-.plant-notice { padding: 6px 12px; box-sizing: border-box; background: #24283a; color: #fff4c9;
+.plant-notice, .plant-first { padding: 6px 12px; box-sizing: border-box; background: #24283a; color: #fff4c9;
   border: 2px solid #e0b23a; border-radius: 6px; font-size: 12px; animation: talk-in 0.15s steps(3) both; }
 
 /* 그림 읽는 법 — 「?」 로 여는 창. 공장 말투: 짙은 판 + 나무 테, 그림은 바닥 타일 위에. */
@@ -395,7 +395,7 @@ span.plant-pass[data-on="virtual"] i { background: repeating-linear-gradient(90d
    --u = 그림 1칸의 CSS 크기. 머리줄·창은 2px, 장면 위 글판은 그 장면의 배율(PlantView 가 .plant-labels 에 넣는다).
    틀 그림은 border-image 로 늘리고(모서리 그대로) 판 면은 fill 로 채운다. 레이아웃 테두리는 1칸(아래 2칸)이라 글자 자리는 그대로다. */
 .plant { --u: 2px; word-break: keep-all; overflow-wrap: break-word; }   /* 한국어는 낱말 단위로 줄을 바꾼다(「정규/장」·「매/도」 끊김) */
-.plant-card, .plant-slate > div, .plant-tab, .plant-glass > span, .plant-cash span, .plant-offline, .plant-empty, .plant-notice,
+.plant-card, .plant-slate > div, .plant-tab, .plant-glass > span, .plant-cash span, .plant-offline, .plant-empty, .plant-notice, .plant-first,
 .plant-key-close, .plant-key-group, .sx-steps li {
   border-style: solid; border-color: transparent; border-width: var(--u) var(--u) calc(2 * var(--u));
   border-image: url(/sprites/ui/plate.png) 3 fill / calc(3 * var(--u)) stretch;

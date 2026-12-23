@@ -10,10 +10,13 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
  * **한 벌로 둔다.** 화면마다 `<details>` 를 따로 쓰면 여는 글자도 여백도 조금씩
  * 달라지고, 그게 쌓이면 같은 앱이 아닌 것처럼 보인다.
  */
-export function Numbers({ children, label = "숫자 보기" }: {
+export function Numbers({ children, label = "숫자 보기", open }: {
   children: ReactNode;
   label?: string;
+  /** 묶음 위 단추 하나가 여닫을 때(추천 줄 — 지시 22-2: 줄마다 단추면 단추가 줄 수만큼 는다). 주면 제 단추는 안 그린다. */
+  open?: boolean;
 }) {
+  if (open !== undefined) return open ? <div className="numbers"><div>{children}</div></div> : null;
   return (
     <details className="numbers">
       <summary>{label}</summary>

@@ -212,6 +212,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .linky:hover { color: var(--accent); }
 .linky:disabled { cursor: default; }
+.rec-hold { font-size: 12px; color: var(--text-dim); text-decoration: underline dotted; text-underline-offset: 3px; }
 .linky:disabled:hover { color: inherit; }
 .row span { color: var(--text-dim); }
 .row b { font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -269,7 +270,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 .numbers { margin-top: 6px; }
 /* 폰(760 이하) 차트 화면은 「숫자 보기」를 숨기고 「자세히」만 둔다(지시 11-1, 물어볼것 12②) — 숫자는 PC 에서 본다. */
-@media (max-width: 760px) { .app .numbers { display: none; } }
+@media (max-width: 760px) { .app .numbers, .app .nums-all { display: none; } }
+.nums-all { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
+.nums-all:hover { color: var(--accent); }
 .numbers > summary {
   color: var(--text-dim); font-size: 11px; cursor: pointer;
   list-style: none; user-select: none;

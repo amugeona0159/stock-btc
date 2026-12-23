@@ -435,6 +435,15 @@ export default function PlantView() {
     : factory.phase<{ phases: FloorView["phases"] }>(["kr", "us"]).then((p) => ({ lanes: [], phases: p.phases }))), 3_000, [sig, extra.join(",")]);
   const [pulse] = usePoll<{ pulse: FactoryPulse[] }>(pairs.length ? () => factory.pulse(pairs) : null, 30_000, [sig]);
   const [news] = usePoll<MarketNews>(() => factory.market<MarketNews>(), 60_000, []);
+  // 처음 열었을 때만 한 줄(지시 20-2, 물어볼것 16) — 처음 5초엔 「도트 공장 게임」으로만 보였다. 아무 데나 누르면 사라지고 다시 안 뜬다.
+  // 끄는 자리: 이 줄의 초깃값을 false 로(또는 localStorage "plant-first-seen"=1).
+  const [firstHint, setFirstHint] = useState(() => localStorage.getItem("plant-first-seen") !== "1");
+  useEffect(() => {
+    if (!firstHint) return;
+    const off = () => { localStorage.setItem("plant-first-seen", "1"); setFirstHint(false); };
+    window.addEventListener("pointerdown", off, { once: true });
+    return () => window.removeEventListener("pointerdown", off);
+  }, [firstHint]);
   const [showCur, setShowCur] = useState<ShowCur>(() => { const v = localStorage.getItem("plant-cur"); return v === "KRW" || v === "USD" ? v : "own"; });
   SHOW = { cur: showCur, fx: news?.fx?.rate ?? null };   // 이 그리기에서 money()·short() 가 쓴다
   const nextCur = () => setShowCur((c) => { const n: ShowCur = c === "own" ? "KRW" : c === "KRW" ? "USD" : "own"; localStorage.setItem("plant-cur", n); return n; });
@@ -1118,6 +1127,7 @@ export default function PlantView() {
       </header>
       <div className="plant-room" ref={room}>
       <div className="plant-float">
+        {firstHint && <p className="plant-first" role="note">내 토스 계좌를 공장 그림으로 보여 줘요 · 라인 하나가 가진 종목 하나예요</p>}
         {away && <Away view={away} onClose={dismissAway} />}
         {/* 상태만 말하지 않고 할 일까지(2026-12-22 상태 점검) — 서버가 꺼진 채면 다시 연결만 기다려선 안 풀린다. */}
         {accDown && <p className="offline plant-offline" role="status">서버와 연결이 끊겼어요. 다시 연결하는 중이고, 화면은 마지막으로 받은 값이에요. 오래 이러면 이 PC에서 서버 창(uvicorn)이 켜져 있는지 확인해 주세요.</p>}

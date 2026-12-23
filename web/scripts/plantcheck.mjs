@@ -114,11 +114,14 @@ const browser = await ({ firefox, webkit }[process.env.BROWSER] ?? chromium).lau
 // 보기 설정(`plant/view.ts`) — 예전 검사들은 토스 순서·하루 기록 꼬리표 전부를 전제로 짰다. 그래서 새 창마다 그 설정을 미리 적어 둔다.
 //   기본값(업종 구역 → 평가금액, 꼬리표 둘)은 P56 이 RAW_VIEW 로 이 끼움을 끄고 따로 잰다.
 let RAW_VIEW = false;
+// 처음 한 줄 안내(지시 20-2)는 P63 만 본다 — 나머지 장면 그림이 안내에 덮이지 않게 미리 「본 것」으로 적는다.
+let FIRST_HINT = false;
 const newContext0 = browser.newContext.bind(browser);
 browser.newContext = async (o) => {
   const c = await newContext0(o);
   if (!RAW_VIEW) await c.addInitScript(() => { if (!localStorage.getItem("plant.view")) localStorage.setItem("plant.view",
     JSON.stringify({ order: "toss", days: ["투자자별", "외국인 보유", "프로그램", "공매도", "신용", "대차"], motion: "normal" })); });
+  if (!FIRST_HINT) await c.addInitScript(() => localStorage.setItem("plant-first-seen", "1"));
   return c;
 };
 const rows = [];
@@ -1048,6 +1051,23 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 700], [390,
   await check("P62", "사무실 서류함 — 체결 대기 매수 2 · 매도 1 → 위 칸 빨강 둘·파랑 하나, 조건주문 1 → 아래 칸 노랑 하나. 주문이 없으면 빈 칸, 데스크 없는 배치엔 서류함 없음", async () =>
     [!!fits && JSON.stringify(s1.papers) === JSON.stringify({ top: ["buy", "buy", "sell"], low: 1 }) && s2.papers.top.length === 0 && s2.papers.low === 0 && (P3.desks.length > 0 || (P3.tray === null && s3.papers === null)),
      JSON.stringify({ tray: t, desk: d, s1: s1.papers, s2: s2.papers, s3: s3.papers, desks3: P3.desks.length })]);
+}
+
+// P63 — 처음 열었을 때만 한 줄 안내(지시 20-2): 처음엔 뜨고, 아무 데나 누르면 사라지고, 다시 열어도 안 뜬다. 그림 칸 크기는 그대로.
+{
+  FIRST_HINT = true;
+  const a = await open({ viewport: { width: 1366, height: 768 } });
+  FIRST_HINT = false;
+  await a.page.waitForTimeout(400);
+  const first = await a.page.$$eval(".plant-first", (e) => e.map((x) => x.textContent));
+  await a.page.mouse.click(5, 300);
+  await a.page.waitForTimeout(200);
+  const after = await a.page.$$eval(".plant-first", (e) => e.length);
+  await a.page.reload(); await a.page.waitForTimeout(800);
+  const again = await a.page.$$eval(".plant-first", (e) => e.length);
+  await a.ctx.close();
+  await check("P63", "처음 열 때만 한 줄 안내 — 처음 1, 누르면 0, 다시 열어도 0", async () =>
+    [first.length === 1 && /토스 계좌/.test(first[0]) && after === 0 && again === 0, `처음 ${first.length} · 누른 뒤 ${after} · 다시 ${again}`]);
 }
 
 await browser.close();
