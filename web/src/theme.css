@@ -135,7 +135,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* 봉 고르는 띠. 넓은 화면에서는 그냥 한 줄이고, 폰에서만 가로 스크롤이 된다. */
 .tf-strip { display: flex; gap: 4px; min-width: 0; }
 /* 시세 칸은 고른 이름만 보이면 된다 — 가장 긴 선택지 폭(265px)만큼 자리를 먹어 머리줄이 접혔다. */
-.topbar > select { max-width: 170px; }
+.topbar > select { max-width: 205px; }
 /* 1500 아래에서는 앱 이름을 접는다 — 창 제목과 아이콘이 이미 말한다. 이 53px 이 없으면 1440 에서 BTC 머리줄이 두 줄이 된다. */
 @media (max-width: 1500px) { .topbar > .brand { display: none; } }
 
@@ -565,6 +565,17 @@ button:disabled { opacity: 0.4; cursor: default; }
 .view-toggle button:first-child { border-radius: 6px 0 0 6px; }
 .view-toggle button:last-child { border-radius: 0 6px 6px 0; }
 .view-toggle button[data-active="true"] { color: var(--warn); border-color: var(--warn); position: relative; }
+.view-more { position: relative; display: flex; }
+.view-toggle .view-more > button { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.view-menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 30;
+  display: flex; flex-direction: column; min-width: 260px;
+  background: var(--panel-2); border: 1px solid var(--line); padding: 4px;
+}
+.view-toggle .view-menu button { border: 0; border-radius: 0; margin: 0; text-align: left; padding: 8px 10px; background: none; }
+.view-toggle .view-menu button:hover { background: var(--panel); }
+.narrow-only { display: none; }
+@media (max-width: 1365px) { .wide-only { display: none; } .narrow-only { display: inline; } }
 .chart-swap { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
 .chart-swap > .charts { flex: 1; }
 .chart-swap[data-view="factory"] > .charts { display: none; }

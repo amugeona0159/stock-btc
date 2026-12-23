@@ -107,6 +107,13 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("screen");
   const [moreTabs, setMoreTabs] = useState(false);
   const [moreTf, setMoreTf] = useState(false);
+  const [viewMenu, setViewMenu] = useState(false);
+  useEffect(() => {
+    if (!viewMenu) return;
+    const close = (e: MouseEvent) => { if (!(e.target as Element).closest?.(".view-more")) setViewMenu(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [viewMenu]);
 
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [patterns, setPatterns] = useState<PatternHit[]>([]);
@@ -359,16 +366,17 @@ export default function App() {
              : acct && !acct.ok
                ? `${acct.reason ?? "토스 계좌를 못 읽었어요"} · 앱 화면으로`
                : "토스증권 계좌의 보유·현금·주문 — 주문은 확인표에서 한 번 더 눌러야 토스로 나가요 · 앱 화면으로"}>
-          {acct?.virtual ? "가상 계좌 · 주문 안 나가요"
-            : !acct ? "토스 계좌"
-            : acct.ok ? `실제 토스 계좌 · 보유 ${acct.n}종목` : "토스 계좌 · 연결 안 됨"}
+          {/* 처음 쓰는 사람이 이 칸이 무엇인지 몰랐다 — 앞에 「계좌:」 이름표(지시 18-2). */}
+          {acct?.virtual ? "계좌: 가상 · 주문 안 나가요"
+            : !acct ? "계좌: 토스"
+            : acct.ok ? `계좌: 실제 토스 · 보유 ${acct.n}종목` : "계좌: 토스 · 연결 안 됨"}
         </a>
 
         {/* 「국내주식 (토스증권)」이 계좌처럼 읽혀 가상 단추와 부딪혔다 — 시세 출처라고 붙인다(지시 14-3). */}
         <select value={provider} onChange={(e) => switchProvider(e.target.value)} aria-label="시세 출처" title="차트 시세를 받아 오는 곳 — 계좌가 아니에요">
           {providers.map((p) => (
             <option key={p.key} value={p.key} disabled={!p.available}>
-              {p.name} 시세
+              시세: {p.name}
               {p.available ? "" : " (키 필요)"}
             </option>
           ))}
@@ -428,15 +436,30 @@ export default function App() {
 
         {/* 보는 방식 전환(증권 앱 툴바의 토글처럼). 공장 = 지금 이 종목의 공장, 미니 = 차트 위 작은 공장.
             내 공장 전체(`#factory`)는 공장 화면 안에서 간다. */}
+        {/* 「체결 그림」·「작게 띄우기」를 「보기 ▾」 하나로(지시 18-2, 물어볼것 15) — 처음 쓰는 사람 셋이 둘 다 뭘 하는지 몰랐고,
+            머리줄을 한 줄로 두려면 자리도 필요했다. 고른 것이 있으면 단추가 그 이름을 말한다. */}
         <div className="view-toggle" role="group" aria-label="보는 방식">
-          <button data-active={screen === "chart"} onClick={() => setScreen("chart")} title="차트로 보기">▤ 차트</button>
-          <button data-active={screen === "factory"} onClick={() => setScreen("factory")} title="이 종목의 체결·보유를 공장 그림으로 보기">⚙ 체결 그림</button>
-          <button data-active={mini && screen === "chart"} onClick={() => { setScreen("chart"); setMini((v) => !(v && screen === "chart")); }}
-                  title="차트 위에 작은 공장 띄우기">▣ 작게 띄우기</button>
+          <button data-active={screen === "chart"} onClick={() => { setScreen("chart"); setViewMenu(false); }} title="차트로 보기">▤ 차트</button>
+          <div className="view-more">
+            <button aria-expanded={viewMenu} aria-haspopup="menu" data-active={screen === "factory" || (mini && screen === "chart")}
+                    onClick={() => setViewMenu((v) => !v)} title="다른 보기 — 체결 그림 · 작게 띄우기">
+              {screen === "factory" ? "⚙ 체결 그림" : "보기"} ▾
+            </button>
+            {viewMenu && (
+              <div className="view-menu" role="menu">
+                <button role="menuitem" data-active={screen === "factory"} onClick={() => { setScreen("factory"); setViewMenu(false); }}
+                        title="이 종목의 체결·보유를 공장 그림으로 보기">⚙ 체결 그림 — 이 종목의 체결을 그림으로</button>
+                <button role="menuitem" data-active={mini && screen === "chart"}
+                        onClick={() => { setScreen("chart"); setMini((v) => !(v && screen === "chart")); setViewMenu(false); }}
+                        title="차트 위에 작은 공장 띄우기">▣ 작게 띄우기 — 차트 위에 작은 그림{mini && screen === "chart" ? " (켜짐 · 누르면 끔)" : ""}</button>
+              </div>
+            )}
+          </div>
         </div>
 
-        <button data-active={showEvents} onClick={() => setShowEvents((v) => !v)}>
-          차트에 뉴스 표시 {events.length ? `(${events.length})` : ""}
+        <button data-active={showEvents} onClick={() => setShowEvents((v) => !v)} title="차트에 뉴스 표시">
+          {/* 1366 아래에서는 「뉴스」만(지시 19-2 — 1280 머리줄 한 줄). 넓은 화면 글은 그대로. */}
+          <span className="wide-only">차트에 뉴스 표시</span><span className="narrow-only">뉴스</span> {events.length ? `(${events.length})` : ""}
         </button>
 
         <div className="status">

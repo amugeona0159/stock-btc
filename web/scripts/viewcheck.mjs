@@ -37,6 +37,11 @@ const open = async ({ w = 1600, h = 950, screen = "chart", mini = "0" } = {}) =>
   await page.waitForSelector(".topbar b", { timeout: 60000 });
   return { ctx, page, errors };
 };
+// 「체결 그림」·「작게 띄우기」는 「보기 ▾」 안에 있다(지시 18-2) — 열고 누른다.
+const pickView = async (page, name) => {
+  if (!(await page.locator(".view-menu").isVisible().catch(() => false))) await page.locator(".view-more > button").click();
+  await page.locator(".view-menu button", { hasText: name }).click();
+};
 const chartWidth = (page) => page.evaluate(() => {
   const c = document.querySelector(".charts canvas");
   return c ? c.getBoundingClientRect().width : 0;
@@ -46,20 +51,20 @@ try {
   const { ctx, page, errors } = await open();
   await page.waitForTimeout(2500);
   await check("V1", async () => {
-    const n = await page.locator(".view-toggle button").count();
+    const n = await page.locator(".view-toggle button").count();  // 차트 + 보기 ▾ (메뉴 닫힘)
     const before = await chartWidth(page);
-    await page.locator(".view-toggle button", { hasText: "체결 그림" }).click();
+    await pickView(page, "체결 그림");
     await page.locator(".solo-full canvas[role=img]").waitFor({ timeout: 10000 });
     const hidden = await page.locator(".charts").isHidden();
-    await page.locator(".view-toggle button", { hasText: "차트" }).click();
+    await page.locator(".view-toggle > button", { hasText: "차트" }).click();
     await page.waitForTimeout(800);
     const after = await chartWidth(page);
-    return [n === 3 && hidden && before > 300 && Math.abs(after - before) < 2,
+    return [n === 2 && hidden && before > 300 && Math.abs(after - before) < 2,
       `버튼 ${n} · 공장일 때 차트 숨김 ${hidden} · 차트 폭 ${Math.round(before)} → ${Math.round(after)}`];
   });
   await check("V2", async () => {
     const chartName = (await page.locator(".topbar > button").first().innerText()).split(" ")[0];
-    await page.locator(".view-toggle button", { hasText: "체결 그림" }).click();
+    await pickView(page, "체결 그림");
     const plate = page.locator(".solo-full .lab.line .name");
     await page.waitForFunction((n) => document.querySelector(".solo-full .lab.line .name")?.textContent?.includes(n), chartName, { timeout: 15000 });
     const t = await plate.innerText();
@@ -117,7 +122,7 @@ try {
     return [t1 !== t2 && head.includes("다시 보기") && back, `시계 ${t1} → ${t2} · 제목 "${head}" · 지금으로 ${back}`];
   });
   await check("V3", async () => {
-    await page.locator(".view-toggle button", { hasText: "작게 띄우기" }).click();
+    await pickView(page, "작게 띄우기");
     const mini = page.locator(".mini-dock .solo-mini");
     await mini.waitFor({ timeout: 10000 });
     const box = await mini.boundingBox();
