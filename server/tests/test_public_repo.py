@@ -29,7 +29,7 @@ TOSS_SHOTS = ["screenshots/app-*", "screenshots/chart-screen.png", "screenshots/
               "screenshots/idle-*", "screenshots/journal-*", "screenshots/live-*", "screenshots/outside-*",
               "screenshots/portrait-*", "screenshots/qty-*", "screenshots/replay-kr*", "screenshots/visits.png"]
 # 들여다보고 남긴 묶음 — 끼운 응답(가짜 숫자)이나 토스 아닌 시세(바이낸스·야후)로 찍힌다.
-KNOWN_SHOTS = ("chart-", "i12", "mini", "mock-", "phone", "plant-", "report-", "solo-", "weather-", "web")
+KNOWN_SHOTS = ("chart-", "i12", "mini", "mock-", "phone", "plant-", "readme-", "report-", "solo-", "weather-", "web")
 
 # 일부러 넓게 그린 표(유명 종목 수십 개) — 여기 섞인 이름은 주인 보유를 드러내지 않는다.
 WIDE_TABLES = {"web/art/brand_logos.py", "web/art/gen_plant.py", "web/art/p_logo.txt", "web/art/palette.txt",
