@@ -108,7 +108,7 @@ ERROR_WORDS = {
     "order-hours-closed": "지금은 토스가 이 주문을 받는 시간이 아니에요",
     "stock-restricted": "이 종목은 지금 주문이 막혀 있어요(거래정지·정리매매 등) — 토스증권 앱에서 종목 상태를 확인해 주세요",
     "price-out-of-range": "가격이 오늘 주문할 수 있는 범위(상·하한가) 밖이에요 — 가격을 범위 안으로 고쳐 주세요",
-    "order-type-not-allowed": "지금은 이 주문 방식을 쓸 수 없어요",
+    "order-type-not-allowed": "지금은 이 주문 방식을 쓸 수 없어요 — 지정가·시장가를 바꿔 다시 해 주세요",
     "prerequisite-required": "토스가 요구하는 주문 전 자격(동의·확인 등)이 아직 안 됐어요 — 토스 앱에서 확인할 수 있어요",
     "market-not-supported-for-stock": "이 종목은 이 시장에서 거래할 수 없어요",
     "investor-exchange-not-integrated": "토스 설정의 투자자지시 거래소가 '통합(SOR)'이 아니라 주문이 안 돼요",
@@ -121,8 +121,8 @@ ERROR_WORDS = {
     "opposite-pending-order-exists": "같은 종목에 반대쪽(매수↔매도) 체결 대기 주문이 있어 토스가 받지 않았어요 — 그 대기 주문을 먼저 취소해 주세요",
     "request-in-progress": "같은 주문을 토스가 처리하는 중이에요 — 잠시 뒤 주문 목록에 나타나요",
     "already-processing": "토스가 이 주문을 처리하는 중이에요 — 잠시 뒤 다시 할 수 있어요",
-    "order-not-found": "그 주문을 토스에서 찾지 못했어요(이미 끝났을 수 있어요)",
-    "account-not-found": "토스가 계좌를 찾지 못했어요",
+    "order-not-found": "그 주문을 토스에서 찾지 못했어요(이미 끝났을 수 있어요) — 대기 주문 목록을 다시 확인해 주세요",
+    "account-not-found": "토스가 계좌를 찾지 못했어요 — 공장 화면의 「토스 연결」에서 계좌를 다시 골라 주세요",
     "already-filled": "이미 체결된 주문이에요",
     "already-canceled": "이미 취소된 주문이에요",
     "already-modified": "이미 정정된 주문이에요 — 정정된 새 주문으로 다시 골라 주세요",
@@ -135,8 +135,8 @@ ERROR_WORDS = {
     "unreachable": "토스에 닿지 못했어요 — 주문이 들어갔는지는 주문 목록에서 확인할 수 있어요",
     "invalid-token": "토스 인증이 만료됐어요", "expired-token": "토스 인증이 만료됐어요",
     "token-revoked": "다른 곳에서 토스 인증을 새로 받아 이 인증이 풀렸어요", "login-user-not-found": "토스 로그인 정보를 찾지 못했어요",
-    "account-header-required": "계좌를 고르지 못했어요",
-    "conditional-order-not-found": "그 조건주문을 토스에서 찾지 못했어요(이미 발동·만료됐을 수 있어요)",
+    "account-header-required": "계좌를 고르지 못했어요 — 공장 화면의 「토스 연결」에서 계좌를 골라 주세요",
+    "conditional-order-not-found": "그 조건주문을 토스에서 찾지 못했어요(이미 발동·만료됐을 수 있어요) — 조건주문 목록을 다시 확인해 주세요",
 }
 
 

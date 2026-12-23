@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
@@ -27,6 +28,7 @@ from ..store.cache import cache
 from . import learning, recommend as recommend_layer, screening
 from . import search as search_layer
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
 MAX_LIMIT = 5000
@@ -261,7 +263,8 @@ async def ask(body: AskBody) -> dict:
         try:
             plan = scenario.from_form(body.form, body.question, body.timeframe)
         except Exception as exc:  # pydantic 검증 실패를 사용자 오류로 돌려준다
-            raise HTTPException(400, f"조건이 올바르지 않아요: {exc}") from exc
+            log.warning("조건 폼 검증 실패: %r", exc)
+            raise HTTPException(400, "조건 칸의 값이 맞지 않아요 — 비어 있거나 범위를 벗어난 칸이 없는지 확인해 주세요") from exc
     else:
         plan = await scenario.parse(body.question, body.timeframe, body.use_llm)
 
@@ -345,7 +348,8 @@ def add_user_event(body: UserEventBody) -> dict:
     try:
         event = events.store.add(body.model_dump())
     except Exception as exc:
-        raise HTTPException(400, f"사건을 저장하지 못했어요: {exc}") from exc
+        log.warning("사건 저장 실패: %r", exc)
+        raise HTTPException(400, "사건을 저장하지 못했어요 — 날짜와 이름을 확인해 주세요") from exc
     return {"event": event.to_dict()}
 
 
