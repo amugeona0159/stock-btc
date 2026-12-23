@@ -232,7 +232,7 @@ export function AlertLog({ onPick }: Props) {
             {measuring ? "재는 중" : "그 뒤 값 보기"}
           </button>
           <button className="chip" onClick={save} disabled={entries.length === 0}>
-            CSV 로 내보내기
+            CSV로 내보내기
           </button>
         </div>
 

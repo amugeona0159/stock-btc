@@ -71,11 +71,12 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
                 j % 2 === 1 ? <b key={j}>{part}</b> : part)}
             </p>
           ))}
-          <p className="formula" style={{ marginTop: 6, marginBottom: 0 }}>
+          {/* 봉이 추천과 다르면 아래 안내(.mismatch)가 같은 말을 더 자세히 한다 — 두 번 쓰지 않는다. */}
+          {!mismatched && <p className="formula" style={{ marginTop: 6, marginBottom: 0 }}>
             추천은 <b>일봉으로 며칠 뒤</b>를 본 것이고, 위 판단은 <b>{timeframe ?? "지금 봉"}</b>
             {" "}하나를 본 것이에요. 어긋나 보여도 둘 중 하나가 틀린 게 아니라
             <b> 다른 질문의 답</b>이에요.
-          </p>
+          </p>}
         </div>
       )}
 
@@ -92,7 +93,7 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
           <b>{percent(signal.confidence, 0)}</b>
         </div>
         <p style={{ margin: "4px 0 0" }}>
-          매수·매도로 넘어가는 문턱은 이 눈금의 24% 다. 그 아래면 관망이고,
+          매수·매도로 넘어가는 문턱은 이 눈금의 24%예요. 그 아래면 관망이고,
           <b> 낮을수록 "약한 관망" 이 아니라 "신호가 없다"</b> 에 가까워요.
         </p>
       </Numbers>
@@ -311,6 +312,12 @@ export function SituationCard({ situation }: { situation: Situation | null }) {
   );
 }
 
+// 사건 출처 키(collector.ALL_SOURCES)를 사람 말로. 줄마다 붙는 이름(schema.SOURCES)과 같은 낱말을 쓴다.
+const SOURCE_NAME: Record<string, string> = {
+  builtin: "내장 사전", detector: "차트 탐지", user: "직접 등록",
+  gdelt: "GDELT 뉴스", fred: "FRED 경제지표", finnhub: "Finnhub 뉴스",
+};
+
 export function EventsCard({
   events,
   sources,
@@ -330,13 +337,13 @@ export function EventsCard({
             title={value.error || undefined}
             data-dir={value.ok ? undefined : -1}
           >
-            {key} {value.ok ? value.count : "실패"}
+            {SOURCE_NAME[key] ?? key} {value.ok ? value.count : "실패"}
           </span>
         ))}
       </div>
       {failed.length > 0 && (
         <p className="note warn">
-          {failed.map(([key]) => key).join(", ")} 소스를 못 읽었어요. 나머지 소스로만
+          {failed.map(([key]) => SOURCE_NAME[key] ?? key).join(", ")}에서 사건을 못 받았어요. 나머지 출처로만
           계산한 결과예요.
         </p>
       )}

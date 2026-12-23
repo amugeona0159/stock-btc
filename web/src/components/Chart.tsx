@@ -524,7 +524,7 @@ export function ChartStack({
             ) : null}
             {learned?.available ? (
               <span>
-                <i style={{ background: token("up") }} /> {learned.sourceLabel} 밴드
+                <i style={{ background: token("up") }} /> {learned.sourceLabel} 예측 범위
               </span>
             ) : null}
           </div>

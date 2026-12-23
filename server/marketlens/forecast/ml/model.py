@@ -197,13 +197,7 @@ class Report:
             "margins": {k: round(v, 6) for k, v in self.margins.items()},
             "importance": self.importance,
             "learnedSomething": self.learned_something,
-            "verdict": (
-                f"학습이 변동성 기준선을 넘었어요 — 예측은 모델 {weight:.0%} + 기준선 "
-                f"{1 - weight:.0%} 로 섞어 써요."
-                if self.learned_something else
-                "학습이 변동성 기준선을 못 넘었어요 — 밴드는 그 기준선으로 그려요. "
-                "이 종목·봉에서는 지표·사례·관심도가 '현재 변동성으로 폭을 잡는 것' 이상을 주지 못했어요."
-            ),
+            "verdict": verdict_words(self.learned_something, weight),
             "citations": research.cite("purged_walk_forward", "conformal_intervals",
                                        "analog_retrieval_forecast", "volatility_clustering",
                                        "triple_barrier_labeling"),
@@ -414,6 +408,16 @@ def load(name: str) -> dict | None:
         return pickle.load(handle)
 
 
+def verdict_words(learned: bool, weight: float) -> str:
+    """학습 결과 한 문장. 저장된 기록을 읽을 때도 여기서 다시 만든다 — 옛 파일의 문장이 화면에 남지 않게."""
+    if learned:
+        return ("학습 모델이 평소 변동 폭으로 잡은 범위보다 잘 맞혔어요 — 예측 범위는 "
+                + ("학습 모델로 그려요." if weight >= 0.995 else
+                   f"학습 모델 {weight:.0%}에 평소 변동 폭 {1 - weight:.0%}를 섞어 그려요."))
+    return ("학습 모델이 평소 변동 폭으로 잡은 범위보다 낫지 않았어요 — 예측 범위는 평소 변동 폭으로 그려요. "
+            "이 종목·봉에서는 지표·과거 사례·관심도가 지금 변동성 이상을 알려 주지 못했어요.")
+
+
 def report(name: str) -> dict | None:
     path = MODEL_DIR / f"{name}.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
@@ -513,8 +517,9 @@ def predict(
         "available": True,
         "model": name,
         "source": "blend" if blended else "volatility-baseline",
-        "sourceLabel": (f"모델 {used_weight:.0%} + 기준선 {1 - used_weight:.0%}"
-                        if blended else "변동성 기준선"),
+        "sourceLabel": (("학습 모델" if used_weight >= 0.995 else
+                         f"학습 모델 {used_weight:.0%} + 평소 폭 {1 - used_weight:.0%}")
+                        if blended else "평소 변동 폭"),
         "weight": round(used_weight, 3) if blended else 0.0,
         "horizon": horizon,
         "last": last_close,
@@ -525,7 +530,9 @@ def predict(
         "expectedMovePct": float(np.expm1(median_final) * 100.0),
         "probUp": _prob_up({q: values[-1] for q, values in raw.items()}),
         "report": saved,
-        "verdict": saved.get("verdict"),
+        "verdict": (verdict_words(bool(saved["learnedSomething"]),
+                                  float((saved.get("weights") or {}).get(str(saved.get("horizon")), 0.0)))
+                    if "learnedSomething" in saved else saved.get("verdict")),
     }
     # --- 기권 ---
     # 학습이 "이 조건에서는 틀린다"고 잰 자리에서는 방향을 말하지 않는다. 규칙은

@@ -82,10 +82,17 @@ def describe(ts_ms: int) -> dict:
     when = pd.Timestamp(ts_ms, unit="ms", tz="UTC")
     weekday = "월화수목금토일"[when.weekday()]
     sessions = [name for name, (start, end) in SESSIONS.items() if start <= when.hour < end]
+    # 화면 글은 한국 시각으로(따로 적지 않는다 — 한국 사용자에게 기본이다). 축(hour·sessions)은 학습과 같은 UTC 그대로 둔다.
+    # 일봉은 현지 날짜를 UTC 자정으로 찍는 약속이라(.claude/rules/data.md) 시각 없이 그 날짜만.
+    if ts_ms % 86_400_000 == 0:
+        text = f"{when.year}년 {when.month}월 {when.day}일({weekday}) · {when.quarter}분기"
+    else:
+        kst = when.tz_convert("Asia/Seoul")
+        text = (f"{kst.year}년 {kst.month}월 {kst.day}일({'월화수목금토일'[kst.weekday()]}) "
+                f"{kst.hour:02d}시 · {kst.quarter}분기")
     return {
         "iso": when.isoformat(),
-        "text": f"{when.year}년 {when.month}월 {when.day}일 {weekday}요일 "
-                f"{when.hour:02d}시(UTC) · {when.quarter}분기",
+        "text": text,
         "hour": int(when.hour),
         "weekday": int(when.weekday()),
         "month": int(when.month),

@@ -118,7 +118,7 @@ export function AskPanel({ result, busy, error, onAsk, onClear }: Props) {
           <input
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="예: 급락 나온 뒤 3일 동안 어떻게 움직였어?"
+            placeholder="예: 급락 뒤 3일은 어땠어?"
             disabled={busy}
           />
           <button type="submit" disabled={busy || !question.trim()}>

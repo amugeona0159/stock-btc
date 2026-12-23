@@ -244,11 +244,11 @@ export function roomWords(price: number | null, entry: number,
 
 /** 장부의 성적. **추천의 성적이 아니라 내가 실제로 사고판 결과다.** */
 export function ledgerWords(n: number, wins: number): string {
-  if (n === 0) return "아직 닫은 판이 없어요. 판을 닫아야 첫 줄이 쌓여요.";
+  if (n === 0) return "아직 매도 완료한 종목이 없어요. 다 팔고 나면 여기에 손익이 쌓여요.";
   const rest = n - wins;
-  if (wins === n) return `닫은 ${n}판이 모두 이겼어요.`;
-  if (wins === 0) return `닫은 ${n}판이 모두 졌어요.`;
-  return `닫은 ${n}판 가운데 ${wins}판이 이기고 ${rest}판이 졌어요.`;
+  if (wins === n) return `매도 완료 ${n}건 모두 이익이었어요.`;
+  if (wins === 0) return `매도 완료 ${n}건 모두 손실이었어요.`;
+  return `매도 완료 ${n}건 가운데 ${wins}건이 이익, ${rest}건이 손실이었어요.`;
 }
 
 /**

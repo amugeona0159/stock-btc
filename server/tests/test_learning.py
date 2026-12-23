@@ -157,9 +157,9 @@ def test_training_says_plainly_whether_it_learned(trained):
     _, report, _ = trained
     assert isinstance(report["learnedSomething"], bool)
     if report["learnedSomething"]:
-        assert "넘었어요" in report["verdict"] and "못 넘었어요" not in report["verdict"]
+        assert "잘 맞혔어요" in report["verdict"] and "낫지 않았어요" not in report["verdict"]
     else:
-        assert "못 넘었어요" in report["verdict"]
+        assert "낫지 않았어요" in report["verdict"]
 
 
 def test_band_coverage_is_calibrated(trained):

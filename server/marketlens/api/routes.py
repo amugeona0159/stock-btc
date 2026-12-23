@@ -441,11 +441,11 @@ def learnable_note(timeframe: str, horizon: int, market: str = "",
         parts.append(measured)
     band = LEARNABLE.get(timeframe)
     if band is None:
-        parts.append(f"{timeframe} 봉에서는 학습이 기준선을 넘은 적이 없어요 — "
-                     "재 봐도 대개 기준선이 그대로 쓰여요.")
+        parts.append(f"{timeframe} 봉에서는 학습 모델이 평소 변동 폭보다 잘 맞힌 적이 없어요 — "
+                     "학습해도 대개 평소 변동 폭이 그대로 쓰여요.")
     elif not band[0] <= horizon <= band[1]:
-        parts.append(f"{timeframe} 봉은 {band[0]}~{band[1]}봉 지평에서만 기준선을 넘었어요. "
-                     f"{horizon}봉은 그 밖이에요.")
+        parts.append(f"{timeframe} 봉은 {band[0]}~{band[1]}봉 뒤를 볼 때만 평소 변동 폭보다 잘 맞혔어요. "
+                     f"{horizon}봉 뒤는 그 밖이에요.")
     note = ASOF_NOTE.get(market)
     if note:
         parts.append(note)

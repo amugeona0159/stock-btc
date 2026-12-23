@@ -74,10 +74,10 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
       <section className="card">
         <h2>학습</h2>
         <p className="formula" style={{ marginTop: 0 }}>
-          상황 28축 + 유사구간 요약 + 사건 이력 + 관심도(위키백과 조회수)를 입력으로 넣고,
-          실제로 무슨 일이 났는지를 학습해요. 사례를 답으로 쓰는 대신 <b>사례를 얼마나
-          믿을지</b>까지 배우게 하는 것이에요. 여러 종목을 모아 학습하고, 결과는 변동성
-          기준선과 섞어 써요.
+          지금 상황(지표 28가지)·비슷했던 과거 구간·지난 사건·관심도(위키백과 조회수)를 넣고,
+          그 뒤 실제로 어떻게 움직였는지를 배워요. 과거 사례를 그대로 답으로 쓰지 않고 <b>그 사례를
+          얼마나 믿을지</b>까지 배우는 거예요. 여러 종목을 모아 배우고, 평소 변동 폭으로 잡은 범위보다
+          못 맞히면 그 범위를 대신 써요.
         </p>
         <div className="chips">
           {HORIZONS.map((item) => (

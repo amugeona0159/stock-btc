@@ -58,10 +58,11 @@ def note(provider: str, symbol: str, timeframe: str) -> str | None:
     if not record or record.get("skill") is None:
         return None
     config = record.get("config", {})
-    verdict = "기준선을 넘었어요" if record.get("learned") else "기준선을 못 넘었어요"
+    verdict = ("평소 변동 폭보다 잘 맞혀요" if record.get("learned")
+               else "평소 변동 폭보다 낫지 않아요")
     return (f"자동 학습이 이 종목·봉을 {record.get('trials', 0)}번 시험했고, "
-            f"지금 최선은 지평 {config.get('horizon')}봉·창 {config.get('window')}"
-            f"에서 skill {record['skill']:+.4f} — {verdict}"
+            f"지금 가장 나은 설정은 {config.get('horizon')}봉 뒤·창 {config.get('window')}봉"
+            f"이에요. 학습 성적 {record['skill']:+.4f} — {verdict}"
             f" (마지막 학습 {str(record.get('updated', ''))[:10]}).")
 
 

@@ -232,10 +232,10 @@ function GroupCard({ group, days, onPick }: {
           "사라"가 아니다 — 목록보다 먼저 말해야 한다. */}
       {group.degenerate && (
         <p className="note warn" style={{ marginTop: 0 }}>
-          <b>오늘 {days}일 모델은 기준선만 써요.</b> 이 순서는 사실상 변동성
-          순서지 "사라"가 아니에요.
+          <b>오늘 {days}일 뒤 예측은 학습 모델 없이 평소 변동 폭만 써요.</b> 그래서 이 순서는
+          사실상 「평소 많이 움직이는 순서」이고, 살 만하다는 뜻이 아니에요.
           {group.skill !== null && group.skill !== undefined && (
-            <> 학습 성적 {signed(group.skill, 4)} 로 기준선을 못 넘었어요.</>
+            <> (학습 성적 {signed(group.skill, 4)} — 평소 변동 폭보다 낫지 않았어요.)</>
           )}
         </p>
       )}

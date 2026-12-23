@@ -98,8 +98,8 @@ export function PositionsPanel({ provider, symbol, onPick }: Props) {
         </h2>
 
         <p className="formula" style={{ marginTop: 0 }}>
-          값이 닿으면 알려 줘요. <b>파는 것은 사람이 해요</b> — 닿았다고 판 것으로 치면
-          장부가 실제 잔고와 갈라져요. 손절·목표는 그날 추천의 <b>80% 밴드</b>에서 나와요.
+          산 종목을 적어 두면 손절가·목표가에 닿을 때 알려 줘요. 실제로 팔았는지는 알 수 없어서{" "}
+          <b>팔았으면 직접 눌러 주세요</b>. 손절가·목표가는 그날 추천의 <b>예상 범위(80%)</b>에서 정해요.
         </p>
 
         {error && <p className="error" style={{ marginTop: 8 }}>{error}</p>}
@@ -107,10 +107,10 @@ export function PositionsPanel({ provider, symbol, onPick }: Props) {
         {/* 다른 화면의 안쪽 탭과 **같은 것**이다. 모양을 따로 만들면 한 화면에
             비슷하지만 다른 것이 둘 생긴다. */}
         <CardTabs
-          label="들고 있는 것과 닫은 판 중 무엇을 볼지"
+          label="보유 중과 매도 완료 중 무엇을 볼지"
           items={[
-            { key: "open", label: `들고 있는 것 ${open.length}` },
-            { key: "closed", label: `닫은 판 ${closed.length}` },
+            { key: "open", label: `보유 중 ${open.length}` },
+            { key: "closed", label: `매도 완료 ${closed.length}` },
           ]}
           active={showClosed ? "closed" : "open"}
           onPick={(key) => setShowClosed(key === "closed")}
@@ -125,8 +125,8 @@ export function PositionsPanel({ provider, symbol, onPick }: Props) {
         <section className="card">
           <p className="note" style={{ marginTop: 0 }}>
             {showClosed
-              ? "아직 닫은 판이 없어요."
-              : "들고 있는 것이 없어요. 추천에서 고르거나 아래에 직접 적어 주세요."}
+              ? "아직 매도 완료한 종목이 없어요."
+              : "보유 중인 종목이 없어요. 추천에서 「샀어요」를 누르거나 위에 직접 적어 주세요."}
           </p>
         </section>
       )}
@@ -143,8 +143,8 @@ function Record({ view }: { view: PositionsView | null }) {
   if (!record || record.n === 0) {
     return (
       <p className="plain" style={{ marginTop: 10 }}>
-        아직 닫은 판이 없어 성적이 없어요. <b>판을 닫아야 첫 줄이 쌓여요</b> —
-        여기 숫자는 이 장부의 성적이지 추천의 성적이 아니에요.
+        아직 매도 완료한 종목이 없어 성적이 없어요. <b>다 팔고 나면 여기에 손익이 쌓여요</b> —
+        이 장부의 성적이고, 추천의 성적은 아니에요.
       </p>
     );
   }
@@ -153,23 +153,23 @@ function Record({ view }: { view: PositionsView | null }) {
       {/* 말이 먼저. 승률에는 부호를 안 붙인다 — `+50%` 로 적으면 손익처럼 읽힌다. */}
       <p className="plain" style={{ marginTop: 10 }}>
         {ledgerWords(record.n, record.wins ?? 0)}
-        {" ("}이긴 비율 {((record.winRate ?? 0) * 100).toFixed(0)}%{")"}
+        {" ("}이익 비율 {((record.winRate ?? 0) * 100).toFixed(0)}%{")"}
       </p>
       {/* **번 돈은 접지 않는다.** 여기선 숫자가 곧 답이다. */}
       <div className="rows" style={{ marginTop: 6 }}>
         {Object.entries(record.byCurrency).map(([currency, body]) => (
           <div className="row" key={currency}>
-            <span>{currency} {body.n}판</span>
+            <span>{currency} {body.n}건</span>
             <b style={{ color: tone(body.realized) }}>
               {signed(body.realized, currency)}
-              {body.avgPct !== null && ` · 판당 ${pct(body.avgPct)}`}
+              {body.avgPct !== null && ` · 건당 평균 ${pct(body.avgPct)}`}
             </b>
           </div>
         ))}
       </div>
       <Numbers>
         <div className="row">
-          <span>어떻게 닫혔나</span>
+          <span>어떻게 팔았나</span>
           <b>
             {Object.entries(record.reasons)
               .map(([key, n]) => `${REASON[key] ?? key} ${n}`)

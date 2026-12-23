@@ -100,8 +100,8 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
           {unread > 0 && <span className="scope">안 읽음 {unread}</span>}
         </h2>
         <p className="formula" style={{ marginTop: 0 }}>
-          온 알림과 걸어 둔 규칙. <b>"사세요" 라고 쓰지 않아요</b> — 이 도구가 아는 것은
-          "설정한 값에 닿았다" 까지고, 방향 적중은 55%예요.
+          정해 둔 값에 닿으면 알려 줘요. <b>「사세요·파세요」라고 하지 않아요</b> — 이 도구가 아는 건
+          「정한 값에 닿았다」까지고, 오를지 내릴지는 55% 정도만 맞혀요.
         </p>
         <div className="chips">
           <button className="chip" onClick={turnOnPush}
@@ -111,14 +111,14 @@ export function AlertsPanel({ provider, symbol, onPick }: Props) {
           <button className="chip" onClick={() => alerts.test().then((r) =>
             setPushNote(r.sent > 0
               ? `${r.sent}곳에 보냈어요. 폰을 확인해 주세요.`
-              : `보낼 곳이 없어요 (구독 ${r.subscriptions}개, 서버 푸시 ${r.push ? "켜짐" : "꺼짐"})`))}>
+              : `보낼 곳이 없어요 (알림을 켠 기기 ${r.subscriptions}대, 서버 알림 ${r.push ? "켜짐" : "꺼짐"})`))}>
             시험 알림
           </button>
         </div>
         {pushNote && <p className="note" style={{ marginTop: 8 }}>{pushNote}</p>}
         {view && !view.push.available && (
           <p className="note warn" style={{ marginTop: 8 }}>
-            서버에 푸시 키(VAPID)가 없어 알림이 안 나가요. 기록은 여기 그대로 쌓여요.
+            폰 알림 설정(VAPID 키)이 없어 폰으로는 안 가요. 온 알림은 여기와 기록 탭에 그대로 쌓여요.
           </p>
         )}
         {error && <p className="error" style={{ marginTop: 8 }}>{error}</p>}
