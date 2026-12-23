@@ -308,7 +308,7 @@ export function ChartStack({
       for (const [key, points] of Object.entries(learned.bands)) {
         const style = BAND_STYLE[key];
         if (!style) continue;
-        draw(`learned-${key}`, points, `${token("up")}${style.opacity}`,
+        draw(`learned-${key}`, points, `${token("good")}${style.opacity}`,
              style.width, style.dashed);
       }
     }
@@ -361,7 +361,7 @@ export function ChartStack({
           return {
             time: time as Time,
             position: "aboveBar" as const,
-            color: lead.severity >= 0.7 ? token("down") : token("warn"),
+            color: lead.severity >= 0.7 ? token("bad") : token("warn"),
             shape: lead.scheduled ? ("square" as const) : ("circle" as const),
             // 라벨은 굵직한 것에만. 전부 붙이면 글자끼리 겹쳐 아무것도 못 읽는다.
             text: lead.severity >= 0.6
@@ -524,7 +524,7 @@ export function ChartStack({
             ) : null}
             {learned?.available ? (
               <span>
-                <i style={{ background: token("up") }} /> {learned.sourceLabel} 예측 범위
+                <i style={{ background: token("good") }} /> {learned.sourceLabel} 예측 범위
               </span>
             ) : null}
           </div>

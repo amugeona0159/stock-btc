@@ -4,7 +4,7 @@ import { positions, recommend, screen } from "../api";
 import {
   avoidWords, bandWords, edgeWords, fewHandsWords, groupWords, moveWords, trustWords,
 } from "../say";
-import { Numbers } from "./Numbers";
+import { More, Numbers } from "./Numbers";
 import { CardTabs, useCardTab } from "./Tabs";
 import type {
   RecommendGroup,
@@ -122,10 +122,10 @@ export function ScreenPanel({ provider, onPick, names }: Props) {
     <>
       <section className="card">
         <h2>오늘 살 만한 것</h2>
-        <p className="formula" style={{ marginTop: 0 }}>
+        <More style={{ marginTop: 0 }}>
           모델이 <b>앞으로</b>를 보고 낸 기대 수익률 순서예요. 지평마다 모델이 따로 있어
           칩을 바꾸면 그 지평 모델의 답이 나와요 — <b>다시 뽑는 게 아니에요.</b>
-        </p>
+        </More>
         <p className="note" style={{ marginTop: 0 }}>
           국내주식·해외주식·코인을 따로 내요 · 아침에 한 번 뽑아 그날은 고정돼요
         </p>
@@ -172,15 +172,15 @@ export function ScreenPanel({ provider, onPick, names }: Props) {
           그 목록을 잘못 읽은 뒤에야 읽게 된다. */}
       {groups?.some((g) => g.available) && (
         <section className="card">
-          <p className="plain" style={{ marginTop: 0 }}>
+          <More className="plain" style={{ marginTop: 0 }}>
             <b>순위는 그 묶음 안에서만</b> 매겨져요. 코인의 1위와 국내주식의 1위를
             견주는 것은 뜻이 없어요 — 움직이는 크기가 자릿수로 달라요.
-          </p>
-          <p className="plain">
+          </More>
+          <More className="plain">
             <b>"크게 움직인다" 는 "오른다" 가 아니에요.</b> 크게 움직인다고 본 종목에서는
             방향도 제법 맞혔지만, 거의 안 움직인다고 본 종목에서는 동전던지기보다
             못했어요. 그래도 순위를 그걸로 다시 세우지는 않아요.
-          </p>
+          </More>
         </section>
       )}
 
@@ -365,7 +365,7 @@ function Row({
       {!down && provider && (
         <button className="chip" style={{ flex: "none", alignSelf: "flex-start" }}
                 onClick={() => setBuying((v) => !v)}>
-          {buying ? "접기" : "샀어요"}
+          {buying ? "접기" : "산 것 적기"}
         </button>
       )}
     </div>
@@ -429,11 +429,11 @@ function BuyForm({ item, days, provider, onDone }: {
                value={shares} onChange={(e) => setShares(e.target.value)} />
         <button onClick={submit} disabled={busy}>적기</button>
       </div>
-      <p className="formula" style={{ marginTop: 4, marginBottom: 0 }}>
+      <More style={{ marginTop: 4, marginBottom: 0 }}>
         {krw
           ? `업비트 ${krw.symbol} 로 적어요 — 실제로 치른 값이 그쪽이에요.`
           : "손절·목표는 이 추천의 80% 밴드에서 나와요."}
-      </p>
+      </More>
       {note && <p className="note" style={{ marginTop: 6 }}>{note}</p>}
     </div>
   );
@@ -477,9 +477,9 @@ function RecordCard({ groups, days }: { groups: RecommendGroup[]; days: number }
         </p>
       )}
       {live.length > 0 && fewHandsWords(groups.map((g) => g.record?.n)) && (
-        <p className="formula" style={{ marginTop: 6, marginBottom: 0 }}>
+        <More style={{ marginTop: 6, marginBottom: 0 }}>
           {fewHandsWords(groups.map((g) => g.record?.n))}
-        </p>
+        </More>
       )}
       {live.length > 0 && (
         <Numbers>
@@ -514,9 +514,9 @@ function RecordCard({ groups, days }: { groups: RecommendGroup[]; days: number }
             );
           })}
           {fewHandsWords(back.map((g) => (g.backfill?.holdout?.n ?? g.backfill?.n))) && (
-            <p className="formula" style={{ marginTop: 6, marginBottom: 0 }}>
+            <More style={{ marginTop: 6, marginBottom: 0 }}>
               {fewHandsWords(back.map((g) => (g.backfill?.holdout?.n ?? g.backfill?.n)))}
-            </p>
+            </More>
           )}
           <Numbers>
             {back.map((g) => {
@@ -534,16 +534,16 @@ function RecordCard({ groups, days }: { groups: RecommendGroup[]; days: number }
               );
             })}
           </Numbers>
-          <p className="formula" style={{ marginTop: 8, marginBottom: 0 }}>
+          <More style={{ marginTop: 8, marginBottom: 0 }}>
             <b>이건 실전 성적이 아니에요.</b> 과거 아침에 서서 같은 추천을 뽑고 지평이
             지난 뒤 실제와 맞춘 것이에요 — 그날의 자료만 보고 뽑았지만, 실전과 달리
             어느 날들을 볼지 고를 수 있고 몇 번이든 다시 돌릴 수 있어요. 그래서 위
             문장은 <b>규칙을 만질 때 안 본 구간</b>에서 잰 것만 읽어요.
-          </p>
+          </More>
         </div>
       )}
 
-      <p className="formula" style={{ marginTop: 10, marginBottom: 0 }}>
+      <More style={{ marginTop: 10, marginBottom: 0 }}>
         견주는 상대는 <b>그 묶음 후보 전체를 그냥 다 산 경우</b>예요. 그냥 "올랐나" 로
         보면 고르는 실력이 아니라 시장을 재게 돼요 — 시장이 다 오른 날 추천도 올랐다는
         건 아무 말도 아니에요. <b>묶음끼리 견주는 것도 안 돼요</b>: 코인과 국내주식은
@@ -555,7 +555,7 @@ function RecordCard({ groups, days }: { groups: RecommendGroup[]; days: number }
             예측 모델을 잰 것이에요.
           </>
         )}
-      </p>
+      </More>
     </section>
   );
 }
@@ -600,11 +600,11 @@ function WatchCard({ provider, names }: { provider: string; names: SymbolNames }
                 </div>
               ))}
             </div>
-            <p className="formula" style={{ marginTop: 8 }}>
+            <More style={{ marginTop: 8 }}>
               "앞으로 크게 움직일 것 같은 순서"예요. 실제로는 이쪽이 더 강해요 —
               상위−하위 {signed(found.quality?.move.topMinusBottomPct)}%p 로 방향
               쪽({signed(found.quality?.direction.topMinusBottomPct)}%p)의 몇 배예요.
-            </p>
+            </More>
           </>
         )}
         {found && !found.available && <p className="note">{found.reason}</p>}

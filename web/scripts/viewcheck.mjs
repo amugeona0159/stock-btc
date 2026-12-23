@@ -6,7 +6,9 @@
 import fs from "node:fs";
 import { chromium } from "playwright";
 
-const PAGE = "http://localhost:5173/";
+// 체결 반응·현재가 움직임·다시 보기는 쉬지 않고 움직이는 BTC 1시간봉으로 잰다 — 첫 종목이 삼성전자 일봉으로 바뀌었다(물어볼것 8).
+// `#chart` 는 폰 폭으로 빈 주소를 열면 앱 홈으로 가기 때문이다.
+const PAGE = "http://localhost:5173/#chart?provider=binance&symbol=BTCUSDT&tf=1h";
 // 견학 도감도 되돌린다 — 검사가 큰 공장을 열 때마다 사용자 도감에 가짜 견학이 쌓이면 안 된다
 const VISITS = new URL("../../alerts/factory-visits.json", import.meta.url);
 const visitsBackup = fs.existsSync(VISITS) ? fs.readFileSync(VISITS) : null;
@@ -207,7 +209,8 @@ try {
     const text = shown ? await band.innerText() : "";
     if (shown) await band.locator("button", { hasText: "확인" }).click();
     const gone = await band.count() === 0;
-    await page.reload({ waitUntil: "domcontentloaded" });
+    // 같은 종목으로 다시 연다 — 그냥 새로고침하면 주소의 종목이 이미 지워져 첫 종목(삼성전자)의 띠를 보게 된다.
+    await page.goto(PAGE, { waitUntil: "domcontentloaded", timeout: 120000 });
     await page.locator(".mini-dock .solo-mini").waitFor({ timeout: 30000 });
     await page.waitForTimeout(4000);
     const back = await page.locator(".solo-mini .solo-alert").count();

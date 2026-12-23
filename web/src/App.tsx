@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { api, learn, predict, research } from "./api";
+import { api, factory, learn, predict, research } from "./api";
 import { AskPanel } from "./components/AskPanel";
 import { ChartStack } from "./components/Chart";
 import { LearnPanel } from "./components/LearnPanel";
@@ -65,6 +65,13 @@ const TABS: Array<{ key: Tab; label: string; hint: string }> = [
 
 export default function App() {
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
+  // 머리줄 「내 토스 계좌 · 보유 N종목」(지시 8-1). 금액은 싣지 않는다 — 화면 그림(screenshots/)이 커밋된다.
+  const [acct, setAcct] = useState<{ virtual: boolean; n: number } | null>(null);
+  useEffect(() => {
+    factory.account<{ available?: boolean; virtual?: boolean; items?: unknown[] }>()
+      .then((a) => { if (a.available) setAcct({ virtual: !!a.virtual, n: a.items?.length ?? 0 }); })
+      .catch(() => {});
+  }, []);
   const [catalog, setCatalog] = useState<IndicatorSpec[]>([]);
   const [categories, setCategories] = useState<Array<{ key: string; label: string }>>([]);
   const [selected, setSelected] = useState<Requested[]>([]);
@@ -75,9 +82,12 @@ export default function App() {
    *  얼린 파일 한 줄을 읽는 것뿐이라 실패해도 화면이 막힐 이유가 없다. */
   const [plan, setPlan] = useState<SymbolPlan | null>(null);
 
-  const [provider, setProvider] = useState("binance");
-  const [symbol, setSymbol] = useState("BTCUSDT");
-  const [timeframe, setTimeframe] = useState("1h");
+  // 첫 종목은 삼성전자 일봉(2026-12-23 사장님, 물어볼것 8) — BTC 1시간봉으로 열면 처음 쓰는 사람이 셋 다
+  // 「코인 차트 프로그램」으로 읽었다. 아침 추천도 일봉이라 추천과 판단의 봉이 처음부터 같다.
+  // 토스 키가 없으면(다른 사람 PC) 아래 적재에서 바이낸스 BTC 로 내려간다 — 키가 없어도 앱은 뜬다.
+  const [provider, setProvider] = useState("toss_kr");
+  const [symbol, setSymbol] = useState("005930");
+  const [timeframe, setTimeframe] = useState("1d");
   // 차트 칸을 무엇으로 볼까 — 차트 / 이 종목 공장. 미니는 차트 위 구석에 띄우는 작은 공장(켜 둔 채 방치).
   // 차트는 바꿔도 **끄지 않는다**(숨길 뿐) — 돌아올 때 실시간 연결·확대 상태가 그대로다.
   const [screen, setScreen] = useState<"chart" | "factory">(() =>
@@ -113,6 +123,12 @@ export default function App() {
     Promise.all([api.providers(), api.catalog(), research.library(), api.names()])
       .then(([p, c, r, n]) => {
         setProviders(p.providers);
+        // 실시간·분석은 catalog 가 온 뒤에야 켜진다(useLive enabled) — 같은 묶음에서 바꾸면 못 쓰는 시장으로 한 번도 묻지 않는다.
+        if (!p.providers.find((x) => x.key === "toss_kr")?.available) {
+          setProvider("binance");
+          setSymbol("BTCUSDT");
+          setTimeframe("1h");
+        }
         setCatalog(c.indicators);
         setCategories(c.categories);
         setSelected(c.defaults);
@@ -281,7 +297,7 @@ export default function App() {
     const p = params.get("provider");
     const s = params.get("symbol");
     if (!p || !s) return;
-    selectSymbol(p, s, "1d");
+    selectSymbol(p, s, params.get("tf") ?? "1d");   // tf 는 검사가 실시간 종목(BTC 1h)으로 열 때 쓴다
     window.history.replaceState(null, "", window.location.pathname);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [providers.length]);
@@ -312,6 +328,10 @@ export default function App() {
 
       <header className="topbar">
         <span className="brand">market-lens</span>
+        {/* 처음 보는 사람이 「토스 계좌와 이어진 프로그램」인 걸 첫 화면에서 알게(지시 8-1 — 시장 이름의 「토스증권」은 시세 출처로만 읽혔다). */}
+        <a className="acct-link" href="#app" title="토스증권 계좌의 보유·현금·주문 — 앱 화면으로">
+          {acct?.virtual ? "가상 토스 계좌" : "내 토스 계좌"}{acct ? ` · 보유 ${acct.n}종목` : ""}
+        </a>
 
         <select value={provider} onChange={(e) => switchProvider(e.target.value)}>
           {providers.map((p) => (

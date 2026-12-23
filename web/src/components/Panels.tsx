@@ -10,7 +10,7 @@ import type {
 } from "../types";
 import { directionWords, verdictWords, whenWords } from "../say";
 import type { SymbolPlan } from "../say";
-import { Numbers } from "./Numbers";
+import { More, Numbers } from "./Numbers";
 import { CardTabs, useCardTab } from "./Tabs";
 
 function price(value: number | undefined): string {
@@ -75,20 +75,20 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
             </p>
           ))}
           {/* 봉이 추천과 다르면 아래 안내(.mismatch)가 같은 말을 더 자세히 한다 — 두 번 쓰지 않는다. */}
-          {!mismatched && <p className="formula" style={{ marginTop: 6, marginBottom: 0 }}>
+          {!mismatched && <More style={{ marginTop: 6, marginBottom: 0 }}>
             추천은 <b>일봉으로 며칠 뒤</b>를 본 것이고, 위 판단은 <b>{timeframe ?? "지금 봉"}</b>
             {" "}하나를 본 것이에요. 어긋나 보여도 둘 중 하나가 틀린 게 아니라
             <b> 다른 질문의 답</b>이에요.
-          </p>}
+          </More>}
         </div>
       )}
 
       {mismatched && (
-        <p className="mismatch">
+        <More className="mismatch">
           이건 <b>{timeframe} 봉</b>을 보고 한 판단이에요. 아침 추천은 <b>{basis} 봉</b>으로
           1~3일을 본 것이라 <b>서로 다른 질문의 답</b>이에요 — 어긋나 보여도 둘 중 하나가
           틀린 게 아니에요. 추천과 맞춰 보려면 위에서 <b>{basis}</b> 를 골라 보세요.
-        </p>
+        </More>
       )}
       <Numbers label="숫자 보기 (쏠림의 크기)">
         <div className="row">
@@ -109,12 +109,12 @@ export function SignalCard({ signal, timeframe, basis, plan }: {
           </li>
         ))}
       </ul>
-      <p className="formula" style={{ marginTop: 10, marginBottom: 0 }}>
+      <More style={{ marginTop: 10, marginBottom: 0 }}>
         이건 <b>어느 쪽인가</b>에 대한 규칙들의 투표예요. 그런데 이 도구가 방향을 맞히는
         비율은 동전던지기를 조금 넘는 정도예요 — 위 문장들을 <b>왜 그렇게 봤는지 읽는
         용도</b>지 이대로 따르라는 뜻이 아니에요.
         <b> 이 화면에서 믿을 만한 쪽은 위 칸의 '얼마나 움직일까' 다.</b>
-      </p>
+      </More>
     </section>
   );
 }
@@ -307,10 +307,10 @@ export function SituationCard({ situation }: { situation: Situation | null }) {
           <b>{situation.calendar?.text}</b>
         </div>
       </div>
-      <p className="formula" style={{ marginBottom: 0 }}>
+      <More style={{ marginBottom: 0 }}>
         유사구간을 찾을 때 이 축들을 조건으로 써요. 요일·시간대가 수익률을 만든다는 뜻이
         아니라, 비슷한 자리를 고르는 기준이라는 뜻이에요.
-      </p>
+      </More>
     </section>
   );
 }
@@ -338,7 +338,7 @@ export function EventsCard({
             className="tag"
             key={key}
             title={value.error || undefined}
-            data-dir={value.ok ? undefined : -1}
+            data-bad={value.ok ? undefined : true}
           >
             {SOURCE_NAME[key] ?? key} {value.ok ? value.count : "실패"}
           </span>
@@ -366,10 +366,10 @@ export function EventsCard({
 }
 
 const CONFIDENCE_COLOR: Record<Evidence["confidence"], string> = {
-  strong: "var(--up)",
+  strong: "var(--good)",
   moderate: "var(--accent)",
   weak: "var(--warn)",
-  contested: "var(--down)",
+  contested: "var(--bad)",
 };
 
 export function EvidenceLibrary({ entries }: { entries: Evidence[] }) {

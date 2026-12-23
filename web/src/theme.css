@@ -11,8 +11,12 @@
   --text-dim: #a89c8e;
 
   --accent: #7fb7d9;
-  --up: #6fbf55;
-  --down: #e8664f;
+  /* 값의 방향 — 한국식(오름 빨강·내림 파랑). 공장·앱(.mapp)과 같은 값(2026-12-23 세 화면 통일). */
+  --up: #ff6b57;
+  --down: #6fa3ff;
+  /* 좋고 나쁨(학습 성적·연결·근거 강도·오류) — 방향과 섞지 않는다. 빨강이 오름이 된 뒤로 오류까지 빨강이면 헷갈린다. */
+  --good: #6fbf55;
+  --bad: #e8664f;
   --warn: #f2c03a;
   --neutral: #a89c8e;
 
@@ -123,6 +127,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 
 .brand { font-weight: 700; letter-spacing: 0.02em; margin-right: 4px; }
+.acct-link { color: var(--text); background: var(--panel-2); text-decoration: none; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; white-space: nowrap; }
+.acct-link:hover { border-color: var(--accent); }
 
 .spacer { flex: 1; }
 
@@ -131,8 +137,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 .status { display: flex; align-items: center; gap: 6px; color: var(--text-dim); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--neutral); }
-.dot[data-state="live"] { background: var(--up); }
-.dot[data-state="error"] { background: var(--down); }
+.dot[data-state="live"] { background: var(--good); }
+.dot[data-state="error"] { background: var(--bad); }
 /* 실시간이 원래 없는 경우는 고장이 아니다. 빨강이 아니라 중립색으로. */
 .dot[data-state="static"] { background: var(--warn); }
 
@@ -230,6 +236,11 @@ button:disabled { opacity: 0.4; cursor: default; }
 .group-label:first-child { margin-top: 0; }
 
 .formula { color: var(--text-dim); font-size: 11px; line-height: 1.5; }
+/* 자세히(More) — 첫 줄만, 넘치면 「자세히」. 글은 지우지 않는다(물어볼것 9). */
+.more > p { margin: 0; }
+.more[data-open="false"] > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.more-btn { background: none; border: 0; padding: 0; margin-top: 2px; font-size: 11px; color: var(--accent); cursor: pointer; }
+.more-btn::before { content: "▸ "; }
 
 /* 사람 말로 쓴 설명. 이 화면에서 **먼저 읽히는 줄**이라 본문 크기로 두고,
    숫자보다 밝게 둔다 — 반대로 하면 결국 숫자부터 읽게 된다. */
@@ -263,8 +274,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 
 .error {
-  color: var(--down);
-  border: 1px solid var(--down);
+  color: var(--bad);
+  border: 1px solid var(--bad);
   border-radius: var(--radius);
   padding: 8px 10px;
 }
@@ -276,6 +287,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .tag[data-dir="1"] { border-color: var(--up); color: var(--up); }
 .tag[data-dir="-1"] { border-color: var(--down); color: var(--down); }
+.tag[data-bad] { border-color: var(--bad); color: var(--bad); }
 
 /* --- 탭 --- */
 /* 탭이 아홉이다. `flex: 1` 만 두면 320px 띠에서 칸이 34px 까지 눌려 두 글자짜리
@@ -452,7 +464,7 @@ button:disabled { opacity: 0.4; cursor: default; }
      지정하면 오히려 그것들이 앞으로 튀어나온다(사건·실시간이 그랬다). */
   .topbar > * { flex: 0 0 auto; order: 9; }
   /* 브랜드 이름은 폰에서 자리만 먹는다. 아이콘이 이미 앱 이름을 말한다. */
-  .brand { display: none; }
+  .brand, .acct-link { display: none; }
   .spacer { display: none; }
   .topbar select { max-width: 26vw; }
   /* '찾기' 는 힌트다. 그 폭을 현재가에 준다. */

@@ -31,10 +31,10 @@ const EMPHASIS = [
 ];
 
 const CONFIDENCE_COLOR: Record<Evidence["confidence"], string> = {
-  strong: "var(--up)",
+  strong: "var(--good)",
   moderate: "var(--accent)",
   weak: "var(--warn)",
-  contested: "var(--down)",
+  contested: "var(--bad)",
 };
 
 /** 거리는 0에 가까울수록 비슷하다. 숫자만 던지면 0.33 이 좋은 건지 나쁜 건지 모른다. */
@@ -429,7 +429,7 @@ function EventStudyCard({ study }: { study: EventStudy }) {
             <span>t 값</span>
             <b>
               {study.finalTStat?.toFixed(2)}{" "}
-              <span style={{ color: study.significant ? "var(--up)" : "var(--text-dim)" }}>
+              <span style={{ color: study.significant ? "var(--good)" : "var(--text-dim)" }}>
                 {study.significant ? "유의" : "유의하지 않음"}
               </span>
             </b>

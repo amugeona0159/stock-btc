@@ -54,7 +54,8 @@ function saveWatch(list: string[]) {
 function money(v: number, cur: string, closes: number[] = []): string {
   const p = cur === "KRW" ? 0 : Math.max(2, pricePrecision(closes));
   const n = formatPrice(v, p);
-  return cur === "KRW" ? `${n}원` : cur === "USD" ? `$${n}` : `¥${n}`;
+  // 원화는 ₩ 를 앞에 — 같은 앱 안의 확인표·공장·차트가 다 그렇게 쓴다(2026-12-23 세 화면 통일).
+  return cur === "KRW" ? `₩${n}` : cur === "USD" ? `$${n}` : `¥${n}`;
 }
 function changeOf(q: FactoryQuote | undefined): number | null {
   if (!q || q.price == null || !q.prevClose) return null;
@@ -115,7 +116,7 @@ export default function MarketApp() {
         <a href="#app" data-on={tab === "home"}>홈</a>
         <a href="#app/search" data-on={tab === "search"}>찾기</a>
         <a href="#factory">공장</a>
-        <a href="#">차트</a>
+        <a href="#chart">차트</a>
       </nav>
     </div>
   );

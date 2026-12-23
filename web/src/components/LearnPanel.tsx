@@ -156,7 +156,7 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
               </div>
               <div className="row">
                 <span>쓰고 있는 것</span>
-                <b style={{ color: learned.source === "blend" ? "var(--up)" : "var(--warn)" }}>
+                <b style={{ color: learned.source === "blend" ? "var(--good)" : "var(--warn)" }}>
                   {learned.sourceLabel}
                 </b>
               </div>
@@ -179,7 +179,7 @@ export function LearnPanel({ learned, busy, error, note, skipped, onTrain }: Pro
                     {learned.direction === 1 ? "상승" : learned.direction === -1 ? "하락" : "중립"}{" "}
                     {pct(learned.directionConfidence, 0)}
                     {learned.directionBeatsBaseline === false && (
-                      <span style={{ color: "var(--down)" }}> · 기준선 이하</span>
+                      <span style={{ color: "var(--bad)" }}> · 기준선 이하</span>
                     )}
                   </b>
                 </div>
@@ -263,7 +263,7 @@ function AutoLearnCard({ state }: { state: LearningState | null }) {
                 {short(item.target)}
                 <span style={{ color: "var(--text-dim)" }}> 지평 {item.config.horizon}</span>
               </span>
-              <b style={{ color: item.learned ? "var(--up)" : "var(--text-dim)" }}>
+              <b style={{ color: item.learned ? "var(--good)" : "var(--text-dim)" }}>
                 {signed(item.skill ?? undefined, 4)}
                 <span style={{ color: "var(--text-dim)" }}> · {item.trials}회</span>
               </b>
@@ -281,7 +281,7 @@ function AutoLearnCard({ state }: { state: LearningState | null }) {
                 <span>
                   {trial.at.slice(5, 10)} {short(trial.target)}
                 </span>
-                <b style={{ color: trial.promoted ? "var(--up)" : "var(--text-dim)" }}>
+                <b style={{ color: trial.promoted ? "var(--good)" : "var(--text-dim)" }}>
                   {trial.promoted ? "승격" : "유지"}
                   <span style={{ color: "var(--text-dim)" }}> · {trial.change}</span>
                 </b>
@@ -320,17 +320,17 @@ function ReportCard({ report }: { report: TrainReport }) {
         </div>
         <div className="row">
           <span>변동성 스케일링이 준 것</span>
-          <b style={{ color: (volSkill ?? 0) > 0 ? "var(--up)" : "var(--text-dim)" }}>
+          <b style={{ color: (volSkill ?? 0) > 0 ? "var(--good)" : "var(--text-dim)" }}>
             {signed(volSkill)}
           </b>
         </div>
         <div className="row">
           <span>모델 단독</span>
-          <b style={{ color: skill > 0 ? "var(--up)" : "var(--down)" }}>{signed(skill)}</b>
+          <b style={{ color: skill > 0 ? "var(--good)" : "var(--bad)" }}>{signed(skill)}</b>
         </div>
         <div className="row">
           <span>기준선과 섞은 결과</span>
-          <b style={{ color: (blendSkill ?? 0) > 0 ? "var(--up)" : "var(--down)" }}>
+          <b style={{ color: (blendSkill ?? 0) > 0 ? "var(--good)" : "var(--bad)" }}>
             {signed(blendSkill)}
             {weight !== undefined && (
               <span style={{ color: "var(--text-dim)" }}> (모델 {Math.round(weight * 100)}%)</span>
@@ -402,7 +402,7 @@ function GateCard({ state }: { state: GateStatus | null }) {
         </div>
         <div className="row">
           <span>규칙 적용</span>
-          <b style={{ color: withRule > withoutRule ? "var(--up)" : "var(--down)" }}>
+          <b style={{ color: withRule > withoutRule ? "var(--good)" : "var(--bad)" }}>
             {pct(withRule, 1)}
             <span style={{ color: "var(--text-dim)" }}>
               {" "}

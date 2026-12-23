@@ -12,7 +12,7 @@
  *      cd web; npm run phone      # uvicorn(8000) 과 vite(5173) 가 떠 있어야 한다
  */
 import { chromium } from "playwright";
-const URL = "http://localhost:5173/";
+const URL = "http://localhost:5173/#chart";   // 폰 폭으로 빈 주소를 열면 앱 홈으로 간다(물어볼것 8)
 const SIZES = [
   { name: "SE", w: 375, h: 667 },
   { name: "12", w: 390, h: 664 },
