@@ -358,3 +358,5 @@ cd web; npm run shot                              # 실제 화면 PNG (서버 2�
 TradingView). 지표 원전은 각 스펙의 `source` 필드에 적혀 있고 `/api/indicators` 로 나간다.
 
 **투자 판단에 쓰지 말 것.** 여기 나오는 예측은 과거 가격의 통계일 뿐이다.
+
+한 장 요약(무엇을 왜 · 짜임 · 직접 정한 규칙 · 잰 숫자)은 [`docs/PORTFOLIO.md`](docs/PORTFOLIO.md).
