@@ -205,11 +205,11 @@ async def preview_modify(ref: str, ctype: str, kind: str, quantity: Any, expire:
     stype = await _stype(symbol)
     body, summary, problems, notes, high = await _check(market, symbol, ctype, kind, quantity, expire, first, second, seq, stype)
     if str(row.get("status")) not in ("WATCHING", "PAUSED"):
-        problems.append("감시 중이거나 쉬는 조건주문만 고칠 수 있어요 — 이미 발동한 것은 취소하고 새로 걸어요")
+        problems.append("감시 중이거나 쉬는 조건주문만 정정할 수 있어요 — 이미 발동한 것은 취소하고 새로 걸어요")
     name = stockinfo.name(symbol) or symbol
     summary.update(symbol=symbol, name=name, before=f"{TYPE_WORD.get(str(row.get('type')), '조건주문')} · {qty_word(Decimal(str(row.get('quantity') or 0)))}",
-                   what=f"{name} 조건주문 고치기 — {summary['typeWord']} · {qty_word(Decimal(body['quantity']))} · 만료 {summary['expire']}")
-    notes.append("고치면 토스가 옛 조건주문을 지우고 새로 걸어요 — 목록에서 새 줄로 보여요")
+                   what=f"{name} 조건주문 정정 — {summary['typeWord']} · {qty_word(Decimal(body['quantity']))} · 만료 {summary['expire']}")
+    notes.append("정정하면 토스가 옛 조건주문을 지우고 새로 걸어요 — 목록에서 새 줄로 보여요")
     out = {"ok": not problems, "summary": summary, "problems": problems, "notes": notes, "highValue": high}
     if not problems:
         out["ticket"], out["ttl"] = _new_ticket("cmodify", body, summary, high, cid)

@@ -15,7 +15,7 @@ import logging
 import os
 import re
 
-from .schema import Scenario, ScenarioDraft
+from .schema import REGIME_TREND, REGIME_VOLATILITY, Scenario, ScenarioDraft
 
 log = logging.getLogger("marketlens.scenario")
 
@@ -26,9 +26,9 @@ HORIZON_WORDS: list[tuple[tuple[str, ...], float, str]] = [
     (("사흘", "3일"), 72, "3일"),
     (("일주일", "1주", "한주", "한 주", "week", "주간"), 168, "1주일"),
     (("2주", "이주", "보름"), 336, "2주일"),
-    (("한달", "한 달", "1개월", "month", "월간"), 720, "1개월"),
-    (("분기", "3개월", "quarter"), 2160, "3개월"),
-    (("반년", "6개월"), 4320, "6개월"),
+    (("한달", "한 달", "1개월", "month", "월간"), 720, "1달"),
+    (("분기", "3개월", "quarter"), 2160, "3달"),
+    (("반년", "6개월"), 4320, "6달"),
     (("1년", "일년", "year"), 8760, "1년"),
 ]
 
@@ -101,36 +101,39 @@ def parse_rules(question: str, timeframe: str) -> ScenarioDraft:
         )
         draft.horizon_hours = float(min(8760, max(1, hours)))
         draft.horizon_text = f"{amount}{matched.group(2)}"
-        reasons.append(f"기간을 '{draft.horizon_text}' 로 읽었다")
+        reasons.append(f"기간 {draft.horizon_text}")
     else:
         for words, hours, label in HORIZON_WORDS:
             if any(word in text for word in words):
                 draft.horizon_hours, draft.horizon_text = float(hours), label
-                reasons.append(f"기간을 '{label}' 로 읽었다")
+                reasons.append(f"기간 {label}")
                 break
 
     # --- 사건 ---
     kinds: list[str] = []
     tags: list[str] = []
+    said: list[str] = []      # 화면에는 검색용 영어 태그 대신 질문에 나온 말을 보인다
     for words, kind, event_tags in EVENT_WORDS:
-        if any(word in text for word in words):
+        found = next((word for word in words if word in text), None)
+        if found:
+            said.append(found)
             if kind not in kinds:
                 kinds.append(kind)
             tags.extend(t for t in event_tags if t not in tags)
     draft.event_kinds, draft.event_tags = kinds, tags
     if tags:
-        reasons.append(f"사건 조건: {', '.join(tags)}")
+        reasons.append(f"사건 {', '.join(said)}")
 
     # --- 레짐 ---
     for words, value in VOLATILITY_WORDS:
         if any(word in text for word in words):
             draft.require_volatility = value
-            reasons.append(f"변동성 조건: {value}")
+            reasons.append(f"변동성 {REGIME_VOLATILITY[value]}")
             break
     for words, value in TREND_WORDS:
         if any(word in text for word in words):
             draft.require_trend = value
-            reasons.append(f"추세 조건: {value}")
+            reasons.append(f"추세 {REGIME_TREND[value]}")
             break
 
     # --- 강조 축 ---
@@ -149,7 +152,7 @@ def parse_rules(question: str, timeframe: str) -> ScenarioDraft:
         draft.context_weight = 0.65
 
     draft.interpretation = " · ".join(reasons) if reasons else \
-        f"특별한 조건 없이 {draft.horizon_text} 뒤를 본다"
+        f"특별한 조건 없이 {draft.horizon_text} 뒤를 봐요"
     return draft
 
 
@@ -161,7 +164,7 @@ SYSTEM = """너는 주식·암호화폐 차트 분석 도구의 질문 해석기
 - 질문에 없는 조건을 만들어내지 마라. 사건 얘기가 없으면 event_kinds 와 event_tags 는 빈 목록이다.
 - horizon_hours 는 질문의 기간을 시간으로 옮긴 것이다. 기간 언급이 없으면 168(1주일)로 둔다.
 - direction_hint 는 질문이 방향을 전제할 때만 채운다. 그게 예측을 바꾸지는 않는다.
-- interpretation 은 한국어 한 문장으로, 질문을 어떻게 읽었는지 쓴다. 사용자가 이걸 보고 고친다."""
+- interpretation 은 한국어 해요체 한 문장으로, 질문을 어떻게 읽었는지 쓴다. 사용자가 이걸 보고 고친다."""
 
 
 async def parse_llm(question: str, timeframe: str, fallback: ScenarioDraft) -> ScenarioDraft | None:

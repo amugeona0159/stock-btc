@@ -3,7 +3,7 @@
 `.venv/Scripts/python scripts/error_words.py` 가 만든다. 화면 코드와 서버가 화면으로 보내는 글에서 오류 낱말이 든 문자열만 뽑았다.
 「할 일」 칸은 어림(「주세요·확인·다시·켜…」가 있나)이다 — 빈 줄을 사람이 읽고, 할 일이 정말 없으면 고친다.
 
-모두 164개 · 할 일 말이 안 보이는 것 122개
+모두 165개 · 할 일 말이 안 보이는 것 123개
 
 12-24 읽은 결과: 할 일이 안 보이는 것 대부분은 화면 글이 아니다 — 서버 로그(`%s` 가 든 줄)·대응표 설명(`toss_map.py`)·학습 스크립트 안 오류, 또는 할 일이 없는 상태 글(「아직 매도 완료한 종목이 없어요」·「이 주문은 정정할 수 없어요」)이다. 화면에 나가는데 할 일이 없던 것은 붙였다 — 토스 인증 만료·풀림·로그인 정보(→ 「토스 연결」에서 「연결 확인」), 키 없음, 통합 검색 시간 초과, 알림 신청 실패 둘, 종목 목록·거래내역 못 받음.
 
@@ -12,14 +12,14 @@
 | `web/src/api.ts:45` | 서버에 그 자료가 없어요 — 서버를 새로 띄운 뒤 다시 해 주세요 | ○ |
 | `web/src/api.ts:47` | 서버에서 처리하다 막혔어요(${res.status}) — 잠시 뒤 다시 해 보고, 계속되면 서버 창(uvicorn)의 오류를 확인해 주세요 | ○ |
 | `web/src/api.ts:55` | 서버와 연결이 끊겼어요 — 이 PC에서 서버 창(uvicorn)이 켜져 있는지 확인해 주세요 | ○ |
-| `web/src/App.tsx:368` | ${acct.reason ?? "토스 계좌를 못 받았어요"} · 앱 화면으로 |  |
-| `web/src/components/AlertLog.tsx:270` | 이 조건에 맞는 기록이 없어요. 기간을 넓혀 보세요. | ○ |
-| `web/src/components/AlertLog.tsx:271` | 아직 나간 알림이 없어요. 알림 탭에서 규칙을 걸면 그 값에 닿을 때 여기 쌓여요. |  |
-| `web/src/components/AlertLog.tsx:322` | 잘했다/못했다 |  |
-| `web/src/components/AlertsPanel.tsx:118` | 보낼 곳이 없어요 (알림을 켠 기기 ${r.subscriptions}대, 서버 알림 ${r.push ? "켜짐" : "꺼짐"}) | ○ |
+| `web/src/App.tsx:396` | ${acct.reason ?? "토스 계좌를 못 받았어요"} · 앱 화면으로 |  |
+| `web/src/components/AlertLog.tsx:275` | 이 조건에 맞는 기록이 없어요. 기간을 넓혀 보세요. | ○ |
+| `web/src/components/AlertLog.tsx:276` | 아직 나간 알림이 없어요. 알림 탭에서 규칙을 걸면 그 값에 닿을 때 여기 쌓여요. |  |
+| `web/src/components/AlertLog.tsx:327` | 잘했다/못했다 |  |
+| `web/src/components/AlertsPanel.tsx:121` | 보낼 곳이 없어요 (알림을 켠 기기 ${r.subscriptions}대, 서버 알림 ${r.push ? "켜짐" : "꺼짐"}) | ○ |
 | `web/src/components/LearnPanel.tsx:150` | 다만 이 모델의 방향은 기준선을 못 넘어 참고만 할 값이에요. |  |
-| `web/src/components/PositionsPanel.tsx:129` | 아직 매도 완료한 종목이 없어요. |  |
-| `web/src/components/PositionsPanel.tsx:339` | 시세 못 받음 |  |
+| `web/src/components/PositionsPanel.tsx:130` | 아직 매도 완료한 종목이 없어요. |  |
+| `web/src/components/PositionsPanel.tsx:340` | 시세 못 받음 |  |
 | `web/src/components/SymbolPicker.tsx:44` | 목록을 못 받았어요 — 잠시 뒤 다시 열어 주세요 | ○ |
 | `web/src/factory/SoloFactory.tsx:138` | 다시 볼 봉이 없어요. | ○ |
 | `web/src/factory/SoloFactory.tsx:144` | 1분봉을 받지 못했어요. 잠시 뒤 다시 눌러 주세요. | ○ |
@@ -44,10 +44,11 @@
 | `web/src/say.ts:87` | 오늘은 뚜렷하게 앞선 종목이 없어요 — 순위 차이가 작아 아래 순서는 참고만 하세요 |  |
 | `web/src/say.ts:114` | 후보 종목을 모두 똑같이 산 것보다 못했어요 |  |
 | `web/src/say.ts:121` | 아직 판이 적어 어느 쪽으로도 단정할 수는 없어요. |  |
-| `web/src/say.ts:263` | 아직 매도 완료한 종목이 없어요. 다 팔고 나면 여기에 손익이 쌓여요. |  |
-| `web/src/say.ts:324` | **다만 사례가 적거나 서로 흩어져 있어요.** 폭이 실제를 못 담고 있을 수 있으니 방향보다 폭을 보는 데만 쓰는 게 맞아요. |  |
-| `web/src/say.ts:426` | ${md} 추천이에요 — 그 뒤로 새 추천이 없어요 |  |
-| `web/src/useLive.ts:51` | 서버와 연결이 끊겼어요 — 다시 연결하는 중이에요. 오래 이러면 이 PC에서 서버 창(uvicorn)이 켜져 있는지 확인해 주세요 | ○ |
+| `web/src/say.ts:147` | (규칙 쏠림 ${pct}% — 24%에 못 미쳐 관망이에요) |  |
+| `web/src/say.ts:268` | 아직 매도 완료한 종목이 없어요. 다 팔고 나면 여기에 손익이 쌓여요. |  |
+| `web/src/say.ts:329` | **다만 사례가 적거나 서로 흩어져 있어요.** 폭이 실제를 못 담고 있을 수 있으니 방향보다 폭을 보는 데만 쓰는 게 맞아요. |  |
+| `web/src/say.ts:431` | ${md} 추천이에요 — 그 뒤로 새 추천이 없어요 |  |
+| `web/src/useLive.ts:65` | 서버와 연결이 끊겼어요 — 다시 연결하는 중이에요. 오래 이러면 이 PC에서 서버 창(uvicorn)이 켜져 있는지 확인해 주세요 | ○ |
 | `server/marketlens/alerts/followup.py:86` | 기록 뒷값 실패 %s:%s — %s |  |
 | `server/marketlens/alerts/followup.py:89` | 확정된 일봉이 없어요 |  |
 | `server/marketlens/alerts/push.py:53` | 푸시 실패 (%s) %s |  |
@@ -58,8 +59,8 @@
 | `server/marketlens/analog/projection.py:90` | 비슷했던 구간을 찾지 못했어요 |  |
 | `server/marketlens/api/alerts.py:73` | 그런 규칙이 없어요 |  |
 | `server/marketlens/api/alerts.py:158` | 추천이 없어요 |  |
-| `server/marketlens/api/app.py:177` | 웹소켓 처리 실패 |  |
-| `server/marketlens/api/app.py:180` | 실시간 연결을 처리하다 서버에서 막혔어요 — 잠시 뒤 다시 붙어요. 계속되면 서버 창(uvicorn)의 오류를 확인해 주세요 | ○ |
+| `server/marketlens/api/app.py:194` | 웹소켓 처리 실패 |  |
+| `server/marketlens/api/app.py:197` | 실시간 연결을 처리하다 서버에서 막혔어요 — 잠시 뒤 다시 붙어요. 계속되면 서버 창(uvicorn)의 오류를 확인해 주세요 | ○ |
 | `server/marketlens/api/factory.py:82` | 공장 시세 실패 %s:%s — %s |  |
 | `server/marketlens/api/factory.py:117` | 1분봉을 못 받았어요 — 잠시 뒤 다시 | ○ |
 | `server/marketlens/api/learning.py:116` | 겨룬 횟수가 많을수록 「이겼다」를 곧이곧대로 읽으면 안 돼요 — 같은 자료로 여러 번 겨루면 |  |
@@ -95,7 +96,7 @@
 | `server/marketlens/factory/order.py:140` | 계좌를 고르지 못했어요 — 공장 화면의 「토스 연결」에서 계좌를 골라 주세요 | ○ |
 | `server/marketlens/factory/order.py:141` | 그 조건주문을 토스에서 찾지 못했어요(이미 발동·만료됐을 수 있어요) — 조건주문 목록을 다시 확인해 주세요 | ○ |
 | `server/marketlens/factory/order.py:310` | 장외로 옮긴 종목이라 시세가 없어요 |  |
-| `server/marketlens/factory/order.py:350` | 판매 가능 수량을 못 읽었어요 — 토스가 정해요 |  |
+| `server/marketlens/factory/order.py:350` | 판매 가능 수량을 못 받았어요 — 토스가 정해요 |  |
 | `server/marketlens/factory/order.py:411` | 그 대기 주문을 찾지 못했어요 — 이미 체결·취소됐거나 화면이 오래됐어요(목록이 곧 새로 읽혀요) |  |
 | `server/marketlens/factory/order.py:444` | 남은 수량 {qty_word(left)}보다 늘릴 수 없어요 — 수량을 늘리려면 새 주문을 넣어 주세요 | ○ |
 | `server/marketlens/factory/order.py:450` | 미국 주식 주문은 가격만 정정할 수 있어요 — 시장가로는 바꿀 수 없어요 |  |
@@ -170,6 +171,6 @@
 | `server/marketlens/scenario/engine.py:144` | {scenario.horizon_text} 뒤를 볼 만한 과거 사례를 찾지 못했어요. |  |
 | `server/marketlens/scenario/engine.py:161` | 다만 조건에 맞는 사건이 과거에 없어 사건 조건은 적용하지 못했어요. |  |
 | `server/marketlens/scenario/engine.py:204` | 조건에 맞는 사건이 없어요 |  |
-| `server/marketlens/scenario/parser.py:196` | Claude 질문 해석 실패, 규칙 결과를 쓴다: %s |  |
+| `server/marketlens/scenario/parser.py:199` | Claude 질문 해석 실패, 규칙 결과를 쓴다: %s |  |
 | `server/marketlens/screen/ic.py:116` | 폴드가 {len(chunks)}개뿐이라 부호 안정성을 못 봐요 |  |
 | `server/marketlens/signals/presets.py:179` | 볼린저가 켈트너 안 — 변동성 압축 중, 방향은 아직 없어요 |  |

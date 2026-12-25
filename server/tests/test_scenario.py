@@ -73,6 +73,13 @@ def test_interpretation_is_always_written():
         assert parser.parse_rules(question, "1h").interpretation.strip()
 
 
+def test_interpretation_reads_like_the_screen():
+    """「질문하기」 답 위에 그대로 나간다 — 날숫자·검색용 영어 태그·반말이 아니라 화면 낱말로."""
+    text = parser.parse_rules("하락장 고변동에서 금리 발표 뒤 한 달", "1h").interpretation
+    assert text == "기간 1달 · 사건 금리 · 변동성 고변동 · 추세 하락추세"
+    assert parser.parse_rules("아무 말", "1h").interpretation.endswith("뒤를 봐요")
+
+
 # --- 기간을 봉 수로 -----------------------------------------------------------
 
 def test_horizon_converts_by_timeframe():

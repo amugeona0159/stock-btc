@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel, Field
 
 from ..core.timeframe import to_ms
+from ..core.text import with_josa
 from ..events.schema import KINDS
 
 # 자주 쓰는 기간. 화면의 빠른 선택지이기도 하다.
@@ -89,7 +90,7 @@ class Scenario:
         notes: list[str] = []
         if bars > max_horizon:
             notes.append(
-                f"{draft.horizon_text} 는 {timeframe} 봉으로 {bars}개예요 — "
+                f"{with_josa(draft.horizon_text, '은는')} {timeframe} 봉으로 {bars}개예요 — "
                 f"{max_horizon}개로 잘랐어요. 더 긴 기간은 굵은 봉으로 보는 게 맞아요."
             )
             bars = max_horizon

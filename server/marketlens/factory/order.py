@@ -347,7 +347,7 @@ async def preview(provider: str, symbol: str, side: str, kind: str, quantity: An
     else:
         sellable = await desk.sellable(seq, symbol)
         if sellable is None:
-            notes.append("판매 가능 수량을 못 읽었어요 — 토스가 정해요")
+            notes.append("판매 가능 수량을 못 받았어요 — 토스가 정해요")
         elif q is not None and q > Decimal(str(sellable)):
             problems.append(f"판매 가능 수량 {qty_word(Decimal(str(sellable)))}보다 많아요")
     other = "sell" if side == "buy" else "buy"
@@ -547,6 +547,6 @@ async def confirm(ticket: str, high_ok: bool = False) -> dict:
     else:
         new_ref = desk.ref_of(str(res.get("orderId"))) if res.get("orderId") else None
     done = {"create": "토스에 주문을 넣었어요", "modify": "토스에 정정을 넣었어요", "cancel": "토스에 취소를 넣었어요",
-            "ccreate": "토스에 조건주문을 걸었어요", "cmodify": "토스에 조건주문 고치기를 넣었어요", "ccancel": "토스에 조건주문 취소를 넣었어요"}[t["kind"]]
+            "ccreate": "토스에 조건주문을 걸었어요", "cmodify": "토스에 조건주문 정정을 넣었어요", "ccancel": "토스에 조건주문 취소를 넣었어요"}[t["kind"]]
     _log({"at": stamp, "kind": t["kind"], "what": t["summary"]["what"], "ok": True, "ref": new_ref})
     return {"ok": True, "message": f"{done} — {t['summary']['what']}", "ref": new_ref}
