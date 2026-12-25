@@ -39,10 +39,10 @@ class ScenarioDraft(BaseModel):
         description="사건 태그로 좁히기. 예: rate, etf, regulation, hack, halving, crash",
     )
     require_volatility: int | None = Field(
-        None, description="변동성 레짐 조건. 0=저변동 1=보통 2=고변동, 조건 없으면 null",
+        None, description="변동성 조건. 0=저변동 1=보통 2=고변동, 조건 없으면 null",
     )
     require_trend: int | None = Field(
-        None, description="추세 레짐 조건. -1=하락 0=횡보 1=상승, 조건 없으면 null",
+        None, description="추세 조건. -1=하락 0=횡보 1=상승, 조건 없으면 null",
     )
     emphasis: list[str] = Field(
         default_factory=list,

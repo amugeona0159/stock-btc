@@ -88,20 +88,20 @@ def build_mask(
         if wants_event and matched_events:
             notes.append(f"사건 {len(matched_events)}건이 걸린 자리로 후보를 좁혔어요")
         if wants_regime:
-            notes.append("레짐 조건을 걸었어요")
+            notes.append("시장 국면 조건을 걸었어요")
         return combined, notes
 
     # 단계적으로 푼다. 무엇을 풀었는지 반드시 남긴다.
     if wants_event and event_mask.sum() >= MIN_CANDIDATES:
         notes.append(
-            f"사건+레짐 조건을 다 만족하는 자리가 {int(combined.sum())}곳뿐이라 "
-            "레짐 조건을 풀었어요"
+            f"사건+시장 국면 조건을 다 만족하는 자리가 {int(combined.sum())}곳뿐이라 "
+            "시장 국면 조건을 풀었어요"
         )
         return event_mask, notes
     if wants_regime and regime_mask.sum() >= MIN_CANDIDATES:
         notes.append(
             f"사건 조건에 맞는 자리가 {int(event_mask.sum())}곳뿐이라 사건 조건을 풀고 "
-            "레짐 조건만 걸었어요"
+            "시장 국면 조건만 걸었어요"
         )
         return regime_mask, notes
 

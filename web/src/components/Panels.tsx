@@ -297,7 +297,7 @@ export function SituationCard({ situation }: { situation: Situation | null }) {
       <h2>지금 상황</h2>
       <div className="rows">
         <div className="row">
-          <span>레짐</span>
+          <span>시장 국면</span>
           <b>
             {r.volatilityLabel} · {r.trendLabel}
           </b>

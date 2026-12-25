@@ -26,7 +26,7 @@ const EMPHASIS = [
   { key: "position", label: "위치" },
   { key: "volatility", label: "변동성" },
   { key: "volume", label: "거래량" },
-  { key: "regime", label: "레짐" },
+  { key: "regime", label: "시장 국면" },
   { key: "calendar", label: "캘린더" },
 ];
 
@@ -209,7 +209,7 @@ export function AskPanel({ result, busy, error, onAsk, onClear }: Props) {
                 </label>
 
                 <label>
-                  <span>변동성 레짐</span>
+                  <span>변동성</span>
                   <select
                     value={form.require_volatility ?? ""}
                     onChange={(e) =>
@@ -226,7 +226,7 @@ export function AskPanel({ result, busy, error, onAsk, onClear }: Props) {
                 </label>
 
                 <label>
-                  <span>추세 레짐</span>
+                  <span>추세</span>
                   <select
                     value={form.require_trend ?? ""}
                     onChange={(e) =>

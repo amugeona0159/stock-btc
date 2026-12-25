@@ -39,7 +39,7 @@ GROUPS: tuple[AxisGroup, ...] = (
     AxisGroup("position", "구간 내 위치", 1.2, "밴드와 최근 고저 안에서 어디쯤인가"),
     AxisGroup("volatility", "변동성", 1.0, "ATR 수준과 밴드 폭"),
     AxisGroup("volume", "거래량", 0.7, "평소 대비 거래량과 자금 방향"),
-    AxisGroup("regime", "레짐", 1.0, "고/저변동, 추세/횡보"),
+    AxisGroup("regime", "시장 국면", 1.0, "고/저변동, 추세/횡보"),
     AxisGroup("calendar", "캘린더", 0.4, "시각·요일·월중·분기 위치"),
 )
 

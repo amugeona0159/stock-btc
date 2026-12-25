@@ -42,7 +42,7 @@ check("S8", "추천 날짜: 오늘이면 말 없음, 자정 넘으면 「어제(
 {
   const { readFileSync, readdirSync } = await import("node:fs");
   const { join } = await import("node:path");
-  const BANNED = ["산 것 적기", "살 만한", "살 것이", "오늘의 기대 순위", "외인", "섹터", "허락", "못 불러왔", "못 읽었", "불러오는 중", "1개월", "3개월", "매매를 세웠", "사려는 ", "팔려는 ", "가진 종목 없음", "가진 종목이 없어요"];
+  const BANNED = ["산 것 적기", "살 만한", "살 것이", "오늘의 기대 순위", "외인", "레짐", "섹터", "허락", "못 불러왔", "못 읽었", "불러오는 중", "1개월", "3개월", "매매를 세웠", "사려는 ", "팔려는 ", "가진 종목 없음", "가진 종목이 없어요"];
   const files = [];
   const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.tsx?$/.test(e.name)) files.push(p); } };
   walk(new URL("../src", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"));
