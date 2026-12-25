@@ -70,6 +70,39 @@ def _points(ts_seconds: np.ndarray, values: np.ndarray) -> list[dict]:
     ]
 
 
+def _same_start(a: list[dict], b: list[dict]) -> int:
+    n = 0
+    for x, y in zip(a, b):
+        if x != y:
+            break
+        n += 1
+    return n
+
+
+def tail_patch(before: list[dict] | None, after: list[dict]) -> list[dict] | None:
+    """직전에 보낸 지표 묶음과 견줘 **바뀐 끝부분만**. 이어 붙일 수 없으면 None(통째로 보낸다).
+
+    형성 중인 봉 하나가 바뀌는데 600봉짜리 선 전부를 1.5초마다 보내면 폰 데이터가 시간당 약 170MB 다(남은것 34).
+    「끝 몇 점」을 짐작하지 않고 값을 견준다 — 피보나치처럼 과거 점까지 바뀌는 선은 저절로 그 점부터 다시 간다.
+    """
+    if before is None or len(before) != len(after):
+        return None
+    patch = []
+    for old, new in zip(before, after):
+        if "outputs" not in old or "outputs" not in new or len(old["outputs"]) != len(new["outputs"]):
+            return None
+        if {**old, "outputs": 0} != {**new, "outputs": 0}:      # 지표·설정이 바뀌었다
+            return None
+        outputs = []
+        for was, now in zip(old["outputs"], new["outputs"]):
+            if {**was, "data": 0} != {**now, "data": 0}:
+                return None
+            start = _same_start(was["data"], now["data"])
+            outputs.append({"from": start, "data": now["data"][start:]})
+        patch.append(outputs)
+    return patch
+
+
 def compute_requests(
     df: pd.DataFrame, requests: list[IndicatorRequest], timeframe: str
 ) -> list[dict]:

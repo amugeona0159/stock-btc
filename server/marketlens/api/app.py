@@ -21,7 +21,7 @@ from starlette.middleware.gzip import GZipMiddleware
 
 load_dotenv()  # 라우터가 환경변수를 읽기 전에 .env 를 올린다
 
-from ..core.series import IndicatorRequest, candles_payload, compute_requests  # noqa: E402
+from ..core.series import IndicatorRequest, candles_payload, compute_requests, tail_patch  # noqa: E402
 from ..indicators import catalog  # noqa: E402
 from ..signals.engine import evaluate  # noqa: E402
 from ..alerts import push as push_layer  # noqa: E402
@@ -100,7 +100,8 @@ async def live(socket: WebSocket) -> None:
     """구독 하나당 소켓 하나.
 
     클라이언트가 보내는 것: {action:"subscribe", provider, symbol, timeframe, indicators:[...]}
-    서버가 보내는 것: snapshot(전체) → candle(갱신) → analysis(지표·시그널 재계산)
+    서버가 보내는 것: snapshot(전체) → candle(갱신) → analysis(지표·시그널 재계산).
+    구독에 `patch: true` 가 있으면 analysis 대신 analysisPatch(바뀐 끝부분만)가 올 수 있다.
     """
     if await socket_refused(socket):      # 이 PC 주소·출처가 아니면 받지 않는다(`hostguard.py`)
         return
@@ -115,6 +116,21 @@ async def live(socket: WebSocket) -> None:
         async with send_lock:
             await socket.send_json(payload)
 
+    # 이 소켓에 마지막으로 보낸 지표 묶음. 견주기와 보내기를 같은 잠금 안에서 해야
+    # 화면이 가진 것과 어긋나지 않는다.
+    sent: list[dict] | None = None
+    patching = False
+
+    async def send_analysis(result: dict) -> None:
+        nonlocal sent
+        async with send_lock:
+            patch = tail_patch(sent, result["indicators"]) if patching else None
+            sent = result["indicators"]
+            if patch is None:
+                await socket.send_json({"type": "analysis", **result})
+            else:
+                await socket.send_json({"type": "analysisPatch", "patch": patch, "signal": result["signal"]})
+
     try:
         request = await socket.receive_json()
         if request.get("action") != "subscribe":
@@ -125,16 +141,19 @@ async def live(socket: WebSocket) -> None:
         symbol = request["symbol"]
         timeframe = request.get("timeframe", "1h")
         limit = int(request.get("limit", 500))
+        patching = request.get("patch") is True      # 옛 화면(폰에 남은 번들)은 통째로 받는다
         # 지표 선택은 도중에 바뀐다. 리스트를 통째로 갈아끼울 수 있게 한 겹 감싼다.
         selection = [_parse_requests(request.get("indicators"))]
 
         history = await load_candles(provider, symbol, timeframe, limit)
         room, queue = await hub.join(provider, symbol, timeframe, history)
+        first = await _analysis(room.df, selection[0], timeframe)
+        sent = first["indicators"]
         await send({
             "type": "snapshot",
             "provider": provider, "symbol": symbol, "timeframe": timeframe,
             "candles": candles_payload(room.df),
-            **await _analysis(room.df, selection[0], timeframe),
+            **first,
         })
 
         async def read_client() -> None:
@@ -149,8 +168,7 @@ async def live(socket: WebSocket) -> None:
                 if message.get("action") != "indicators":
                     continue
                 selection[0] = _parse_requests(message.get("indicators"))
-                await send({"type": "analysis",
-                            **await _analysis(room.df, selection[0], timeframe)})
+                await send_analysis(await _analysis(room.df, selection[0], timeframe))
 
         reader = asyncio.create_task(read_client())
 
@@ -166,8 +184,7 @@ async def live(socket: WebSocket) -> None:
             now = time.monotonic()
             if closed_bar or now - last_sent >= LIVE_RECOMPUTE_SECONDS:
                 last_sent = now
-                await send({"type": "analysis",
-                            **await _analysis(room.df, selection[0], timeframe)})
+                await send_analysis(await _analysis(room.df, selection[0], timeframe))
 
     except WebSocketDisconnect:
         pass

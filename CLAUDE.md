@@ -62,7 +62,7 @@
 안 되는 명령이었다.
 
 ```bash
-.venv/Scripts/python -m pytest server/tests -q      # 724개 — test_public_repo(공개 전 점검: .env 값·alerts/·토스 캡처·주인 보유 종목)·test_hostguard(쓰기 길 주소·출처) 포함
+.venv/Scripts/python -m pytest server/tests -q      # 727개 — test_public_repo(공개 전 점검: .env 값·alerts/·토스 캡처·주인 보유 종목)·test_hostguard(쓰기 길 주소·출처) 포함
 .venv/Scripts/python scripts/owner_private.py       # 주인 보유 목록을 alerts/owner-private.txt(git 무시)에 — 서버(8000) 떠 있을 때, 종목이 바뀌면 다시
 .venv/Scripts/python scripts/daily.py --budget 2 --dry-run   # 승격 없이 한 바퀴
 .venv/Scripts/python scripts/backfill.py --summary            # 되돌려 본 추천 성적

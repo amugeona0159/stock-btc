@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { Candle, IndicatorResult, Requested, Signal } from "./types";
+import type { Candle, IndicatorResult, Requested, SeriesOutput, Signal } from "./types";
 import { withToken } from "./api";
 
 type Status = "idle" | "connecting" | "live" | "error" | "static";
@@ -48,6 +48,20 @@ function applyCandle(list: Candle[], incoming: Candle): Candle[] {
   return list; // 늦게 도착한 봉. 과거를 되살리지 않는다.
 }
 
+/** 서버가 보낸 「바뀐 끝부분」을 가진 선에 이어 붙인다(서버 `tail_patch` 의 짝).
+ *  모양이 안 맞으면(종목을 막 바꿔 비어 있을 때) 가진 것을 그대로 둔다. */
+type Patch = { from: number; data: SeriesOutput["data"] }[][];
+function applyPatch(list: IndicatorResult[], patch: Patch): IndicatorResult[] {
+  if (list.length !== patch.length) return list;
+  return list.map((ind, i) => ({
+    ...ind,
+    outputs: ind.outputs?.map((out, j) => ({
+      ...out,
+      data: [...out.data.slice(0, patch[i][j].from), ...patch[i][j].data],
+    })),
+  }));
+}
+
 const DOWN_WORDS = "서버와 연결이 끊겼어요 — 다시 연결하는 중이에요. 오래 이러면 이 PC에서 서버 창(uvicorn)이 켜져 있는지 확인해 주세요";
 
 export function useLive({ provider, symbol, timeframe, indicators, enabled }: Options) {
@@ -93,6 +107,7 @@ export function useLive({ provider, symbol, timeframe, indicators, enabled }: Op
           symbol: s,
           timeframe: t,
           limit: 600,
+          patch: true,
           indicators: ind,
         }),
       );
@@ -116,6 +131,9 @@ export function useLive({ provider, symbol, timeframe, indicators, enabled }: Op
           break;
         case "analysis":
           setState((s) => ({ ...s, indicators: message.indicators, signal: message.signal }));
+          break;
+        case "analysisPatch":
+          setState((s) => ({ ...s, indicators: applyPatch(s.indicators, message.patch), signal: message.signal }));
           break;
         case "streamError":
           // 실시간만 끊긴 것이다. 이미 받은 차트는 그대로 두고 표시만 바꾼다.
