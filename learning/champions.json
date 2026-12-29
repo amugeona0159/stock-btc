@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27T23:32:32+00:00",
+  "updated": "2026-12-29T02:48:44+00:00",
   "promoteMargin": 0.002,
   "champions": {
     "binance:BTCUSDT:15m": {
@@ -207,9 +207,9 @@
         "folds": 4,
         "peer_count": 11
       },
-      "skill": 0.0307,
+      "skill": 0.0312,
       "learned": true,
-      "rows": 40090,
+      "rows": 40386,
       "symbols": [
         "AAPL",
         "MSFT",
@@ -224,8 +224,8 @@
         "^GSPC",
         "^IXIC"
       ],
-      "updated": "2026-12-27T23:31:14+00:00",
-      "trials": 96,
+      "updated": "2026-12-29T02:47:26+00:00",
+      "trials": 98,
       "promotions": 1
     },
     "yahoo:MSFT:1d": {
@@ -289,7 +289,7 @@
         "folds": 4,
         "peer_count": 11
       },
-      "skill": 0.0009,
+      "skill": 0.0011,
       "learned": false,
       "rows": 34695,
       "symbols": [
@@ -306,8 +306,8 @@
         "XOM",
         "^IXIC"
       ],
-      "updated": "2026-12-24T23:57:20+00:00",
-      "trials": 84,
+      "updated": "2026-12-29T02:48:44+00:00",
+      "trials": 86,
       "promotions": 0
     }
   }
